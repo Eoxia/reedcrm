@@ -99,6 +99,8 @@ ActionCommCreation = Événement créé
 ReminderActionCommCreation = Rappel crée le %s
 ErrorNoProjectAndThirdpartyInformations = Veuillez renseigner un nom de projet et un nom de tiers
 LastEvent = Dernier événement
+LastEventAllTypes = Tous les types
+LastEventInvoiceListHelp = Dernier événement déjà passé de la facture. Le filtre ne garde qu'un type d'événement : « %s » compte aussi les factures envoyées par mail depuis leur fiche.
 
 #
 # Config page - Page d'administration
