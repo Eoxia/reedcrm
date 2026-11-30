@@ -39,9 +39,6 @@ if (isModEnabled('categorie')) {
     require_once DOL_DOCUMENT_ROOT . '/categories/class/categorie.class.php';
 }
 
-// Load Saturne librairies
-dol_include_once('/saturne/lib/object.lib.php');
-
 // Load ReedCRM librairies
 require_once __DIR__ . '/../class/geolocation.class.php';
 require_once __DIR__ . '/../lib/reedcrm_function.lib.php';

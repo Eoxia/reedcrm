@@ -36,9 +36,6 @@ require_once DOL_DOCUMENT_ROOT . '/core/class/html.formcompany.class.php';
 require_once DOL_DOCUMENT_ROOT . '/core/class/doleditor.class.php';
 require_once DOL_DOCUMENT_ROOT . '/categories/class/categorie.class.php';
 
-// Load Saturne librairies
-dol_include_once('/saturne/lib/object.lib.php');
-
 // Load ReedCRM librairies
 require_once __DIR__ . '/../class/geolocation.class.php';
 
