@@ -87,9 +87,9 @@ $project->fetch($fromId ?? 0, $fromId > 0 ? '' : $ref);
 $fromId = ($fromId > 0 ? $fromId : $project->id);
 
 // Security check - Protection if external user
-$permissiontoread   = $user->rights->reedcrm->address->read;
-$permissiontoadd    = $user->rights->reedcrm->address->write;
-$permissiontodelete = $user->rights->reedcrm->address->delete;
+$permissiontoread   = $user->hasRight('reedcrm', 'address', 'read');
+$permissiontoadd    = $user->hasRight('reedcrm', 'address', 'write');
+$permissiontodelete = $user->hasRight('reedcrm', 'address', 'delete');
 saturne_check_access($permissiontoread);
 
 /*
@@ -298,6 +298,8 @@ if ($action == 'create' && $fromId > 0) {
 
     print '<div class="addresses-container">';
 
+    // Empty list for a project without any address contact, read by the table template
+    $addresses  = [];
     $parameters = ['contact' => $contact];
     $reshook    = $hookmanager->executeHooks('reedcrmAddressType', $parameters, $objectLinked); // Note that $action and $objectLinked may have been modified by some hooks
     if ($reshook > 0) {

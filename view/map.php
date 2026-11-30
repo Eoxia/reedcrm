@@ -92,9 +92,9 @@ if (isModEnabled('categorie')) {
 $hookmanager->initHooks(['reedcrmmap', $objectType . 'map']);
 
 // Security check - Protection if external user
-$permissiontoread   = $user->rights->reedcrm->address->read;
-$permissiontoadd    = $user->rights->reedcrm->address->write;
-$permissiontodelete = $user->rights->reedcrm->address->delete;
+$permissiontoread   = $user->hasRight('reedcrm', 'address', 'read');
+$permissiontoadd    = $user->hasRight('reedcrm', 'address', 'write');
+$permissiontodelete = $user->hasRight('reedcrm', 'address', 'delete');
 saturne_check_access($permissiontoread);
 
 // The "+" of the popups open the CardPro form in the side modal, which requires the EventPro rights
@@ -443,7 +443,7 @@ if ($source != 'pwa') {
     print '</select></div>';
 
     // Categories of the linked project
-    if (isModEnabled('categorie') && $user->rights->categorie->lire && $fromId <= 0) {
+    if (isModEnabled('categorie') && $user->hasRight('categorie', 'lire') && $fromId <= 0) {
         $category = new Categorie($db);
         if (array_key_exists($objectType, $category->MAP_ID)) {
             print $formCategory->getFilterBox($objectType, $filterCat);

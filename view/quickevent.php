@@ -113,8 +113,8 @@ if (isModEnabled('agenda')) {
 $hookmanager->initHooks(['quickeventcreation']); // Note that conf->hooks_modules contains array
 
 // Security check - Protection if external user
-$permissiontoread     = $user->rights->reedcrm->read;
-$permissiontoaddevent = $user->rights->agenda->myactions->create;
+$permissiontoread     = $user->hasRight('reedcrm', 'read');
+$permissiontoaddevent = $user->hasRight('agenda', 'myactions', 'create');
 saturne_check_access($permissiontoread);
 
 /*
