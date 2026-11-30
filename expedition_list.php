@@ -62,6 +62,11 @@ require_once __DIR__.'/lib/reedcrm_function.lib.php';
 // Load translation files required by the page
 $langs->loadLangs(array("sendings", 'companies', 'bills', 'products', 'orders'));
 
+// The list reads $conf->expedition, which does not exist while the Shipments module is disabled
+if (!isModEnabled('expedition')) {
+    accessforbidden('Module not enabled');
+}
+
 $contextpage = GETPOST('contextpage', 'aZ') ? GETPOST('contextpage', 'aZ') : 'shipmentlist'; // To manage different context of search
 
 $socid = GETPOSTINT('socid');
