@@ -18,10 +18,10 @@
 /**
  * \file    ajax/ticket_quick_close.php
  * \ingroup reedcrm
- * \brief   Quick closing of tickets from the lists (#1287), one ticket or a selection. Each one is closed as solved, the way
- *          the close button of the ticket card does it : status, closing date, TICKET_CLOSE trigger (event in the history,
- *          notifications), the customer being notified as TICKET_NOTIFY_AT_CLOSING proposes it by default. Answers what was
- *          closed and what was not ; the page then refreshes its list in place.
+ * \brief   Quick closing of a ticket from the ticket list (#1287), confirmed in the modal opened by its status badge.
+ *          Closed as solved or abandoned the way the close buttons of the ticket card do it : status, closing date,
+ *          TICKET_CLOSE trigger (event in the history), and the contacts of the ticket told by email when asked.
+ *          The page then refreshes its list in place.
  */
 
 if (!defined('NOTOKENRENEWAL')) {
@@ -82,7 +82,7 @@ function reedcrm_ticket_quick_close_answer(array $answer, int $outputLevel)
  */
 function reedcrm_ticket_quick_close_fail(string $error, int $outputLevel)
 {
-    reedcrm_ticket_quick_close_answer(['success' => false, 'closed' => [], 'message' => '', 'errors' => [$error]], $outputLevel);
+    reedcrm_ticket_quick_close_answer(['success' => false, 'message' => '', 'error' => $error], $outputLevel);
     exit;
 }
 
@@ -98,57 +98,35 @@ if (!reedcrm_ticket_user_can_close($user)) {
     reedcrm_ticket_quick_close_fail($langs->transnoentitiesnoconv('NotEnoughPermissions'), $outputLevel);
 }
 
-$ticketIds = array_values(array_unique(array_filter(array_map('intval', (array) GETPOST('ids', 'array:int')), function ($ticketId) {
-    return $ticketId > 0;
-})));
-if (empty($ticketIds)) {
-    reedcrm_ticket_quick_close_fail($langs->transnoentitiesnoconv('ErrorBadParameters'), $outputLevel);
+$ticketId = GETPOSTINT('id');
+// 0 : solved, 1 : abandoned (not solved), the two modes of Ticket::close()
+$abandon = GETPOSTINT('abandon') === 1 ? 1 : 0;
+// Contacts of the ticket told by email (all of them, as the confirmation of the ticket card proposes it), or nobody
+$notify = GETPOSTINT('notify') === 1;
+
+$ticket = new Ticket($db);
+// fetch() keeps to the tickets of the entities the user can see
+if ($ticketId <= 0 || $ticket->fetch($ticketId) <= 0) {
+    reedcrm_ticket_quick_close_fail($langs->transnoentitiesnoconv('ErrorRecordNotFound'), $outputLevel);
+}
+// An external user only reaches the tickets of their own company
+if ($user->socid > 0 && (int) $ticket->fk_soc !== (int) $user->socid) {
+    reedcrm_ticket_quick_close_fail($langs->transnoentitiesnoconv('NotEnoughPermissions'), $outputLevel);
+}
+// Closed meanwhile, from another page or by someone else : the refreshed list shows it
+if (!reedcrm_ticket_is_closable_status((int) $ticket->status)) {
+    reedcrm_ticket_quick_close_fail($langs->transnoentitiesnoconv('TicketQuickCloseAlreadyClosed', $ticket->ref), $outputLevel);
 }
 
-// Who is told about the closing : the choice the confirmation of the ticket card selects by default (all the contacts of the
-// third party or nobody), the list offering no question
-$notifyContact = getDolGlobalString('TICKET_NOTIFY_AT_CLOSING') ? -2 : -3;
-
-$closed = [];
-$errors = [];
-foreach ($ticketIds as $ticketId) {
-    $ticket = new Ticket($db);
-    // fetch() keeps to the tickets of the entities the user can see
-    if ($ticket->fetch($ticketId) <= 0) {
-        $errors[] = $langs->transnoentitiesnoconv('ErrorRecordNotFound') . ' (#' . $ticketId . ')';
-        continue;
-    }
-    // An external user only reaches the tickets of their own company
-    if ($user->socid > 0 && (int) $ticket->fk_soc !== (int) $user->socid) {
-        $errors[] = $ticket->ref . ' : ' . $langs->transnoentitiesnoconv('NotEnoughPermissions');
-        continue;
-    }
-    // Closed meanwhile, from another page or by someone else : nothing to do, the refreshed list shows it
-    if (!reedcrm_ticket_is_closable_status((int) $ticket->status)) {
-        $errors[] = $langs->transnoentitiesnoconv('TicketQuickCloseAlreadyClosed', $ticket->ref);
-        continue;
-    }
-
-    $ticket->context['contact_id'] = $notifyContact;
-    if ($ticket->close($user) > 0) {
-        $closed[] = ['id' => (int) $ticket->id, 'ref' => $ticket->ref];
-    } else {
-        $errors[] = $ticket->ref . ' : ' . ($ticket->error ?: implode(', ', $ticket->errors) ?: $langs->transnoentitiesnoconv('Error'));
-    }
-}
-
-$message = '';
-if (count($closed) === 1) {
-    $message = $langs->transnoentitiesnoconv('TicketQuickClosed', $closed[0]['ref']);
-} elseif (count($closed) > 1) {
-    $message = $langs->transnoentitiesnoconv('TicketQuickClosedMany', count($closed));
+$ticket->context['contact_id'] = $notify ? -2 : -3;
+if ($ticket->close($user, $abandon) <= 0) {
+    reedcrm_ticket_quick_close_fail($ticket->ref . ' : ' . ($ticket->error ?: implode(', ', $ticket->errors) ?: $langs->transnoentitiesnoconv('Error')), $outputLevel);
 }
 
 reedcrm_ticket_quick_close_answer([
-    'success' => !empty($closed),
-    'closed'  => array_column($closed, 'id'),
-    'message' => $message,
-    'errors'  => $errors,
+    'success' => true,
+    'message' => $langs->transnoentitiesnoconv($abandon ? 'TicketQuickAbandoned' : 'TicketQuickClosed', $ticket->ref),
+    'error'   => '',
 ], $outputLevel);
 
 $db->close();

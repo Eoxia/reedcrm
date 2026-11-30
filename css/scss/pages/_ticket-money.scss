@@ -408,12 +408,7 @@ $rtm-mute: #8a8f98;
   font-size: .85em;
 }
 
-// Mass billing and mass closing (#1287), side by side, each with its help
 .rtm-massaction {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px 28px;
   margin: 10px 0;
 }
 

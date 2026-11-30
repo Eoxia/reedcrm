@@ -7,8 +7,10 @@
 // =============================================================================
 
 // Status badge turned into a trigger. The core badge already carries its own colors,
-// only the affordance is added here.
-.reedcrm-quick-close-trigger {
+// only the affordance is added here. Same affordance on the status of an open ticket of the
+// ticket list (#1287, element/_ticket-quick-close.scss), which opens its own modal.
+.reedcrm-quick-close-trigger,
+.reedcrm-ticket-quick-close-trigger {
   cursor: pointer;
   transition: box-shadow .15s ease, transform .15s ease;
 

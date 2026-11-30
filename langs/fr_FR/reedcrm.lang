@@ -1997,18 +1997,18 @@ TicketTechCloseNoProject = Ticket sans projet : aucun temps ne pourra y être co
 TicketTechCloseTimeNote = Temps consigné à la clôture
 TicketTechClosed = %s clos.
 
-# Clôture rapide des tickets depuis les listes (#1287)
-TicketQuickClose = Clôturer
-TicketQuickCloseHelp = Clôturer le ticket %s comme résolu, sans quitter la liste
-TicketQuickCloseAlreadyClosed = Le ticket %s est déjà clôturé.
+# Clôture rapide d'un ticket depuis la liste des tickets (#1287)
+TicketQuickCloseTitle = Clôturer le ticket
+TicketQuickCloseTooltip = Clôturer ce ticket sans quitter la liste
+TicketQuickCloseOutcome = Résultat
+TicketQuickCloseSolved = Résolu
+TicketQuickCloseAbandoned = Abandonné
+TicketQuickCloseNotify = Prévenir les contacts du ticket par e-mail
+TicketQuickCloseConfirm = Clôturer
 TicketQuickClosed = Ticket %s clôturé.
-TicketQuickClosedMany = %s tickets clôturés.
-TicketQuickCloseSelection = Clôturer la sélection
-TicketQuickCloseSelectionHelp = les tickets ouverts cochés sont clôturés comme résolus
-TicketQuickCloseConfirmMany = Clôturer les %s tickets ouverts sélectionnés ?
-TicketQuickCloseNoneSelected = Cochez au moins un ticket ouvert à clôturer.
+TicketQuickAbandoned = Ticket %s abandonné.
+TicketQuickCloseAlreadyClosed = Le ticket %s est déjà clôturé.
 TicketQuickCloseError = La clôture n'a pas pu être enregistrée : rechargez la page puis réessayez.
-TicketQuickCloseCheckAll = Tout cocher
 
 # Aperçu des pièces jointes .msg / .eml
 ReedCRMEmailPreview = Aperçu du mail

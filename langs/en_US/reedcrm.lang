@@ -1990,18 +1990,18 @@ TicketTechCloseNoProject = Ticket without project: no time can be logged on it, 
 TicketTechCloseTimeNote = Time logged at closing
 TicketTechClosed = %s closed.
 
-# Quick closing of the tickets from the lists (#1287)
-TicketQuickClose = Close
-TicketQuickCloseHelp = Close ticket %s as solved, without leaving the list
-TicketQuickCloseAlreadyClosed = Ticket %s is already closed.
+# Quick closing of a ticket from the ticket list (#1287)
+TicketQuickCloseTitle = Close the ticket
+TicketQuickCloseTooltip = Close this ticket without leaving the list
+TicketQuickCloseOutcome = Outcome
+TicketQuickCloseSolved = Solved
+TicketQuickCloseAbandoned = Abandoned
+TicketQuickCloseNotify = Notify the contacts of the ticket by email
+TicketQuickCloseConfirm = Close
 TicketQuickClosed = Ticket %s closed.
-TicketQuickClosedMany = %s tickets closed.
-TicketQuickCloseSelection = Close the selection
-TicketQuickCloseSelectionHelp = the checked open tickets are closed as solved
-TicketQuickCloseConfirmMany = Close the %s selected open tickets?
-TicketQuickCloseNoneSelected = Check at least one open ticket to close.
+TicketQuickAbandoned = Ticket %s abandoned.
+TicketQuickCloseAlreadyClosed = Ticket %s is already closed.
 TicketQuickCloseError = The closing could not be saved: reload the page and try again.
-TicketQuickCloseCheckAll = Check all
 
 # Preview of the .msg / .eml attachments
 ReedCRMEmailPreview = Email preview

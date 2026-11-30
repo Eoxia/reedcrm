@@ -62,6 +62,12 @@ class ActionsReedcrm
     private static bool $listCssLoaded = false;
 
     /**
+     * @var array<int,array{ref:string,subject:string}> Open tickets shown by the ticket list, by ID : their status badge opens the
+     *                                                  quick close modal (#1287). Static for the same reason as above
+     */
+    private static array $ticketQuickCloseLines = [];
+
+    /**
      * Constructor
      *
      * @param DoliDB $db Database handler
@@ -94,10 +100,10 @@ class ActionsReedcrm
 
     /**
      * Whether the page is the native ticket list (alone, or the Tickets tab of a third party or of a project), shown as a
-     * table to a user allowed to close tickets : its lines then carry the quick close button (#1287)
+     * table to a user allowed to close tickets : the status badge of an open ticket then opens the quick close modal (#1287)
      *
      * @param  array $parameters Hook metadatas (context, etc...)
-     * @return bool              True when the quick close column is shown
+     * @return bool              True when the open tickets of the list can be closed from it
      */
     protected function isTicketQuickCloseList(array $parameters): bool
     {
@@ -1371,14 +1377,12 @@ class ActionsReedcrm
             require __DIR__ . '/../core/tpl/reedcrm_email_preview.tpl.php';
         }
 
-        // Native ticket list: settings of the quick close of the lines (#1287), and its script, which the bundle never brings
-        // there. After a closing, the search form, which holds the whole list, is posted again and swapped in place
-        if ($this->isTicketQuickCloseList($parameters)) {
+        // Native ticket list: quick close modal of the open tickets it shows (#1287), opened by their status badge, with its
+        // script, which the bundle never brings there
+        if ($this->isTicketQuickCloseList($parameters) && !empty(self::$ticketQuickCloseLines)) {
             $langs->load('reedcrm@reedcrm');
-            $ticketQuickCloseRefresh     = '#searchFormList';
-            $ticketQuickCloseRefreshForm = true;
-            $ticketQuickCloseLoadScript  = true;
-            require __DIR__ . '/../core/tpl/reedcrm_ticket_quick_close.tpl.php';
+            $ticketQuickCloseLines = self::$ticketQuickCloseLines;
+            require __DIR__ . '/../core/tpl/reedcrm_ticket_quick_close_modal.tpl.php';
         }
 
         // Same preference, offered as a setting in the display setup of a user
@@ -1437,13 +1441,6 @@ class ActionsReedcrm
         // load the module stylesheet on their own
         if ($needsHangupScript || preg_match('/propalcard|ordercard|invoicecard|projectcard|ticketcard/', $context)) {
             $this->resprints  = '<!-- Includes CSS added by module reedcrm -->';
-            $this->resprints .= '<link rel="stylesheet" type="text/css" href="' . dol_escape_htmltag(saturne_asset_full_url('/reedcrm/css/reedcrm.min.css')) . '">';
-            self::$mainCssLoaded = true;
-        }
-
-        // Native ticket list: the quick close button of the lines (#1287) is styled by the module stylesheet
-        if ($this->isTicketQuickCloseList($parameters) && !self::$mainCssLoaded) {
-            $this->resprints .= '<!-- Includes CSS added by module reedcrm -->';
             $this->resprints .= '<link rel="stylesheet" type="text/css" href="' . dol_escape_htmltag(saturne_asset_full_url('/reedcrm/css/reedcrm.min.css')) . '">';
             self::$mainCssLoaded = true;
         }
@@ -1516,12 +1513,6 @@ class ActionsReedcrm
 
         require_once __DIR__ . '/../lib/reedcrm_function.lib.php';
 
-        // Native ticket list: column of the quick close of the lines (#1287), counted for the colspan of the total line
-        if ($this->isTicketQuickCloseList($parameters)) {
-            $this->resprints = '<th class="liste_titre center maxwidthsearch"></th>';
-            $parameters['totalarray']['nbfield']++;
-        }
-
         if (strpos($parameters['context'], 'projectlist') !== false) {
             if (isModEnabled('project') && $user->hasRight('projet', 'lire') && isModEnabled('saturne')) {
                 $out = '';
@@ -1577,22 +1568,6 @@ class ActionsReedcrm
     }
 
     /**
-     * Overloading the printFieldListOption function (filter line of a list) : replacing the parent's function with the one below
-     *
-     * @param  array $parameters Hook metadatas (context, etc...)
-     * @return int               0 < on error, 0 on success, 1 to replace standard code
-     */
-    public function printFieldListOption(array $parameters): int
-    {
-        // Native ticket list: empty filter cell above the quick close column (#1287)
-        if ($this->isTicketQuickCloseList($parameters)) {
-            $this->resprints = '<td class="liste_titre"></td>';
-        }
-
-        return 0; // or return 1 to replace standard code
-    }
-
-    /**
      * Overloading the printFieldListValue function : replacing the parent's function with the one below
      *
      * @param  array $parameters Hook metadatas (context, etc...)
@@ -1603,17 +1578,11 @@ class ActionsReedcrm
     {
         global $conf, $db, $langs, $object, $user;
 
-        // Native ticket list: quick close of the line (#1287), offered while the ticket is still open
+        // Native ticket list: an open ticket of the line can be closed from its status badge (#1287). Nothing is printed in
+        // the line, the modal printed with the footer gets the list of these tickets
         $ticketLine = $parameters['obj'] ?? null;
-        if ($this->isTicketQuickCloseList($parameters) && is_object($ticketLine)) {
-            $this->resprints = '<td class="center nowraponall">';
-            if (reedcrm_ticket_is_closable_status((int) $ticketLine->fk_statut)) {
-                $this->resprints .= reedcrm_ticket_quick_close_button((int) $ticketLine->rowid, (string) $ticketLine->ref, 'reedcrm-ticket-quick-close-button');
-            }
-            $this->resprints .= '</td>';
-            if (empty($parameters['i'])) {
-                $parameters['totalarray']['nbfield']++;
-            }
+        if ($this->isTicketQuickCloseList($parameters) && is_object($ticketLine) && reedcrm_ticket_is_closable_status((int) $ticketLine->fk_statut)) {
+            self::$ticketQuickCloseLines[(int) $ticketLine->rowid] = ['ref' => (string) $ticketLine->ref, 'subject' => (string) $ticketLine->subject];
         }
 
         // Do something only for the current context
