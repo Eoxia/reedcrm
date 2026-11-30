@@ -418,10 +418,12 @@ class modReedCRM extends DolibarrModules
 
         // Cronjobs (List of cron jobs entries to add when module is enabled)
         // unit_frequency must be 60 for minute, 3600 for hour, 86400 for day, 604800 for week
+        // Labels are translation keys ("Key:langfile", translated on display): the core finds a job by its label, a
+        // translated one added a copy of the job at each activation in another language (Saturne#2006)
         /* BEGIN MODULEBUILDER CRON */
         $this->cronjobs = [
             0 => [
-                'label'         => $langs->transnoentities('UpdateNotationObjectContactsJob', $langs->transnoentities('FactureMins')),
+                'label'         => 'UpdateNotationObjectContactsJobInvoice:reedcrm@reedcrm',
                 'jobtype'       => 'method',
                 'class'         => '/reedcrm/class/reedcrmcron.class.php',
                 'objectname'    => 'ReedcrmCron',
@@ -435,7 +437,7 @@ class modReedCRM extends DolibarrModules
                 'priority'      => 50
             ],
             1 => [
-                'label'         => $langs->transnoentities('UpdateNotationObjectContactsJob', $langs->transnoentities('FactureRecMins')),
+                'label'         => 'UpdateNotationObjectContactsJobInvoiceRec:reedcrm@reedcrm',
                 'jobtype'       => 'method',
                 'class'         => '/reedcrm/class/reedcrmcron.class.php',
                 'objectname'    => 'ReedcrmCron',
@@ -449,7 +451,7 @@ class modReedCRM extends DolibarrModules
                 'priority'      => 50
             ],
             2 => [
-                'label'         => $langs->transnoentities('UpdateNotationObjectContactsJob', $langs->transnoentities('ThirdPartyMins')),
+                'label'         => 'UpdateNotationObjectContactsJobThirdParty:reedcrm@reedcrm',
                 'jobtype'       => 'method',
                 'class'         => '/reedcrm/class/reedcrmcron.class.php',
                 'objectname'    => 'ReedcrmCron',
@@ -463,7 +465,7 @@ class modReedCRM extends DolibarrModules
                 'priority'      => 50
             ],
             3 => [
-                'label'         => $langs->transnoentities('FollowupCronGenerateLabel'),
+                'label'         => 'FollowupCronGenerateLabel:reedcrm@reedcrm',
                 'jobtype'       => 'method',
                 'class'         => '/reedcrm/class/recurringinvoicefollowupcron.class.php',
                 'objectname'    => 'RecurringInvoiceFollowupCron',
@@ -477,7 +479,7 @@ class modReedCRM extends DolibarrModules
                 'priority'      => 51
             ],
             4 => [
-                'label'         => $langs->transnoentities('FollowupCronSyncLabel'),
+                'label'         => 'FollowupCronSyncLabel:reedcrm@reedcrm',
                 'jobtype'       => 'method',
                 'class'         => '/reedcrm/class/recurringinvoicefollowupcron.class.php',
                 'objectname'    => 'RecurringInvoiceFollowupCron',
@@ -491,7 +493,7 @@ class modReedCRM extends DolibarrModules
                 'priority'      => 52
             ],
             5 => [
-                'label'         => $langs->transnoentities('FollowupCronRemindersLabel'),
+                'label'         => 'FollowupCronRemindersLabel:reedcrm@reedcrm',
                 'jobtype'       => 'method',
                 'class'         => '/reedcrm/class/recurringinvoicefollowupcron.class.php',
                 'objectname'    => 'RecurringInvoiceFollowupCron',
@@ -505,7 +507,7 @@ class modReedCRM extends DolibarrModules
                 'priority'      => 53
             ],
             6 => [
-                'label'         => $langs->transnoentities('FollowupCronAuditSyncLabel'),
+                'label'         => 'FollowupCronAuditSyncLabel:reedcrm@reedcrm',
                 'jobtype'       => 'method',
                 'class'         => '/reedcrm/class/recurringinvoicefollowupcron.class.php',
                 'objectname'    => 'RecurringInvoiceFollowupCron',
@@ -519,7 +521,7 @@ class modReedCRM extends DolibarrModules
                 'priority'      => 54
             ],
             7 => [
-                'label'         => $langs->transnoentities('TodoPropalRelaunchCronLabel'),
+                'label'         => 'TodoPropalRelaunchCronLabel:reedcrm@reedcrm',
                 'jobtype'       => 'method',
                 'class'         => '/reedcrm/class/reedcrmtodocron.class.php',
                 'objectname'    => 'ReedcrmTodoCron',
@@ -533,7 +535,7 @@ class modReedCRM extends DolibarrModules
                 'priority'      => 55
             ],
             8 => [
-                'label'         => $langs->transnoentities('TodoInvoiceRelaunchCronLabel'),
+                'label'         => 'TodoInvoiceRelaunchCronLabel:reedcrm@reedcrm',
                 'jobtype'       => 'method',
                 'class'         => '/reedcrm/class/reedcrmtodocron.class.php',
                 'objectname'    => 'ReedcrmTodoCron',
@@ -547,7 +549,7 @@ class modReedCRM extends DolibarrModules
                 'priority'      => 56
             ],
             9 => [
-                'label'         => $langs->transnoentities('PocketSyncCronLabel'),
+                'label'         => 'PocketSyncCronLabel:reedcrm@reedcrm',
                 'jobtype'       => 'method',
                 'class'         => '/reedcrm/class/pocketcron.class.php',
                 'objectname'    => 'PocketCron',
@@ -563,7 +565,7 @@ class modReedCRM extends DolibarrModules
                 'priority'      => 57
             ],
             10 => [
-                'label'         => $langs->transnoentities('PropalUnbilledCronLabel'),
+                'label'         => 'PropalUnbilledCronLabel:reedcrm@reedcrm',
                 'jobtype'       => 'method',
                 'class'         => '/reedcrm/class/reedcrmcron.class.php',
                 'objectname'    => 'ReedcrmCron',
@@ -579,7 +581,7 @@ class modReedCRM extends DolibarrModules
                 'priority'      => 58
             ],
             11 => [
-                'label'         => $langs->transnoentities('PocketTidyReminderCronLabel'),
+                'label'         => 'PocketTidyReminderCronLabel:reedcrm@reedcrm',
                 'jobtype'       => 'method',
                 'class'         => '/reedcrm/class/pocketcron.class.php',
                 'objectname'    => 'PocketCron',
@@ -595,7 +597,7 @@ class modReedCRM extends DolibarrModules
                 'priority'      => 59
             ],
             12 => [
-                'label'         => $langs->transnoentities('NewsletterCronLabel'),
+                'label'         => 'NewsletterCronLabel:reedcrm@reedcrm',
                 'jobtype'       => 'method',
                 'class'         => '/reedcrm/class/reedcrmnewslettercron.class.php',
                 'objectname'    => 'ReedcrmNewsletterCron',
@@ -1729,6 +1731,18 @@ class modReedCRM extends DolibarrModules
         // descriptor that sees the final configuration.
         require_once __DIR__ . '/../../lib/reedcrm_pocketrecording.lib.php';
         reedcrm_pocket_run_linked_object_backward();
+
+        // Jobs stored under a translated label take their key and lose their copies, before insert_cronjobs() looks for
+        // them. A Saturne without the helper keeps the translated labels: the key would add a copy of each job
+        if (function_exists('saturne_migrate_cronjob_labels')) {
+            if (saturne_migrate_cronjob_labels($this) < 0) {
+                return -1;
+            }
+        } else {
+            foreach ($this->cronjobs as $key => $cronjob) {
+                $this->cronjobs[$key]['label'] = $langs->transnoentities(preg_replace('/:.*$/', '', $cronjob['label']));
+            }
+        }
 
         $result = $this->_init([], $options);
 
