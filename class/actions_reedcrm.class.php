@@ -1530,7 +1530,93 @@ class ActionsReedcrm
             }
         }
 
+        // Last event of the invoice, sortable on its date
+        if ($this->isContext($parameters, ['invoicelist'])) {
+            require_once __DIR__ . '/../lib/reedcrm_invoice_list.lib.php';
+
+            if (!empty($parameters['arrayfields'][REEDCRM_INVOICE_LIST_LAST_EVENT_KEY]['checked'])) {
+                $field           = $parameters['arrayfields'][REEDCRM_INVOICE_LIST_LAST_EVENT_KEY];
+                $this->resprints = getTitleFieldOfList($field['label'], 0, $_SERVER['PHP_SELF'], REEDCRM_INVOICE_LIST_LAST_EVENT_KEY, '', $parameters['param'] ?? '', '', $parameters['sortfield'] ?? '', $parameters['sortorder'] ?? '', '', 0, $field['help'] ?? '');
+                if (isset($parameters['totalarray']['nbfield'])) {
+                    $parameters['totalarray']['nbfield']++;
+                }
+            }
+        }
+
         return 0; // or return 1 to replace standard code
+    }
+
+    /**
+     * Overloading the printFieldListOption hook : event type to keep in the last event column of the invoice list
+     *
+     * @param  array $parameters Hook metadatas (context, arrayfields, ...)
+     * @return int               0 < on error, 0 on success, 1 to replace standard code
+     */
+    public function printFieldListOption(array $parameters): int
+    {
+        if ($this->isContext($parameters, ['invoicelist'])) {
+            require_once __DIR__ . '/../lib/reedcrm_invoice_list.lib.php';
+
+            if (!empty($parameters['arrayfields'][REEDCRM_INVOICE_LIST_LAST_EVENT_KEY]['checked'])) {
+                $this->resprints = reedcrm_invoice_list_last_event_search_cell($this->db);
+            }
+        }
+
+        return 0;
+    }
+
+    /**
+     * Overloading the printFieldListSearchParam hook : keep the event type of the last event column on sort and paging
+     *
+     * @param  array $parameters Hook metadatas (context, param, ...)
+     * @return int               0 < on error, 0 on success, 1 to replace standard code
+     */
+    public function printFieldListSearchParam(array $parameters): int
+    {
+        if ($this->isContext($parameters, ['invoicelist'])) {
+            require_once __DIR__ . '/../lib/reedcrm_invoice_list.lib.php';
+
+            $typeCode = reedcrm_invoice_list_last_event_type();
+            if ($typeCode !== '') {
+                $this->resprints = '&' . REEDCRM_INVOICE_LIST_LAST_EVENT_FILTER . '=' . urlencode($typeCode);
+            }
+        }
+
+        return 0;
+    }
+
+    /**
+     * Overloading the completeArrayFields hook : offer the last event column in the invoice list
+     *
+     * Hidden by default: each user adds it with the column selector of the list
+     *
+     * @param  array       $parameters Hook metadatas (context, arrayfields, ...)
+     * @param  object|null $object     The object to process
+     * @param  string|null $action     Current action
+     * @return int                     0 < on error, 0 on success, 1 to replace standard code
+     */
+    public function completeArrayFields(array $parameters, ?object $object, ?string $action): int
+    {
+        global $langs, $user;
+
+        if ($this->isContext($parameters, ['invoicelist']) && isset($parameters['arrayfields']) && is_array($parameters['arrayfields'])) {
+            require_once __DIR__ . '/../lib/reedcrm_invoice_list.lib.php';
+
+            if (reedcrm_invoice_list_last_event_allowed($user)) {
+                // commercial: label of the email type, as the agenda shows it (an instance may have renamed it)
+                $langs->loadLangs(['reedcrm@reedcrm', 'commercial']);
+
+                $parameters['arrayfields'][REEDCRM_INVOICE_LIST_LAST_EVENT_KEY] = [
+                    'label'    => $langs->trans('LastEvent'),
+                    'checked'  => '0',
+                    'enabled'  => '1',
+                    'position' => 999,
+                    'help'     => $langs->trans('LastEventInvoiceListHelp', $langs->transnoentities('ActionAC_EMAIL')),
+                ];
+            }
+        }
+
+        return 0;
     }
 
     /**
@@ -1745,6 +1831,19 @@ class ActionsReedcrm
                     cell.html(outJS);
                 </script>
                 <?php
+            }
+        }
+
+        // Last event of the invoice, see printFieldListFrom
+        if ($this->isContext($parameters, ['invoicelist']) && is_object($parameters['obj'] ?? null)) {
+            require_once __DIR__ . '/../lib/reedcrm_invoice_list.lib.php';
+
+            if (!empty($parameters['arrayfields'][REEDCRM_INVOICE_LIST_LAST_EVENT_KEY]['checked'])) {
+                $this->resprints = reedcrm_invoice_list_last_event_value_cell($this->db, $parameters['obj']);
+                // Counted once, on the first row, as the core counts its own columns for the total row
+                if (empty($parameters['i']) && isset($parameters['totalarray']['nbfield'])) {
+                    $parameters['totalarray']['nbfield']++;
+                }
             }
         }
 
@@ -2556,7 +2655,8 @@ class ActionsReedcrm
 
     /**
      * Overloading the printFieldListSelect hook : select the current lifecycle step, the thirdparty and the sort key of
-     * the contact details of the opportunity list, and the sort criterion of its relaunch column in use
+     * the contact details of the opportunity list, the sort criterion of its relaunch column in use, and the last event
+     * of each invoice of the invoice list
      *
      * @param  array       $parameters Hook metadatas (context, sortfield, sortorder, ...)
      * @param  object|null $object     The object to process, a stdClass from some REST APIs
@@ -2606,6 +2706,20 @@ class ActionsReedcrm
             $sortSql   = reedcrm_get_relaunch_sort_sql($this->db, $criterion, $sortOrder, 't');
             if ($sortSql !== '') {
                 $this->resprints .= ', ' . $sortSql . ' AS ' . $criterion;
+            }
+        }
+
+        // Last event of the invoice, a subquery of the SELECT: the core counts the records without it.
+        // The core passes no parameter to this hook: the columns and the sort fields are read from the
+        // list page, which runs in the global scope
+        if ($this->isContext($parameters, ['invoicelist'])) {
+            global $arrayfields, $sortfield, $user;
+
+            require_once __DIR__ . '/../lib/reedcrm_invoice_list.lib.php';
+
+            if (reedcrm_invoice_list_last_event_needed(is_array($arrayfields) ? $arrayfields : [], (string) $sortfield)) {
+                // Without the agenda rights, a link sorted on the column still needs its alias in the SELECT
+                $this->resprints .= reedcrm_invoice_list_last_event_allowed($user) ? reedcrm_invoice_list_last_event_select_sql($this->db, $user, reedcrm_invoice_list_last_event_type()) : ', NULL AS ' . REEDCRM_INVOICE_LIST_LAST_EVENT_KEY;
             }
         }
 

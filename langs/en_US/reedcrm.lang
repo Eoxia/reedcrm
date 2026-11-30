@@ -346,6 +346,8 @@ ActionCommCreation = Event created
 ReminderActionCommCreation = Reminder created on %s
 ErrorNoProjectAndThirdpartyInformations = Please provide a project name and a third-party name
 LastEvent = Last event
+LastEventAllTypes = All types
+LastEventInvoiceListHelp = Latest event of the invoice already held. The filter keeps one event type: "%s" also counts the invoices sent by email from their card.
 
 # Project / opportunity fields
 ProjectPhone = Project phone
