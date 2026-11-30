@@ -674,9 +674,11 @@ function reedcrm_render_relaunch_widget(array $params): string
     $extraQuery     = (string) ($params['extraQuery'] ?? '');
     $wrapperClass   = (string) ($params['wrapperClass'] ?? '');
     $fullEventFocus = (string) ($params['fullEventFocus'] ?? '');
+    // The "+" open the CardPro form (view/procard.php, view/frontend/pwa_relaunch.php), refused without the
+    // EventPro rights: an agenda right alone showed the access denied page inside the modal
     $canCreate    = array_key_exists('canCreate', $params)
         ? (bool) $params['canCreate']
-        : (bool) $user->hasRight('agenda', 'myactions', 'create');
+        : $user->hasRight('agenda', 'myactions', 'create') && $user->hasRight('reedcrm', 'eventpro', 'write');
 
     $langs->loadLangs(['reedcrm@reedcrm', 'agenda']);
 

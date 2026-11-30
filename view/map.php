@@ -97,6 +97,9 @@ $permissiontoadd    = $user->rights->reedcrm->address->write;
 $permissiontodelete = $user->rights->reedcrm->address->delete;
 saturne_check_access($permissiontoread);
 
+// The "+" of the popups open the CardPro form in the side modal, which requires the EventPro rights
+$permissiontoaddevent = $user->hasRight('agenda', 'myactions', 'create') && $user->hasRight('reedcrm', 'eventpro', 'write');
+
 /*
  * Actions
  */
@@ -308,7 +311,7 @@ if (is_array($geolocations) && !empty($geolocations)) {
         if (!empty($geolocation->tmp_email)) {
             $objectLinkedInfo .= '<div class="reedcrm-map-popup-meta">' . dol_escape_htmltag($geolocation->tmp_email) . '</div>';
         }
-        if ($user->hasRight('agenda', 'myactions', 'create')) {
+        if ($permissiontoaddevent) {
             $cardProUrl        = dol_buildpath('/reedcrm/view/procard.php', 1) . '?from_id=' . $objectLinked->id . '&from_type=project&modal=1';
             $objectLinkedInfo .= '<div class="reedcrm-map-popup-actions">';
             $objectLinkedInfo .= '<span class="fa fa-plus-circle reedcrm-card-modal-open reedcrm-map-popup-add" title="' . dol_escape_htmltag($langs->trans('QuickEventCreation')) . '" data-project-id="' . $objectLinked->id . '" data-modal-url="' . dol_escape_htmltag($cardProUrl) . '">';
@@ -1101,7 +1104,7 @@ print '<div id="route-toggle-button" class="route-toggle-button">' . $pictoRoute
             }
         }
 	</script>
-<?php if ($user->hasRight('agenda', 'myactions', 'create')): ?>
+<?php if ($permissiontoaddevent): ?>
 	<link href="<?php echo saturne_asset_full_url('/reedcrm/css/reedcrm.min.css'); ?>" rel="stylesheet">
 	<link href="<?php echo saturne_asset_full_url('/reedcrm/css/temp-framework.css'); ?>" rel="stylesheet">
 
