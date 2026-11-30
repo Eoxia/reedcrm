@@ -1,0 +1,30 @@
+/* Quick closing of a ticket from the lists (#1287) : button of a line, closing in progress */
+
+$tqc-good: #2e9e6c;
+
+// Button of a line of the native ticket list : discreet next to the data, green once hovered
+.reedcrm-ticket-quick-close-button {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 10px;
+  border: 1px solid #c9ced6;
+  border-radius: 6px;
+  font-size: .9em;
+  font-weight: 600;
+  white-space: nowrap;
+  color: $tqc-good !important;
+  background: #fff;
+  text-decoration: none !important;
+
+  &:hover {
+    border-color: $tqc-good;
+    background: #eef8f3;
+  }
+}
+
+// The closing runs : the button waits for the answer, a second click does nothing
+.reedcrm-ticket-quick-close.reedcrm-busy,
+.reedcrm-ticket-mass-close.reedcrm-busy {
+  opacity: .6;
+  pointer-events: none;
+}

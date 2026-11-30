@@ -93,6 +93,26 @@ class ActionsReedcrm
     }
 
     /**
+     * Whether the page is the native ticket list (alone, or the Tickets tab of a third party or of a project), shown as a
+     * table to a user allowed to close tickets : its lines then carry the quick close button (#1287)
+     *
+     * @param  array $parameters Hook metadatas (context, etc...)
+     * @return bool              True when the quick close column is shown
+     */
+    protected function isTicketQuickCloseList(array $parameters): bool
+    {
+        global $user;
+
+        if (!$this->isContext($parameters, ['ticketlist', 'thirdpartyticket', 'projectticket']) || GETPOST('mode', 'alpha') === 'kanban') {
+            return false;
+        }
+
+        require_once __DIR__ . '/../lib/reedcrm_ticket_quick_close.lib.php';
+
+        return reedcrm_ticket_user_can_close($user);
+    }
+
+    /**
      * Overload the menuLeftMenuItems hook to inject our custom menu entries
      *
      * @param array $parameters
@@ -1351,6 +1371,16 @@ class ActionsReedcrm
             require __DIR__ . '/../core/tpl/reedcrm_email_preview.tpl.php';
         }
 
+        // Native ticket list: settings of the quick close of the lines (#1287), and its script, which the bundle never brings
+        // there. After a closing, the search form, which holds the whole list, is posted again and swapped in place
+        if ($this->isTicketQuickCloseList($parameters)) {
+            $langs->load('reedcrm@reedcrm');
+            $ticketQuickCloseRefresh     = '#searchFormList';
+            $ticketQuickCloseRefreshForm = true;
+            $ticketQuickCloseLoadScript  = true;
+            require __DIR__ . '/../core/tpl/reedcrm_ticket_quick_close.tpl.php';
+        }
+
         // Same preference, offered as a setting in the display setup of a user
         if (strpos($parameters['context'], 'userihm') !== false && is_object($object) && $object->id > 0) {
             $langs->load('reedcrm@reedcrm');
@@ -1407,6 +1437,13 @@ class ActionsReedcrm
         // load the module stylesheet on their own
         if ($needsHangupScript || preg_match('/propalcard|ordercard|invoicecard|projectcard|ticketcard/', $context)) {
             $this->resprints  = '<!-- Includes CSS added by module reedcrm -->';
+            $this->resprints .= '<link rel="stylesheet" type="text/css" href="' . dol_escape_htmltag(saturne_asset_full_url('/reedcrm/css/reedcrm.min.css')) . '">';
+            self::$mainCssLoaded = true;
+        }
+
+        // Native ticket list: the quick close button of the lines (#1287) is styled by the module stylesheet
+        if ($this->isTicketQuickCloseList($parameters) && !self::$mainCssLoaded) {
+            $this->resprints .= '<!-- Includes CSS added by module reedcrm -->';
             $this->resprints .= '<link rel="stylesheet" type="text/css" href="' . dol_escape_htmltag(saturne_asset_full_url('/reedcrm/css/reedcrm.min.css')) . '">';
             self::$mainCssLoaded = true;
         }
@@ -1479,6 +1516,12 @@ class ActionsReedcrm
 
         require_once __DIR__ . '/../lib/reedcrm_function.lib.php';
 
+        // Native ticket list: column of the quick close of the lines (#1287), counted for the colspan of the total line
+        if ($this->isTicketQuickCloseList($parameters)) {
+            $this->resprints = '<th class="liste_titre center maxwidthsearch"></th>';
+            $parameters['totalarray']['nbfield']++;
+        }
+
         if (strpos($parameters['context'], 'projectlist') !== false) {
             if (isModEnabled('project') && $user->hasRight('projet', 'lire') && isModEnabled('saturne')) {
                 $out = '';
@@ -1534,6 +1577,22 @@ class ActionsReedcrm
     }
 
     /**
+     * Overloading the printFieldListOption function (filter line of a list) : replacing the parent's function with the one below
+     *
+     * @param  array $parameters Hook metadatas (context, etc...)
+     * @return int               0 < on error, 0 on success, 1 to replace standard code
+     */
+    public function printFieldListOption(array $parameters): int
+    {
+        // Native ticket list: empty filter cell above the quick close column (#1287)
+        if ($this->isTicketQuickCloseList($parameters)) {
+            $this->resprints = '<td class="liste_titre"></td>';
+        }
+
+        return 0; // or return 1 to replace standard code
+    }
+
+    /**
      * Overloading the printFieldListValue function : replacing the parent's function with the one below
      *
      * @param  array $parameters Hook metadatas (context, etc...)
@@ -1543,6 +1602,19 @@ class ActionsReedcrm
     public function printFieldListValue(array $parameters): int
     {
         global $conf, $db, $langs, $object, $user;
+
+        // Native ticket list: quick close of the line (#1287), offered while the ticket is still open
+        $ticketLine = $parameters['obj'] ?? null;
+        if ($this->isTicketQuickCloseList($parameters) && is_object($ticketLine)) {
+            $this->resprints = '<td class="center nowraponall">';
+            if (reedcrm_ticket_is_closable_status((int) $ticketLine->fk_statut)) {
+                $this->resprints .= reedcrm_ticket_quick_close_button((int) $ticketLine->rowid, (string) $ticketLine->ref, 'reedcrm-ticket-quick-close-button');
+            }
+            $this->resprints .= '</td>';
+            if (empty($parameters['i'])) {
+                $parameters['totalarray']['nbfield']++;
+            }
+        }
 
         // Do something only for the current context
         if (strpos($parameters['context'], 'projectlist') !== false) {

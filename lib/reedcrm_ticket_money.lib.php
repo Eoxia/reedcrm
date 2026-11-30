@@ -30,7 +30,7 @@ require_once __DIR__ . '/../class/reedcrmticketmoney.class.php';
  * @param  ReedcrmTicketMoney  $money   Money figures, loaded
  * @param  stdClass            $row     Ticket with its figures
  * @param  string              $listUrl URL of the money list, with its filters, that bills and makes the quotes
- * @param  array<string,bool>  $perms   Rights : bill, quote
+ * @param  array<string,bool>  $perms   Rights : bill, quote, close (closing on the spot, offered by the money list only)
  * @return string                       HTML
  */
 function reedcrm_ticket_money_action_button(ReedcrmTicketMoney $money, stdClass $row, string $listUrl, array $perms): string
@@ -67,6 +67,11 @@ function reedcrm_ticket_money_action_button(ReedcrmTicketMoney $money, stdClass 
             $button = ['label' => $langs->trans('TicketMoneyActionLogTime'), 'url' => $cardUrl . '#reedcrm-ticket-money', 'css' => 'info', 'icon' => 'fa-stopwatch'];
             break;
         case ReedcrmTicketMoney::ACTION_CLOSE:
+            // Closed on the spot, the list stays and refreshes (#1287) ; otherwise the closing of the ticket card
+            if (!empty($perms['close'])) {
+                require_once __DIR__ . '/reedcrm_ticket_quick_close.lib.php';
+                return reedcrm_ticket_quick_close_button((int) $row->id, (string) $row->ref, 'rtm-action mute');
+            }
             $button = ['label' => $langs->trans('TicketMoneyActionClose'), 'url' => DOL_URL_ROOT . '/ticket/card.php?track_id=' . urlencode($row->track_id) . '&action=close&token=' . newToken(), 'css' => 'mute', 'icon' => 'fa-archive'];
             break;
     }

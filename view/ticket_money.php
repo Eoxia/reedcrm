@@ -39,6 +39,7 @@ require_once DOL_DOCUMENT_ROOT . '/user/class/user.class.php';
 // Load ReedCRM libraries
 require_once __DIR__ . '/../class/reedcrmticketmoney.class.php';
 require_once __DIR__ . '/../lib/reedcrm_ticket_money.lib.php';
+require_once __DIR__ . '/../lib/reedcrm_ticket_quick_close.lib.php';
 
 // Global variables definitions
 global $conf, $db, $hookmanager, $langs, $user;
@@ -81,6 +82,8 @@ $permissiontoread  = $user->hasRight('reedcrm', 'read') && $user->hasRight('tick
 $permissiontobill  = $user->hasRight('facture', 'creer');
 $permissiontoquote = $user->hasRight('propal', 'creer');
 $permissiontoreserve = $user->hasRight('ticket', 'write');
+// Quick close of the lines (#1287) : the right asked by the close button of the ticket card
+$permissiontoclose = reedcrm_ticket_user_can_close($user);
 saturne_check_access($permissiontoread);
 
 $listParams = ($searchAction ? '&search_action=' . urlencode($searchAction) : '') . ($searchUser > 0 ? '&search_user=' . $searchUser : '') . ($searchText !== '' ? '&search_text=' . urlencode($searchText) : '');
@@ -204,6 +207,16 @@ $actionStyles = [
     ReedcrmTicketMoney::ACTION_CLOSE             => ['css' => 'mute', 'icon' => 'fa-archive'],
     ReedcrmTicketMoney::ACTION_NONE              => ['css' => 'mute', 'icon' => 'fa-check'],
 ];
+// Lines that can be selected : a ticket with time to bill goes in the mass billing, an open ticket in the mass closing
+$isBillable = function ($row) use ($permissiontobill): bool {
+    return $permissiontobill && $row->amount_to_bill > 0;
+};
+$isClosable = function ($row) use ($permissiontoclose): bool {
+    return $permissiontoclose && $row->is_open;
+};
+$billableCount = count(array_filter($rows, $isBillable));
+$closableCount = count(array_filter($rows, $isClosable));
+
 $groups     = array_fill_keys(array_keys($actionStyles), []);
 $groupStats = [];
 foreach ($rows as $row) {
@@ -272,6 +285,9 @@ $tiles = [
     ReedcrmTicketMoney::ACTION_CLOSE    => ['css' => 'mute', 'value' => $summary[ReedcrmTicketMoney::ACTION_CLOSE]['nb'], 'sub' => $langs->trans('TicketMoneyTileCloseSub', getDolGlobalInt('REEDCRM_TICKET_MONEY_DORMANT_DAYS', 90))],
 ];
 $baseParams = ($searchUser > 0 ? '&search_user=' . $searchUser : '') . ($searchText !== '' ? '&search_text=' . urlencode($searchText) : '');
+
+// What a quick close changes (#1287) : tiles, sections, filters and lines, fetched again and swapped in place
+print '<div id="rtm-money-content">';
 print '<div class="rtm-tiles">';
 foreach ($tiles as $key => $tile) {
     $active = $searchAction === $key;
@@ -316,7 +332,11 @@ print '<input type="hidden" name="massaction" value="reedcrm_bill">';
 
 print '<div class="div-table-responsive"><table class="tagtable liste centpercent rtm-table">';
 print '<tr class="liste_titre">';
-print '<th class="center width20"></th>';
+print '<th class="center width20">';
+if ($billableCount > 0 || $closableCount > 0) {
+    print '<input type="checkbox" class="flat reedcrm-ticket-check-all" title="' . dol_escape_htmltag($langs->transnoentitiesnoconv('TicketQuickCloseCheckAll')) . '">';
+}
+print '</th>';
 print '<th>' . $langs->trans('Ticket') . '</th>';
 print '<th>' . $langs->trans('Customer') . '</th>';
 print '<th>' . $langs->trans('TicketMoneyCoverage') . '</th>';
@@ -331,7 +351,6 @@ if (empty($rows)) {
 
 $societyStatic = new Societe($db);
 $totalToBill   = 0.0;
-$billableShown = 0;
 foreach ($groups as $action => $groupRows) {
     // Section header : what to do, how many tickets, how much money
     $groupStyle = $actionStyles[$action];
@@ -354,11 +373,10 @@ foreach ($groups as $action => $groupRows) {
 
         print '<tr class="oddeven rtm-row rtm-action-' . $row->action . '">';
 
-        // Selection : only a ticket with time to bill goes in the mass billing
+        // Selection : a ticket with time to bill goes in the mass billing, an open ticket in the mass closing
         print '<td class="center">';
-        if ($row->amount_to_bill > 0 && $permissiontobill) {
-            print '<input type="checkbox" class="flat checkforselect" name="toselect[]" value="' . $row->id . '">';
-            $billableShown++;
+        if ($isBillable($row) || $isClosable($row)) {
+            print '<input type="checkbox" class="flat checkforselect" name="toselect[]" value="' . $row->id . '" data-billable="' . ($isBillable($row) ? 1 : 0) . '" data-closable="' . ($isClosable($row) ? 1 : 0) . '">';
         }
         print '</td>';
 
@@ -468,12 +486,20 @@ foreach ($groups as $action => $groupRows) {
 
         // Next action : one button
         print '<td class="right nowraponall">';
-        print reedcrm_ticket_money_action_button($money, $row, $selfUrl, ['bill' => $permissiontobill, 'quote' => $permissiontoquote]);
+        print reedcrm_ticket_money_action_button($money, $row, $selfUrl, ['bill' => $permissiontobill, 'quote' => $permissiontoquote, 'close' => $permissiontoclose]);
+        $smallActions = '';
         // Customer late in paying : chase, or handle the ticket anyway under reserve (and take it back)
         if ($permissiontoreserve && $row->action === ReedcrmTicketMoney::ACTION_RELAUNCH) {
-            print '<div class="rtm-line"><a class="rtm-action warn rtm-action-small" href="' . dol_escape_htmltag($selfUrl . '&action=reserve&id=' . $row->id . '&token=' . newToken()) . '" title="' . dol_escape_htmltag($langs->trans('TicketMoneyActionReserveHelp', ReedcrmTicketMoney::getReserveDays())) . '"><i class="fas fa-hand-holding-usd paddingright"></i>' . $langs->trans('TicketMoneyActionReserve') . '</a></div>';
+            $smallActions .= '<a class="rtm-action warn rtm-action-small" href="' . dol_escape_htmltag($selfUrl . '&action=reserve&id=' . $row->id . '&token=' . newToken()) . '" title="' . dol_escape_htmltag($langs->trans('TicketMoneyActionReserveHelp', ReedcrmTicketMoney::getReserveDays())) . '"><i class="fas fa-hand-holding-usd paddingright"></i>' . $langs->trans('TicketMoneyActionReserve') . '</a>';
         } elseif ($permissiontoreserve && $money->isInReserve($row)) {
-            print '<div class="rtm-line"><a class="rtm-action mute rtm-action-small" href="' . dol_escape_htmltag($selfUrl . '&action=unreserve&id=' . $row->id . '&token=' . newToken()) . '" title="' . dol_escape_htmltag($langs->trans('TicketMoneyActionUnreserveHelp')) . '"><i class="fas fa-undo paddingright"></i>' . $langs->trans('TicketMoneyActionUnreserve') . '</a></div>';
+            $smallActions .= '<a class="rtm-action mute rtm-action-small" href="' . dol_escape_htmltag($selfUrl . '&action=unreserve&id=' . $row->id . '&token=' . newToken()) . '" title="' . dol_escape_htmltag($langs->trans('TicketMoneyActionUnreserveHelp')) . '"><i class="fas fa-undo paddingright"></i>' . $langs->trans('TicketMoneyActionUnreserve') . '</a>';
+        }
+        // Quick close of an open ticket, on the spot (#1287) : a dormant one already has it as its next action
+        if ($isClosable($row) && $row->action !== ReedcrmTicketMoney::ACTION_CLOSE) {
+            $smallActions .= reedcrm_ticket_quick_close_button((int) $row->id, $row->ref, 'rtm-action mute rtm-action-small');
+        }
+        if ($smallActions !== '') {
+            print '<div class="rtm-line rtm-close-actions">' . $smallActions . '</div>';
         }
         print '</td>';
 
@@ -487,11 +513,21 @@ if (!empty($rows)) {
 }
 print '</table></div>';
 
-if ($billableShown > 0) {
-    print '<div class="rtm-massaction"><button type="submit" class="button" name="confirmmassaction" value="1"><i class="fas fa-file-invoice-dollar paddingright"></i>' . $langs->trans('TicketMoneyMassBill') . '</button>';
-    print ' <span class="opacitymedium">' . $langs->trans('TicketMoneyMassBillHelp') . '</span></div>';
+if ($billableCount > 0 || $closableCount > 0) {
+    print '<div class="rtm-massaction">';
+    if ($billableCount > 0) {
+        print '<span><button type="submit" class="button" name="confirmmassaction" value="1"><i class="fas fa-file-invoice-dollar paddingright"></i>' . $langs->trans('TicketMoneyMassBill') . '</button>';
+        print ' <span class="opacitymedium">' . $langs->trans('TicketMoneyMassBillHelp') . '</span></span>';
+    }
+    // Closing of the selection, in the background (#1287) : the closed tickets checked for billing are left out
+    if ($closableCount > 0) {
+        print '<span><button type="button" class="button reedcrm-ticket-mass-close"><i class="fas fa-check paddingright"></i>' . $langs->trans('TicketQuickCloseSelection') . '</button>';
+        print ' <span class="opacitymedium">' . $langs->trans('TicketQuickCloseSelectionHelp') . '</span></span>';
+    }
+    print '</div>';
 }
 print '</form>';
+print '</div>';
 
 $product = $money->getProduct();
 print '<div class="rtm-legend">' . $langs->trans(
@@ -501,6 +537,14 @@ print '<div class="rtm-legend">' . $langs->trans(
     !empty($product) ? price($product['price'], 0, $langs, 1, 0, 0, $currency) : '-',
     getDolGlobalInt('REEDCRM_TICKET_MONEY_ROUNDING_MINUTES', 15)
 ) . '</div>';
+
+// Settings of the quick close (#1287) : the filters are in the URL, the page is fetched again and its content swapped
+if ($permissiontoclose) {
+    $ticketQuickCloseRefresh     = '#rtm-money-content';
+    $ticketQuickCloseRefreshForm = false;
+    $ticketQuickCloseLoadScript  = false;
+    require __DIR__ . '/../core/tpl/reedcrm_ticket_quick_close.tpl.php';
+}
 
 // End of page
 llxFooter();
