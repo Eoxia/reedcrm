@@ -30,9 +30,6 @@ if (file_exists('../reedcrm.main.inc.php')) {
     die('Include of reedcrm main fails');
 }
 
-// Load Saturne librairies
-dol_include_once('/saturne/lib/object.lib.php');
-
 // Load Dolibarr librairies
 require_once DOL_DOCUMENT_ROOT . '/projet/class/project.class.php';
 require_once DOL_DOCUMENT_ROOT . '/contact/class/contact.class.php';
