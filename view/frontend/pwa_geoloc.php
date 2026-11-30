@@ -76,7 +76,7 @@ $project      = new Project($db);
 $contact      = new Contact($db);
 
 // Security check
-$permissiontoread = $user->rights->reedcrm->address->read;
+$permissiontoread = $user->hasRight('reedcrm', 'address', 'read');
 saturne_check_access($permissiontoread);
 
 /*

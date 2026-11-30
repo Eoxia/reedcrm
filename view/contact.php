@@ -81,8 +81,8 @@ if ($socid > 0) {
 require_once DOL_DOCUMENT_ROOT . '/core/actions_fetchobject.inc.php'; // Must be included, not include_once
 
 // Security check - Protection if external user
-$permissionToRead = $user->rights->societe->contact->lire;
-$permissionToAdd  = $user->rights->facture->creer;
+$permissionToRead = $user->hasRight('societe', 'contact', 'lire');
+$permissionToAdd  = $user->hasRight('facture', 'creer');
 saturne_check_access($permissionToRead);
 
 /*

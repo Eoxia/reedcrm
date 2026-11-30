@@ -87,9 +87,9 @@ $project->fetch($fromId ?? 0, $fromId > 0 ? '' : $ref);
 $fromId = ($fromId > 0 ? $fromId : $project->id);
 
 // Security check - Protection if external user
-$permissiontoread   = $user->rights->reedcrm->address->read;
-$permissiontoadd    = $user->rights->reedcrm->address->write;
-$permissiontodelete = $user->rights->reedcrm->address->delete;
+$permissiontoread   = $user->hasRight('reedcrm', 'address', 'read');
+$permissiontoadd    = $user->hasRight('reedcrm', 'address', 'write');
+$permissiontodelete = $user->hasRight('reedcrm', 'address', 'delete');
 saturne_check_access($permissiontoread);
 
 /*
