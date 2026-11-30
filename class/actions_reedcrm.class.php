@@ -62,6 +62,12 @@ class ActionsReedcrm
     private static bool $listCssLoaded = false;
 
     /**
+     * @var array<int,array{ref:string,subject:string}> Open tickets shown by the ticket list, by ID : their status badge opens the
+     *                                                  quick close modal (#1287). Static for the same reason as above
+     */
+    private static array $ticketQuickCloseLines = [];
+
+    /**
      * Constructor
      *
      * @param DoliDB $db Database handler
@@ -90,6 +96,26 @@ class ActionsReedcrm
         $contexts = preg_replace('/_saturne$/', '', explode(':', $parameters['context'] ?? ''));
 
         return count(array_intersect($contexts, $names)) > 0;
+    }
+
+    /**
+     * Whether the page is the native ticket list (alone, or the Tickets tab of a third party or of a project), shown as a
+     * table to a user allowed to close tickets : the status badge of an open ticket then opens the quick close modal (#1287)
+     *
+     * @param  array $parameters Hook metadatas (context, etc...)
+     * @return bool              True when the open tickets of the list can be closed from it
+     */
+    protected function isTicketQuickCloseList(array $parameters): bool
+    {
+        global $user;
+
+        if (!$this->isContext($parameters, ['ticketlist', 'thirdpartyticket', 'projectticket']) || GETPOST('mode', 'alpha') === 'kanban') {
+            return false;
+        }
+
+        require_once __DIR__ . '/../lib/reedcrm_ticket_quick_close.lib.php';
+
+        return reedcrm_ticket_user_can_close($user);
     }
 
     /**
@@ -1351,6 +1377,14 @@ class ActionsReedcrm
             require __DIR__ . '/../core/tpl/reedcrm_email_preview.tpl.php';
         }
 
+        // Native ticket list: quick close modal of the open tickets it shows (#1287), opened by their status badge, with its
+        // script, which the bundle never brings there
+        if ($this->isTicketQuickCloseList($parameters) && !empty(self::$ticketQuickCloseLines)) {
+            $langs->load('reedcrm@reedcrm');
+            $ticketQuickCloseLines = self::$ticketQuickCloseLines;
+            require __DIR__ . '/../core/tpl/reedcrm_ticket_quick_close_modal.tpl.php';
+        }
+
         // Same preference, offered as a setting in the display setup of a user
         if (strpos($parameters['context'], 'userihm') !== false && is_object($object) && $object->id > 0) {
             $langs->load('reedcrm@reedcrm');
@@ -1543,6 +1577,13 @@ class ActionsReedcrm
     public function printFieldListValue(array $parameters): int
     {
         global $conf, $db, $langs, $object, $user;
+
+        // Native ticket list: an open ticket of the line can be closed from its status badge (#1287). Nothing is printed in
+        // the line, the modal printed with the footer gets the list of these tickets
+        $ticketLine = $parameters['obj'] ?? null;
+        if ($this->isTicketQuickCloseList($parameters) && is_object($ticketLine) && reedcrm_ticket_is_closable_status((int) $ticketLine->fk_statut)) {
+            self::$ticketQuickCloseLines[(int) $ticketLine->rowid] = ['ref' => (string) $ticketLine->ref, 'subject' => (string) $ticketLine->subject];
+        }
 
         // Do something only for the current context
         if (strpos($parameters['context'], 'projectlist') !== false) {
