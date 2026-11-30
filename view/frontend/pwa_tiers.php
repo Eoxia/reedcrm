@@ -26,12 +26,13 @@ $conf->dol_hide_topmenu  = 1;
 $conf->dol_hide_leftmenu = 1;
 $conf->global->MAIN_FAVICON_URL = dol_buildpath('/reedcrm/img/reedcrm_color_512.png', 1);
 
-llxHeader('', $title, $help_url, '', 0, 0, $moreJS, $moreCSS, '', 'template-pwa pwa-tiers-list');
-
+// Before the header: accessforbidden() prints its own page
 if (!$user->hasRight('societe', 'lire')) {
     accessforbidden($langs->trans('NotEnoughPermissions'));
     exit;
 }
+
+llxHeader('', $title, $help_url, '', 0, 0, $moreJS, $moreCSS, '', 'template-pwa pwa-tiers-list');
 
 // Define specific indicators for this page (optional)
 $pwaHeaderCenterHtml = '<div style="background: #e2e8f0; padding: 4px 10px; border-radius: 12px; font-size: 13px; font-weight: bold; color: #475569;"><i class="fas fa-building"></i> 99 Tiers</div>';

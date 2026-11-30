@@ -298,6 +298,8 @@ if ($action == 'create' && $fromId > 0) {
 
     print '<div class="addresses-container">';
 
+    // Empty list for a project without any address contact, read by the table template
+    $addresses  = [];
     $parameters = ['contact' => $contact];
     $reshook    = $hookmanager->executeHooks('reedcrmAddressType', $parameters, $objectLinked); // Note that $action and $objectLinked may have been modified by some hooks
     if ($reshook > 0) {
