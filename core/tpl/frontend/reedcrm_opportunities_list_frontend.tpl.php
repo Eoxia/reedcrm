@@ -392,7 +392,7 @@ $pwaDocs = reedcrm_get_pwa_projects_documents($pwaProjectIds);
 
         <!-- ROW DOCS BAR (chain bar fragment, shared) -->
         <?php
-        print reedcrm_chain_bar_styles(); // emitted once per page (static guard)
+        print reedcrm_chain_bar_assets(); // emitted once per page (static guard)
         $chainBarDocs = $pwaDocs[$project->id] ?? [];
         include __DIR__ . '/reedcrm_opportunity_chain_bar.tpl.php';
         ?>

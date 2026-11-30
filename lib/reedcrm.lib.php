@@ -106,10 +106,110 @@ function reedcrm_admin_prepare_head(): array
 }
 
 /**
- * Bulk fetch latest documents for a list of project IDs.
+ * Statuses that make a document of a chain step cancelled or refused, per step.
+ * Proposal not signed = 3, sales order cancelled = -1, invoice abandoned = 3. Supplier pieces deferred to v2.
+ *
+ * @return array<string,int[]> [step key => cancelled statuses]
+ */
+function reedcrm_chain_cancelled_statuses(): array
+{
+    return ['propal' => [3], 'commande' => [-1], 'facture' => [3]];
+}
+
+/**
+ * Statuses of the accepted documents of a step, per step: proposal signed = 2 or billed = 4.
+ *
+ * @return array<string,int[]> [step key => accepted statuses]
+ */
+function reedcrm_chain_accepted_statuses(): array
+{
+    return ['propal' => [2, 4]];
+}
+
+/**
+ * Steps whose documents get a total in the documents panel of the chain bar: orders, invoices and payments.
+ * Proposals are alternatives or renewals of one another, so their amounts are never added up.
+ *
+ * @return string[] Step keys
+ */
+function reedcrm_chain_totalled_steps(): array
+{
+    return ['commande', 'facture', 'payment'];
+}
+
+/**
+ * Build the entry of one chain step from all the documents of its type.
+ * The step stands for its latest live document (for a proposal, the latest signed or billed one first; a
+ * credit note only when the step has no other live invoice), or for its latest document when every one is
+ * cancelled; 'documents' keeps them all, oldest first.
+ *
+ * @param  string $key       Step key (propal, commande, facture...)
+ * @param  array  $documents Documents of the step, oldest first: ['ref','amount','status','url'(,'credit_note')]
+ * @return array             ['ref','amount','status','url','documents' => [['ref','amount','status','url','cancelled'], ...]]
+ */
+function reedcrm_chain_step_entry(string $key, array $documents): array
+{
+    $cancelledStatuses = reedcrm_chain_cancelled_statuses()[$key] ?? [];
+    $preferredStatuses = reedcrm_chain_accepted_statuses()[$key] ?? [];
+
+    $latest = null;
+    $latestLive = null;
+    $latestLiveMain = null;
+    $latestPreferred = null;
+    foreach ($documents as $index => $document) {
+        $status = isset($document['status']) ? (int) $document['status'] : null;
+        $documents[$index]['cancelled'] = $status !== null && in_array($status, $cancelledStatuses, true);
+
+        $latest = $index;
+        if (!$documents[$index]['cancelled']) {
+            $latestLive = $index;
+            if (empty($document['credit_note'])) {
+                $latestLiveMain = $index;
+            }
+        }
+        if ($status !== null && in_array($status, $preferredStatuses, true)) {
+            $latestPreferred = $index;
+        }
+    }
+
+    $representative = $documents[$latestPreferred ?? $latestLiveMain ?? $latestLive ?? $latest] ?? ['ref' => null, 'amount' => null, 'status' => null, 'url' => ''];
+    unset($representative['cancelled']);
+    $representative['documents'] = array_values($documents);
+
+    return $representative;
+}
+
+/**
+ * Total of the live documents of a step, shown in its documents panel only: the amount check of
+ * reedcrm_compute_opportunity_chain() keeps the document the step stands for, since a project often carries
+ * one invoice a year for the same proposal and a sum would then raise a false mismatch.
+ *
+ * @param  string     $key  Step key
+ * @param  array|null $step Step entry of reedcrm_get_pwa_projects_documents()
+ * @return array{total:float|null,count:int} Total of the live documents with an amount, and their number
+ */
+function reedcrm_chain_step_total(string $key, ?array $step): array
+{
+    $total = null;
+    $count = 0;
+    if (!empty($step['documents']) && in_array($key, reedcrm_chain_totalled_steps(), true)) {
+        foreach ($step['documents'] as $document) {
+            if (empty($document['cancelled']) && isset($document['amount'])) {
+                $total = (float) $total + (float) $document['amount'];
+                $count++;
+            }
+        }
+    }
+
+    return ['total' => $total, 'count' => $count];
+}
+
+/**
+ * Bulk fetch the documents of a list of project IDs, one query per document type.
  *
  * @param array $projectIds Array of project IDs
- * @return array Multi-dimensional array: [project_id][doc_type] => ['ref' => ..., 'amount' => ..., 'url' => ...]
+ * @return array Multi-dimensional array: [project_id][doc_type] => ['ref', 'amount', 'status', 'url', 'documents' => [...]]
+ *               (see reedcrm_chain_step_entry()); 'montant' has no 'documents'; [project_id]['totals'] => ['invoiced', 'paid']
  */
 function reedcrm_get_pwa_projects_documents(array $projectIds): array
 {
@@ -153,31 +253,32 @@ function reedcrm_get_pwa_projects_documents(array $projectIds): array
         }
     }
 
-    // Helper closure to query simple tables
-    $querySimpleTable = function ($constantName, $tableName, $key, $urlPath, $hasAmount = true) use ($db, $idListStr, &$results) {
+    // Helper closure to query simple tables: every document of the projects, oldest first, in one query
+    $querySimpleTable = function ($constantName, $tableName, $key, $urlPath, $hasAmount = true, $hasCreditNotes = false) use ($db, $idListStr, &$results) {
         global $conf;
         if (empty($conf->global->$constantName)) {
             return;
         }
 
-        $sql = "SELECT t.fk_projet, t.rowid, t.ref, t.fk_statut AS status" . ($hasAmount ? ", t.total_ht" : "") . "
+        $sql = "SELECT t.fk_projet, t.rowid, t.ref, t.fk_statut AS status" . ($hasAmount ? ", t.total_ht" : "") . ($hasCreditNotes ? ", t.type" : "") . "
                 FROM " . MAIN_DB_PREFIX . $tableName . " t
-                INNER JOIN (
-                    SELECT fk_projet, MAX(rowid) as max_id
-                    FROM " . MAIN_DB_PREFIX . $tableName . "
-                    WHERE fk_projet IN (" . $idListStr . ")
-                    GROUP BY fk_projet
-                ) latest ON t.rowid = latest.max_id";
+                WHERE t.fk_projet IN (" . $idListStr . ")
+                ORDER BY t.fk_projet, t.rowid";
 
         $res = $db->query($sql);
         if ($res) {
+            $documents = [];
             while ($row = $db->fetch_object($res)) {
-                $results[$row->fk_projet][$key] = [
+                $documents[$row->fk_projet][] = [
                     'ref' => $row->ref,
                     'amount' => $hasAmount ? (float)$row->total_ht : null,
                     'status' => isset($row->status) ? (int) $row->status : null,
-                    'url' => DOL_URL_ROOT . $urlPath . $row->rowid
+                    'url' => DOL_URL_ROOT . $urlPath . $row->rowid,
+                    'credit_note' => $hasCreditNotes && (int) $row->type === 2, // Facture::TYPE_CREDIT_NOTE, class not loaded on every page
                 ];
+            }
+            foreach ($documents as $projectId => $projectDocuments) {
+                $results[$projectId][$key] = reedcrm_chain_step_entry($key, $projectDocuments);
             }
         }
     };
@@ -195,38 +296,37 @@ function reedcrm_get_pwa_projects_documents(array $projectIds): array
     $querySimpleTable('REEDCRM_PWA_SHOW_RECEPTION', 'reception', 'reception', '/reception/card.php?id=', false);
 
     // 6. Facture fournisseur
-    $querySimpleTable('REEDCRM_PWA_SHOW_FACTURE_FOURN', 'facture_fourn', 'facture_fourn', '/fourn/facture/card.php?id=');
+    $querySimpleTable('REEDCRM_PWA_SHOW_FACTURE_FOURN', 'facture_fourn', 'facture_fourn', '/fourn/facture/card.php?id=', true, true);
 
     // 7. Expedition
     $querySimpleTable('REEDCRM_PWA_SHOW_EXPEDITION', 'expedition', 'expedition', '/expedition/card.php?id=', false);
 
     // 8. Facture
-    $querySimpleTable('REEDCRM_PWA_SHOW_FACTURE', 'facture', 'facture', '/compta/facture/card.php?id=');
+    $querySimpleTable('REEDCRM_PWA_SHOW_FACTURE', 'facture', 'facture', '/compta/facture/card.php?id=', true, true);
 
-    // 9. Payment (transitively linked via payments on invoices)
+    // 9. Payment (transitively linked via payments on invoices): every payment, with the part paid on the invoices of the project
     if (!empty($conf->global->REEDCRM_PWA_SHOW_PAYMENT)) {
-        $sql = "SELECT f.fk_projet, p.ref, p.amount, p.rowid
+        $sql = "SELECT f.fk_projet, p.rowid, p.ref, SUM(pf.amount) AS amount
                 FROM " . MAIN_DB_PREFIX . "paiement p
                 JOIN " . MAIN_DB_PREFIX . "paiement_facture pf ON pf.fk_paiement = p.rowid
                 JOIN " . MAIN_DB_PREFIX . "facture f ON f.rowid = pf.fk_facture
-                INNER JOIN (
-                    SELECT f2.fk_projet, MAX(p2.rowid) as max_id
-                    FROM " . MAIN_DB_PREFIX . "paiement p2
-                    JOIN " . MAIN_DB_PREFIX . "paiement_facture pf2 ON pf2.fk_paiement = p2.rowid
-                    JOIN " . MAIN_DB_PREFIX . "facture f2 ON f2.rowid = pf2.fk_facture
-                    WHERE f2.fk_projet IN (" . $idListStr . ")
-                    GROUP BY f2.fk_projet
-                ) latest ON p.rowid = latest.max_id AND f.fk_projet = latest.fk_projet";
+                WHERE f.fk_projet IN (" . $idListStr . ")
+                GROUP BY f.fk_projet, p.rowid, p.ref
+                ORDER BY f.fk_projet, p.rowid";
 
         $res = $db->query($sql);
         if ($res) {
+            $documents = [];
             while ($row = $db->fetch_object($res)) {
-                $results[$row->fk_projet]['payment'] = [
+                $documents[$row->fk_projet][] = [
                     'ref' => $row->ref,
                     'amount' => (float)$row->amount,
                     'status' => null,
                     'url' => DOL_URL_ROOT . '/compta/paiement/card.php?id=' . $row->rowid
                 ];
+            }
+            foreach ($documents as $projectId => $projectDocuments) {
+                $results[$projectId]['payment'] = reedcrm_chain_step_entry('payment', $projectDocuments);
             }
         }
     }
@@ -259,7 +359,7 @@ function reedcrm_get_pwa_projects_documents(array $projectIds): array
  * Compute, per piece, the chain state (done/current/todo) and the inconsistencies for one opportunity.
  * Pure function: everything is derived from the documents array of reedcrm_get_pwa_projects_documents().
  *
- * @param  array $docs One project entry: [ key => ['ref','amount','status','url'] | null, 'totals' => ['invoiced','paid'] ]
+ * @param  array $docs One project entry: [ key => ['ref','amount','status','url','documents'] | null, 'totals' => ['invoiced','paid'] ]
  * @return array<string,array{state:string,issues:array<array{level:string,msg:string}>}>
  */
 function reedcrm_compute_opportunity_chain(array $docs): array
@@ -294,7 +394,7 @@ function reedcrm_compute_opportunity_chain(array $docs): array
         }
     };
 
-    // Reference amount: opportunity amount, fallback to the proposal amount
+    // Reference amount: opportunity amount, fallback to the proposal amount (the latest accepted one, see reedcrm_chain_step_entry())
     $ref = null;
     if (!empty($docs['montant']['amount'])) {
         $ref = (float) $docs['montant']['amount'];
@@ -304,6 +404,7 @@ function reedcrm_compute_opportunity_chain(array $docs): array
     $tolerance = (float) getDolGlobalString('REEDCRM_PWA_AMOUNT_TOLERANCE', '0.01');
 
     // 1. Montant divergent (warn) — customer-side amount pieces vs the reference amount
+    // Each step is checked on the document it stands for: its latest live one, the latest accepted proposal first.
     if ($ref !== null && $ref > 0) {
         // When montant is absent, propal becomes the reference, so the propal check below is a harmless no-op.
         foreach (['propal', 'commande', 'facture'] as $key) {
@@ -313,10 +414,9 @@ function reedcrm_compute_opportunity_chain(array $docs): array
         }
     }
 
-    // 2. Document annulé/refusé (warn) — cancelled/refused latest doc status
-    // Cancelled/refused latest doc (propal "not signed" = 3, commande canceled = -1, facture abandoned = 3). Supplier pieces deferred to v2.
-    $cancelled = ['propal' => [3], 'commande' => [-1], 'facture' => [3]];
-    foreach ($cancelled as $key => $badStatuses) {
+    // 2. Document annulé/refusé (warn) — the step stands for its latest live document, so its status is
+    // a cancelled one only when every document of the step is cancelled or refused
+    foreach (reedcrm_chain_cancelled_statuses() as $key => $badStatuses) {
         if ($present[$key] && isset($docs[$key]['status']) && in_array((int) $docs[$key]['status'], $badStatuses, true)) {
             $addIssue($key, 'warn', $langs->trans('PwaIssueCancelled'));
         }
@@ -341,12 +441,13 @@ function reedcrm_compute_opportunity_chain(array $docs): array
 }
 
 /**
- * Return the <style> block for the opportunity chain bar, once per request only.
- * Shared by the PWA opportunities list, the project Overview hook and procard.php.
+ * Return the <style> and <script> blocks of the opportunity chain bar, once per request only.
+ * Shared by the PWA opportunities list, the project Overview hook and procard.php, which do not all load
+ * the reedcrm.min.js bundle: the script that opens the documents panel of a step stays inline.
  *
- * @return string The <style> block on the first call, '' afterwards.
+ * @return string The <style> and <script> blocks on the first call, '' afterwards.
  */
-function reedcrm_chain_bar_styles(): string
+function reedcrm_chain_bar_assets(): string
 {
     static $emitted = false;
     if ($emitted) {
@@ -369,7 +470,99 @@ function reedcrm_chain_bar_styles(): string
     .pwa-doc-badge.err { background:#d34a4a; }
     .pwa-doc-curtag { position:absolute; top:-8px; left:50%; transform:translateX(-50%); background:#3b76e8; color:#fff; font-size:8px; padding:1px 6px; border-radius:8px; font-weight:700; white-space:nowrap; }
     .pwa-doc-bar.icons-only .pwa-doc-item { padding:0; width:34px; height:34px; justify-content:center; }
-    .pwa-doc-bar.icons-only .pwa-doc-label, .pwa-doc-bar.icons-only .pwa-doc-item > span:not(.pwa-doc-badge), .pwa-doc-bar.icons-only .pwa-doc-item > a { display:none; }
+    .pwa-doc-bar.icons-only .pwa-doc-label, .pwa-doc-bar.icons-only .pwa-doc-item > span:not(.pwa-doc-badge):not(.pwa-doc-count), .pwa-doc-bar.icons-only .pwa-doc-item > a { display:none; }
     .pwa-doc-label { font-weight: 500; color: #64748b; }
-</style>';
+    .pwa-doc-item.has-docs { cursor:pointer; }
+    .pwa-doc-count { position:absolute; bottom:-7px; right:-7px; min-width:16px; height:16px; padding:0 4px; box-sizing:border-box; border-radius:8px; background:#475569; color:#fff; font-size:10px; line-height:16px; text-align:center; font-weight:700; }
+    .pwa-doc-panel { display:none; position:absolute; top:calc(100% + 6px); left:0; z-index:50; min-width:240px; max-width:calc(100vw - 24px); background:#fff; border:1px solid #cbd5e0; border-radius:8px; box-shadow:0 6px 18px rgba(15,23,42,.15); padding:6px 0; color:#334155; font-size:1em; font-weight:400; text-align:left; cursor:default; }
+    .pwa-doc-item.is-open .pwa-doc-panel { display:block; }
+    .pwa-doc-panel-title { padding:2px 10px 6px; margin-bottom:4px; border-bottom:1px solid #e2e8f0; font-weight:600; color:#64748b; white-space:nowrap; }
+    .pwa-doc-panel-row, .pwa-doc-panel-total { display:flex; align-items:baseline; gap:10px; padding:3px 10px; white-space:nowrap; }
+    .pwa-doc-panel-amount { margin-left:auto; font-variant-numeric:tabular-nums; }
+    .pwa-doc-panel-status { color:#64748b; font-size:.9em; }
+    .pwa-doc-panel-row.is-cancelled, .pwa-doc-panel-row.is-cancelled a, .pwa-doc-panel-row.is-cancelled .pwa-doc-panel-status { color:#94a3b8; text-decoration:line-through; }
+    .pwa-doc-panel-total { margin-top:4px; padding-top:5px; border-top:1px solid #e2e8f0; font-weight:600; }
+</style>
+<script>
+(function () {
+    if (window.reedcrmChainBarPanel) {
+        return;
+    }
+    window.reedcrmChainBarPanel = true;
+
+    // Horizontal bounds left visible by the viewport and by every ancestor that clips its overflow (.page-content of the PWA)
+    function visibleBounds(element) {
+        var bounds = { left: 0, right: document.documentElement.clientWidth };
+        for (var parent = element.parentElement; parent && parent !== document.body; parent = parent.parentElement) {
+            if (getComputedStyle(parent).overflowX !== "visible") {
+                var rect = parent.getBoundingClientRect();
+                bounds.left = Math.max(bounds.left, rect.left);
+                bounds.right = Math.min(bounds.right, rect.right);
+            }
+        }
+        return bounds;
+    }
+
+    // Open under the step, shifted sideways (and narrowed if need be) to stay whole inside the visible bounds
+    function placePanel(item, panel) {
+        var bounds = visibleBounds(item);
+        var available = Math.max(160, bounds.right - bounds.left - 8);
+        panel.style.left = "";
+        panel.style.maxWidth = available + "px";
+        panel.style.minWidth = Math.min(240, available) + "px";
+        var rect = panel.getBoundingClientRect();
+        var shift = 0;
+        if (rect.right > bounds.right - 4) {
+            shift = bounds.right - 4 - rect.right;
+        }
+        if (rect.left + shift < bounds.left + 4) {
+            shift = bounds.left + 4 - rect.left;
+        }
+        if (shift) {
+            panel.style.left = shift + "px";
+        }
+        // The PWA lists scroll inside .page-content: bring a panel opened near its bottom fully into view
+        panel.scrollIntoView({ block: "nearest", inline: "nearest" });
+    }
+
+    function closeAll(except) {
+        document.querySelectorAll(".pwa-doc-item.is-open").forEach(function (item) {
+            if (item !== except) {
+                item.classList.remove("is-open");
+                item.setAttribute("aria-expanded", "false");
+            }
+        });
+    }
+
+    // A click on a step with documents toggles its panel; its links still navigate, a click elsewhere closes it
+    document.addEventListener("click", function (event) {
+        var item = event.target.closest ? event.target.closest(".pwa-doc-item.has-docs") : null;
+        if (!item) {
+            closeAll(null);
+            return;
+        }
+        if (event.target.closest("a") || event.target.closest(".pwa-doc-panel")) {
+            return;
+        }
+        event.preventDefault();
+        var open = !item.classList.contains("is-open");
+        closeAll(item);
+        item.classList.toggle("is-open", open);
+        item.setAttribute("aria-expanded", open ? "true" : "false");
+        var panel = item.querySelector(".pwa-doc-panel");
+        if (open && panel) {
+            placePanel(item, panel);
+        }
+    });
+
+    document.addEventListener("keydown", function (event) {
+        if (event.key === "Escape") {
+            closeAll(null);
+        } else if ((event.key === "Enter" || event.key === " ") && event.target.classList && event.target.classList.contains("has-docs")) {
+            event.preventDefault();
+            event.target.click();
+        }
+    });
+})();
+</script>';
 }
