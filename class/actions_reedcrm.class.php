@@ -484,7 +484,7 @@ class ActionsReedcrm
         $reedcrmChainDocs = reedcrm_get_pwa_projects_documents([$object->id]);
         $chainBarDocs     = $reedcrmChainDocs[$object->id] ?? [];
 
-        print reedcrm_chain_bar_styles();
+        print reedcrm_chain_bar_assets();
         include __DIR__ . '/../core/tpl/frontend/reedcrm_opportunity_chain_bar.tpl.php';
 
         return 0;
