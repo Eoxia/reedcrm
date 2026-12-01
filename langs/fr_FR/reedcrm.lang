@@ -63,6 +63,8 @@ QuickCreationReminderDefaultLabel = Rappel : %s
 QuickCreationReminderCreated = Rappel programmé le %s
 ErrorQuickCreationReminderDateInPast = La date du rappel doit être dans le futur
 QuickCreationThirdPartyAddressDescription = Afficher l'adresse, le code postal, la ville et le pays du tiers
+QuickCreationDetectedAddress = Position détectée :
+QuickCreationUseDetectedAddress = Utiliser cette adresse
 QuickCreationProjectAddress = Adresse du projet
 ErrorQuickCreationReminder = L'opportunité a bien été créée, mais pas son rappel
 
