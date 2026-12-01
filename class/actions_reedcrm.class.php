@@ -4044,7 +4044,8 @@ EOT;
         if (strpos($parameters['context'], 'call_list_card') !== false) {
             $mobileUrl        = dol_buildpath('/reedcrm/view/frontend/pwa_call_list.php', 1) . '?id=' . (int) $object->id;
             $this->resprints  = '<div class="refidno">';
-            $this->resprints .= '<a href="' . dol_escape_htmltag($mobileUrl) . '" target="_blank">';
+            // A Saturne button rather than a plain link: the small link under the ref went unnoticed (#1265)
+            $this->resprints .= '<a class="wpeo-button button-blue button-radius-2 call-list-mobile-view-link" href="' . dol_escape_htmltag($mobileUrl) . '" target="_blank">';
             $this->resprints .= '<i class="fas fa-mobile-alt"></i> ' . $langs->transnoentities('MobileView');
             $this->resprints .= '</a>';
             $this->resprints .= '</div>';

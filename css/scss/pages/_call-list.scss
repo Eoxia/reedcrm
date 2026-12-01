@@ -119,6 +119,24 @@
     }
 }
 
+// "Vue mobile" button under the ref of the call list banner: the theme link colour would beat the button one
+.call-list-mobile-view-link.wpeo-button {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-weight: 600;
+
+    &:link,
+    &:visited,
+    &:hover {
+        color: #fff;
+    }
+
+    i {
+        font-size: 1.3em;
+    }
+}
+
 .call-list-add-box {
     margin-top: 0;
     width: 100%;
