@@ -331,7 +331,7 @@ window.reedcrm.eventpro.bindModalContentEvents = function () {
           if (response.message && typeof window.saturne !== 'undefined' && window.saturne.notification) {
             window.saturne.notification.success(response.message);
           }
-          // The event is saved, only the time spent on its project could not be logged
+          // The event is saved, only a follow-up failed: time spent on its project, e-mail to a colleague mentioned
           if (response.warning && typeof $.jnotify === 'function') {
             $.jnotify(response.warning, 'warning', true);
           }

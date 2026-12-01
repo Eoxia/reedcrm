@@ -58,12 +58,14 @@ $reminderDate      = GETPOSTISSET('reminder_year') ? dol_mktime(0, 0, 0, GETPOST
             <?php endif; ?>
         </div>
 
+        <?php // "@" mentions a colleague or a contact, "/" picks the type, in the reminder title (#851) ?>
+        <?php require __DIR__ . '/eventpro_mention_config.tpl.php'; ?>
         <div class="reedcrm-reminder-field">
             <label for="reminder_title">
                 <i class="fas fa-pen reedcrm-reminder-label-picto"></i>
                 <?php echo $langs->trans('RelaunchWhat'); ?>
             </label>
-            <input type="text" id="reminder_title" name="reminder_title" maxlength="255" autofocus
+            <input type="text" id="reminder_title" name="reminder_title" class="reedcrm-mention-field" maxlength="255" autocomplete="off" autofocus
                    placeholder="<?php echo dol_escape_htmltag($langs->trans('RelaunchReminderTitlePlaceholder')); ?>"
                    value="<?php echo dol_escape_htmltag(GETPOSTISSET('reminder_title') ? GETPOST('reminder_title') : ''); ?>">
         </div>

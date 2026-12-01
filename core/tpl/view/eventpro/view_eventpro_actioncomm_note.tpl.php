@@ -5,18 +5,20 @@ require_once DOL_DOCUMENT_ROOT . '/core/lib/date.lib.php';
 ?>
 
 <div class="wpeo-grid grid-1">
+    <?php // "@" mentions a colleague or a contact, "/" picks the type of the event, in the fields carrying reedcrm-mention-field (#851) ?>
+    <?php require __DIR__ . '/eventpro_mention_config.tpl.php'; ?>
     <?php // The titles of the sections are only shown in the App (eventpro-app-only), the desktop boxes carry placeholders ?>
     <div>
         <span class="eventpro-field-title eventpro-app-only"><i class="fas fa-pen reedcrm-reminder-label-picto"></i><?php echo $langs->trans('Title'); ?></span>
         <label for="title">
-            <input type="text" id="title" name="title"  maxlength="255" placeholder="<?php echo $langs->trans('Title'); ?>" value="<?php echo dol_escape_htmltag((GETPOSTISSET('title') ? GETPOST('title') : '')); ?>">
+            <input type="text" id="title" name="title" class="reedcrm-mention-field" maxlength="255" autocomplete="off" placeholder="<?php echo $langs->trans('Title'); ?>" value="<?php echo dol_escape_htmltag((GETPOSTISSET('title') ? GETPOST('title') : '')); ?>">
         </label>
     </div>
     <div>
         <span class="eventpro-field-title eventpro-app-only"><i class="fas fa-align-left reedcrm-reminder-label-picto"></i><?php echo $langs->trans('Description'); ?></span>
         <div<?php echo !empty($eventProVoiceBlock) ? ' class="eventpro-description-with-voice"' : ''; ?>>
             <label for="description">
-                <textarea name="description" id="description" rows="6" placeholder="<?php echo $langs->trans('Description'); ?>"><?php echo dol_escape_htmltag((GETPOSTISSET('description') ? GETPOST('description', 'restricthtml') : '')); ?></textarea>
+                <textarea name="description" id="description" class="reedcrm-mention-field" rows="6" placeholder="<?php echo dol_escape_htmltag($langs->trans('EventProDescriptionPlaceholder')); ?>"><?php echo dol_escape_htmltag((GETPOSTISSET('description') ? GETPOST('description', 'restricthtml') : '')); ?></textarea>
             </label>
             <?php // Voice note beside the description, on the pages offering it (App, see reedcrm_eventpro_voice_context()) ?>
             <?php echo $eventProVoiceBlock ?? ''; ?>
@@ -43,7 +45,7 @@ require_once DOL_DOCUMENT_ROOT . '/core/lib/date.lib.php';
         <div>
             <span class="eventpro-field-title eventpro-app-only"><i class="fas fa-pen reedcrm-reminder-label-picto"></i><?php echo $langs->trans('RelaunchWhat'); ?></span>
             <label for="reminder_title">
-                <input type="text" id="reminder_title" name="reminder_title" maxlength="255" placeholder="<?php echo $langs->trans('Title'); ?>" value="<?php echo dol_escape_htmltag((GETPOSTISSET('reminder_title') ? GETPOST('reminder_title') : '')); ?>">
+                <input type="text" id="reminder_title" name="reminder_title" class="reedcrm-mention-field" maxlength="255" autocomplete="off" placeholder="<?php echo $langs->trans('Title'); ?>" value="<?php echo dol_escape_htmltag((GETPOSTISSET('reminder_title') ? GETPOST('reminder_title') : '')); ?>">
             </label>
         </div>
 

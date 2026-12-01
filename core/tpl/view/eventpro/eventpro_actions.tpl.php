@@ -193,6 +193,20 @@ if (empty($eventProRedirectAfterTicket)) {
         $actionComm->label        = GETPOST('title');
         $actionComm->note_private = GETPOST('description', 'restricthtml');
 
+        // "@" mentions of the title and of the description (#851): the people mentioned take part in the event
+        require_once __DIR__ . '/../../../../lib/reedcrm_mention.lib.php';
+        $mentionUserIds    = GETPOST('mention_user_ids', 'array:int');
+        $mentionContactIds = GETPOST('mention_contact_ids', 'array:int');
+        $eventMentions     = reedcrm_mention_resolve($db, $user, (int) $actionComm->socid, (int) $actionComm->fk_project, $mentionUserIds, $mentionContactIds, $actionComm->label . "\n" . $actionComm->note_private);
+        foreach (array_keys($eventMentions['users']) as $mentionUserId) {
+            $actionComm->userassigned[$mentionUserId] = ['id' => $mentionUserId, 'transparency' => 0];
+        }
+        foreach (array_keys($eventMentions['contacts']) as $mentionContactId) {
+            $actionComm->socpeopleassigned[$mentionContactId] = $mentionContactId;
+        }
+        $reminderMentions = ['users' => [], 'contacts' => []];
+        $reminderId       = 0;
+
         $result = $actionComm->create($user);
 
         $category->fetch(getDolGlobalInt('REEDCRM_ACTIONCOMM_COMMERCIAL_RELAUNCH_TAG'));
@@ -248,7 +262,30 @@ if (empty($eventProRedirectAfterTicket)) {
             // $result is deliberately not overwritten: a failed reminder used to be reported to the user
             // as a failed event, and blocked the opportunity update below.
             $reminderUserId = GETPOSTINT('reminder_user_id') ?: $user->id;
-            reedcrm_create_call_reminder($db, $user, $reminderLabel, $dateReminder > 0 ? $dateReminder : dol_now(), $reminderUserId, (int) $actionComm->fk_project, (int) $actionComm->socid, GETPOSTINT('contactid'), $reminderType);
+            // "@" mentions of the reminder title: the colleagues are reminded too, the contacts linked to it
+            $reminderMentions = reedcrm_mention_resolve($db, $user, (int) $actionComm->socid, (int) $actionComm->fk_project, $mentionUserIds, $mentionContactIds, $reminderLabel);
+            $reminderId       = reedcrm_create_call_reminder($db, $user, $reminderLabel, $dateReminder > 0 ? $dateReminder : dol_now(), $reminderUserId, (int) $actionComm->fk_project, (int) $actionComm->socid, GETPOSTINT('contactid'), $reminderType, array_keys($reminderMentions['users']), ['contact_ids' => array_keys($reminderMentions['contacts'])]);
+        }
+
+        // E-mail to the colleagues mentioned, once each: about the event, or about the reminder when only it mentions them
+        $mentionWarning = '';
+        if ($result > 0) {
+            $mentionMails = reedcrm_mention_notify($db, $user, array_keys($eventMentions['users']), $actionComm);
+
+            $reminderOnlyUserIds = array_diff(array_keys($reminderMentions['users']), array_keys($eventMentions['users']));
+            $reminderEvent       = new ActionComm($db);
+            if (!empty($reminderOnlyUserIds) && $reminderId > 0 && $reminderEvent->fetch($reminderId) > 0) {
+                $reminderMails          = reedcrm_mention_notify($db, $user, $reminderOnlyUserIds, $reminderEvent);
+                $mentionMails['sent']   += $reminderMails['sent'];
+                $mentionMails['failed'] += $reminderMails['failed'];
+            }
+
+            if ($mentionMails['sent'] > 0) {
+                $eventCreatedMessage .= '. ' . $langs->trans('MentionMailsSent', $mentionMails['sent']);
+            }
+            if ($mentionMails['failed'] > 0) {
+                $mentionWarning = $langs->trans('MentionMailsFailed', $mentionMails['failed']);
+            }
         }
 
         $newOpportunityPercent = GETPOST('new_opportunity_percent');
@@ -262,12 +299,15 @@ if (empty($eventProRedirectAfterTicket)) {
         if ($result > 0) {
             if ($isModal) {
                 header('Content-Type: application/json');
-                echo json_encode(['success' => true, 'message' => $eventCreatedMessage, 'warning' => $timeSpentError]);
+                echo json_encode(['success' => true, 'message' => $eventCreatedMessage, 'warning' => trim($timeSpentError . ' ' . $mentionWarning)]);
                 exit;
             }
             setEventMessages($eventCreatedMessage, null);
             if ($timeSpentError !== '') {
                 setEventMessages($timeSpentError, null, 'warnings');
+            }
+            if ($mentionWarning !== '') {
+                setEventMessages($mentionWarning, null, 'warnings');
             }
             header('Location: ' . $eventProRedirectAfterEvent);
             exit;
@@ -294,28 +334,55 @@ if (empty($eventProRedirectAfterTicket)) {
 
         $reminderId = -1;
         if ($reminderLabel !== '') {
+            // "@" mentions of the title and of the note (#851): the colleagues are reminded too, the contacts linked to it
+            require_once __DIR__ . '/../../../../lib/reedcrm_mention.lib.php';
+            $reminderProjectId = GETPOSTINT('project_id') ?: ($fromType == 'project' ? (int) $id : 0);
+            $reminderMentions  = reedcrm_mention_resolve($db, $user, GETPOSTINT('socid'), $reminderProjectId, GETPOST('mention_user_ids', 'array:int'), GETPOST('mention_contact_ids', 'array:int'), $reminderLabel . "\n" . $reminderNote);
+
+            $reminderOptions = ['contact_ids' => array_keys($reminderMentions['contacts'])];
+            if ($reminderNote !== '') {
+                $reminderOptions['note'] = $reminderNote;
+            }
+
             $reminderId = reedcrm_create_call_reminder(
                 $db,
                 $user,
                 $reminderLabel,
                 $reminderDate > 0 ? $reminderDate : dol_now(),
                 GETPOSTINT('reminder_user_id') ?: $user->id,
-                GETPOSTINT('project_id') ?: ($fromType == 'project' ? (int) $id : 0),
+                $reminderProjectId,
                 GETPOSTINT('socid'),
                 GETPOSTINT('contactid'),
                 GETPOST('actioncode', 'aZ09') ?: 'AC_OTH',
-                [],
-                $reminderNote !== '' ? ['note' => $reminderNote] : []
+                array_keys($reminderMentions['users']),
+                $reminderOptions
             );
         }
 
         if ($reminderId > 0) {
+            // E-mail to the colleagues mentioned
+            $reminderMessage = $langs->trans('RelaunchReminderCreated');
+            $mentionWarning  = '';
+            $reminderEvent   = new ActionComm($db);
+            if (!empty($reminderMentions['users']) && $reminderEvent->fetch($reminderId) > 0) {
+                $mentionMails = reedcrm_mention_notify($db, $user, array_keys($reminderMentions['users']), $reminderEvent);
+                if ($mentionMails['sent'] > 0) {
+                    $reminderMessage .= '. ' . $langs->trans('MentionMailsSent', $mentionMails['sent']);
+                }
+                if ($mentionMails['failed'] > 0) {
+                    $mentionWarning = $langs->trans('MentionMailsFailed', $mentionMails['failed']);
+                }
+            }
+
             if ($isModal) {
                 header('Content-Type: application/json');
-                echo json_encode(['success' => true, 'message' => $langs->trans('RelaunchReminderCreated')]);
+                echo json_encode(['success' => true, 'message' => $reminderMessage, 'warning' => $mentionWarning]);
                 exit;
             }
-            setEventMessages($langs->trans('RelaunchReminderCreated'), null);
+            setEventMessages($reminderMessage, null);
+            if ($mentionWarning !== '') {
+                setEventMessages($mentionWarning, null, 'warnings');
+            }
             header('Location: ' . $eventProRedirectAfterEvent);
             exit;
         }
