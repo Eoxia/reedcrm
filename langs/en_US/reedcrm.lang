@@ -325,6 +325,8 @@ QuickCreationReminderDefaultLabel = Reminder: %s
 QuickCreationReminderCreated = Reminder scheduled for %s
 ErrorQuickCreationReminderDateInPast = The reminder date must be in the future
 QuickCreationThirdPartyAddressDescription = Show the address, zip code, town and country of the third party
+QuickCreationDetectedAddress = Detected location:
+QuickCreationUseDetectedAddress = Use this address
 QuickCreationProjectAddress = Project address
 ErrorQuickCreationReminder = The opportunity was created, but not its reminder
 

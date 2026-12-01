@@ -58,7 +58,15 @@ if ($permissiontoaddthirdparty) {
 	if ($addressVisible) {
 		print '<tr><td class="tdtop"><label for="address">' . $langs->trans('Address') . '</label></td>';
 		print '<td>' . img_picto('', 'map-marker-alt', 'class="pictofixedwidth valignmiddle"');
-		print '<textarea name="address" id="address" class="minwidth300 maxwidth500 widthcentpercentminusx valignmiddle" rows="' . ROWS_2 . '" wrap="soft">' . dol_escape_htmltag(GETPOST('address', 'alphanohtml')) . '</textarea></td>';
+		print '<textarea name="address" id="address" class="minwidth300 maxwidth500 widthcentpercentminusx valignmiddle" rows="' . ROWS_2 . '" wrap="soft">' . dol_escape_htmltag(GETPOST('address', 'alphanohtml')) . '</textarea>';
+		// Address of the position detected by the quick creation javascript: shown once known, written in the fields on a click only
+		print '<div class="reedcrm-detected-address hideobject paddingtop">';
+		print '<span class="pictofixedwidth inline-block"></span>';
+		print img_picto('', 'map-marker-alt', 'class="paddingright opacitymedium"');
+		print '<span class="opacitymedium">' . $langs->trans('QuickCreationDetectedAddress') . '</span> <span class="reedcrm-detected-address-label"></span>';
+		print ' - <a href="#" class="reedcrm-detected-address-use">' . $langs->trans('QuickCreationUseDetectedAddress') . '</a>';
+		print '</div>';
+		print '</td>';
 		print '</tr>';
 
 		// Aligned with the fields above, which all have a picto in front of them

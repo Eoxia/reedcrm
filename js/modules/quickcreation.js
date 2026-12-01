@@ -83,6 +83,9 @@ window.reedcrm.quickcreation.event = function() {
   // Get current GPS position of navigator user
   window.reedcrm.quickcreation.getCurrentPosition();
 
+  // Third party address filled with the detected position, on demand
+  $(document).on('click', '.reedcrm-detected-address-use', window.reedcrm.quickcreation.fillDetectedAddress);
+
   // Vibrate phone on submit form
   $(document).on('submit', '.quickcreation-form', window.reedcrm.quickcreation.vibratePhone);
 
@@ -405,10 +408,69 @@ window.reedcrm.quickcreation.resolveCurrentAddress = function(lat, lon) {
       var label    = parts.length > 0 ? parts.join(', ') : data.display_name;
 
       window.reedcrm.quickcreation.setAddressBlockState('success', label);
+      window.reedcrm.quickcreation.showDetectedAddress({street: street, zip: postcode, town: city, countryCode: (a.country_code || '').toUpperCase()}, label);
     }
   ).fail(function() {
     window.reedcrm.quickcreation.setAddressBlockState('error', 'Impossible de récupérer l\'adresse.');
   });
+};
+
+/**
+ * Offer the detected address to the third party of the quick creation (desktop form, address shown by the setup)
+ *
+ * @since   23.4.0
+ * @version 23.4.0
+ *
+ * @param {Object} address Street, zip, town and country code (ISO 3166-1 alpha-2) of the detected position
+ * @param {string} label   Address shown to the user
+ *
+ * @return {void}
+ */
+window.reedcrm.quickcreation.showDetectedAddress = function(address, label) {
+  var $detected = $('.reedcrm-detected-address');
+  if (!$detected.length || (!address.street && !address.zip && !address.town)) {
+    return;
+  }
+
+  window.reedcrm.quickcreation.detectedAddress = address;
+  $detected.find('.reedcrm-detected-address-label').text(label);
+  $detected.removeClass('hideobject');
+};
+
+/**
+ * Write the detected address in the address fields of the third party, once the user asks for it
+ *
+ * @since   23.4.0
+ * @version 23.4.0
+ *
+ * @param {Event} event Click on the link of the detected address
+ *
+ * @return {void}
+ */
+window.reedcrm.quickcreation.fillDetectedAddress = function(event) {
+  event.preventDefault();
+
+  var address = window.reedcrm.quickcreation.detectedAddress;
+  if (!address) {
+    return;
+  }
+
+  $('#address').val(address.street);
+  $('#zipcode').val(address.zip);
+  $('#town').val(address.town);
+
+  // The options of the country select of Dolibarr end with the country code: "France (FR)"
+  if (/^[A-Z]{2}$/.test(address.countryCode)) {
+    var $country = $('#selectcountry_id');
+    var $option  = $country.find('option').filter(function() {
+      return $(this).text().trim().slice(-4) === '(' + address.countryCode + ')';
+    }).first();
+    if ($option.length && $country.val() !== $option.val()) {
+      $country.val($option.val()).trigger('change');
+    }
+  }
+
+  $('.reedcrm-detected-address').addClass('hideobject');
 };
 
 /**
