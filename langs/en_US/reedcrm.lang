@@ -498,6 +498,8 @@ AddContactNotificationTrigger = Add a "validated customer invoice action" contac
 # Opportunity origin dictionary
 DictionarySource = Origin of opportunities/quotes/orders/invoices
 OpportunityOrigin = Opportunity origin
+ThirdPartyOrigin = Origin
+ThirdPartyOriginHelp = Taken from the first proposal of the third party that has an origin, when the third party has none yet.
 SRC_INTE = Internet
 SRC_CAMP_MAIL = Mailing campaign
 SRC_CAMP_EMAIL = Emailing campaign

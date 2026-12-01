@@ -610,6 +610,18 @@ class ActionsReedcrm
             }
         }
 
+        // Creation form of a proposal: its origin is the one of the opportunity, otherwise of the third party (#1352).
+        // The core only fills the field from the request, the default is passed to it that way
+        if ($this->isContext($parameters, ['propalcard']) && $action == 'create' && !GETPOSTISSET('demand_reason_id')) {
+            require_once __DIR__ . '/../lib/reedcrm_origin.lib.php';
+
+            $projectId     = GETPOSTINT('projectid') > 0 ? GETPOSTINT('projectid') : (GETPOST('origin', 'aZ09') == 'project' ? GETPOSTINT('originid') : 0);
+            $defaultOrigin = reedcrm_origin_get_default($this->db, $projectId, GETPOSTINT('socid'));
+            if ($defaultOrigin > 0) {
+                $_GET['demand_reason_id'] = $defaultOrigin;
+            }
+        }
+
         // Deleting projects, from their card or in mass from the list. Dolibarr announces that their tasks
         // and time spent go with them, yet refuses, without a message, to delete a task holding time spent:
         // the commercial follow-up task ReedCRM creates and logs time on blocked every project deletion

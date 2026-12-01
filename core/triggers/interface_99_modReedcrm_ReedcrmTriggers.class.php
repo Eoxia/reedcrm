@@ -79,6 +79,28 @@ class InterfaceReedCRMTriggers extends DolibarrTriggers
     }
 
     /**
+     * Origin of a proposal shared with its opportunity and its third party (#1352). A failure is only logged:
+     * the proposal itself is saved anyway
+     *
+     * @param  CommonObject $object     Proposal
+     * @param  User         $user       User doing the action
+     * @param  bool         $isCreation True when the proposal has just been created
+     * @return void
+     */
+    private function syncPropalOrigin(CommonObject $object, User $user, bool $isCreation): void
+    {
+        if (!$object instanceof Propal || $object->id <= 0) {
+            return;
+        }
+
+        require_once __DIR__ . '/../../lib/reedcrm_origin.lib.php';
+
+        if (reedcrm_origin_sync_propal($this->db, $object, $user, $isCreation) < 0) {
+            dol_syslog(__METHOD__ . ' origin of the proposal ' . $object->id . ' not shared: ' . $this->db->lasterror(), LOG_WARNING);
+        }
+    }
+
+    /**
      * Function called when a Dolibarr business event is done
      * All functions "runTrigger" are triggered if file
      * is inside directory core/triggers
@@ -210,8 +232,18 @@ class InterfaceReedCRMTriggers extends DolibarrTriggers
             case 'PROJECT_VALIDATE': $this->tagStateEvent('project', $object->id, 'project_valid', $user, 'Projet validé (Ouvert)'); break;
             case 'PROJECT_CLOSE':    $this->tagStateEvent('project', $object->id, 'project_closed', $user, 'Projet clôturé'); break;
             
-            case 'PROPAL_CREATE':          $this->tagStateEvent('propal', $object->id, 'propal_draft', $user, 'Proposition créée (Brouillon)'); break;
-            case 'PROPAL_VALIDATE':        $this->tagStateEvent('propal', $object->id, 'propal_valid', $user, 'Proposition validée (Ouverte)'); break;
+            case 'PROPAL_CREATE':
+                $this->tagStateEvent('propal', $object->id, 'propal_draft', $user, 'Proposition créée (Brouillon)');
+                $this->syncPropalOrigin($object, $user, true);
+                break;
+            case 'PROPAL_VALIDATE':
+                $this->tagStateEvent('propal', $object->id, 'propal_valid', $user, 'Proposition validée (Ouverte)');
+                $this->syncPropalOrigin($object, $user, false);
+                break;
+            // Among others, the origin of the proposal changed on its card
+            case 'PROPAL_MODIFY':
+                $this->syncPropalOrigin($object, $user, false);
+                break;
             case 'PROPAL_CLASSIFY_BILLED':
                 $this->tagStateEvent('propal', $object->id, 'propal_billed', $user, 'Proposition classée facturée');
                 require_once __DIR__ . '/../../lib/reedcrm_todo.lib.php';
