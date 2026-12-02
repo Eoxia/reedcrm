@@ -170,6 +170,15 @@ window.saturne.contact_inline.mountCardUi = function() {
                  '</div>';
              
              let newWrapper = $(placeholderHtml);
+
+             // "+" creating the third party in a modal, when the user may (#634)
+             if (window.reedcrm && window.reedcrm.thirdpartyQuickCreate && window.reedcrm.thirdpartyQuickCreate.openButton) {
+                 let quickCreateButton = window.reedcrm.thirdpartyQuickCreate.openButton();
+                 if (quickCreateButton) {
+                     newWrapper.append(quickCreateButton);
+                 }
+             }
+
              if (alignWrapper.length > 0) {
                  newWrapper.insertAfter(titleWrapper);
                  newWrapper.css({'margin-left': '0', 'margin-right': '0', 'margin-bottom': '0'});
@@ -200,7 +209,8 @@ window.saturne.contact_inline.showCompany = function(aTag, nativeA) {
         aTag.attr('data-params', nativeA.attr('data-params'));
     }
 
-    // A project without third party had no picto yet, only the "Affecter un tiers" placeholder
+    // A project without third party had no picto yet, only the "Affecter un tiers" placeholder and its "+" (#634)
+    aTag.siblings('.reedcrm-thirdparty-quick-create-open').remove();
     let cardLink = aTag.siblings('.reedcrm-header-company-link');
     if (cardLink.length > 0) {
         cardLink.attr('href', compHref);

@@ -2033,6 +2033,14 @@ TicketQuickAbandoned = Ticket %s abandoned.
 TicketQuickCloseAlreadyClosed = Ticket %s is already closed.
 TicketQuickCloseError = The closing could not be saved: reload the page and try again.
 
+# Third party of an opportunity created from its banner (#634)
+ThirdPartyQuickCreate = Create a third party
+ThirdPartyQuickCreateHelp = Prefilled with the contact of the opportunity. The third party is created then assigned to the opportunity; the rest is completed later on its card.
+ThirdPartyQuickCreateConfirm = Create and assign
+ThirdPartyQuickCreated = Third party %s created and assigned to the opportunity.
+ThirdPartyQuickCreateAlreadyLinked = This opportunity already has a third party: reload the page.
+ThirdPartyQuickCreateError = The third party could not be created: reload the page and try again.
+
 # Preview of the .msg / .eml attachments
 ReedCRMEmailPreview = Email preview
 ReedCRMEmailPreviewParseError = Unable to read this e-mail content
