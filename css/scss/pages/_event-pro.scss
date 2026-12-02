@@ -531,12 +531,6 @@
                     overflow: hidden;
                     text-overflow: ellipsis;
                 }
-
-                &.tdoverflowmax200 {
-                    max-width: 200px;
-                    overflow: hidden;
-                    text-overflow: ellipsis;
-                }
             }
         }
     }
