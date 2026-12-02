@@ -94,7 +94,6 @@ $pwaDocs = reedcrm_get_pwa_projects_documents($pwaProjectIds);
     .pwa-client-selector,
     .pwa-contact-selector { display: flex; align-items: center; gap: 6px; padding: 4px 8px; border-radius: 4px; font-size: 0.85em; cursor: pointer; background: #fff; border: 1px solid #cbd5e0; color: #475569; box-shadow: 0 1px 2px rgba(0,0,0,0.05); }
     .pwa-client-selector.empty { border-style: dashed; color: #94a3b8; box-shadow: none; }
-    .pwa-amount-link { display: flex; align-items: center; gap: 4px; text-decoration: none; color: #475569; font-size: 0.9em; font-weight: 600; }
     .pwa-status-dot { width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0; }
     .inline-edit-percent,
     .inline-edit-amount { cursor: pointer; border-bottom: 1px dashed #cbd5e0; padding-bottom: 1px; white-space: nowrap; }
@@ -243,12 +242,6 @@ $pwaDocs = reedcrm_get_pwa_projects_documents($pwaProjectIds);
         if (!empty($project->note_public))  $descParts[] = trim(dol_string_nohtmltag($project->note_public, 1));
         if (!empty($project->note_private)) $descParts[] = trim(dol_string_nohtmltag($project->note_private, 1));
         $descClean = $descParts ? implode(" \n---\n ", $descParts) : '(Aucune description / note)';
-
-        // --- Propal & Invoice amounts ---
-        $resPropal  = $db->query("SELECT SUM(total_ht) as a FROM " . MAIN_DB_PREFIX . "propal   WHERE fk_projet=" . (int)$project->id . " AND fk_statut IN (1,2)");
-        $resFacture = $db->query("SELECT SUM(total_ht) as a FROM " . MAIN_DB_PREFIX . "facture  WHERE fk_projet=" . (int)$project->id . " AND fk_statut IN (0,1)");
-        $propalAmt  = ($o = $db->fetch_object($resPropal))  ? (float)$o->a : 0;
-        $factureAmt = ($o = $db->fetch_object($resFacture)) ? (float)$o->a : 0;
     ?>
 
     <div class="pwa-card">
