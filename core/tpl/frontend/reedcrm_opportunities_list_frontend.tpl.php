@@ -236,12 +236,6 @@ $pwaDocs = reedcrm_get_pwa_projects_documents($pwaProjectIds);
         $contactTooltip = !empty($linkedContacts)
             ? implode('&#10;', array_map(fn($c) => $c['name'] . ' (' . $c['role_label'] . ')', $linkedContacts))
             : 'Ajouter un contact';
-
-        $descParts = [];
-        if (!empty($project->description)) $descParts[] = trim(dol_string_nohtmltag($project->description, 1));
-        if (!empty($project->note_public))  $descParts[] = trim(dol_string_nohtmltag($project->note_public, 1));
-        if (!empty($project->note_private)) $descParts[] = trim(dol_string_nohtmltag($project->note_private, 1));
-        $descClean = $descParts ? implode(" \n---\n ", $descParts) : '(Aucune description / note)';
     ?>
 
     <div class="pwa-card">
@@ -271,7 +265,7 @@ $pwaDocs = reedcrm_get_pwa_projects_documents($pwaProjectIds);
             <div class="pwa-card-row2">
 
                 <?php if (!empty($title)) : ?>
-                <div class="pwa-card-libelle fast-css-tooltip" data-tooltip="<?php echo dol_escape_htmltag($descClean); ?>">
+                <div class="pwa-card-libelle">
                     <span class="pwa-card-libelle-label">Libellé :</span>
                     <span class="inline-edit-proj-title"
                           data-project-id="<?php echo $project->id; ?>"
