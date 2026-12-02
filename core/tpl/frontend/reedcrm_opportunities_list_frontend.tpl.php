@@ -218,7 +218,7 @@ $pwaDocs = reedcrm_get_pwa_projects_documents($pwaProjectIds);
                JOIN " . MAIN_DB_PREFIX . "c_type_contact ctc ON ctc.rowid = ec.fk_c_type_contact
               WHERE ec.element_id = " . (int)$project->id . "
                 AND ctc.element = 'project'
-                AND ec.source = 'external'
+                AND ctc.source = 'external'
                 AND ctc.code IN ('PROJECTCONTRIBUTOR','SALESREPINTERNAL')
               ORDER BY ec.rowid ASC"
         );
