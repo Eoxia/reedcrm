@@ -288,6 +288,9 @@
     overflow-x: auto;
     min-height: 400px;
     align-items: flex-start;
+    // #id-right is a table cell, as wide as the widest content it holds: without this the board would widen the page
+    // instead of scrolling. The board takes the room actually left by the left menu, open, minimized or hidden
+    contain: inline-size;
 }
 
 /* ---- Sideways scrolling ----
@@ -337,6 +340,8 @@
     padding-top: 4px;
     background: #fff;
     border-top: 1px solid #e6e9ee;
+    // Same as the board: its inner part is set to the scroll width of the board and would widen the page again
+    contain: inline-size;
 
     &.todo-board-scrollbar-visible {
         display: block;

@@ -371,8 +371,9 @@ $todoPage    = reedcrmTodoGetColumnPages($db, $todoFilters, $todoColumns, $todoC
 $todoUsers   = reedcrmTodoGetSelectableUsers($db, (int) $todoFilters['user']);
 $todoTypes   = reedcrmTodoGetEventTypes($db);
 
-// The board scrolls sideways: #id-right is a table cell, only classforhorizontalscrolloftabs bounds it
-saturne_header(0, '', $title, $helpUrl, '', 0, 0, [], [], '', 'classforhorizontalscrolloftabs');
+// The board scrolls sideways inside the page: _todo-kanban.scss bounds it with contain: inline-size. The body class
+// classforhorizontalscrolloftabs did it before, but it keeps the width of the open left menu aside even once minimized
+saturne_header(0, '', $title, $helpUrl);
 
 $head       = [];
 $head[0][0] = $_SERVER['PHP_SELF'];
