@@ -2615,6 +2615,18 @@ class ActionsReedcrm
             $object->fields['photo'] = ['type' => 'varchar(255)', 'label' => 'Photos', 'enabled' => 1, 'position' => 162, 'visible' => 1, 'csslist' => 'center', 'disablesort' => 1, 'disablesearch' => 1];
             $object->fields['vocal'] = ['type' => 'varchar(255)', 'label' => 'Vocal',  'enabled' => 1, 'position' => 163, 'visible' => 1, 'csslist' => 'center', 'disablesort' => 1, 'disablesearch' => 1];
 
+            // Where the opportunity is: thumbnail of the map centred on its address contact, opening the map of ReedCRM
+            $object->fields['map'] = ['type' => 'varchar(255)', 'label' => 'Map', 'enabled' => 1, 'position' => 164, 'visible' => 1, 'csslist' => 'center', 'disablesort' => 1, 'disablesearch' => 1, 'noedit' => 1];
+
+            // The description, next to the label (three lines, the rest in the tooltip). It stays a real column: the
+            // generic text filter of the list searches it
+            if (isset($object->fields['description'])) {
+                $object->fields['description']['visible']  = 1;
+                $object->fields['description']['position'] = 17; // after the label (17 too, which comes first in the fields)
+                $object->fields['description']['csslist']  = 'minwidth200 maxwidth300';
+                $object->fields['description']['noedit']   = 1;
+            }
+
             // Lifecycle timeline of the card, in a compact form. The column sorts on the current step,
             // whose rank the printFieldListSelect hook selects under the name of the column: the empty
             // otheralias makes the title sort on that name rather than on t.lifecycle. It filters on the
@@ -2632,7 +2644,7 @@ class ActionsReedcrm
             // Tags/categories column, like the ticket list has : a project carries its tags in
             // llx_categorie_project, and the tag filter of the list header does the filtering,
             // so the column is neither sortable nor searchable on its own
-            $virtualFields = ['contact_details', 'opportunity_details', 'relauch_commercial', 'photo', 'vocal', 'lifecycle', 'thirdparty_name'];
+            $virtualFields = ['contact_details', 'opportunity_details', 'relauch_commercial', 'photo', 'vocal', 'map', 'lifecycle', 'thirdparty_name'];
             if (isModEnabled('categorie')) {
                 $object->fields['categories'] = ['label' => 'Categories', 'enabled' => 1, 'position' => 18, 'visible' => 1, 'csslist' => 'minwidth150', 'disablesort' => 1, 'disablesearch' => 1];
                 $virtualFields[]              = 'categories';
@@ -2889,6 +2901,8 @@ class ActionsReedcrm
                 'contact_details'     => 'reedcrm_field_contact_details',
                 'photo'              => 'reedcrm_field_photo',
                 'vocal'              => 'reedcrm_field_vocal',
+                'map'                => 'reedcrm_field_map',
+                'description'        => 'reedcrm_field_description',
                 'lifecycle'          => 'reedcrm_field_lifecycle',
                 'thirdparty_name'    => 'reedcrm_field_thirdparty',
                 'fk_opp_status'      => 'reedcrm_field_opp_status',
@@ -2899,6 +2913,11 @@ class ActionsReedcrm
             ];
 
             $key = $parameters['key'];
+
+            // The map and the description of the opportunity are columns of the project list only
+            if (in_array($key, ['map', 'description'], true) && $object->element !== 'project') {
+                return 0;
+            }
 
             if (isset($fieldMap[$key])) {
                 $fn                = $fieldMap[$key];
