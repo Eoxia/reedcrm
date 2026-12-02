@@ -1397,6 +1397,20 @@ class ActionsReedcrm
             require __DIR__ . '/../core/tpl/reedcrm_ticket_quick_close_modal.tpl.php';
         }
 
+        // Opportunity without third party: the "+" next to "Assign a third party" in its banner creates one and links it (#634)
+        if (strpos($parameters['context'], 'projectcard') !== false && is_object($object) && $object instanceof Project
+            && $object->id > 0 && empty($object->socid) && isModEnabled('societe')) {
+            require_once __DIR__ . '/../lib/reedcrm_project_thirdparty.lib.php';
+            if (reedcrm_project_can_quick_create_thirdparty($user, $object)) {
+                require_once DOL_DOCUMENT_ROOT . '/core/class/html.formcompany.class.php';
+
+                $langs->loadLangs(['companies', 'reedcrm@reedcrm']);
+                $formcompany                 = new FormCompany($db);
+                $thirdPartyQuickCreateClient = getDolGlobalInt('REEDCRM_THIRDPARTY_CLIENT_VALUE', 2);
+                require __DIR__ . '/../core/tpl/reedcrm_thirdparty_quick_create_modal.tpl.php';
+            }
+        }
+
         // Same preference, offered as a setting in the display setup of a user
         if (strpos($parameters['context'], 'userihm') !== false && is_object($object) && $object->id > 0) {
             $langs->load('reedcrm@reedcrm');

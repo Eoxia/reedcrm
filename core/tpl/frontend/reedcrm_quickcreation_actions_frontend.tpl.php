@@ -505,51 +505,9 @@ if ($action == 'updateoppsocid') {
     if ($projectId > 0) {
         $proj = new Project($db);
         if ($proj->fetch($projectId) > 0) {
-            $oldSocid = $proj->socid;
-            $oldCompanyName = '';
-            if ($oldSocid > 0) {
-                $oldSoc = new Societe($db);
-                if ($oldSoc->fetch($oldSocid) > 0) {
-                    $oldCompanyName = $oldSoc->name;
-                }
-            }
-
-            $proj->socid = $newSocid;
-            if ($proj->update($user) > 0) {
-                $res['success'] = true;
-                
-                $newSoc = new Societe($db);
-                $newCompanyName = '';
-                $newCompanyUrl = '';
-                if ($newSocid > 0 && $newSoc->fetch($newSocid) > 0) {
-                    $newCompanyName = $newSoc->name;
-                    $newCompanyUrl = $newSoc->getNomUrl(1); // Standard dolibarr company HTML Link
-                }
-                
-                $res['new_socid']           = $newSocid;
-                $res['new_company_name']     = $newCompanyName;
-                $res['new_company_url']      = $newCompanyUrl;
-                $res['new_company_badge']    = ($newSocid > 0 && method_exists($newSoc, 'getLibStatut')) ? $newSoc->getLibStatut(3) : '';
-                $res['new_company_card_url'] = ($newSocid > 0) ? DOL_URL_ROOT . '/societe/card.php?socid=' . (int)$newSocid : '';
-                
-                require_once DOL_DOCUMENT_ROOT . '/comm/action/class/actioncomm.class.php';
-                $autoEvent = new ActionComm($db);
-                $autoEvent->type_code = 'AC_OTH'; 
-                $autoEvent->label = "Modification de l'entreprise rattachée";
-                $autoEvent->datep = dol_now();
-                $autoEvent->datef = dol_now();
-                $autoEvent->percentage = 100;
-                $autoEvent->userownerid = $user->id;
-                $autoEvent->fk_project = $proj->id;
-                $autoEvent->socid = $newSocid;
-                
-                $oldNameStr = empty($oldCompanyName) ? '(Aucune)' : $oldCompanyName;
-                $newNameStr = empty($newCompanyName) ? '(Aucune)' : $newCompanyName;
-                $autoEvent->note_private = "Mise à jour par ".$user->login." :\n- Tiers : " . $oldNameStr . " -> " . $newNameStr;
-                $autoEvent->create($user);
-            } else {
-                $res['error'] = !empty($proj->errors) ? $proj->errors : $proj->error;
-            }
+            // Shared with the third party created from the banner (#634)
+            require_once __DIR__ . '/../../../lib/reedcrm_project_thirdparty.lib.php';
+            $res = reedcrm_project_set_thirdparty($db, $proj, (int) $newSocid, $user);
         } else {
             $res['error'] = 'Project not found';
         }

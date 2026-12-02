@@ -2040,6 +2040,14 @@ TicketQuickAbandoned = Ticket %s abandonné.
 TicketQuickCloseAlreadyClosed = Le ticket %s est déjà clôturé.
 TicketQuickCloseError = La clôture n'a pas pu être enregistrée : rechargez la page puis réessayez.
 
+# Third party of an opportunity created from its banner (#634)
+ThirdPartyQuickCreate = Créer un tiers
+ThirdPartyQuickCreateHelp = Prérempli avec le contact de l'opportunité. Le tiers est créé puis affecté à l'opportunité ; le reste se complète ensuite sur sa fiche.
+ThirdPartyQuickCreateConfirm = Créer et affecter
+ThirdPartyQuickCreated = Tiers %s créé et affecté à l'opportunité.
+ThirdPartyQuickCreateAlreadyLinked = Cette opportunité a déjà un tiers : rechargez la page.
+ThirdPartyQuickCreateError = Le tiers n'a pas pu être créé : rechargez la page puis réessayez.
+
 # Aperçu des pièces jointes .msg / .eml
 ReedCRMEmailPreview = Aperçu du mail
 ReedCRMEmailPreviewParseError = Impossible de lire le contenu de cet e-mail
