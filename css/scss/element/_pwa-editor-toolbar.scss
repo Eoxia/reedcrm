@@ -1,0 +1,46 @@
+// Rich text editor bar in the App (#631)
+//
+// Since Dolibarr 21 the eldy and md themes hide every CKEditor button but "Maximize" below 768px, so a mail
+// written from the phone loses bold, lists and links unless the user maximizes the editor first. The App pages
+// (body.template-pwa, view/frontend/) keep a short bar with the formatting a mail needs instead; the maximized
+// editor still shows every button, and the rest of Dolibarr keeps the behaviour of the core.
+// Specificity: one more class than the rule of the core, whatever the order of the style sheets.
+@media only screen and (max-width: 768px) {
+    body.template-pwa .cke_inner:not(.cke_maximized) {
+        // The kept buttons come from several groups of the toolbar: the groups the core empties would leave their
+        // margins between them
+        .cke_toolgroup {
+            margin-right: 0;
+            padding-right: 0;
+        }
+
+        .cke_button.cke_button__bold,
+        .cke_button.cke_button__italic,
+        .cke_button.cke_button__underline,
+        .cke_button.cke_button__removeformat,
+        .cke_button.cke_button__numberedlist,
+        .cke_button.cke_button__bulletedlist,
+        .cke_button.cke_button__link {
+            display: inline-block;
+        }
+
+        // Their groups end with a hidden button, which carried the separator of the skin: draw it after the last
+        // kept button of each group
+        .cke_button.cke_button__maximize,
+        .cke_button.cke_button__removeformat,
+        .cke_button.cke_button__bulletedlist {
+            margin-right: 5px;
+
+            &::after {
+                content: "";
+                position: absolute;
+                top: 0;
+                right: -3px;
+                width: 0;
+                height: 18px;
+                margin-top: 4px;
+                border-right: 1px solid #bcbcbc;
+            }
+        }
+    }
+}
