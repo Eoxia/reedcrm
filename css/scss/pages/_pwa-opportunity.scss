@@ -620,3 +620,37 @@
         display: none;
     }
 }
+
+/* ------------------------------------------------------- Send email tab */
+
+/* The mail form of the core is a two-column table, and select2 gives the "users" multiselects (minwidth500) an inline
+   width of 534px: on a phone the table grew past the screen, the page scrolled sideways (#1381). Below 768px each
+   label goes above its field, as on the ticket tab, and the fields keep to the width of the screen. The rows hidden
+   by the core keep their inline display: none */
+@media only screen and (max-width: 768px) {
+    .pwa-relaunch-container table.tableforemailform {
+        display: block;
+        width: 100% !important;
+
+        > tbody,
+        tr,
+        td {
+            display: block;
+            width: 100% !important;
+            max-width: 100%;
+            /* The theme gives the rows and cells the height of one line of the table */
+            height: auto !important;
+            box-sizing: border-box;
+        }
+
+        td:first-child {
+            padding-bottom: 4px;
+        }
+
+        .select2-container,
+        input:not([type="checkbox"]):not([type="radio"]):not([type="submit"]):not([type="button"]):not([type="hidden"]) {
+            max-width: 100% !important;
+            box-sizing: border-box;
+        }
+    }
+}
