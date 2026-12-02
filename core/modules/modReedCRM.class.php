@@ -828,7 +828,9 @@ class modReedCRM extends DolibarrModules
             'langs'    => 'reedcrm@reedcrm',
             'position' => 1000 + $r,
             'enabled'  => 'isModEnabled(\'reedcrm\') && isModEnabled(\'agenda\')',
-            'perms'    => '$user->hasRight(\'reedcrm\', \'read\') && $user->hasRight(\'agenda\', \'myactions\', \'read\')',
+            // The right of the Agenda is checked by the board itself, which names it when it is missing (#1383): left
+            // here, it only greyed the entry out, and nothing said which right to give
+            'perms'    => '$user->hasRight(\'reedcrm\', \'read\')',
             'target'   => '',
             'user'     => 0,
         ];
