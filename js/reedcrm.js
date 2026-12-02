@@ -1347,6 +1347,10 @@ window.saturne.quickcreation_form.initFormSubmit = function() {
             .then(function(data) {
                 if (typeof data==='object'&&data.success) { window.location.href=data.redirect_url||window.location.href; }
                 else if (typeof data==='string') {
+                    // Empty answer: the server stopped on an error (a PHP fatal error answers an empty page when errors are not
+                    // displayed), possibly once the opportunity was saved. Writing it would leave the App blank until it is
+                    // restarted (#630): reload instead, the page then lists what was saved and shows the messages kept in session
+                    if (!data.trim()) { alert("Une erreur technique s'est produite."); window.location.reload(); return; }
                     var doc=(new DOMParser()).parseFromString(data,'text/html');
                     var errs=doc.querySelectorAll('.error,.theme-error,.jnotify-container,.alert-danger,.warning,.theme-warning');
                     if (errs.length) { document.querySelectorAll('.error,.theme-error,.jnotify-container,.alert-danger,.warning,.theme-warning').forEach(function(n){n.remove();}); var cont=document.getElementById('id-container')||mainForm; errs.forEach(function(n){cont.insertBefore(n,cont.firstChild);}); window.scrollTo({top:0,behavior:'smooth'}); }
