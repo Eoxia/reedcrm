@@ -51,6 +51,12 @@ $object = null;
 $hookmanager->initHooks(['reedcrmtodolist', 'globalcard']);
 
 // Security check
+// The board shows agenda events: a ReedCRM user without the right of the core to read their own events is told which
+// one is missing, the permissions of ReedCRM alone not opening it (#1383)
+if ($user->hasRight('reedcrm', 'read') && isModEnabled('agenda') && !$user->hasRight('agenda', 'myactions', 'read')) {
+    $langs->load('admin');
+    accessforbidden($langs->trans('TodoBoardNeedsAgendaRight', $langs->transnoentitiesnoconv('Permission2401')));
+}
 $permissionToRead  = $user->hasRight('reedcrm', 'read') && $user->hasRight('agenda', 'myactions', 'read');
 $permissionToWrite = $user->hasRight('agenda', 'myactions', 'create') || $user->hasRight('agenda', 'allactions', 'create');
 saturne_check_access($permissionToRead);

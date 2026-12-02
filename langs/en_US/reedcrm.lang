@@ -1013,6 +1013,7 @@ TimeSpentOnAssignedTickets = Time on their tickets
 # Todo - agenda event board
 #
 TodoBoard = Todo
+TodoBoardNeedsAgendaRight = The Todo shows agenda events: it also needs the Agenda permission "%s".
 TodoAllUsers = Every user
 TodoAllTypes = Every type
 TodoSearchPlaceholder = Label, place or third party
