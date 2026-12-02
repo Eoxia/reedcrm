@@ -1496,6 +1496,12 @@ ReadSalesDashboard = Read the sales dashboard (own figures)
 ReadSalesDashboardOfTeam = Read the sales figures of the whole team
 ReadDirectionDashboard = Read the management dashboard
 
+# User groups created on activation (#489)
+ReedCRMUserGroupSales = Sales
+ReedCRMUserGroupSalesNote = Created by ReedCRM on activation: rights of a sales representative on their own third parties, contacts, commercial proposals, opportunities and events. ReedCRM does not touch it afterwards: change it freely.
+ReedCRMUserGroupSalesManagement = Sales management
+ReedCRMUserGroupSalesManagementNote = Created by ReedCRM on activation: rights of the Sales group, plus every third party, project and event, validating and closing commercial proposals, exports and the team dashboards. ReedCRM does not touch it afterwards: change it freely.
+
 # Sales goals
 SalesGoals = Sales goals
 SalesTeam = Sales team

@@ -1757,7 +1757,92 @@ class modReedCRM extends DolibarrModules
             saturne_recover_prov_directories($this->name);
         }
 
+        // Groups to put the new users in (#489), once _init() stored the rights of the module: created if missing, then
+        // left to the users of the instance. A failure does not refuse the activation, the groups only save some setup
+        if ($result > 0 && function_exists('saturne_create_default_user_groups')) {
+            if (saturne_create_default_user_groups($this, $this->getDefaultUserGroups()) < 0) {
+                dol_syslog(__METHOD__ . ' default user groups not created: ' . $this->error, LOG_ERR);
+            }
+        }
+
         return $result;
+    }
+
+    /**
+     * Default user groups of ReedCRM and their rights, created on activation by saturne_create_default_user_groups()
+     *
+     * Sales: what a sales representative needs on their own records (third parties, contacts, proposals, opportunities,
+     * events, call lists). Sales management: the same, plus the records of the whole team, validating and closing the
+     * proposals, the exports and the team dashboards. The rights of the core are given by id, which never changes while
+     * their names do (an instance migrated from an older Dolibarr keeps propale/cloturer for right 26); those of
+     * ReedCRM by name, written again at each activation. A right of a disabled module does not exist and is skipped
+     *
+     * @return array Groups as saturne_create_default_user_groups() expects them
+     */
+    public function getDefaultUserGroups(): array
+    {
+        $salesRights = [
+            // Third parties: read, create/modify; contacts: read, create/modify
+            121, 122, 281, 282,
+            // Commercial proposals: read, create/modify, send
+            21, 22, 25,
+            // Projects and opportunities the user is a contact of: read, create/modify
+            41, 42,
+            // Own events: read, create/modify, delete
+            2401, 2402, 2403,
+            // Tags: read
+            241,
+            ['reedcrm', 'read'],
+            ['reedcrm', 'address', 'read'],
+            ['reedcrm', 'address', 'write'],
+            ['reedcrm', 'eventpro', 'read'],
+            ['reedcrm', 'eventpro', 'write'],
+            ['reedcrm', 'call_list', 'read'],
+            ['reedcrm', 'call_list', 'write'],
+            ['reedcrm', 'pocketrecording', 'read'],
+            ['reedcrm', 'pocketrecording', 'write'],
+            ['reedcrm', 'dashboard', 'sales']
+        ];
+
+        $salesManagementRights = array_merge($salesRights, [
+            // All third parties, not only those of their sales representatives; export third parties and contacts
+            262, 126, 286,
+            // Commercial proposals: validate, close (signed or not), export
+            24, 26, 28,
+            // All projects and opportunities: read, create/modify; export
+            141, 142, 45,
+            // Events of others: read, create/modify; export
+            2411, 2412, 2414,
+            // Exports module: read, create/modify
+            1201, 1202,
+            ['reedcrm', 'address', 'delete'],
+            ['reedcrm', 'eventpro', 'delete'],
+            ['reedcrm', 'call_list', 'read_subordinates'],
+            ['reedcrm', 'call_list', 'read_all'],
+            ['reedcrm', 'call_list', 'delete'],
+            ['reedcrm', 'pocketrecording', 'delete'],
+            ['reedcrm', 'followup', 'read'],
+            ['reedcrm', 'dashboard', 'sales_all'],
+            ['reedcrm', 'dashboard', 'direction'],
+            ['reedcrm', 'newsletter', 'read'],
+            ['reedcrm', 'newsletter', 'write'],
+            ['reedcrm', 'newsletter', 'send']
+        ]);
+
+        return [
+            [
+                'const'  => 'REEDCRM_USERGROUP_SALES',
+                'label'  => 'ReedCRMUserGroupSales',
+                'note'   => 'ReedCRMUserGroupSalesNote',
+                'rights' => $salesRights
+            ],
+            [
+                'const'  => 'REEDCRM_USERGROUP_SALES_MANAGEMENT',
+                'label'  => 'ReedCRMUserGroupSalesManagement',
+                'note'   => 'ReedCRMUserGroupSalesManagementNote',
+                'rights' => $salesManagementRights
+            ]
+        ];
     }
 
     /**

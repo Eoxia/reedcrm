@@ -1503,6 +1503,12 @@ ReadSalesDashboard = Consulter le tableau de bord commercial (ses propres chiffr
 ReadSalesDashboardOfTeam = Consulter les chiffres commerciaux de toute l'équipe
 ReadDirectionDashboard = Consulter le tableau de bord Direction
 
+# Groupes d'utilisateurs créés à l'activation (#489)
+ReedCRMUserGroupSales = Commercial
+ReedCRMUserGroupSalesNote = Créé par ReedCRM à son activation : droits d'un commercial sur ses tiers, ses contacts, ses propositions commerciales, ses opportunités et ses événements. ReedCRM n'y touche plus ensuite : il se modifie librement.
+ReedCRMUserGroupSalesManagement = Direction commerciale
+ReedCRMUserGroupSalesManagementNote = Créé par ReedCRM à son activation : droits du groupe Commercial, plus tous les tiers, projets et événements, la validation et la clôture des propositions commerciales, les exports et les tableaux de bord d'équipe. ReedCRM n'y touche plus ensuite : il se modifie librement.
+
 # Objectifs commerciaux
 SalesGoals = Objectifs commerciaux
 SalesTeam = Équipe commerciale
