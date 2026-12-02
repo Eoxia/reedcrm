@@ -219,9 +219,10 @@ if (empty($eventProRedirectAfterTicket)) {
         }
 
         // The duration of a done event is time spent on its project, logged on the commercial follow-up task.
-        // An event still to do has not taken any time yet.
+        // An event still to do has not taken any time yet. REEDCRM_EVENT_TIMESPENT_DISABLED turns it off for the
+        // companies not tracking their commercial time: no time spent, and no follow-up task created for it
         $timeSpentError = '';
-        if ($result > 0 && $eventDuration > 0 && $actionComm->percentage == 100 && $actionComm->fk_project > 0) {
+        if ($result > 0 && $eventDuration > 0 && $actionComm->percentage == 100 && $actionComm->fk_project > 0 && !getDolGlobalInt('REEDCRM_EVENT_TIMESPENT_DISABLED')) {
             require_once __DIR__ . '/../../../../lib/reedcrm_timespent.lib.php';
 
             $eventProject = new Project($db);

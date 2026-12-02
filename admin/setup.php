@@ -577,6 +577,16 @@ if (getDolGlobalInt('REEDCRM_TASK_TIMESPENT_VISIBLE') > 0) {
 }
 print '</tr>';
 
+// Duration of the done events of the event form (procard, App) not logged as time spent: no follow-up task for it
+print '<tr class="oddeven"><td>';
+print $langs->trans('EventTimeSpentDisabled');
+print '</td><td>';
+print $langs->trans('EventTimeSpentDisabledDescription');
+print '</td>';
+print '<td class="center">';
+print ajax_constantonoff('REEDCRM_EVENT_TIMESPENT_DISABLED');
+print '</td><td></td></tr>';
+
 // EVENT
 print '<tr class="oddeven"><td colspan="4" class="center"><div class="titre inline-block">' . $langs->trans('Configs', $langs->transnoentities('QuickEventCreations')) . '</div></td></tr>';
 
