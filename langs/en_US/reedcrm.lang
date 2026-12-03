@@ -383,6 +383,11 @@ QuickCreationAddressContact = Contact at this address
 QuickCreationProjectContact = Project contact
 QuickCreationOtherContact = Another person than the contact above
 QuickCreationProjectContactHelp = Their name, phone and email fill the contact details of the project.
+# Tab groups
+TabGroupCalls = Calls
+TabGroupCommunication = Communication
+TabGroupSales = Sales
+
 OpportunityStatusDescription = Opportunity status selection <br> Default value: <b> Prospection </b>
 OpportunityAmountDescription = Opportunity amount selection <br> Default value: <b> 3000 € </b>
 ProspectCustomerDescription = Third-party nature selection <br> Default value: <b> Prospect </b>

@@ -102,7 +102,28 @@ function reedcrm_admin_prepare_head(): array
 
     complete_head_from_modules($conf, $langs, null, $head, $h, 'reedcrm@reedcrm', 'remove');
 
-    return $head;
+    // One tab per group (#1402); the two apps join the settings and about tabs in the group that Saturne gives every
+    // module
+    return saturne_admin_head_set_groups($head, [
+        'settings' => [
+            'tabs' => ['settings', 'pwa', 'pwa_reedcrm', 'about'],
+        ],
+        'calls' => [
+            'label' => $langs->trans('TabGroupCalls'),
+            'picto' => 'fas fa-phone',
+            'tabs'  => ['call_list', 'notifications', 'pocket'],
+        ],
+        'communication' => [
+            'label' => $langs->trans('TabGroupCommunication'),
+            'picto' => 'fas fa-envelope-open-text',
+            'tabs'  => ['newsletter', 'ticket'],
+        ],
+        'sales' => [
+            'label' => $langs->trans('TabGroupSales'),
+            'picto' => 'fas fa-chart-line',
+            'tabs'  => ['propal', 'product', 'sales_goals'],
+        ],
+    ]);
 }
 
 /**
