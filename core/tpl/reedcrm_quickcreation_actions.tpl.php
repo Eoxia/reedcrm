@@ -205,7 +205,7 @@ if ($action == 'add') {
 					$addressContact = new Contact($db);
 					if (!GETPOSTISSET('address_contact_other') && !empty($contactID) && $addressContact->fetch($contactID) > 0) {
 						// Same person as the third party contact, only the address is completed
-						$addressContact->address = $addressDetail;
+						Geolocation::setTypedAddress($addressContact, $addressDetail);
 						if ($addressContact->update($contactID, $user) > 0) {
 							$addressContactID = $contactID;
 						} else {
