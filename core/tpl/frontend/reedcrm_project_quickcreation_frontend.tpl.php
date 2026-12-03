@@ -194,6 +194,14 @@ require_once dol_buildpath('/saturne/core/tpl/medias/media_editor_modal.tpl.php'
 <div id="id-container" class="page-content">
     <?php print saturne_show_notice('', '', 'error', 'notice-infos', false, true, '', ['Error' => $langs->transnoentities('Error')]); ?>
 
+    <?php
+    // "Install the application" banner, absent with a Saturne older than the template
+    $saturnePwaInstallTpl = dol_buildpath('/saturne/core/tpl/frontend/saturne_pwa_install.tpl.php');
+    if (file_exists($saturnePwaInstallTpl)) {
+        require_once $saturnePwaInstallTpl;
+    }
+    ?>
+
     <div class="quickcreation-form-container" style="position: relative;">
         <!-- Geoloc Wrapper (Will be moved to PWA header left of avatar via JS) -->
         <div id="geoloc-header-wrapper" style="display: none; align-items: center; gap: 10px; margin-right: 15px;">
