@@ -16,6 +16,7 @@ if (file_exists('../reedcrm.main.inc.php')) {
 global $conf, $db, $hookmanager, $langs, $user;
 
 require_once DOL_DOCUMENT_ROOT . '/projet/class/project.class.php';
+dol_include_once('/reedcrm/lib/reedcrm.lib.php');
 
 saturne_load_langs(['projects', 'users', 'companies', 'main']);
 
@@ -96,6 +97,12 @@ if (!empty($searchStr)) {
     $customSql .= " OR eft.reedcrm_email LIKE '%" . $searchEscaped . "%' ";
     $customSql .= ")";
     $filter['customsql'] = $customSql;
+}
+
+// Only the projects the user may read, as in the project list of Dolibarr (the count of the pagination too)
+$readableProjectsSql = reedcrm_get_readable_projects_sql($user);
+if (!empty($readableProjectsSql)) {
+    $filter['customsql'] = (!empty($filter['customsql']) ? $filter['customsql'] . ' AND ' : '') . $readableProjectsSql;
 }
 
 // 3. Fetch Total Count & Data

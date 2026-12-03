@@ -205,6 +205,28 @@ function reedcrm_chain_step_total(string $key, ?array $step): array
 }
 
 /**
+ * Condition keeping the projects the user may read, for the customsql filter of saturne_fetch_all_object_type()
+ * (alias t). Same rule as the project list of Dolibarr: without "Read all projects", the public projects and those
+ * the user is a contact of.
+ *
+ * @param  User   $user User
+ * @return string       SQL condition, empty when the user reads all projects
+ */
+function reedcrm_get_readable_projects_sql(User $user): string
+{
+    global $db;
+
+    if ($user->hasRight('projet', 'all', 'lire')) {
+        return '';
+    }
+
+    require_once DOL_DOCUMENT_ROOT . '/projet/class/project.class.php';
+    $project = new Project($db);
+
+    return 't.rowid IN (' . $db->sanitize($project->getProjectsAuthorizedForUser($user, 0, 1)) . ')';
+}
+
+/**
  * Bulk fetch the documents of a list of project IDs, one query per document type.
  *
  * @param array $projectIds Array of project IDs

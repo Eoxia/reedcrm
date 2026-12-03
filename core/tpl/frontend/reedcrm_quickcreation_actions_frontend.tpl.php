@@ -167,6 +167,36 @@ if ($action == 'add_audio' && !empty($saturneModule) && !empty($_FILES['audio'][
 }
 // --- Fin des actions de la brique média Saturne ---
 
+// Edits of an existing project from its card: same rule as the project card of Dolibarr, the user must be allowed to
+// edit that project (without "Create/modify all projects", a public project or one the user is a contact of)
+$projectEditActions = ['updateopppercent', 'updateopporigin', 'updateoppsalesrep', 'updateopptitle', 'addoppcontact', 'removeoppcontact', 'updateoppsocid', 'updateoppamount', 'updateoppcontact'];
+if (in_array($action, $projectEditActions)) {
+    $editedProjectId = GETPOSTINT('projectid');
+    $editAllowed     = true;
+    if ($action == 'removeoppcontact') {
+        // The chip only sends its link, which must be a contact of a project (a link already removed is left to the action)
+        $editedProjectId = 0;
+        $resqlLink       = $db->query('SELECT ec.element_id, ctc.element FROM ' . MAIN_DB_PREFIX . 'element_contact as ec LEFT JOIN ' . MAIN_DB_PREFIX . 'c_type_contact as ctc ON ctc.rowid = ec.fk_c_type_contact WHERE ec.rowid = ' . GETPOSTINT('link_id'));
+        if ($resqlLink && ($objLink = $db->fetch_object($resqlLink))) {
+            $editedProjectId = (int) $objLink->element_id;
+            $editAllowed     = ($objLink->element == 'project');
+        }
+    }
+
+    if ($editAllowed && $editedProjectId > 0) {
+        $editedProject = new Project($db);
+        if ($editedProject->fetch($editedProjectId) > 0) {
+            $editAllowed = ($editedProject->restrictedProjectArea($user, 'write') > 0);
+        }
+    }
+
+    if (!$editAllowed) {
+        header('Content-Type: application/json');
+        echo json_encode(['success' => false, 'error' => $langs->transnoentities('NotEnoughPermissions')]);
+        exit;
+    }
+}
+
 if ($action == 'updateopppercent') {
     $projectId = GETPOST('projectid', 'int');
     $newPercent = GETPOST('percent', 'int');
@@ -416,9 +446,28 @@ if ($action == 'addoppcontact') {
         if ($proj->fetch($projectId) > 0) {
             // Add contact as PROJECTCONTRIBUTOR (Option A: fixed role)
             $resAdd = $proj->add_contact($contactId, 'PROJECTCONTRIBUTOR', 'external');
+
+            // add_contact() returns 1, not the id of the link, which the chip sends back to be removed: look it up
+            // (also when the contact was already linked, add_contact() then returns 0 or -4)
+            $linkId = 0;
+            if ($resAdd >= 0 || $resAdd == -4) {
+                $sqlLinkId = "SELECT ec.rowid FROM " . MAIN_DB_PREFIX . "element_contact ec
+                              JOIN " . MAIN_DB_PREFIX . "c_type_contact ctc ON ctc.rowid = ec.fk_c_type_contact
+                             WHERE ec.element_id = " . (int)$projectId . "
+                               AND ec.fk_socpeople = " . (int)$contactId . "
+                               AND ctc.element = 'project'
+                               AND ctc.source = 'external'
+                               AND ctc.code = 'PROJECTCONTRIBUTOR'
+                             ORDER BY ec.rowid DESC
+                             LIMIT 1";
+                $rLinkId = $db->query($sqlLinkId);
+                $oLinkId = $rLinkId ? $db->fetch_object($rLinkId) : null;
+                $linkId  = $oLinkId ? (int)$oLinkId->rowid : 0;
+            }
+
             if ($resAdd > 0) {
                 $res['success']  = true;
-                $res['link_id']  = (int)$resAdd;
+                $res['link_id']  = $linkId;
                 $res['contact_url'] = DOL_URL_ROOT . '/contact/card.php?id=' . $contactId;
 
                 // Update project extrafields with latest contact (optional — keeps row2 in sync)
@@ -448,18 +497,10 @@ if ($action == 'addoppcontact') {
                 $autoEvent->note_private = "Le contact ID $contactId a été ajouté au projet depuis l'application ReedCRM.";
                 $autoEvent->userownerid  = $user->id;
                 $autoEvent->create($user);
-            } elseif ($resAdd == -4) {
+            } elseif ($linkId > 0) {
                 // Already linked — return the existing link_id
-                $sqlLinkId = "SELECT ec.rowid FROM " . MAIN_DB_PREFIX . "element_contact ec
-                              JOIN " . MAIN_DB_PREFIX . "c_type_contact ctc ON ctc.rowid = ec.fk_c_type_contact
-                             WHERE ec.element_id = " . (int)$projectId . "
-                               AND ec.fk_socpeople = " . (int)$contactId . "
-                               AND ctc.code = 'PROJECTCONTRIBUTOR'
-                             LIMIT 1";
-                $rLinkId = $db->query($sqlLinkId);
-                $oLinkId = $rLinkId ? $db->fetch_object($rLinkId) : null;
                 $res['success']     = true;
-                $res['link_id']     = $oLinkId ? (int)$oLinkId->rowid : 0;
+                $res['link_id']     = $linkId;
                 $res['contact_url'] = DOL_URL_ROOT . '/contact/card.php?id=' . $contactId;
             } else {
                 $res['error'] = $proj->error . ' (code: ' . $resAdd . ')';
