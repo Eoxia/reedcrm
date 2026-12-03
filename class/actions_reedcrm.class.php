@@ -1450,6 +1450,11 @@ class ActionsReedcrm
             $parameters['morecssonbody'] = trim($parameters['morecssonbody'] . ' reedcrm-lifecycle-banner');
         }
 
+        // Project pages: the ReedCRM blocks of the banner are laid out as one card (see _project-banner-card.scss)
+        if (is_object($object) && !empty($object->id) && ($object->element ?? '') === 'project') {
+            $parameters['morecssonbody'] = trim($parameters['morecssonbody'] . ' reedcrm-banner-card');
+        }
+
         return 0;
     }
 

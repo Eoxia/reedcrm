@@ -232,6 +232,11 @@ $reedcrm-timespent-avatar-colors: #3182ce, #38a169, #d69e2e, #e53e3e, #805ad5, #
     color: #2b6cb0;
 }
 
+// Short wording of the recap, only used by the one card banner of the project
+.reedcrm-timespent-recap-short {
+    display: none;
+}
+
 .reedcrm-timespent-recap-planned {
     color: #a0aec0;
 
