@@ -1382,6 +1382,18 @@ class ActionsReedcrm
             require __DIR__ . '/../core/tpl/reedcrm_card_empty_fields_toggle.tpl.php';
         }
 
+        // Quick note (#638): on the card of a third party, a contact, a project, a proposal, an order, an invoice, a
+        // contract, an intervention or a ticket, its Notes tab opens a panel that reads the notes and adds a dated
+        // line to them, without leaving the card. Not on the creation and edition forms.
+        if (strpos($parameters['context'], 'globalcard') !== false && !empty($user->id) && is_object($object) && !empty($object->id)
+            && !in_array(GETPOST('action', 'aZ09'), ['create', 'edit'], true)) {
+            require_once __DIR__ . '/../lib/reedcrm_quicknote.lib.php';
+            if (isset(reedcrm_quicknote_elements()[$object->element])) {
+                $langs->load('reedcrm@reedcrm');
+                require __DIR__ . '/../core/tpl/reedcrm_quick_note.tpl.php';
+            }
+        }
+
         // Preview of the .msg/.eml files, wherever Dolibarr lists the files of an object: its card and its
         // document tab (most of them carry globalcard, the others a context ending with "document")
         if ((strpos($parameters['context'], 'globalcard') !== false || strpos($parameters['context'], 'document') !== false) && !empty($user->id)) {
