@@ -120,6 +120,11 @@ LastEventInvoiceListHelp = Dernier événement déjà passé de la facture. Le f
 #
 
 # Data - Donnée
+# Tab groups - Groupes d'onglets
+TabGroupCalls = Appels
+TabGroupCommunication = Communication
+TabGroupSales = Ventes
+
 OpportunityStatusDescription = Selection du statut d'opportunité <br> Valeur par défaut : <b> Prospection </b>
 OpportunityAmountDescription = Selection du montant d'opportunité <br> Valeur par défaut : <b> 3000 € </b>
 ProspectCustomerDescription = Selection de la nature des tiers <br> Valeur par défaut : <b> Prospect </b>
