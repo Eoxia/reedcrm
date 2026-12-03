@@ -91,7 +91,13 @@ window.reedcrm.pocketHangup = {
 
     row.className = 'reedcrm-pocket-hangup-row';
     row.appendChild(chip);
-    host.insertAdjacentElement('afterend', row);
+
+    // Banner laid out as one card: the chip joins the other actions inside the card
+    if (document.body.classList.contains('reedcrm-banner-card') && host.classList.contains('reedcrm-card-header-blocks')) {
+      host.appendChild(row);
+    } else {
+      host.insertAdjacentElement('afterend', row);
+    }
 
     return true;
   },

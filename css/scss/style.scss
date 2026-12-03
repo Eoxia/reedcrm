@@ -5,3 +5,6 @@
 
 // Modern back office theme, imported last so that it wins over the legacy rules above
 @use "theme/theme";
+
+// One card banner of the project pages, over the blocks it lays out and the theme
+@use "element/project-banner-card";
