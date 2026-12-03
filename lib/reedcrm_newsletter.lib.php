@@ -41,6 +41,15 @@ function newsletter_prepare_head(CommonObject $object): array
     $head[$h][2] = 'card';
     $h++;
 
+    // Recipients added by hand, as the tab of the emailings of Dolibarr, with their number
+    if ($object instanceof ReedcrmNewsletter && $object->id > 0) {
+        $nbListed    = $object->countListedRecipients();
+        $head[$h][0] = dol_buildpath('/reedcrm/view/newsletter/newsletter_targets.php', 1) . '?id=' . $object->id;
+        $head[$h][1] = $langs->trans('NewsletterTargetsTab') . ($nbListed > 0 ? '<span class="badge marginleftonlyshort">' . $nbListed . '</span>' : '');
+        $head[$h][2] = 'targets';
+        $h++;
+    }
+
     complete_head_from_modules($conf, $langs, $object, $head, $h, 'newsletter@reedcrm');
 
     return $head;

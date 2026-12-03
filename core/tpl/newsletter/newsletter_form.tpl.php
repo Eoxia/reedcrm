@@ -79,7 +79,8 @@ $blockIcons      = ['title' => 'fa-heading', 'text' => 'fa-paragraph', 'image' =
 
         <?php foreach ($tagChoices as $targetType => $tagsOfTarget) : ?>
             <tr class="reedcrm-newsletter-target-row<?php echo $object->target_type === $targetType ? '' : ' hideobject'; ?>" data-target="<?php echo $targetType; ?>">
-                <td class="fieldrequired"><?php echo $form->textwithpicto($langs->trans($targetType === ReedcrmNewsletter::TARGET_PROJECT ? 'NewsletterTargetTagsProject' : 'NewsletterTargetTagsContact'), $langs->trans($targetType === ReedcrmNewsletter::TARGET_PROJECT ? 'NewsletterTargetTagsProjectHelp' : 'NewsletterTargetTagsContactHelp')); ?></td>
+                <?php // Not required: the recipients may also be added by hand on the tab "Recipients" ?>
+                <td><?php echo $form->textwithpicto($langs->trans($targetType === ReedcrmNewsletter::TARGET_PROJECT ? 'NewsletterTargetTagsProject' : 'NewsletterTargetTagsContact'),$langs->trans($targetType === ReedcrmNewsletter::TARGET_PROJECT ? 'NewsletterTargetTagsProjectHelp' : 'NewsletterTargetTagsContactHelp')); ?></td>
                 <td>
                     <?php if (!isModEnabled('categorie')) : ?>
                         <span class="warning"><?php echo $langs->trans('NewsletterTagsModuleDisabled'); ?></span>

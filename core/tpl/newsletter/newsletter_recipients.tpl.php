@@ -28,6 +28,7 @@
  * @var array             $recipientStates After the creation: [index => state of getRecipientState()]
  * @var int               $hiddenRecipients Recipients out of the reach of the user, not listed
  * @var array             $excluded        Targets left out: [unsubscribed, noemail, filtered]
+ * @var string            $targetsUrl      URL of the tab "Recipients"
  */
 
 
@@ -74,6 +75,9 @@ $isActive = (int) $object->status === ReedcrmNewsletter::STATUS_SCHEDULED;
                         <span class="warning"><?php echo $langs->trans('NewsletterNoRecipientFiltered', (int) $excluded['filtered']); ?></span>
                     <?php else : ?>
                         <span class="opacitymedium"><?php echo $langs->trans($isAfterCreation ? 'NewsletterNoRecipientYet' : 'NewsletterNoRecipient'); ?></span>
+                        <?php if (!$object->isDeleted() && $object->isEditable()) : ?>
+                            <a class="paddingleft" href="<?php echo $targetsUrl; ?>"><?php echo img_picto('', 'add', 'class="pictofixedwidth"') . $langs->trans('NewsletterTargetsAddLink'); ?></a>
+                        <?php endif; ?>
                     <?php endif; ?>
                 </td>
             </tr>
@@ -109,7 +113,13 @@ $isActive = (int) $object->status === ReedcrmNewsletter::STATUS_SCHEDULED;
                             <div class="opacitymedium small"><?php echo $langs->trans('NewsletterRecipientNext', dol_print_date($state['next'], 'day')); ?></div>
                         <?php endif; ?>
                     </td>
-                    <td class="nowraponall hideonsmartphone"><?php echo !empty($recipient['date_creation']) ? dol_print_date($recipient['date_creation'], 'day') : ''; ?></td>
+                    <td class="nowraponall hideonsmartphone">
+                        <?php echo !empty($recipient['date_creation']) ? dol_print_date($recipient['date_creation'], 'day') : ''; ?>
+                        <?php if (!empty($recipient['listed'])) : ?>
+                            <?php // Added by hand: its delay counts from the day it was added ?>
+                            <div class="opacitymedium small"><?php echo $langs->trans('NewsletterTargetListedOn'); ?></div>
+                        <?php endif; ?>
+                    </td>
                 <?php endif; ?>
                 <td class="tdoverflowmax200 hideonsmartphone">
                     <?php if (!empty($recipient['fk_soc']) && $canOpen) : ?>

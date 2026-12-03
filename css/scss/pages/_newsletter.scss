@@ -774,3 +774,66 @@ $unsubscribe-orange: #e9ad4f;
   gap: 2px 12px;
   margin-top: 4px;
 }
+
+// Tab "Recipients", laid out as the selectors of the emailings of Dolibarr
+// As wide as the two lines of filters of the contacts
+.reedcrm-newsletter-source-text {
+  box-sizing: border-box;
+  width: 610px;
+  max-width: calc(100% - 30px);
+  min-height: 3.6em;
+  vertical-align: top;
+}
+
+.reedcrm-newsletter-sources {
+  .reedcrm-newsletter-source-picto {
+    padding-right: 10px;
+  }
+
+  .reedcrm-newsletter-source-label {
+    min-width: 160px;
+  }
+
+  .reedcrm-newsletter-source-criteria {
+    width: 60%;
+  }
+}
+
+// On a phone, each source on its own block: name and number, then the criteria, then "Add", nothing out of the screen
+@media (max-width: 768px) {
+  .reedcrm-newsletter-sources {
+    display: block;
+
+    .tagtr.liste_titre {
+      display: none;
+    }
+
+    .tagtr {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px 8px;
+      padding: 10px 8px;
+    }
+
+    .tagtd {
+      display: block;
+      padding: 0;
+      margin: 0;
+    }
+
+    .reedcrm-newsletter-source-label {
+      flex: 1 1 auto;
+      min-width: 0;
+    }
+
+    .reedcrm-newsletter-source-criteria {
+      flex: 1 1 100%;
+      width: auto;
+    }
+
+    .reedcrm-newsletter-source-button {
+      margin-left: auto;
+    }
+  }
+}

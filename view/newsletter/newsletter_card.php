@@ -129,6 +129,11 @@ $refusal = function (string $name) use ($object, $langs, $user, $permissiontoadd
         }
     }
 
+    // Neither a tag nor a recipient added: the newsletter aims at nobody, now or later
+    if (in_array($name, ['schedule', 'send_now'], true) && empty($object->getTagIds()) && $object->countListedRecipients() === 0) {
+        return $langs->trans('NewsletterNoTarget');
+    }
+
     // After the creation, a newsletter may be activated before anyone carries its tags; not sent now to nobody
     if ($name === 'send_now' || ($name === 'schedule' && !$object->isAfterCreation())) {
         if ($recipientsCount === null) {
@@ -193,9 +198,7 @@ $fillFromPost = function (ReedcrmNewsletter $object) use ($db, $langs, $user): a
     if (trim($object->label) === '') {
         $errors[] = $langs->trans('ErrorFieldRequired', $langs->transnoentitiesnoconv('Label'));
     }
-    if (empty($object->getTagIds())) {
-        $errors[] = $langs->trans('ErrorFieldRequired', $langs->transnoentitiesnoconv('NewsletterTargetTags'));
-    }
+    // No tag is needed: the recipients may be added by hand on the tab "Recipients", as in the emailings of Dolibarr
     // A tag both chosen and left out would send to nobody, by a contradiction hard to see later
     if (!empty(array_intersect($object->getTagIds(), $object->getExcludeTagIds()))) {
         $errors[] = $langs->trans('NewsletterTagChosenAndExcluded');
@@ -316,6 +319,13 @@ if (empty($resHook)) {
             if ($object->create($user) > 0) {
                 if (!empty($object->auto_next)) {
                     $object->addTraceEvent($user, 'AC_REEDCRM_NL_AUTONEXT', $langs->transnoentities('NewsletterAutoNextEventOn', $object->ref), $langs->transnoentities('NewsletterAutoNextEventNote', $user->getFullName($langs)));
+                }
+                // Without a tag, the recipients come next, as after the creation of an emailing of Dolibarr
+                if (empty($object->getTagIds()) && GETPOST('save_and_schedule', 'alpha') === '') {
+                    reedcrm_newsletter_cleanup_public_images($db);
+                    setEventMessages($langs->trans('NewsletterTargetsAddNow'), null);
+                    header('Location: ' . dol_buildpath('/reedcrm/view/newsletter/newsletter_targets.php', 1) . '?id=' . $object->id);
+                    exit;
                 }
                 $afterSave($object);
                 header('Location: ' . $cardUrl . '?id=' . $object->id);
@@ -637,6 +647,9 @@ $editionSeries = $object->canPrepareNext() ? $object->fetchEditionSeries(12) : [
 
 $mailLangs       = $object->getMailLangs($langs);
 $recipients      = $object->getRecipients();
+// Recipients added by hand on the tab "Recipients"
+$nbListed        = $object->countListedRecipients();
+$targetsUrl      = dol_buildpath('/reedcrm/view/newsletter/newsletter_targets.php', 1) . '?id=' . $object->id;
 $excluded        = $object->excluded;
 $recipientsCount = count($recipients);
 // A user who does not see all the third parties sees the recipients of his own only: names, addresses and mails
