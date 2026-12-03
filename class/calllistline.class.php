@@ -184,6 +184,19 @@ class CallListLine extends SaturneObject
      */
     public function existsByElement(int $fkCallList, string $elementType, int $elementId): bool
     {
+        return $this->fetchIdByElement($fkCallList, $elementType, $elementId) > 0;
+    }
+
+    /**
+     * Id of the line of an element in a call list, the lines taken off the list left aside.
+     *
+     * @param  int    $fkCallList  ID of the parent CallList
+     * @param  string $elementType 'propal' or 'project'
+     * @param  int    $elementId   ID of the element
+     * @return int                 Id of the line, 0 when the element is not in the list
+     */
+    public function fetchIdByElement(int $fkCallList, string $elementType, int $elementId): int
+    {
         $sql  = 'SELECT rowid FROM ' . $this->db->prefix() . $this->table_element;
         $sql .= ' WHERE fk_call_list = ' . ((int) $fkCallList);
         $sql .= " AND element_type = '" . $this->db->escape($elementType) . "'";
@@ -194,10 +207,12 @@ class CallListLine extends SaturneObject
 
         $resql = $this->db->query($sql);
         if (!$resql) {
-            return false;
+            return 0;
         }
 
-        return $this->db->num_rows($resql) > 0;
+        $obj = $this->db->fetch_object($resql);
+
+        return $obj ? (int) $obj->rowid : 0;
     }
 
     /**
