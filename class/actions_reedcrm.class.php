@@ -4162,7 +4162,23 @@ EOT;
         $html .= ' data-cancel-label="' . dol_escape_htmltag($langs->trans('Cancel')) . '">';
         $html .= '<img src="' . dol_escape_htmltag($logoPath) . '" class="reedcrm-add-to-call-list-logo" width="18" height="18" alt="ReedCRM" />';
         $html .= '<i class="fas fa-phone" style="color:#64748b;"></i>';
-        $html .= '<i class="fas fa-star reedcrm-call-list-default-btn" title="' . dol_escape_htmltag($langs->trans('AddToMyCallList')) . '"></i>';
+        // Star lit when the element already is in the default call list of the user, as it is right after a click. It
+        // keeps the id of the line: a click on the lit star takes the element off the list, through the unlink
+        // endpoint of the call list card and of the App, with its right
+        $defaultCallListId = (int) ($user->conf->REEDCRM_DEFAULT_CALL_LIST ?? 0);
+        $defaultLineId     = 0;
+        if ($defaultCallListId > 0) {
+            dol_include_once('/reedcrm/class/calllistline.class.php');
+            $defaultLineId = (new CallListLine($this->db))->fetchIdByElement($defaultCallListId, $elementType, $elementId);
+        }
+        $html .= '<i class="fas fa-star reedcrm-call-list-default-btn' . ($defaultLineId > 0 ? ' is-active' : '') . '"';
+        $html .= ' data-line-id="' . $defaultLineId . '"';
+        $html .= ' data-unlink-url="' . dol_escape_htmltag(dol_buildpath('/reedcrm/ajax/unlink_call_list_line.php', 1)) . '"';
+        $html .= ' data-add-label="' . dol_escape_htmltag($langs->trans('AddToMyCallList')) . '"';
+        $html .= ' data-remove-label="' . dol_escape_htmltag($langs->trans('RemoveFromMyCallList')) . '"';
+        $html .= ' data-removed-label="' . dol_escape_htmltag($langs->trans('RemovedFromMyCallList')) . '"';
+        $html .= ' data-remove-error="' . dol_escape_htmltag($langs->trans('ErrorCallListLineUnlink')) . '"';
+        $html .= ' title="' . dol_escape_htmltag($langs->trans($defaultLineId > 0 ? 'RemoveFromMyCallList' : 'AddToMyCallList')) . '"></i>';
         $html .= '<select class="reedcrm-call-list-select">';
         $html .= '<option value="">' . dol_escape_htmltag($langs->trans('SelectCallList')) . '</option>';
         foreach ($callLists as $cl) {

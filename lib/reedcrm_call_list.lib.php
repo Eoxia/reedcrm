@@ -732,8 +732,11 @@ function reedcrm_add_element_to_call_list(DoliDB $db, User $user, int $callListI
     }
 
     $lineObject = new CallListLine($db);
-    if ($lineObject->existsByElement($callListId, $elementType, $elementId)) {
-        return ['success' => false, 'message' => $langs->transnoentitiesnoconv('CallListWidgetDuplicate')];
+    $existingLineId = $lineObject->fetchIdByElement($callListId, $elementType, $elementId);
+    if ($existingLineId > 0) {
+        // Flagged apart: the element is in the list, which is what the caller wanted (the star of the card lights up,
+        // and keeps the id of the line to take it off again)
+        return ['success' => false, 'duplicate' => true, 'line_id' => $existingLineId, 'message' => $langs->transnoentitiesnoconv('CallListWidgetDuplicate')];
     }
 
     if (reedcrm_call_list_fetch_element($db, $elementType, $elementId) === null) {
