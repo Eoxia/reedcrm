@@ -151,6 +151,9 @@ window.reedcrm.newsletter.event = function() {
   // A form changed and left without saving asks first
   $(window).off('beforeunload.reedcrmNewsletter').on('beforeunload.reedcrmNewsletter', window.reedcrm.newsletter.confirmLeave);
 
+  // Tab "Recipients": the emails of the filters of a source, counted again when they change
+  $(document).on('change.reedcrmNewsletter', '.reedcrm-newsletter-source[data-source="contact"] select, .reedcrm-newsletter-source[data-source="thirdparty"] select, .reedcrm-newsletter-source[data-source="project"] select', window.reedcrm.newsletter.scheduleSourceCount);
+
   // Recipients counted again when the targeting changes (select2 fires change on the select)
   $(document).on('change.reedcrmNewsletter', '#reedcrm-newsletter-form select[name^="tags_"], #reedcrm-newsletter-form select[name^="exclude_tags_"], #reedcrm-newsletter-form [name="thirdparty_type"], #reedcrm-newsletter-form [name="fk_sales_rep"], .reedcrm-newsletter-target-type, .reedcrm-newsletter-mail-type', window.reedcrm.newsletter.scheduleCount);
 
@@ -961,6 +964,51 @@ window.reedcrm.newsletter.confirmLeave = function(event) {
 };
 
 /**
+ * Count of the emails of a source of the tab "Recipients", asked once its criteria stop changing
+ *
+ * @return {void}
+ */
+window.reedcrm.newsletter.scheduleSourceCount = function() {
+  var $source = $(this).closest('.reedcrm-newsletter-source');
+  window.clearTimeout($source.data('count-timer'));
+  $source.data('count-timer', window.setTimeout(function() {
+    window.reedcrm.newsletter.refreshSourceCount($source);
+  }, 300));
+};
+
+/**
+ * Emails a source would add with its filters, before "Add": its number in the column of the emails
+ *
+ * @param  {jQuery} $source Form of the source
+ * @return {void}
+ */
+window.reedcrm.newsletter.refreshSourceCount = function($source) {
+  var url     = $source.closest('.reedcrm-newsletter-sources').data('count-url');
+  var $count  = $source.find('.reedcrm-newsletter-source-badge');
+  var request = ($source.data('count-request') || 0) + 1;
+  if (!url || !$count.length) {
+    return;
+  }
+  $source.data('count-request', request);
+
+  // The criteria and the token of the form: its action is the one of its button "Add"
+  var data = $source.serializeArray().filter(function(field) {
+    return field.name !== 'action';
+  });
+
+  $.ajax({
+    url     : url + '?action=source_count',
+    type    : 'POST',
+    dataType: 'json',
+    data    : $.param(data)
+  }).done(function(resp) {
+    if (request === $source.data('count-request') && typeof resp.count !== 'undefined') {
+      $count.text(resp.count);
+    }
+  });
+};
+
+/**
  * Count of the recipients asked once the targeting stops changing
  *
  * @return {void}
@@ -990,6 +1038,7 @@ window.reedcrm.newsletter.refreshCount = function() {
     traditional: true,
     data       : {
       token          : window.saturne.toolbox.getToken(),
+      id             : $('#reedcrm-newsletter-form input[name="id"]').val() || 0,
       target_type    : target,
       mail_type      : $('.reedcrm-newsletter-mail-type:checked').val() || 'newsletter',
       'tags[]'        : $('select[name="tags_' + target + '[]"]').val() || [],
