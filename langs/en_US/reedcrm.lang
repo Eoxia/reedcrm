@@ -2472,3 +2472,21 @@ NewsletterCronLastRun = Last run: %s.
 NewsletterCronNeverRun = Never run so far.
 NewsletterCronLastRunError = (in error)
 NewsletterCronNextRun = next: %s
+
+# Quick note of the cards (#638)
+QuickNotePublic = Public
+QuickNotePrivate = Private
+QuickNoteTabHint = Click: read the notes and add a line to them. Ctrl+click: open the Notes page.
+QuickNoteNothingYet = Nothing written yet.
+QuickNotePlaceholder = Your note… It will be dated and signed with your name.
+QuickNoteAdd = Add
+QuickNoteShortcut = Ctrl+Enter
+QuickNoteOpenTab = Open the Notes tab
+QuickNotePrintedOnPdf = Printed on the PDF sent to the customer: they will read it.
+QuickNoteEmpty = The line to add is empty.
+QuickNoteAdded = Added
+QuickNoteClose = Close
+QuickNoteNetworkError = The note could not be saved. Please try again.
+QuickNoteEventPublic = %s: line added to the public note
+QuickNoteEventPrivate = %s: line added to the private note
+QuickNoteRefusedByFirewall =Text refused by the Dolibarr protection: remove the tags (<script>, <style>…) and try again.
