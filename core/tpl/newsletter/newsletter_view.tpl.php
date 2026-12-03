@@ -44,6 +44,8 @@
  * @var int               $hiddenRecipients Recipients out of the reach of the user, not listed
  * @var string            $replyTo         Where the answers go when it is not the sender, '' otherwise
  * @var string            $sendingDuration How long a big sending takes, '' for a small one
+ * @var int               $nbListed        Recipients added by hand on the tab "Recipients"
+ * @var string            $targetsUrl      URL of the tab "Recipients"
  */
 
 $isReminder      = $object->mail_type === ReedcrmNewsletter::TYPE_REMINDER;
@@ -83,6 +85,12 @@ $isAfterCreation = $object->isAfterCreation();
                 <td>
                     <?php $chips = $tags; ?>
                     <?php require __DIR__ . '/newsletter_tag_chips.tpl.php'; ?>
+                </td>
+            </tr>
+            <tr>
+                <td><?php echo $langs->trans('NewsletterTargetsListed'); ?></td>
+                <td>
+                    <a href="<?php echo $targetsUrl; ?>"><?php echo img_picto('', 'fontawesome_fa-list_fas', 'class="pictofixedwidth"') . $langs->trans('NewsletterTargetsListedCount', $nbListed); ?></a>
                 </td>
             </tr>
             <?php if (!empty($excludeTags)) : ?>
