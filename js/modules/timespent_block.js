@@ -172,6 +172,11 @@ window.reedcrm.timespentBlock.mount = function (attempt) {
   const $block        = $('#reedcrm-timespent-block');
   const $headerBlocks = $('.reedcrm-card-header-blocks').first();
 
+  // Project card holding time: the entry goes at the bottom of its time card, under the bars it feeds
+  if (window.reedcrm.timespentBlock.mountInTimeCard($block)) {
+    return;
+  }
+
   if (!$headerBlocks.length && $('#reedcrm-inline-data').length && attempt < 10) {
     setTimeout(function () {
       window.reedcrm.timespentBlock.mount(attempt + 1);
@@ -196,6 +201,30 @@ window.reedcrm.timespentBlock.mount = function (attempt) {
   }
 
   $block.prop('hidden', false);
+};
+
+/**
+ * Put the block at the bottom of the time card of the project, when the page has one (from the first time planned or
+ * spent on the project)
+ *
+ * @memberof ReedCRM_TimespentBlock
+ *
+ * @since   1.0.0
+ * @version 1.0.0
+ *
+ * @param   {jQuery}  $block Block
+ * @returns {Boolean}        True when the block went into the time card
+ */
+window.reedcrm.timespentBlock.mountInTimeCard = function ($block) {
+  const $card = $('#reedcrm-project-time');
+  if (!$card.length || $block.data('element-type') !== 'project') {
+    return false;
+  }
+
+  $card.append($block.addClass('reedcrm-timespent-in-time-card'));
+  $block.prop('hidden', false);
+
+  return true;
 };
 
 /**
@@ -310,9 +339,15 @@ window.reedcrm.timespentBlock.refresh = function ($block, response) {
 
   // Monthly table of a project, shown from its first time entry on
   if (response.table_html) {
+    // The block may live in the card being replaced: it is kept aside, then goes into the new one. Left in the header
+    // until the first entry, it moves into the card that entry just brought
+    if ($block.closest('#reedcrm-project-time').length) {
+      $block.detach();
+    }
     $('#reedcrm-project-time').remove();
     $('body').append(response.table_html);
     window.reedcrm.timespentBlock.mountTable();
+    window.reedcrm.timespentBlock.mountInTimeCard($block);
   }
 };
 
