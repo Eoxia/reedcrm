@@ -474,7 +474,7 @@ window.saturne.contact_inline.startSalesRepEdit = function(e) {
                     if (res.new_salesrep_name) {
                         aTag.text(res.new_salesrep_name);
                     } else {
-                        aTag.html('<span style="color:#cbd5e0; font-style:italic;">Commercial</span>');
+                        aTag.html('<span style="color:#cbd5e0; font-style:italic;"></span>').find('span').text(aTag.data('empty') || 'Commercial');
                     }
                     aTag.css('color', '#2ecc71');
                     setTimeout(() => aTag.css('color', ''), 1500);
@@ -831,7 +831,11 @@ window.saturne.contact_inline.editPercent = function(e) {
             ev.preventDefault();
             input.off('blur');
             submitValuePercent();
+            // Beside the probability, or on the next line of the Deal column of the project banner card
             let amountSpan = span.parent().find('.inline-edit-proj-amount');
+            if (amountSpan.length === 0) {
+                amountSpan = span.closest('.reedcrm-banner-col').find('.inline-edit-proj-amount');
+            }
             if (amountSpan.length > 0) {
                 setTimeout(() => amountSpan.click(), 50);
             }

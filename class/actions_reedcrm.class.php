@@ -3337,7 +3337,7 @@ class ActionsReedcrm
     }
     public function formDolBanner($parameters, &$object, &$action, $hookmanager)
     {
-        global $langs, $user, $db;
+        global $conf, $langs, $user, $db;
 
         require_once __DIR__ . '/../lib/reedcrm_function.lib.php';
 
@@ -3424,6 +3424,13 @@ class ActionsReedcrm
                 $jsMountDataHtml .= $form->select_company($object->socid, 'reedcrm_inline_socid', '', 'Rechercher un tiers...', 1, 0, array(), 0, 'minwidth100', '', '', 1);
                 $jsMountDataHtml .= '</div>';
 
+                // Contact and Deal columns of the card, put in place by project_banner_card.js
+                $bannerPercentStr = $percentStr;
+                $bannerAmountStr  = $amountStr;
+                ob_start();
+                include __DIR__ . '/../core/tpl/reedcrm_project_banner_columns.tpl.php';
+                $jsMountDataHtml .= ob_get_clean();
+
                 // Ensure our custom reedcrm assets are injected so the UI logic works
                 $cssPath = saturne_asset_full_url('/reedcrm/css/reedcrm.min.css');
                 $jsPath  = saturne_asset_full_url('/reedcrm/js/reedcrm.min.js');
@@ -3449,7 +3456,8 @@ class ActionsReedcrm
                 $cleanLabelText = trim(strip_tags($rawOutput));
                 
                 if (empty($cleanLabelText)) {
-                    $oppOriginLabel = '<span style="color:#cbd5e0; font-style:italic;">' . dol_escape_htmltag($langs->transnoentities('OpportunityOrigin')) . '</span>';
+                    // The field is named in front of its value: the placeholder only invites to fill it
+                    $oppOriginLabel = '<span style="color:#cbd5e0; font-style:italic;">' . dol_escape_htmltag($langs->transnoentities('ReedCRMBannerSet')) . '</span>';
                 } else {
                     $oppOriginLabel = $cleanLabelText;
                 }
@@ -3465,6 +3473,7 @@ class ActionsReedcrm
                 $originHtml = '<div class="contact-inline-wrapper reedcrm-header-origin-master" style="display: inline-flex; align-items: center; background: #f8fbff; border: 1px solid #e2e8f0; border-radius: 6px; padding: 4px 8px 4px 6px; vertical-align: middle; font-weight: 500; font-size: 0.9em; margin-bottom: 2px; color: #4a5568;">';
                 $originHtml .= '<img src="' . dol_buildpath('/reedcrm/img/object_reedcrm_color.png', 1) . '" style="height: 18px; width: 18px; object-fit: contain; margin-right: 8px; border-right: 1px solid #cbd5e0; padding-right: 8px;" alt="ReedCRM" />';
                 $originHtml .= '<i class="fas fa-bullseye" style="color: #64748b; margin-right: 6px;"></i>';
+                $originHtml .= '<span class="reedcrm-banner-field-label">' . $langs->trans('ReedCRMBannerOrigin') . '</span>';
                 $originHtml .= '<a href="#" class="classlink inline-edit-origin-badge" style="cursor: pointer; transition: color 0.3s; color: #0f172a; border-bottom: 1px dashed #cbd5e0; line-height: 1; padding-bottom: 1px;" title="' . dol_escape_htmltag($langs->trans('Edit')) . '">' . $oppOriginLabel . '</a>';
                 $originHtml .= '<div class="reedcrm-hidden-origin-selector-wrap" style="display:none; margin-left:6px;">' . $hiddenOriginSelect . '</div>';
                 $originHtml .= '</div>';
@@ -3489,7 +3498,7 @@ class ActionsReedcrm
                 }
                 
                 if (empty($salesrepName)) {
-                    $salesrepLabel = '<span style="color:#cbd5e0; font-style:italic;">Commercial</span>';
+                    $salesrepLabel = '<span style="color:#cbd5e0; font-style:italic;">' . dol_escape_htmltag($langs->transnoentities('ReedCRMBannerSet')) . '</span>';
                 } else {
                     $salesrepLabel = dol_escape_htmltag($salesrepName);
                 }
@@ -3519,7 +3528,8 @@ class ActionsReedcrm
                 $salesrepHtml = '<div class="contact-inline-wrapper reedcrm-header-salesrep-master" style="display: inline-flex; align-items: center; background: #f8fbff; border: 1px solid #e2e8f0; border-radius: 6px; padding: 4px 8px 4px 6px; vertical-align: middle; font-weight: 500; font-size: 0.9em; margin-bottom: 2px; color: #4a5568;">';
                 $salesrepHtml .= '<img src="' . dol_buildpath('/reedcrm/img/object_reedcrm_color.png', 1) . '" style="height: 18px; width: 18px; object-fit: contain; margin-right: 8px; border-right: 1px solid #cbd5e0; padding-right: 8px;" alt="ReedCRM" />';
                 $salesrepHtml .= '<i class="fas fa-user-tie" style="color: #64748b; margin-right: 6px;"></i>';
-                $salesrepHtml .= '<a href="#" class="classlink inline-edit-salesrep-badge" style="cursor: pointer; transition: color 0.3s; color: #0f172a; border-bottom: 1px dashed #cbd5e0; line-height: 1; padding-bottom: 1px;" title="' . dol_escape_htmltag($langs->trans('Edit')) . '">' . $salesrepLabel . '</a>';
+                $salesrepHtml .= '<span class="reedcrm-banner-field-label">' . $langs->trans('ReedCRMBannerSalesRep') . '</span>';
+                $salesrepHtml .= '<a href="#" class="classlink inline-edit-salesrep-badge" data-empty="' . dol_escape_htmltag($langs->transnoentities('ReedCRMBannerSet')) . '" style="cursor: pointer; transition: color 0.3s; color: #0f172a; border-bottom: 1px dashed #cbd5e0; line-height: 1; padding-bottom: 1px;" title="' . dol_escape_htmltag($langs->trans('Edit')) . '">' . $salesrepLabel . '</a>';
                 $salesrepHtml .= '<div class="reedcrm-hidden-salesrep-selector-wrap" style="display:none; margin-left:6px;">' . $hiddenSalesRepSelect . '</div>';
                 $salesrepHtml .= '</div>';
 
