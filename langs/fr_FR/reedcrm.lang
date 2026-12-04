@@ -671,6 +671,16 @@ ReedCRMProjectTimeMonthlyAverage=Moyenne mensuelle : %s
 ReedCRMProjectTimeBarTitle=%s : prévu %s, consommé %s
 ReedCRMProjectTimeBarOverTitle=%s : prévu %s, consommé %s, dépassé de %s
 ReedCRMProjectTimeChartTitle=Comparaison mensuelle : temps prévu / temps consommé
+ReedCRMTimeSpentNotePlaceholder=Note du temps passé…
+ReedCRMBannerContact=Contact
+ReedCRMBannerDeal=Affaire
+ReedCRMBannerOrigin=Origine
+ReedCRMBannerSalesRep=Commercial
+ReedCRMBannerProbability=Probabilité
+ReedCRMBannerDates=Dates
+ReedCRMBannerSet=Renseigner
+ReedCRMBannerAmount=Montant
+ReedCRMBannerEditDates=Modifier les dates de début et de fin
 
 
 ReadMyCallLists=Voir mes listes d'appel

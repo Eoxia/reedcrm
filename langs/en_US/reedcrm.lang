@@ -862,6 +862,16 @@ ReedCRMProjectTimeMonthlyAverage=Monthly average: %s
 ReedCRMProjectTimeBarTitle=%s: planned %s, spent %s
 ReedCRMProjectTimeBarOverTitle=%s: planned %s, spent %s, over by %s
 ReedCRMProjectTimeChartTitle=Monthly comparison: planned time / time spent
+ReedCRMTimeSpentNotePlaceholder=Note on the time spent…
+ReedCRMBannerContact=Contact
+ReedCRMBannerDeal=Deal
+ReedCRMBannerOrigin=Origin
+ReedCRMBannerSalesRep=Sales rep
+ReedCRMBannerProbability=Probability
+ReedCRMBannerDates=Dates
+ReedCRMBannerSet=Set
+ReedCRMBannerAmount=Amount
+ReedCRMBannerEditDates=Edit the start and end dates
 
 # PWA nav
 BackToDolibarr = Back to Dolibarr

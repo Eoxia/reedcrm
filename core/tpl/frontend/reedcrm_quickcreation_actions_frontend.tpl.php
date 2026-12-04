@@ -169,7 +169,7 @@ if ($action == 'add_audio' && !empty($saturneModule) && !empty($_FILES['audio'][
 
 // Edits of an existing project from its card: same rule as the project card of Dolibarr, the user must be allowed to
 // edit that project (without "Create/modify all projects", a public project or one the user is a contact of)
-$projectEditActions = ['updateopppercent', 'updateopporigin', 'updateoppsalesrep', 'updateopptitle', 'addoppcontact', 'removeoppcontact', 'updateoppsocid', 'updateoppamount', 'updateoppcontact'];
+$projectEditActions = ['updateopppercent', 'updateopporigin', 'updateoppsalesrep', 'updateopptitle', 'addoppcontact', 'removeoppcontact', 'updateoppsocid', 'updateoppamount', 'updateoppcontact', 'updateoppdates'];
 if (in_array($action, $projectEditActions)) {
     $editedProjectId = GETPOSTINT('projectid');
     $editAllowed     = true;
@@ -595,6 +595,42 @@ if ($action == 'updateoppamount') {
             }
         }
     }
+    header('Content-Type: application/json');
+    echo json_encode($res);
+    exit;
+}
+
+// Start and end dates of the project, from the Deal column of the banner card (YYYY-MM-DD, empty to clear)
+if ($action == 'updateoppdates') {
+    $res   = ['success' => false];
+    $dates = [];
+    foreach (['start', 'end'] as $bound) {
+        $dates[$bound] = '';
+        if (preg_match('/^(\d{4})-(\d{2})-(\d{2})$/', GETPOST('date_' . $bound, 'alpha'), $parts)) {
+            // Midnight, like the date selectors of the project card
+            $dates[$bound] = dol_mktime(0, 0, 0, (int) $parts[2], (int) $parts[3], (int) $parts[1]);
+        }
+    }
+    $proj = new Project($db);
+
+    if (GETPOSTINT('projectid') > 0 && $proj->fetch(GETPOSTINT('projectid')) > 0) {
+        $proj->date_start = $dates['start'];
+        $proj->date_end   = $dates['end'];
+        if ($dates['start'] !== '' && $dates['end'] !== '' && $dates['end'] < $dates['start']) {
+            // The key Project::update() uses for this check has no translation
+            $langs->load('errors');
+            $res['error'] = $langs->transnoentities('ErrorStartDateGreaterEnd');
+        } elseif ($proj->update($user) > 0) {
+            $res['success']         = true;
+            $res['start']           = $dates['start'] !== '' ? dol_print_date($dates['start'], '%Y-%m-%d') : '';
+            $res['end']             = $dates['end'] !== '' ? dol_print_date($dates['end'], '%Y-%m-%d') : '';
+            $res['start_formatted'] = $dates['start'] !== '' ? dol_print_date($dates['start'], 'day') : '?';
+            $res['end_formatted']   = $dates['end'] !== '' ? dol_print_date($dates['end'], 'day') : '?';
+        } else {
+            $res['error'] = $proj->error;
+        }
+    }
+
     header('Content-Type: application/json');
     echo json_encode($res);
     exit;
