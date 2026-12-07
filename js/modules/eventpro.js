@@ -626,7 +626,8 @@ window.reedcrm.eventpro.initAddContact = function () {
 window.reedcrm.eventpro.submitAddContact = function ($button) {
   var $form = $button.closest('.reedcrm-add-contact-form');
   var $mainForm = $form.closest('form');
-  var $contactSelect = $mainForm.find('select[name="contactid"]');
+  // contactid[] on the event forms, where several contacts may be picked: the new one is added to the selection
+  var $contactSelect = $mainForm.find('select[name="contactid"], select[name="contactid[]"]');
   var socid = $mainForm.find('select[name="socid"]').val();
 
   var lastname = $form.find('#new_contact_lastname').val().trim();

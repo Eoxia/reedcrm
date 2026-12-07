@@ -68,7 +68,8 @@ $thirdpartyId = !empty($object->thirdparty) ? $object->thirdparty->id : 0;
             <?php echo $langs->trans('Contact'); ?>
         </label>
         <div class="pwa-relaunch-field reedcrm-contact-field-wrapper">
-            <?php echo $form->selectcontacts($thirdpartyId, '', 'contactid', 1, '', '', 0, ''); ?>
+            <?php // Several contacts may take part in the event, as on the desktop form: posted as contactid[] ?>
+            <?php echo $form->selectcontacts($thirdpartyId, [], 'contactid', 1, '', '', 0, '', 0, 0, 0, [], 'data-placeholder="' . dol_escape_htmltag($langs->trans('Contacts')) . '"', '', true); ?>
             <button type="button" class="reedcrm-add-contact-btn" title="<?php echo dol_escape_htmltag($langs->trans('AddContact')); ?>" aria-label="<?php echo dol_escape_htmltag($langs->trans('AddContact')); ?>">
                 <i class="fas fa-plus"></i>
             </button>
