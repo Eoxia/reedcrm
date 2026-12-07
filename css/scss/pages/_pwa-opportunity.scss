@@ -311,6 +311,14 @@
         }
     }
 
+    /* The contacts of the event (contactid[]): the box of the single selects, growing with the chips */
+    .select2-container .select2-selection--multiple {
+        box-sizing: border-box;
+        min-height: 42px;
+        border: 1px solid #cbd5e1;
+        border-radius: 8px;
+    }
+
     textarea {
         min-height: 120px;
     }
