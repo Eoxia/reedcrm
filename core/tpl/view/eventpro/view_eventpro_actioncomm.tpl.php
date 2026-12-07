@@ -44,7 +44,8 @@
                 <div class="reedcrm-contact-field-wrapper">
                     <label for="contactid">
                         <?php echo img_picto('', 'contact'); ?>
-                        <div class="select2-container"><?php echo $form->selectcontacts(!empty($object->thirdparty) ? $object->thirdparty->id : 0, '', 'contactid', 1, '', '', 0, ''); ?></div>
+                        <?php // Several contacts may take part in the event, as on the event card of the core: posted as contactid[] ?>
+                        <div class="select2-container"><?php echo $form->selectcontacts(!empty($object->thirdparty) ? $object->thirdparty->id : 0, [], 'contactid', 1, '', '', 0, '', 0, 0, 0, [], 'data-placeholder="' . dol_escape_htmltag($langs->trans('Contacts')) . '"', '', true); ?></div>
                     </label>
                     <button type="button" class="reedcrm-add-contact-btn" title="<?php echo $langs->trans('AddContact'); ?>">
                         <i class="fas fa-plus"></i>

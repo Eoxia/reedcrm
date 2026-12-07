@@ -602,6 +602,15 @@ body > .select2-drop.select2-drop-active {
     }
 }
 
+// Several contacts may take part in the event (contactid[]): a long label (name - email - town) ends with an
+// ellipsis rather than at the edge of the box
+.reedcrm-contact-field-wrapper .select2-container--default .select2-selection--multiple .select2-selection__choice {
+    max-width: calc(100% - 5px);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
 // The inline creation form goes on its own line, under the field
 .reedcrm-project-field-wrapper {
     flex-wrap: wrap;

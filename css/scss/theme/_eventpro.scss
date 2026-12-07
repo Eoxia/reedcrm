@@ -119,7 +119,8 @@
         height: $field-height - 2px;
       }
 
-      .select2-container--default .select2-selection--single {
+      .select2-container--default .select2-selection--single,
+      .select2-container--default .select2-selection--multiple {
         display: flex;
         align-items: center;
         min-height: $field-height - 2px;
@@ -148,9 +149,18 @@
        cell: that cell lets its children into the grid, and dense packing keeps the third field on the first line */
     #id-container > .wpeo-grid.grid-3 {
       grid-auto-flow: dense;
+      container-type: inline-size;
 
       > div:has(> .reedcrm-contact-field-wrapper) {
         display: contents;
+      }
+
+      /* Several contacts may be picked: two tracks for their chips, once the grid has two (2 x 180px + the gap).
+         Spanning two tracks of a single track grid would add a second one, wider than the form */
+      @container (min-width: #{2 * 180px + $gap}) {
+        .reedcrm-contact-field-wrapper {
+          grid-column: span 2;
+        }
       }
 
       .reedcrm-add-contact-form {
