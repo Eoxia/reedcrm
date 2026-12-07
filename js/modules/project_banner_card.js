@@ -50,7 +50,7 @@ window.reedcrm.projectBannerCard = {
   // Blocks of each column, in their order
   columns: {
     '.reedcrm-banner-col-contact': ['.reedcrm-header-company-wrapper', '.reedcrm-header-contact-master'],
-    '.reedcrm-banner-col-deal': ['.reedcrm-header-origin-master', '.reedcrm-header-salesrep-master', '.reedcrm-banner-percent', '.reedcrm-banner-amount', '.reedcrm-banner-dates']
+    '.reedcrm-banner-col-deal': ['.reedcrm-header-origin-master', '.reedcrm-header-salesrep-master', '.reedcrm-banner-percent', '.reedcrm-banner-opp-why', '.reedcrm-banner-opp-closed', '.reedcrm-banner-amount', '.reedcrm-banner-dates']
   },
 
   // Width of each field at rest, the last time it was seen without its editor

@@ -19,10 +19,11 @@
  * \file    core/tpl/reedcrm_project_banner_columns.tpl.php
  * \ingroup reedcrm
  * \brief   Two columns of the project banner card: Contact (company and contact person) and Deal (origin, sales rep,
- *          probability, amount, dates). Printed hidden by the formDolBanner hook: project_banner_card.js
+ *          probability gauge, amount, dates). Printed hidden by the formDolBanner hook: project_banner_card.js
  *          puts the columns in the card and moves into them the blocks the other scripts mount (company, contact,
  *          origin, sales rep). The fields of the body already shown here are listed for the script to hide them.
- *          Expects: $object (Project), $langs, $bannerPercentStr, $bannerAmountStr.
+ *          Expects: $object (Project, its extrafields fetched), $langs, $bannerPercentStr, $bannerAmountStr, the
+ *          functions of lib/reedcrm_function.lib.php.
  */
 
 // Protection to avoid direct call of template
@@ -36,6 +37,20 @@ $langs->loadLangs(['projects', 'reedcrm@reedcrm']);
 $bannerDateStart = !empty($object->date_start) ? dol_print_date($object->date_start, '%Y-%m-%d') : '';
 $bannerDateEnd   = !empty($object->date_end) ? dol_print_date($object->date_end, '%Y-%m-%d') : '';
 
+// Opportunity won or lost: the gauge says so, the line under it says when (and why when lost)
+$bannerOppDecision    = reedcrm_get_project_opp_decision($object);
+$bannerRefusalReasons = reedcrm_get_refusal_reasons();
+$bannerOppClosedText  = '';
+if ($bannerOppDecision['state'] !== 'open') {
+    $bannerOppStateKey   = ($bannerOppDecision['state'] === 'won' ? 'ReedCRMBannerWon' : 'ReedCRMBannerLost');
+    $bannerOppClosedText = $bannerOppDecision['date'] > 0
+        ? $langs->trans($bannerOppStateKey . 'On', dol_print_date($bannerOppDecision['date'], 'day'))
+        : $langs->trans($bannerOppStateKey);
+    if ($bannerOppDecision['reason'] !== '') {
+        $bannerOppClosedText .= ' - ' . $bannerOppDecision['reason'];
+    }
+}
+
 // Fields of the body shown in this card: the extrafields by their key, the native rows (no id) by their label
 $bannerBodyFields = ['projectphone', 'reedcrm_lastname', 'reedcrm_firstname', 'reedcrm_email', 'reedcrm_website'];
 $bannerBodyLabels = [$langs->trans('Dates')];
@@ -48,12 +63,40 @@ $bannerBodyLabels = [$langs->trans('Dates')];
     </div>
     <div class="reedcrm-banner-col reedcrm-banner-col-deal">
         <span class="reedcrm-banner-col-title"><?php echo $langs->trans('ReedCRMBannerDeal'); ?></span>
-        <?php // The probability and the amount, edited on click by contact_inline.js like on the opportunity list ?>
-        <span class="reedcrm-banner-field reedcrm-banner-percent">
+        <?php // The probability on a gauge (opp_gauge.js): a step sets it, the faces close the opportunity, won or lost.
+        // Its value is still edited on click by contact_inline.js, the amount too, like on the opportunity list ?>
+        <span class="reedcrm-banner-field reedcrm-banner-percent reedcrm-opp-gauge" data-project-id="<?php echo (int) $object->id; ?>" data-state="<?php echo $bannerOppDecision['state']; ?>" data-percent="<?php echo (int) $object->opp_percent; ?>" data-error="<?php echo dol_escape_htmltag($langs->trans('Error')); ?>">
             <i class="fas fa-chart-line"></i>
             <span class="reedcrm-banner-field-label"><?php echo $langs->trans('ReedCRMBannerProbability'); ?></span>
             <span class="inline-edit-proj-percent" data-project-id="<?php echo (int) $object->id; ?>" data-val="<?php echo (int) $object->opp_percent; ?>" title="<?php echo dol_escape_htmltag($langs->trans('OpportunityProbability')); ?>"><?php echo dol_escape_htmltag($bannerPercentStr); ?></span>
+            <?php // Beside the value, under it when the column is too narrow ?>
+            <span class="reedcrm-opp-gauge-controls">
+                <button type="button" class="reedcrm-opp-gauge-face reedcrm-opp-gauge-lost" title="<?php echo dol_escape_htmltag($langs->trans('OppStatusLOST')); ?>" aria-label="<?php echo dol_escape_htmltag($langs->trans('OppStatusLOST')); ?>" aria-pressed="false">&#x1F622;</button>
+                <span class="reedcrm-opp-gauge-bar">
+                    <span class="reedcrm-opp-gauge-fill"></span>
+                    <span class="reedcrm-opp-gauge-steps">
+                        <?php foreach ([20, 40, 60, 80, 100] as $bannerStep) : ?>
+                            <button type="button" data-percent="<?php echo $bannerStep; ?>" title="<?php echo $bannerStep; ?> %" aria-label="<?php echo dol_escape_htmltag($langs->trans('ReedCRMBannerProbabilityStep', $bannerStep . ' %')); ?>"></button>
+                        <?php endforeach; ?>
+                    </span>
+                </span>
+                <button type="button" class="reedcrm-opp-gauge-face reedcrm-opp-gauge-won" title="<?php echo dol_escape_htmltag($langs->trans('OppStatusWON')); ?>" aria-label="<?php echo dol_escape_htmltag($langs->trans('OppStatusWON')); ?>" aria-pressed="false">&#x1F60D;</button>
+            </span>
         </span>
+        <?php // Why the opportunity is lost: a reason closes it, the details typed before go to the closing event ?>
+        <div class="reedcrm-banner-opp-why" hidden>
+            <span class="reedcrm-banner-opp-why-title"><?php echo $langs->trans('ReedCRMBannerWhyLost'); ?></span>
+            <span class="reedcrm-banner-opp-why-reasons">
+                <?php foreach ($bannerRefusalReasons as $bannerReasonId => $bannerReasonLabel) : ?>
+                    <button type="button" data-reason="<?php echo (int) $bannerReasonId; ?>"><?php echo dol_escape_htmltag($bannerReasonLabel); ?></button>
+                <?php endforeach; ?>
+            </span>
+            <span class="reedcrm-banner-opp-why-details">
+                <input type="text" maxlength="255" placeholder="<?php echo dol_escape_htmltag($langs->trans('ReedCRMBannerLostDetails')); ?>" aria-label="<?php echo dol_escape_htmltag($langs->trans('ReedCRMBannerLostDetails')); ?>">
+                <button type="button" class="reedcrm-banner-opp-why-cancel"><?php echo $langs->trans('Cancel'); ?></button>
+            </span>
+        </div>
+        <div class="reedcrm-banner-opp-closed reedcrm-banner-opp-closed-<?php echo $bannerOppDecision['state']; ?>"<?php echo $bannerOppClosedText === '' ? ' hidden' : ''; ?>><?php echo dol_escape_htmltag($bannerOppClosedText); ?></div>
         <span class="reedcrm-banner-field reedcrm-banner-amount">
             <i class="fas fa-money-check-alt"></i>
             <span class="reedcrm-banner-field-label"><?php echo $langs->trans('ReedCRMBannerAmount'); ?></span>

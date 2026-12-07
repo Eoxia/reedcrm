@@ -681,6 +681,13 @@ ReedCRMBannerDates=Dates
 ReedCRMBannerSet=Renseigner
 ReedCRMBannerAmount=Montant
 ReedCRMBannerEditDates=Modifier les dates de début et de fin
+ReedCRMBannerProbabilityStep=Probabilité %s
+ReedCRMBannerWhyLost=Pourquoi ?
+ReedCRMBannerLostDetails=Précision (optionnel)…
+ReedCRMBannerWon=Gagnée
+ReedCRMBannerWonOn=Gagnée le %s
+ReedCRMBannerLost=Perdue
+ReedCRMBannerLostOn=Perdue le %s
 
 
 ReadMyCallLists=Voir mes listes d'appel

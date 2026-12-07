@@ -872,6 +872,13 @@ ReedCRMBannerDates=Dates
 ReedCRMBannerSet=Set
 ReedCRMBannerAmount=Amount
 ReedCRMBannerEditDates=Edit the start and end dates
+ReedCRMBannerProbabilityStep=Probability %s
+ReedCRMBannerWhyLost=Why?
+ReedCRMBannerLostDetails=Details (optional)…
+ReedCRMBannerWon=Won
+ReedCRMBannerWonOn=Won on %s
+ReedCRMBannerLost=Lost
+ReedCRMBannerLostOn=Lost on %s
 
 # PWA nav
 BackToDolibarr = Back to Dolibarr
