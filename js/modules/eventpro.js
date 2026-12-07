@@ -594,20 +594,23 @@ window.reedcrm.eventpro.refreshCloseTodo = function ($block) {
  * @version 1.0.0
  */
 window.reedcrm.eventpro.initAddContact = function () {
-  $(document).on('click', '.reedcrm-add-contact-btn', function (e) {
+  // Namespaced: call_list.js runs init() a second time on the CardPro, and a second binding created the contact twice
+  $(document).off('.reedcrmAddContact');
+
+  $(document).on('click.reedcrmAddContact', '.reedcrm-add-contact-btn', function (e) {
     e.preventDefault();
     var $form = $(this).closest('.reedcrm-contact-field-wrapper').parent().find('.reedcrm-add-contact-form');
     $form.slideDown();
   });
 
-  $(document).on('click', '.reedcrm-add-contact-cancel', function (e) {
+  $(document).on('click.reedcrmAddContact', '.reedcrm-add-contact-cancel', function (e) {
     e.preventDefault();
     var $form = $(this).closest('.reedcrm-add-contact-form');
     $form.slideUp();
     $form.find('input').val('');
   });
 
-  $(document).on('click', '.reedcrm-add-contact-submit', function (e) {
+  $(document).on('click.reedcrmAddContact', '.reedcrm-add-contact-submit', function (e) {
     e.preventDefault();
     window.reedcrm.eventpro.submitAddContact($(this));
   });
@@ -722,7 +725,10 @@ window.reedcrm.eventpro.submitAddContact = function ($button) {
  * @version 1.2.0
  */
 window.reedcrm.eventpro.initAddProject = function () {
-  $(document).on('click', '.reedcrm-add-project-btn', function (e) {
+  // Namespaced for the same reason as initAddContact: a second binding created the project twice
+  $(document).off('.reedcrmAddProject');
+
+  $(document).on('click.reedcrmAddProject', '.reedcrm-add-project-btn', function (e) {
     e.preventDefault();
     var $form = $(this).closest('.reedcrm-project-field-wrapper').find('.reedcrm-add-project-form');
     $form.slideDown(function () {
@@ -730,20 +736,20 @@ window.reedcrm.eventpro.initAddProject = function () {
     });
   });
 
-  $(document).on('click', '.reedcrm-add-project-cancel', function (e) {
+  $(document).on('click.reedcrmAddProject', '.reedcrm-add-project-cancel', function (e) {
     e.preventDefault();
     var $form = $(this).closest('.reedcrm-add-project-form');
     $form.slideUp();
     $form.find('input').val('');
   });
 
-  $(document).on('click', '.reedcrm-add-project-submit', function (e) {
+  $(document).on('click.reedcrmAddProject', '.reedcrm-add-project-submit', function (e) {
     e.preventDefault();
     window.reedcrm.eventpro.submitAddProject($(this));
   });
 
   // Enter in the inline form must create the project, not submit the eventPro form around it
-  $(document).on('keydown', '.reedcrm-add-project-form input', function (e) {
+  $(document).on('keydown.reedcrmAddProject', '.reedcrm-add-project-form input', function (e) {
     if (e.key === 'Enter') {
       e.preventDefault();
       window.reedcrm.eventpro.submitAddProject($(this).closest('.reedcrm-add-project-form').find('.reedcrm-add-project-submit'));
