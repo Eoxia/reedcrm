@@ -207,23 +207,30 @@ if ($action == 'updateopppercent') {
         if ($proj->fetch($projectId) > 0) {
             $oldPercent = $proj->opp_percent;
             $proj->opp_percent = $newPercent;
-            switch (true) {
-                case $newPercent < 20: $proj->opp_status = 1; break;
-                case $newPercent < 40: $proj->opp_status = 2; break;
-                case $newPercent < 60: $proj->opp_status = 3; break;
-                case $newPercent < 100: $proj->opp_status = 4; break;
-                case $newPercent == 100: $proj->opp_status = 5; break;
+            // Status of the dictionary matching the probability: won and lost are left to the closing of the
+            // opportunity (the gauge of the project card), the row IDs of the dictionary differ from one instance to the other
+            $proj->opp_status = reedcrm_get_opp_status_for_percent((int) $newPercent);
+
+            // Last event of the project before the update: the one the update adds comes after it
+            $lastEventId = 0;
+            $resqlLast   = $db->query('SELECT MAX(id) as id FROM ' . MAIN_DB_PREFIX . 'actioncomm WHERE fk_project = ' . ((int) $proj->id));
+            if ($resqlLast && ($objLast = $db->fetch_object($resqlLast))) {
+                $lastEventId = (int) $objLast->id;
             }
+
             // Update the project
             if ($proj->update($user) > 0) {
                 $res['success'] = true;
 
-                // Intercept the auto-generated "Projet modifié" Agenda event and overwrite its label
+                // Intercept the auto-generated "Projet modifié" Agenda event and overwrite its label. Only the one
+                // this update added: another event of the same second (the project validated again by the gauge
+                // of the project card, just before) keeps its label
                 require_once DOL_DOCUMENT_ROOT . '/comm/action/class/actioncomm.class.php';
-                
-                $sqlFindEvent = "SELECT id FROM " . MAIN_DB_PREFIX . "actioncomm 
-                                 WHERE fk_project = " . (int)$proj->id . " 
-                                 ORDER BY datec DESC LIMIT 1";
+
+                $sqlFindEvent = "SELECT id FROM " . MAIN_DB_PREFIX . "actioncomm
+                                 WHERE fk_project = " . (int)$proj->id . " AND id > " . $lastEventId . "
+                                 AND code = 'AC_PROJECT_MODIFY'
+                                 ORDER BY id DESC LIMIT 1";
                 $resqlFound = $db->query($sqlFindEvent);
                 if ($resqlFound && $db->num_rows($resqlFound) > 0) {
                     $objEvent = $db->fetch_object($resqlFound);
