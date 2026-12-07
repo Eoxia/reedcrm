@@ -809,6 +809,73 @@ function reedcrm_get_opp_status_for_percent(int $percent): int
 }
 
 /**
+ * Decision taken on an opportunity, for the probability gauge of the project banner: won or lost, on which day,
+ * and why when it was lost
+ *
+ * @param  Project $project Project, its extrafields fetched
+ * @return array{state: string, date: int, reason: string} State open, won or lost, day of the decision (0 when
+ *                                                         unknown), reason of a loss ('' when none)
+ */
+function reedcrm_get_project_opp_decision(Project $project): array
+{
+    global $db, $langs;
+
+    $decision   = ['state' => 'open', 'date' => 0, 'reason' => ''];
+    $statusCode = $project->opp_status > 0 ? (string) getDictionaryValue('c_lead_status', 'code', (int) $project->opp_status) : '';
+    if ($statusCode !== 'WON' && $statusCode !== 'LOST') {
+        return $decision;
+    }
+    $decision['state'] = ($statusCode === 'WON' ? 'won' : 'lost');
+
+    // The event the module tags when it closes the opportunity, the closing date of the project otherwise
+    $sql  = 'SELECT MAX(a.datep) as datep FROM ' . MAIN_DB_PREFIX . 'actioncomm as a';
+    $sql .= ' INNER JOIN ' . MAIN_DB_PREFIX . 'actioncomm_extrafields as ae ON ae.fk_object = a.id';
+    $sql .= ' WHERE a.fk_project = ' . ((int) $project->id) . " AND ae.reedcrm_status_object = 'project_closed'";
+    $resql = $db->query($sql);
+    if ($resql && ($obj = $db->fetch_object($resql)) && !empty($obj->datep)) {
+        $decision['date'] = (int) $db->jdate($obj->datep);
+    } elseif (!empty($project->date_close)) {
+        $decision['date'] = (int) $project->date_close;
+    }
+
+    $reasonId = (int) ($project->array_options['options_opprefusal'] ?? 0);
+    if ($decision['state'] === 'lost' && $reasonId > 0) {
+        $reasonRef          = (string) getDictionaryValue('c_refusal_reason', 'ref', $reasonId);
+        $decision['reason'] = $langs->trans($reasonRef);
+        if ($reasonRef === '' || $decision['reason'] === $reasonRef) {
+            $decision['reason'] = (string) getDictionaryValue('c_refusal_reason', 'label', $reasonId);
+        }
+    }
+
+    return $decision;
+}
+
+/**
+ * Active reasons of a lost opportunity, translated, in the order of the dictionary
+ *
+ * @return array<int, string> Label of each reason by its row ID in c_refusal_reason
+ */
+function reedcrm_get_refusal_reasons(): array
+{
+    global $db, $langs;
+
+    $reasons = [];
+    // The dictionary is shared by every entity (entity 0)
+    $sql     = 'SELECT rowid, ref, label FROM ' . MAIN_DB_PREFIX . 'c_refusal_reason';
+    $sql    .= ' WHERE active = 1 ORDER BY position ASC, rowid ASC';
+    $resql   = $db->query($sql);
+    if ($resql) {
+        while ($obj = $db->fetch_object($resql)) {
+            $label = $langs->trans($obj->ref);
+            $reasons[(int) $obj->rowid] = ($label === $obj->ref ? $obj->label : $label);
+        }
+        $db->free($resql);
+    }
+
+    return $reasons;
+}
+
+/**
  * Get (and lazily create) the actioncomm category used to tag automatic call reminders.
  *
  * The reminder events created from the ProCard/EventPro checkbox must NOT reuse the commercial

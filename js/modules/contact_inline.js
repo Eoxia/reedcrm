@@ -794,10 +794,18 @@ window.saturne.contact_inline.editPercent = function(e) {
             span.html(originalText);
             return;
         }
-        
+
+        // On the gauge of the project card, which knows about 100 % being won and about an opportunity closed
+        let gauge = span.closest('.reedcrm-opp-gauge');
+        if (gauge.length > 0 && window.reedcrm.oppGauge) {
+            span.html(originalText);
+            window.reedcrm.oppGauge.pick(gauge[0], newVal);
+            return;
+        }
+
         span.html('<i class="fas fa-spinner fa-spin" style="color: #9b59b6; line-height: 22px;"></i>');
         let token = $('input[name="token"]').val() || '';
-        
+
         let targetUrl = window.reedcrm.moduleUrl('/view/frontend/quickcreation.php?action=updateopppercent');
         if (document.URL.indexOf('quickcreation.php') > 0) targetUrl = document.URL.split('?')[0] + '?action=updateopppercent';
         
