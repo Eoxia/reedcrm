@@ -948,6 +948,7 @@ RelaunchCloseTodoOverdue = %s en retard
 RelaunchCloseTodoTicked = %s à clôturer
 RelaunchCloseTodoHelp = Cochez ceux dont vous avez parlé : ils passent en Terminé à l'ajout de l'événement.
 RelaunchCloseTodoAll = Tout cocher
+RelaunchCloseTodoUndated = Sans date
 RelaunchEventsClosed = %s événement(s) à faire passé(s) en Terminé
 RelaunchSortNext = Date de la prochaine relance
 RelaunchSortOverdue = Nombre de relances en retard

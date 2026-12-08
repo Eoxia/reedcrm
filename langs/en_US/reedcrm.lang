@@ -938,6 +938,7 @@ RelaunchCloseTodoOverdue = %s overdue
 RelaunchCloseTodoTicked = %s to close
 RelaunchCloseTodoHelp = Tick the ones you talked about: they are set to Done when the event is added.
 RelaunchCloseTodoAll = Tick all
+RelaunchCloseTodoUndated = No date
 RelaunchEventsClosed = %s event(s) to do set to Done
 RelaunchSortNext = Date of the next reminder
 RelaunchSortOverdue = Number of overdue reminders
