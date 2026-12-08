@@ -412,6 +412,7 @@ ApiQuickCreations = quick adds via the API
 ApiUser = API user
 ProjectAffectedUser = User assigned to the project
 ProjectAffectedTag = Tag assigned to the project
+DeletedConfig = Deleted configuration
 
 # Billing contact management
 UpdateObjectContactManagement = Billing contact update management
