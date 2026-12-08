@@ -568,18 +568,28 @@ function reedcrm_get_relaunch_closable_rows(DoliDB $db, User $user, int $project
  * Close the relaunches ticked under the complete event form: their subjects were dealt with during the exchange the
  * new event logs. Only what the form could list is closed, an open relaunch (or an open event without a date) of the
  * same project (or thirdparty) that the user may edit. One still to come, or without a date, is closed now, as from the
- * panel of the widget.
+ * panel of the widget. Each one closed names the new event at the end of its description.
  *
- * @param  DoliDB $db        Database handler
- * @param  User   $user      User closing them
- * @param  array  $eventIds  Ids of the ticked events
- * @param  int    $projectId Project of the form
- * @param  int    $socid     Thirdparty of the form, used only when $projectId is 0
- * @return int               Number of events closed
+ * @param  DoliDB          $db           Database handler
+ * @param  User            $user         User closing them
+ * @param  array           $eventIds     Ids of the ticked events
+ * @param  int             $projectId    Project of the form
+ * @param  int             $socid        Thirdparty of the form, used only when $projectId is 0
+ * @param  ActionComm|null $closingEvent Event just added by the form, which closes them
+ * @return int                           Number of events closed
  */
-function reedcrm_close_relaunch_events(DoliDB $db, User $user, array $eventIds, int $projectId, int $socid = 0): int
+function reedcrm_close_relaunch_events(DoliDB $db, User $user, array $eventIds, int $projectId, int $socid = 0, ?ActionComm $closingEvent = null): int
 {
+    global $langs;
+
     require_once DOL_DOCUMENT_ROOT . '/comm/action/class/actioncomm.class.php';
+
+    // Written in the description of each event closed: once Done, nothing else told which exchange dealt with it
+    $closedByNote = '';
+    if ($closingEvent !== null && $closingEvent->id > 0) {
+        $closingLabel = trim((string) $closingEvent->label);
+        $closedByNote = $langs->transnoentities('RelaunchClosedByEvent', $closingLabel !== '' ? $closingLabel : $langs->transnoentities('RelaunchNoTitle'), dol_print_date($closingEvent->datep, 'dayhour', 'tzuserrel'), (string) ($closingEvent->ref ?: $closingEvent->id));
+    }
 
     $closed = 0;
     foreach (array_unique(array_map('intval', $eventIds)) as $eventId) {
@@ -600,6 +610,10 @@ function reedcrm_close_relaunch_events(DoliDB $db, User $user, array $eventIds, 
         $actionComm->oldcopy = clone $actionComm;
         reedcrm_relaunch_close_ahead_of_time($actionComm);
         $actionComm->percentage = 100;
+        if ($closedByNote !== '') {
+            // On a line of its own, escaped when the description is HTML
+            $actionComm->note_private = dol_concatdesc((string) $actionComm->note_private, $closedByNote);
+        }
 
         if ($actionComm->update($user) > 0) {
             $closed++;
