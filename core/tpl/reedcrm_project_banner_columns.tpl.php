@@ -58,7 +58,14 @@ $bannerBodyLabels = [$langs->trans('Dates')];
 <div class="reedcrm-banner-columns" hidden
      data-body-fields="<?php echo dol_escape_htmltag(json_encode($bannerBodyFields)); ?>"
      data-body-labels="<?php echo dol_escape_htmltag(json_encode($bannerBodyLabels)); ?>">
-    <div class="reedcrm-banner-col reedcrm-banner-col-contact">
+    <?php // Wording of the panel of the "+ Contact" link, where an existing contact is picked (project_banner_card.js) ?>
+    <div class="reedcrm-banner-col reedcrm-banner-col-contact"
+         data-trans-pick="<?php echo dol_escape_htmltag($langs->trans('ReedCRMBannerPickContact')); ?>"
+         data-trans-project="<?php echo dol_escape_htmltag($langs->trans('ReedCRMBannerProjectContacts')); ?>"
+         data-trans-company="<?php echo dol_escape_htmltag($langs->trans('ReedCRMBannerCompanyContacts', '%s')); ?>"
+         data-trans-search="<?php echo dol_escape_htmltag($langs->trans('ReedCRMBannerSearchContact')); ?>"
+         data-trans-none="<?php echo dol_escape_htmltag($langs->trans('ReedCRMBannerNoContactFound')); ?>"
+         data-trans-new="<?php echo dol_escape_htmltag($langs->trans('ReedCRMBannerNewContact')); ?>">
         <span class="reedcrm-banner-col-title"><?php echo $langs->trans('ReedCRMBannerContact'); ?></span>
     </div>
     <div class="reedcrm-banner-col reedcrm-banner-col-deal">

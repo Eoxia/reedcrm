@@ -691,6 +691,12 @@ ReedCRMBannerWon=Gagnée
 ReedCRMBannerWonOn=Gagnée le %s
 ReedCRMBannerLost=Perdue
 ReedCRMBannerLostOn=Perdue le %s
+ReedCRMBannerPickContact=Choisir un contact existant
+ReedCRMBannerProjectContacts=Contacts du projet
+ReedCRMBannerCompanyContacts=Contacts de %s
+ReedCRMBannerSearchContact=Rechercher un contact…
+ReedCRMBannerNoContactFound=Aucun contact trouvé
+ReedCRMBannerNewContact=Nouveau contact
 
 
 ReadMyCallLists=Voir mes listes d'appel
