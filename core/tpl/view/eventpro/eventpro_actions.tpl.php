@@ -212,14 +212,14 @@ if (empty($eventProRedirectAfterTicket)) {
         }
 
         // Relaunches still to do ticked under the note tab (view_eventpro_actioncomm_note.tpl.php): the exchange this
-        // event logs dealt with their subjects, they are closed with it
+        // event logs dealt with their subjects, they are closed with it, and their description names it
         $closedEvents = 0;
         $closeEventIds = GETPOST('close_event_ids', 'array:int');
         if ($result > 0 && !empty($closeEventIds)) {
             require_once __DIR__ . '/../../../../lib/reedcrm_relaunch.lib.php';
 
             [$closeProjectId, $closeSocid] = reedcrm_get_relaunch_object_scope($object);
-            $closedEvents = reedcrm_close_relaunch_events($db, $user, $closeEventIds, $closeProjectId, $closeSocid);
+            $closedEvents = reedcrm_close_relaunch_events($db, $user, $closeEventIds, $closeProjectId, $closeSocid, $actionComm);
         }
         $eventCreatedMessage = $langs->trans('EventCreated');
         if ($closedEvents > 0) {
