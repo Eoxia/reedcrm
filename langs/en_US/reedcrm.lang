@@ -882,6 +882,12 @@ ReedCRMBannerWon=Won
 ReedCRMBannerWonOn=Won on %s
 ReedCRMBannerLost=Lost
 ReedCRMBannerLostOn=Lost on %s
+ReedCRMBannerPickContact=Pick an existing contact
+ReedCRMBannerProjectContacts=Contacts of the project
+ReedCRMBannerCompanyContacts=Contacts of %s
+ReedCRMBannerSearchContact=Search a contact…
+ReedCRMBannerNoContactFound=No contact found
+ReedCRMBannerNewContact=New contact
 
 # PWA nav
 BackToDolibarr = Back to Dolibarr

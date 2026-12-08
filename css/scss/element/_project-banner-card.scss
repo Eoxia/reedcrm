@@ -408,6 +408,138 @@ body.reedcrm-banner-card {
             cursor: default;
         }
 
+        // Existing contacts offered by the "+ Contact" link: a panel under the link (placed by project_banner_card.js),
+        // laid over what follows, like the dates
+        .reedcrm-banner-col-contact {
+            position: relative;
+        }
+
+        .reedcrm-banner-contact-picker {
+            position: absolute;
+            z-index: 10;
+            display: flex;
+            flex-direction: column;
+            box-sizing: border-box;
+            width: 280px;
+            max-width: calc(100vw - 32px);
+            padding: 6px;
+            font-size: 13px;
+            // The page reads at 25px a line
+            line-height: 1.35;
+            background: #fff;
+            border: 1px solid $card-line;
+            border-radius: 6px;
+            box-shadow: 0 4px 12px rgba(15, 23, 42, 0.08);
+
+            &.is-busy {
+                pointer-events: none;
+            }
+
+            .reedcrm-banner-contact-picker-search {
+                width: 100%;
+                margin: 0 0 4px;
+            }
+        }
+
+        .reedcrm-banner-contact-picker-list {
+            max-height: 260px;
+            overflow-y: auto;
+        }
+
+        .reedcrm-banner-contact-picker-title {
+            display: block;
+            padding: 6px 8px 3px;
+            font-size: 10.5px;
+            font-weight: 600;
+            line-height: 1.25;
+            letter-spacing: 0.45px;
+            text-transform: uppercase;
+            color: $card-faint;
+        }
+
+        .reedcrm-banner-contact-picker-none {
+            display: block;
+            padding: 6px 8px;
+            font-size: 12px;
+            color: $card-muted;
+        }
+
+        .reedcrm-banner-contact-picker-group[hidden],
+        .reedcrm-banner-contact-picker-none[hidden],
+        .reedcrm-banner-contact-choice[hidden] {
+            display: none;
+        }
+
+        .reedcrm-banner-contact-choice,
+        .reedcrm-banner-contact-new {
+            position: relative;
+            display: flex;
+            box-sizing: border-box;
+            width: 100%;
+            margin: 0;
+            padding: 5px 8px;
+            font: inherit;
+            text-align: left;
+            color: $card-ink;
+            background: none;
+            border: 0;
+            border-radius: 4px;
+            box-shadow: none;
+            cursor: pointer;
+
+            &:hover,
+            &:focus-visible {
+                background: $card-blue-pale;
+                outline: none;
+            }
+        }
+
+        .reedcrm-banner-contact-choice {
+            flex-direction: column;
+            align-items: flex-start;
+
+            &.is-saving {
+                padding-right: 28px;
+            }
+
+            .fa-spinner {
+                position: absolute;
+                top: 50%;
+                right: 8px;
+                margin-top: -7px;
+                color: $card-blue;
+            }
+        }
+
+        .reedcrm-banner-contact-choice-name {
+            font-weight: 500;
+        }
+
+        .reedcrm-banner-contact-choice-detail {
+            max-width: 100%;
+            overflow: hidden;
+            font-size: 12px;
+            white-space: nowrap;
+            text-overflow: ellipsis;
+            color: $card-muted;
+        }
+
+        // Type a contact which is not in the list: the five fields unfold, as the link did before
+        .reedcrm-banner-contact-new {
+            align-items: center;
+            gap: 8px;
+            margin-top: 4px;
+            border-top: 1px solid $card-line;
+            border-radius: 0 0 4px 4px;
+            color: $card-blue;
+
+            i {
+                width: 15px;
+                font-size: 12px;
+                text-align: center;
+            }
+        }
+
         // ---- Probability gauge (opp_gauge.js): sad face | 20 40 60 80 100 % | happy face ----
 
         // "Probabilité 60 %" then the gauge, on one line when the column is wide enough. Narrower, the gauge goes
