@@ -558,21 +558,9 @@
     gap: 8px;
 }
 
-/* Status: titled like the other sections (pages/_relaunch-widget.scss), the select under its title */
+/* Status: titled like the other sections (pages/_relaunch-widget.scss), its chips under its title */
 .pwa-relaunch-form .event-status-row {
     margin-bottom: 16px;
-
-    label {
-        display: block;
-    }
-
-    /* Narrow like the "Who" of the reminder form: the form stretches every select2 to the whole width,
-       while its box stays at the 200px of the select */
-    select,
-    .select2-container {
-        width: auto !important;
-        min-width: 200px;
-    }
 }
 
 /* The box asking for a reminder reads as a choice of its own, its fields in the grey panel under it */
@@ -586,11 +574,12 @@
     color: #334155;
 }
 
+/* The fields of the direct reminder form (eventpro_reminder_fields.tpl.php), titled, in a grey panel */
 .pwa-relaunch-form .reminder-fields {
     border-radius: 6px;
     background: #f5f8f9;
 
-    > div {
+    .reedcrm-reminder-field {
         margin-bottom: 12px;
 
         &:last-child {
@@ -598,34 +587,10 @@
         }
     }
 
-    .reminder-type-row,
-    .reminder-date-row,
-    .reminder-user-row {
-        display: flex;
-        align-items: center;
-        flex-wrap: wrap;
-        gap: 6px;
-
-        input,
-        select {
-            width: auto !important;
-        }
-
-        // Its title takes a line of its own, the field goes under it
-        .eventpro-field-title {
-            flex: 0 0 100%;
-        }
-    }
-
-    /* Narrow like the "Who" of the reminder form, see the status above */
-    .select2-container {
+    // The App form stretches every field: the date and its hour keep their own width in their box
+    .reedcrm-reminder-date input,
+    .reedcrm-reminder-date select {
         width: auto !important;
-        min-width: 200px;
-    }
-
-    // The picto standing for the title on the desktop card
-    .reminder-user-row > .fa-user {
-        display: none;
     }
 }
 

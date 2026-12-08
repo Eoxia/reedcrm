@@ -188,56 +188,31 @@
       }
     }
 
-    /* Reminder of the note tab, unfolded by its checkbox: the same boxes as the fields above, on a soft panel */
+    /* Reminder of the note tab, unfolded by its checkbox: the fields of the direct reminder (what, type, when, who),
+       two per line on a soft panel, in boxes as high as the fields above */
     .reminder-fields {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr));
+      align-items: start;
       gap: $gap;
       padding: $gap;
       border: 1px solid $rc-border-soft;
       border-radius: $rc-radius;
       background: $rc-surface-soft;
 
-      > div:first-child {
-        flex: 1 1 100%;
+      .reedcrm-reminder-field {
+        margin: 0;
       }
 
-      > .reminder-type-row,
-      > .reminder-user-row {
-        display: flex;
-        flex: 0 1 auto;
-        align-items: center;
-        gap: 8px;
-        min-width: 0;
-      }
-
-      > .reminder-type-row .select2-container {
-        min-width: 160px;
-      }
-
-      label {
+      .reedcrm-reminder-field .reedcrm-reminder-box {
         min-height: $field-height;
-        background: $rc-surface;
-      }
-
-      label > input {
-        height: $field-height - 2px;
-      }
-
-      .select2-container--default .select2-selection--single,
-      .reminder-date-row input,
-      .reminder-date-row select {
-        height: $field-height;
+        border-color: $rc-border-strong;
         border-radius: $rc-radius-sm;
-      }
+        background: $rc-surface;
 
-      .select2-container--default .select2-selection--single {
-        display: flex;
-        align-items: center;
-
-        .select2-selection__arrow {
-          height: 100%;
+        &:focus-within {
+          border-color: $rc-primary;
+          box-shadow: $rc-ring;
         }
       }
     }
