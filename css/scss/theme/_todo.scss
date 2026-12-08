@@ -96,6 +96,11 @@
     @include rc-button-primary;
   }
 
+  .tdf-btn-reset {
+    width: 34px;
+    padding: 0;
+  }
+
   .tdf-count {
     color: $rc-muted;
 

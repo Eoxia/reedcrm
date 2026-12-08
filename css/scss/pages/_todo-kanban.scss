@@ -164,6 +164,34 @@
     }
 }
 
+.tdf-btn-reset {
+    justify-content: center;
+    width: 30px;
+    padding: 0;
+}
+
+/* Font Awesome 5 has no crossed funnel: the cross sits on the corner of the funnel, cut out by the background of the button */
+.tdf-icon-filter-remove {
+    position: relative;
+    display: inline-block;
+    background-color: inherit;
+    line-height: 1;
+
+    .fa-filter {
+        font-size: 13px;
+    }
+
+    .fa-times {
+        position: absolute;
+        right: -5px;
+        bottom: -4px;
+        padding: 1px;
+        border-radius: 50%;
+        background-color: inherit;
+        font-size: 9px;
+    }
+}
+
 .tdf-btn-search {
     background: #63acc9;
     border-color: #63acc9;
