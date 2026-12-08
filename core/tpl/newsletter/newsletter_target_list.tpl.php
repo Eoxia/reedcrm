@@ -41,10 +41,13 @@
  * @var array             $unsubscribed    [lowercase email => true] of the page
  * @var array             $callListRefs    [call list id => ref]
  * @var int               $totalRecipients Recipients of the sending, tags and list together
+ * @var array             $lineStates      After the creation: [line id => state], see ReedcrmNewsletter::getListedRecipientStates()
  */
 
 $canReadCallList = $user->hasRight('reedcrm', 'call_list', 'read');
 $canReadProjects = isModEnabled('project') && $user->hasRight('projet', 'lire');
+$isAfterCreation = $object->isAfterCreation();
+$nbColumns       = 5 + ($isAfterCreation ? 1 : 0);
 $morehtmlright   = '';
 if ($canEdit && $nbVisible > 0) {
     $morehtmlright = dolGetButtonTitle($langs->trans('NewsletterTargetsClear'), '', 'fa fa-eraser', $selfUrl . '&action=clear_recipients&token=' . newToken());
@@ -65,6 +68,9 @@ if ($canEdit && $nbVisible > 0) {
         <table class="noborder centpercent reedcrm-newsletter-target-list">
             <tr class="liste_titre_filter">
                 <td class="liste_titre"><input type="text" class="flat maxwidth250" name="search_recipient" value="<?php echo dol_escape_htmltag($search); ?>" placeholder="<?php echo dol_escape_htmltag($langs->trans('Search')); ?>"></td>
+                <?php if ($isAfterCreation) : ?>
+                    <td class="liste_titre hideonsmartphone"></td>
+                <?php endif; ?>
                 <td class="liste_titre hideonsmartphone"></td>
                 <td class="liste_titre hideonsmartphone"></td>
                 <td class="liste_titre hideonsmartphone"></td>
@@ -72,6 +78,10 @@ if ($canEdit && $nbVisible > 0) {
             </tr>
             <tr class="liste_titre">
                 <th><?php echo $langs->trans('NewsletterRecipient'); ?></th>
+                <?php if ($isAfterCreation) : ?>
+                    <?php // Next to the name, as on the card. On a phone it goes under the address: a column would push the delete button out of sight ?>
+                    <th class="hideonsmartphone"><?php echo $langs->trans('NewsletterRecipientSending'); ?></th>
+                <?php endif; ?>
                 <th class="hideonsmartphone"><?php echo $langs->trans('ThirdParty'); ?></th>
                 <th class="hideonsmartphone"><?php echo $langs->trans('NewsletterTargetsSource'); ?></th>
                 <th class="hideonsmartphone"><?php echo $langs->trans('NewsletterTargetAddedOn'); ?></th>
@@ -79,7 +89,7 @@ if ($canEdit && $nbVisible > 0) {
             </tr>
             <?php if (empty($listedLines)) : ?>
                 <tr class="oddeven">
-                    <td colspan="5"><span class="opacitymedium"><?php echo $langs->trans($search !== '' ? 'NoRecordFound' : ($canEdit ? 'NewsletterTargetsEmpty' : 'NewsletterTargetsEmptyReadOnly')); ?></span></td>
+                    <td colspan="<?php echo $nbColumns; ?>"><span class="opacitymedium"><?php echo $langs->trans($search !== '' ? 'NoRecordFound' : ($canEdit ? 'NewsletterTargetsEmpty' : 'NewsletterTargetsEmptyReadOnly')); ?></span></td>
                 </tr>
             <?php endif; ?>
             <?php foreach ($listedLines as $line) : ?>
@@ -87,6 +97,16 @@ if ($canEdit && $nbVisible > 0) {
                 $canOpen = reedcrm_newsletter_user_can_open_thirdparty($user, $db, $line['fk_soc']);
                 $name    = dol_escape_htmltag(dolGetFirstLastname($line['firstname'], $line['lastname']));
                 $isOut   = isset($unsubscribed[dol_strtolower($line['email'])]);
+                // After the creation, when the line gets the mail. Nothing for an address that gets none: the
+                // unsubscribed one says it under its address
+                $stateHtml = '';
+                if ($isAfterCreation && isset($lineStates[$line['rowid']])) {
+                    $stateHtml = reedcrm_newsletter_recipient_state_html($object, $lineStates[$line['rowid']], $langs);
+                    if (!empty($lineStates[$line['rowid']]['by_tags'])) {
+                        // The tags give the address too: its delay counts from the creation, not from "Added on"
+                        $stateHtml .= '<div class="opacitymedium small">' . $langs->trans($object->target_type === ReedcrmNewsletter::TARGET_PROJECT ? 'NewsletterTargetDateFromTagsProject' : 'NewsletterTargetDateFromTagsContact') . '</div>';
+                    }
+                }
                 ?>
                 <tr class="oddeven">
                     <td class="tdoverflowmax300">
@@ -101,7 +121,13 @@ if ($canEdit && $nbVisible > 0) {
                                 <span class="badge badge-status8 badge-status marginleftonlyshort classfortooltip" title="<?php echo dol_escape_htmltag($langs->trans('NewsletterTargetUnsubscribedHelp')); ?>"><?php echo $langs->trans('NewsletterTargetUnsubscribedBadge'); ?></span>
                             <?php endif; ?>
                         </div>
+                        <?php if ($stateHtml !== '') : ?>
+                            <div class="showonsmartphone wrapimp"><?php echo $stateHtml; ?></div>
+                        <?php endif; ?>
                     </td>
+                    <?php if ($isAfterCreation) : ?>
+                        <td class="hideonsmartphone"><?php echo $stateHtml; ?></td>
+                    <?php endif; ?>
                     <td class="tdoverflowmax200 hideonsmartphone">
                         <?php if ($line['fk_soc'] > 0 && $line['thirdparty_name'] !== '') : ?>
                             <?php $thirdpartyLabel = img_picto('', 'company', 'class="pictofixedwidth"') . dol_escape_htmltag($line['thirdparty_name']); ?>
