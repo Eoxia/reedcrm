@@ -118,11 +118,14 @@ if ($menuId > 0) {
     </label>
 
     <div class="tdf-actions">
-        <button type="submit" class="tdf-btn tdf-btn-search">
-            <i class="fas fa-search"></i> <?php echo $langs->trans('Search'); ?>
+        <?php // Icons alone, like the search and remove filter buttons of the Dolibarr lists ?>
+        <button type="submit" class="tdf-btn tdf-btn-icon tdf-btn-search"
+                title="<?php echo dol_escape_htmltag($langs->transnoentities('Search')); ?>"
+                aria-label="<?php echo dol_escape_htmltag($langs->transnoentities('Search')); ?>">
+            <i class="fas fa-search"></i>
         </button>
-        <?php // Icon alone, like the remove filter button of the Dolibarr lists: a funnel crossed by a small cross ?>
-        <a class="tdf-btn tdf-btn-reset" href="<?php echo dol_escape_htmltag($todoResetUrl); ?>"
+        <?php // A funnel crossed by a small cross ?>
+        <a class="tdf-btn tdf-btn-icon tdf-btn-reset" href="<?php echo dol_escape_htmltag($todoResetUrl); ?>"
            title="<?php echo dol_escape_htmltag($langs->transnoentities('RemoveFilter')); ?>"
            aria-label="<?php echo dol_escape_htmltag($langs->transnoentities('RemoveFilter')); ?>">
             <span class="tdf-icon-filter-remove" aria-hidden="true">
