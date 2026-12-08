@@ -237,7 +237,10 @@ $nbFound         = $search !== '' ? $object->countListedRecipients($search, $use
 $hiddenListed    = $nbListed - $nbVisible;
 $listedLines     = $object->fetchListedRecipients($search, $limit, $offset, $user);
 $unsubscribed    = $object->fetchUnsubscribedEmails(array_column($listedLines, 'email'));
-$totalRecipients = count($object->getRecipients());
+$recipients      = $object->getRecipients();
+$totalRecipients = count($recipients);
+// After the creation, each recipient leaves at its own date: the one of each line of the page, as on the card
+$lineStates      = $object->isAfterCreation() ? $object->getListedRecipientStates($listedLines, $recipients, dol_now()) : [];
 
 // Refs of the call lists the lines of the page come from
 $callListRefs = [];

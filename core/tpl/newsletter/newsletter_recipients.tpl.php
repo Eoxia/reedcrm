@@ -38,18 +38,6 @@ $isProject       = $object->target_type === ReedcrmNewsletter::TARGET_PROJECT;
 $isAfterCreation = $object->isAfterCreation();
 $nbColumns       = 2 + ($isProject ? 1 : 0) + ($isAfterCreation ? 2 : 0);
 $canReadProjects = $user->hasRight('projet', 'lire');
-
-// Badge of each state, as the statuses of Dolibarr
-$stateBadges = [
-    ReedcrmNewsletter::RECIPIENT_SENT     => 'status4',
-    ReedcrmNewsletter::RECIPIENT_ERROR    => 'status8',
-    ReedcrmNewsletter::RECIPIENT_PENDING  => 'status0',
-    ReedcrmNewsletter::RECIPIENT_DUE      => 'status1',
-    ReedcrmNewsletter::RECIPIENT_UPCOMING => 'status0',
-    ReedcrmNewsletter::RECIPIENT_SKIPPED  => 'status9',
-    ReedcrmNewsletter::RECIPIENT_NO_DATE  => 'status9',
-];
-$isActive = (int) $object->status === ReedcrmNewsletter::STATUS_SCHEDULED;
 ?>
 <br>
 <?php print load_fiche_titre($langs->trans('NewsletterRecipients') . ' <span class="opacitymedium">(' . $recipientsCount . ')</span>', '', 'fontawesome_fa-users_fas'); ?>
@@ -98,20 +86,8 @@ $isActive = (int) $object->status === ReedcrmNewsletter::STATUS_SCHEDULED;
                     <div class="small opacitymedium tdoverflowmax250"><?php echo dol_escape_htmltag($recipient['email']); ?></div>
                 </td>
                 <?php if ($isAfterCreation) : ?>
-                    <?php
-                    $state    = $recipientStates[$index] ?? ['state' => ReedcrmNewsletter::RECIPIENT_NO_DATE, 'date' => 0, 'next' => 0, 'sent_at' => 0];
-                    $stateKey = $state['state'] === ReedcrmNewsletter::RECIPIENT_DUE && !$isActive ? 'due_draft' : $state['state'];
-                    $date     = !empty($state['date']) ? dol_print_date($state['date'], 'day') : '';
-                    if ($state['state'] === ReedcrmNewsletter::RECIPIENT_SENT && !empty($state['sent_at'])) {
-                        $date = dol_print_date($state['sent_at'], 'day');
-                    }
-                    $label = $langs->trans('NewsletterRecipientState_' . $stateKey, $date);
-                    ?>
                     <td>
-                        <?php echo dolGetStatus($label, $label, '', $stateBadges[$state['state']] ?? 'status0', 1); ?>
-                        <?php if (!empty($state['next']) && $state['next'] !== $state['date']) : ?>
-                            <div class="opacitymedium small"><?php echo $langs->trans('NewsletterRecipientNext', dol_print_date($state['next'], 'day')); ?></div>
-                        <?php endif; ?>
+                        <?php echo reedcrm_newsletter_recipient_state_html($object, $recipientStates[$index] ?? ['state' => ReedcrmNewsletter::RECIPIENT_NO_DATE, 'date' => 0, 'next' => 0, 'sent_at' => 0], $langs); ?>
                     </td>
                     <td class="nowraponall hideonsmartphone">
                         <?php echo !empty($recipient['date_creation']) ? dol_print_date($recipient['date_creation'], 'day') : ''; ?>

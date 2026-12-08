@@ -1655,6 +1655,38 @@ class ReedcrmNewsletter extends SaturneObject
     }
 
     /**
+     * Where each recipient added by hand stands, on a newsletter sent after the creation. The recipient read is the one
+     * the sending mails: an address the tags give too counts from the creation of its contact (or of its project), not
+     * from the day it was added
+     *
+     * @param  array $lines      Lines of the tab, see fetchListedRecipients()
+     * @param  array $recipients Recipients of the sending, see getRecipients()
+     * @param  int   $now        Current date
+     * @return array             [line id => state of getRecipientState() + by_tags (1 when the tags give the address)];
+     *                           none for an address that gets no mail (unsubscribed, not valid)
+     */
+    public function getListedRecipientStates(array $lines, array $recipients, int $now): array
+    {
+        if (empty($lines) || empty($recipients)) {
+            return [];
+        }
+
+        $byKey     = array_column($recipients, null, 'dedupe_key');
+        $sendLines = $this->fetchSendLines();
+        $states    = [];
+        foreach ($lines as $line) {
+            // As fetchListRecipients(): the project of a line counts only while it exists
+            $key = $this->getDedupeKey(['email' => $line['email'], 'fk_project' => $line['project_ref'] !== '' ? $line['fk_project'] : 0]);
+            if (!isset($byKey[$key])) {
+                continue;
+            }
+            $states[$line['rowid']] = $this->getRecipientState($byKey[$key], $now, $sendLines) + ['by_tags' => empty($byKey[$key]['listed']) ? 1 : 0];
+        }
+
+        return $states;
+    }
+
+    /**
      * Add recipients by hand. An address already in the list, unsubscribed or not valid is not added
      *
      * @param  array  $rows       Rows of a source: [email, firstname, lastname, fk_contact, fk_soc, fk_project]
