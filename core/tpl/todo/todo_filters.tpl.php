@@ -22,7 +22,6 @@
  *
  * Variables expected from calling PHP:
  * - $todoFilters array     Criteria from reedcrmTodoGetFilters()
- * - $todoCounts   array     Number of events per column
  * - $todoUsers   array     Selectable users
  * - $todoTypes   array     Selectable types of event
  * - $langs       Translate Translation object
@@ -131,9 +130,5 @@ if ($menuId > 0) {
                 <i class="fas fa-times"></i>
             </span>
         </a>
-        <span class="tdf-count">
-            <i class="fas fa-clipboard-list"></i>
-            <?php echo $langs->trans('TodoFilterCount', array_sum($todoCounts)); ?>
-        </span>
     </div>
 </form>
