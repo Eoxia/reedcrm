@@ -10,24 +10,15 @@
     <input type="hidden" name="tab" value="<?php echo $currentTab; ?>">
 
     <div id="id-container" class="template-pwa">
-        <div id="reedcrm-modal-title-data" style="display:none;"><?= img_picto('', $object->picto, 'class="pictofixedwidth"') ?><?= dol_escape_htmltag($langs->trans('Opportunities')) ?>&nbsp;&nbsp;<?= dol_escape_htmltag($object->ref) ?></div>
-        <?php if ($object->element === 'project' && !empty($object->usage_opportunity)) {
-            $oppAmount  = (float) $object->opp_amount;
-            $oppPercent = (float) $object->opp_percent;
-            $imgPath    = dol_buildpath('/reedcrm/img/reedcrm.png', 1);
-        ?>
-        <div class="reedcrm-header-stats" style="display: inline-flex; align-items: center; background: #f8fbff; border: 1px solid #e2e8f0; border-radius: 6px; padding: 4px 8px 4px 6px; margin-bottom: 4px; vertical-align: middle; font-weight: 600; font-size: 0.95em;">
-            <img src="<?= dol_escape_htmltag($imgPath) ?>" style="height: 18px; width: 18px; object-fit: contain; margin-right: 8px; border-right: 1px solid #cbd5e0; padding-right: 8px;" alt="ReedCRM">
-            <span><?= dol_escape_htmltag($langs->trans('Label')) ?> : <strong><?= dol_escape_htmltag($object->title) ?></strong></span>
+        <?php // Title of the side modal (eventpro.js copies it there): the name of the button of the widget, as the reminder form ?>
+        <div id="reedcrm-modal-title-data" hidden>
+            <?php echo img_picto('', 'action', 'class="pictofixedwidth"'); ?>
+            <?php echo dol_escape_htmltag($langs->trans('RelaunchAddFullEvent')); ?>
+            <?php if (!empty($object->ref)) : ?>
+                <span class="eventpro-modal-ref"><?php echo dol_escape_htmltag($object->ref); ?></span>
+            <?php endif; ?>
         </div>
-        <br>
-        <div class="reedcrm-header-stats" style="display: inline-flex; align-items: center; background: #f8fbff; border: 1px solid #e2e8f0; border-radius: 6px; padding: 4px 8px 4px 6px; margin-bottom: 6px; vertical-align: middle; font-weight: 600; font-size: 0.95em;">
-            <img src="<?= dol_escape_htmltag($imgPath) ?>" style="height: 18px; width: 18px; object-fit: contain; margin-right: 8px; border-right: 1px solid #cbd5e0; padding-right: 8px;" alt="ReedCRM">
-            <span class="inline-edit-proj-percent" data-project-id="<?= (int)$object->id ?>" data-val="<?= $oppPercent ?>" style="color: #0f172a; cursor: pointer; border-bottom: 1px dashed #cbd5e0; padding-bottom: 1px; transition: color 0.3s; display: inline-flex; align-items: center; white-space: nowrap; line-height: 1;" title="<?= dol_escape_htmltag($langs->trans('OpportunityProbability')) ?>"><?= price2num($oppPercent, 1) ?> %</span>
-            <span style="color: #cbd5e0; margin: 0 6px;">-</span>
-            <span class="inline-edit-proj-amount" data-project-id="<?= (int)$object->id ?>" data-val="<?= $oppAmount ?>" style="color: #3b82f6; cursor: pointer; border-bottom: 1px dashed #cbd5e0; padding-bottom: 1px; transition: color 0.3s; display: inline-flex; align-items: center; white-space: nowrap; line-height: 1;" title="<?= dol_escape_htmltag($langs->trans('OpportunityAmount')) ?>"><?= price($oppAmount, 0, $langs, 1, -1, -1, $conf->currency) ?></span>
-        </div>
-        <?php } ?>
+        <?php require __DIR__ . '/eventpro_opportunity_context.tpl.php'; ?>
         <?php if (!empty($object->usage_opportunity)) { ?>
         <input type="hidden" name="new_opportunity_amount" value="<?= (float)$object->opp_amount ?>">
         <input type="hidden" name="new_opportunity_percent" value="<?= (float)$object->opp_percent ?>">
@@ -92,7 +83,8 @@
         <div class="wpeo-grid grid-2">
             <div>
                 <label class="reedcrm-event-date-label">
-                    <?php //echo img_picto('', 'agenda'); ?>
+                    <?php // The clock of the "when" of the reminder, so that both forms read the same ?>
+                    <span class="far fa-clock"></span>
                     <div class="select2-container reedcrm-event-date" style="display: flex; align-items: center;"><?php echo $form->selectDate(dol_now(), 'event_', 1, 1, 0, "addeventform", 1, 0, 0, '', '', '', '', 1, '', '', 'tzuserrel'); ?></div>
                     <?php require __DIR__ . '/eventpro_event_duration.tpl.php'; ?>
                 </label>

@@ -525,8 +525,9 @@ window.reedcrm.eventpro.event = function () {
     }
   });
 
-  // #873: date shortcuts of the direct reminder form. selectDate() drives the POST through its
-  // hidden day/month/year inputs, so they are set alongside the visible one.
+  // #873: date shortcuts of the reminder fields (direct reminder, and the reminder of the complete event form).
+  // selectDate() drives the POST through its hidden day/month/year inputs, so they are set alongside the visible
+  // one. Looked for in the form of the button: the CardPro page holds its own reminder beside the one of the modal
   $(document).on('click.reedcrmEventProModal', '.reedcrm-reminder-shortcut', function (e) {
     e.preventDefault();
 
@@ -538,10 +539,11 @@ window.reedcrm.eventpro.event = function () {
     var month = ('0' + (target.getMonth() + 1)).slice(-2);
     var year = target.getFullYear();
 
-    $('#reminder_').val(day + '/' + month + '/' + year);
-    $('#reminder_day').val(day);
-    $('#reminder_month').val(month);
-    $('#reminder_year').val(year);
+    var $form = $(this).closest('form');
+    $form.find('#reminder_').val(day + '/' + month + '/' + year);
+    $form.find('#reminder_day').val(day);
+    $form.find('#reminder_month').val(month);
+    $form.find('#reminder_year').val(year);
 
     $(this).closest('.reedcrm-reminder-shortcuts').find('.reedcrm-reminder-shortcut').removeClass('is-active');
     $(this).addClass('is-active');

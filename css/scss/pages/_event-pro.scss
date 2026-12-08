@@ -4,16 +4,23 @@
     // Reduce overlay opacity - make it less dark
     background: rgba(39, 42, 53, 0.3) !important;
 
+    // From under the top bar down to the bottom of the screen, as a column: the header at its own height, the content
+    // takes the rest and scrolls. A fixed height (100vh - 100px, plus the padding of Saturne) left an empty band at
+    // the bottom, and the content, sized for a 60px header when it measures 80, went past the bottom of the panel
     .modal-container {
         position: fixed !important;
         top: 50px !important;
         right: -500px !important;
         left: auto !important;
         bottom: 0 !important;
+        display: flex !important;
+        flex-direction: column;
+        box-sizing: border-box !important;
         max-width: 500px !important;
         width: 500px !important;
-        height: calc(100vh - 100px) !important;
-        max-height: calc(100vh - 100px) !important;
+        height: auto !important;
+        max-height: none !important;
+        padding: 0 !important;
         border-radius: 0 !important;
         margin: 0 !important;
         transform: none !important;
@@ -26,10 +33,20 @@
         }
     }
 
+    .modal-header {
+        flex: 0 0 auto;
+        height: auto !important;
+        padding: 18px 20px 12px !important;
+    }
+
+    // No padding of its own: the scrollbar of the content then runs along the edge of the panel, not 28px inside it
     .modal-content {
-        overflow: hidden !important;
-        height: calc(100% - 60px) !important;
         position: relative !important;
+        flex: 1 1 auto;
+        min-height: 0;
+        height: auto !important;
+        padding: 0 !important;
+        overflow: hidden !important;
     }
 
     // =============================================
@@ -41,7 +58,7 @@
         overflow-y: auto;
         overflow-x: hidden;
         box-sizing: border-box;
-        padding: 10px 15px;
+        padding: 4px 20px 20px;
 
         // Force single-column layout
         .wpeo-grid.grid-2 > *,
@@ -61,7 +78,7 @@
 
         // Override ALL Dolibarr fixed-width classes
         .maxwidth200, .maxwidth300, .maxwidth400, .maxwidth500,
-        .minwidth200, .minwidth300, .minwidth400,
+        .minwidth200, .minwidth300, .minwidth400, .minwidth500,
         .quatrevingtpercent, .centpercent {
             max-width: 100% !important;
             min-width: 0 !important;
@@ -147,6 +164,12 @@
                     max-width: 100% !important;
                     min-width: 0 !important;
                     box-sizing: border-box !important;
+                }
+
+                // A select2 keeps its whole text on one line, which the table took as the least width of its
+                // column: the email and ticket tables went past the panel. Sized by its cell, it cuts its text
+                .select2-container {
+                    contain: inline-size;
                 }
             }
         }
@@ -777,13 +800,6 @@ body > .select2-drop.select2-drop-active {
 }
 
 
-// Status chosen for the event of the eventPro form (desktop panel and mobile App)
-.event-status-row__label {
-    flex-shrink: 0;
-    margin-right: 6px;
-    white-space: nowrap;
-}
-
 // Relaunches still to do of the object under the event form (eventpro_close_todo_events.tpl.php), on the desktop card,
 // in its modal and in the App: the ticked ones are closed with the event. Folded under one line, boxed like the reminder
 // toggle below it, which unfolds the list
@@ -1159,8 +1175,401 @@ label > .reedcrm-event-duration {
     }
 }
 
-// Parts of the shared note tab shown in the App only (section titles, pages/_pwa-opportunity.scss): the boxes of
+// Parts of the shared note tab shown in the App only (section titles, pages/_relaunch-widget.scss): the boxes of
 // the desktop card carry placeholders instead
 .eventpro-app-only {
     display: none;
+}
+
+// The opportunity on top of both forms of the relaunch widget (eventpro_opportunity_context.tpl.php): its label, then
+// its probability and its amount, edited on a click
+.eventpro-opp-context {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin: 0 0 12px;
+    padding: 8px 12px;
+    border: 1px solid #e2e8f0;
+    border-radius: 8px;
+    background: #f8fbff;
+
+    &__logo {
+        flex: 0 0 22px;
+        width: 22px;
+        height: 22px;
+        object-fit: contain;
+    }
+
+    &__body {
+        min-width: 0;
+    }
+
+    &__label {
+        color: #0f172a;
+        font-size: 14px;
+        line-height: 1.3;
+        overflow-wrap: anywhere;
+    }
+
+    &__name {
+        color: #64748b;
+    }
+
+    &__opp {
+        margin-top: 2px;
+        color: #475569;
+        font-size: 13px;
+        font-weight: 600;
+    }
+
+    &__sep {
+        margin: 0 6px;
+        color: #cbd5e1;
+    }
+
+    .inline-edit-proj-percent,
+    .inline-edit-proj-amount {
+        border-bottom: 1px dashed #cbd5e0;
+        cursor: pointer;
+        white-space: nowrap;
+    }
+
+    .inline-edit-proj-percent {
+        color: #0f172a;
+    }
+
+    .inline-edit-proj-amount {
+        color: #3b82f6;
+    }
+}
+
+// Title and description of the event in one card (note tab, on every surface): the title as its first line, a thin
+// line, the description under it. !important: eldy, css/temp.css and the modal frame and stretch every field
+.eventpro-note-card {
+    flex: 1 1 auto;
+    min-width: 0;
+    box-sizing: border-box;
+    overflow: hidden;
+    border: 1px solid #cbd5e1;
+    border-radius: 6px;
+    background: #fff;
+    transition: border-color .15s ease, box-shadow .15s ease;
+
+    &:focus-within {
+        border-color: #2563eb;
+        box-shadow: 0 0 0 3px rgba(37, 99, 235, .12);
+    }
+
+    > input,
+    > textarea {
+        display: block;
+        box-sizing: border-box;
+        width: 100% !important;
+        max-width: none !important;
+        margin: 0 !important;
+        border: 0 !important;
+        border-radius: 0 !important;
+        background-color: transparent !important;
+        box-shadow: none !important;
+        outline: none;
+        color: #0f172a;
+    }
+
+    > input {
+        padding: 10px 12px 8px !important;
+        font-size: 15px;
+        font-weight: 600;
+    }
+
+    > textarea {
+        min-height: 110px;
+        padding: 9px 12px 10px !important;
+        background-image: linear-gradient(#e2e8f0, #e2e8f0) !important;
+        background-repeat: no-repeat !important;
+        background-position: 12px 0 !important;
+        background-size: calc(100% - 24px) 1px !important;
+        font-size: 14px;
+        resize: vertical;
+    }
+}
+
+// The box asking for a reminder with the event
+.eventpro-reminder-toggle {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    cursor: pointer;
+
+    input[type="checkbox"] {
+        margin: 0;
+    }
+
+    .fa-bell {
+        color: #94a3b8;
+    }
+}
+
+// =============================================
+// Side modal: the complete event form and the direct reminder form, opened by the two "+" of the relaunch widget,
+// read the same (same title, same opportunity, same boxes, same reminder fields, same button)
+// =============================================
+#eventproCardModal {
+    // The name of the button that opened it, then the ref in a pill. !important: Saturne writes the modal titles in
+    // capitals
+    .modal-header .modal-title {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        row-gap: 4px;
+        font-size: 17px;
+        text-transform: none !important;
+    }
+
+    .modal-title .eventpro-modal-ref {
+        margin-left: 8px;
+        padding: 2px 8px;
+        border-radius: 10px;
+        background: #f1f5f9;
+        color: #475569;
+        font-size: 12px;
+        font-weight: 700;
+        letter-spacing: .02em;
+        white-space: nowrap;
+    }
+
+    // The boxes of the event form, drawn like the ones of the reminder fields (pages/_relaunch-widget.scss). The modal
+    // also opens on the native cards, without css/temp.css nor the theme that frame them on the CardPro page
+    #addeventform #id-container {
+        > .wpeo-grid > div > label:not(.reedcrm-reminder-type-choice),
+        .reedcrm-contact-field-wrapper > label {
+            box-sizing: border-box;
+            gap: 8px;
+            min-height: 38px;
+            padding: 0 10px !important;
+            border: 1px solid #cbd5e1 !important;
+            border-radius: 6px !important;
+            background: #fff !important;
+            transition: border-color .15s ease, box-shadow .15s ease;
+
+            &:focus-within {
+                border-color: #2563eb !important;
+                box-shadow: 0 0 0 3px rgba(37, 99, 235, .12);
+            }
+
+            > span.fas,
+            > span.far {
+                flex: 0 0 16px;
+                width: 16px;
+                margin: 0 !important;
+                padding: 0 !important;
+                text-align: center;
+            }
+
+            > span.far {
+                color: #94a3b8;
+            }
+
+            // !important and the chain of classes: eldy frames a focused select2 with a more specific selector
+            .select2-container span.selection span.select2-selection {
+                min-height: 0;
+                border: 0 !important;
+                background: transparent !important;
+                box-shadow: none !important;
+            }
+        }
+
+        .reedcrm-add-contact-btn,
+        .reedcrm-add-project-btn {
+            flex: 0 0 38px;
+            width: 38px;
+            height: 38px;
+            border-radius: 6px;
+        }
+
+        // The date, its hour, then the duration after a thin line, in one box
+        label.reedcrm-event-date-label {
+            flex-wrap: nowrap !important;
+
+            > div.reedcrm-event-date {
+                flex: 1 1 auto !important;
+                gap: 6px;
+            }
+
+            .divfordateinput input {
+                width: 7.5em !important;
+                padding: 8px 0 !important;
+                border: 0 !important;
+                background: transparent !important;
+                text-align: left;
+            }
+
+            select {
+                height: 28px;
+                padding: 0 4px;
+                border: 1px solid #e2e8f0 !important;
+                border-radius: 4px;
+                background: #fff;
+            }
+
+            span.nowraponall {
+                display: inline-flex !important;
+                align-items: center;
+                gap: 3px;
+                margin-left: auto;
+            }
+
+            > .reedcrm-event-duration {
+                align-self: stretch;
+                margin-left: 4px;
+                padding-left: 10px;
+                border-left: 1px solid #e2e8f0;
+
+                #event_duration {
+                    width: 40px !important;
+                    padding: 8px 0 !important;
+                    border: 0 !important;
+                    background: transparent !important;
+                }
+            }
+        }
+    }
+
+    // The dates of the boxes keep no frame of their own once focused: eldy frames every focused input with a
+    // selector holding an id
+    #eventproCardModal-content #event_:focus,
+    #eventproCardModal-content #event_duration:focus,
+    #eventproCardModal-content #reminder_:focus {
+        border: 0 !important;
+    }
+
+    #eventproCardModal-content {
+        // Tabs: a segmented control, the open tab in white
+        .tabs {
+            flex-wrap: nowrap;
+            gap: 0;
+            margin: 4px 0 14px;
+            padding: 3px;
+            border: 0;
+            border-radius: 8px;
+            background: #eef2f6;
+
+            // Each segment as wide as its label plus an equal share of the room left: with equal segments, "Send an
+            // email" filled its own and "Ticket" floated in the middle of a wide one, so the labels looked off centre
+            .tabsElem {
+                flex: 1 1 auto;
+                min-width: 0;
+                margin: 0 !important;
+            }
+
+            // !important: eldy underlines the open tab and frames the others with !important
+            div.tab {
+                margin: 0 !important;
+                padding: 0 !important;
+                border: 0 !important;
+                border-radius: 6px;
+                background: transparent !important;
+            }
+
+            div.tab.tabactive {
+                background: #fff !important;
+                box-shadow: 0 1px 3px rgba(15, 23, 42, .14);
+            }
+
+            a.tab {
+                display: flex !important;
+                align-items: center;
+                justify-content: center;
+                gap: 6px;
+                margin: 0 !important;
+                padding: 8px 6px !important;
+                border: 0 !important;
+                background: transparent !important;
+                color: #475569 !important;
+                font-size: 13px;
+                font-weight: 600;
+                white-space: nowrap;
+            }
+
+            div.tab.tabactive a.tab {
+                color: #0f172a !important;
+            }
+
+            .pictofixedwidth {
+                width: auto !important;
+                margin: 0 !important;
+            }
+        }
+
+        // The chips of the types, of the status and of the dates take the whole line
+        .reedcrm-reminder-type-choices {
+            flex-wrap: nowrap;
+
+            .reedcrm-reminder-type-choice {
+                flex: 1 1 0;
+                justify-content: center;
+                min-width: 0;
+            }
+        }
+
+        .reedcrm-reminder-shortcut {
+            flex: 1 1 auto;
+        }
+
+        // A cell of the grid of Saturne, which pulls its cells .5em out to the left and pads them back with !important:
+        // the box and the panel below keep that .5em, so that they line up with the fields
+        .eventpro-reminder-toggle {
+            display: inline-flex !important;
+            width: auto !important;
+            margin: 2px 0 !important;
+            padding: 4px .5em !important;
+            border: 0 !important;
+            background: transparent !important;
+            box-shadow: none !important;
+        }
+
+        // Reminder of the complete event form: the fields of the direct reminder, on a soft panel
+        .wpeo-grid.grid-1 > .reminder-fields {
+            width: calc(100% - 1em) !important;
+            margin: 4px .5em 0;
+            padding: 12px !important;
+            border: 1px solid #e2e8f0;
+            border-radius: 8px;
+            background: #f8fafc;
+
+            .reedcrm-reminder-field:last-child {
+                margin-bottom: 0;
+            }
+        }
+
+        // The navy of the "+" of the contact and the project, rather than the purple of Dolibarr. !important: eldy
+        // colours .butAction with !important
+        .eventpro-submit,
+        .reedcrm-reminder-submit {
+            margin-top: 16px;
+            text-align: center;
+
+            .butAction {
+                display: inline-flex;
+                align-items: center;
+                gap: 8px;
+                margin: 0;
+                border: none !important;
+                border-radius: 6px !important;
+                background: linear-gradient(135deg, #1e3a5f 0%, #2a4f7a 100%) !important;
+                box-shadow: 0 2px 4px rgba(30, 58, 95, .2) !important;
+                color: #fff !important;
+                transition: background .2s ease, box-shadow .2s ease, transform .2s ease;
+
+                &:hover {
+                    background: linear-gradient(135deg, #2a4f7a 0%, #3a6fa0 100%) !important;
+                    box-shadow: 0 3px 6px rgba(30, 58, 95, .3) !important;
+                    transform: translateY(-1px);
+                }
+
+                &:active {
+                    transform: translateY(0);
+                }
+            }
+        }
+    }
 }
