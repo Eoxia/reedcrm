@@ -4,7 +4,8 @@
 // pocket_hangup.js, timespent_block.js): this file only lays them out. Left column: one card under one
 // logo, the title on top, the fields in two columns (Contact | Deal, filled by project_banner_card.js),
 // a dashed line, then the actions. Right column: call list and status on one line, the lifecycle timeline
-// on one line under them, the time card with the time entry at its bottom.
+// on one line under them, the time card with the time entry at its bottom. Below 1280px the right column goes under
+// the card (see the end of the file).
 // Most blocks carry inline styles, hence the !important.
 
 $card-ink: #0f172a;
@@ -1028,8 +1029,8 @@ body.reedcrm-banner-card tr.reedcrm-banner-shown-row {
     display: none !important;
 }
 
-// Phones: the Deal column goes under the Contact one
-@media (max-width: 768px) {
+// The Deal column under the Contact one, when the card is too narrow for both side by side
+@mixin banner-columns-stacked {
     body.reedcrm-banner-card .reedcrm-card-header-blocks .reedcrm-banner-columns {
         flex-direction: column;
         gap: 8px;
@@ -1042,8 +1043,56 @@ body.reedcrm-banner-card tr.reedcrm-banner-shown-row {
     }
 }
 
-// The timeline holds on one line from 1200px: the folded grid of chips under it stays for smaller screens
-@media (min-width: 1200px) {
+// Phones
+@media (max-width: 768px) {
+    @include banner-columns-stacked;
+}
+
+// From 900px the ref block is a cell of the grid of the banner (_lifecycle-timeline.scss), as wide as the grid leaves
+// it: the card asks that width whether its two columns fit. Not below, where Dolibarr floats the block and sizes it on
+// its content, which a container no longer gives
+@media (min-width: 900px) {
+    body.reedcrm-banner-card .arearef .refid {
+        container: reedcrm-banner-ref / inline-size;
+    }
+}
+
+@container reedcrm-banner-ref (max-width: 480px) {
+    @include banner-columns-stacked;
+}
+
+// Below 1280px the card and the status column (the timeline and the time card, 430px wide) no longer fit side by
+// side: the grid gave the card what the column left, down to a few pixels, and its words broke letter by letter.
+// The card takes the width of the banner, under the navigation, and the status column goes under the card
+@media (min-width: 900px) and (max-width: 1279px) {
+    body.reedcrm-banner-card .arearef > div {
+        grid-template-areas:
+            "photo nav"
+            "photo ref"
+            "photo status";
+        grid-template-columns: auto minmax(0, 1fr);
+        grid-template-rows: auto auto 1fr;
+
+        // Lined up on the left edge of the card, like the blocks of the card
+        > .statusref {
+            justify-self: start;
+            margin-top: 0;
+            padding-left: 0;
+            text-align: left;
+        }
+    }
+
+    body.reedcrm-banner-card .statusref {
+        .reedcrm-lifecycle,
+        .reedcrm-project-time {
+            margin-left: 0;
+        }
+    }
+}
+
+// The timeline holds on one line from 900px, beside the card or under it: the folded grid of chips under it stays for
+// smaller screens
+@media (min-width: 900px) {
     // The time card of the project, under the timeline, takes its width rather than its own 500px:
     // wider, it widened the whole right column and squeezed the card on the left
     body.reedcrm-banner-card .statusref .reedcrm-project-time {
