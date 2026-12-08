@@ -3,41 +3,6 @@
  * columns are the statuses of the events
  * ============================================= */
 
-/* ---- Toolbar, pulled up onto the tab row ---- */
-.todo-toolbar {
-    position: relative;
-    z-index: 5;
-    display: flex;
-    align-items: center;
-    justify-content: flex-end;
-    gap: 8px;
-    margin-top: -56px;
-    margin-bottom: 18px;
-}
-
-.todo-toolbar-btn {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    padding: 6px 12px;
-    border: 1px solid #d0d0d0;
-    border-radius: 6px;
-    background: #fff;
-    color: #444;
-    font-size: 13px;
-    font-weight: 600;
-    line-height: 1;
-    text-decoration: none;
-    transition: all 0.15s;
-
-    &:hover {
-        background: #f5f5f5;
-        border-color: #b0b0b0;
-        color: #1a1a1a;
-        text-decoration: none;
-    }
-}
-
 /* ---- Criteria bar ---- */
 .todo-filter-bar {
     display: flex;
@@ -1299,13 +1264,8 @@
     line-height: 1.35;
 }
 
-/* On narrow screens the toolbar drops below the tabs and the board scrolls column by column */
+/* On narrow screens the board scrolls column by column */
 @media (max-width: 767px) {
-    .todo-toolbar {
-        margin-top: 8px;
-        flex-wrap: wrap;
-    }
-
     .todo-filter-bar {
         gap: 10px;
     }

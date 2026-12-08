@@ -3,14 +3,7 @@
 /* ReedCRM modern theme: todo board (view/todo_list.php), criteria bar, columns and cards */
 
 #{$rc-scope} {
-  /* ---- Toolbar and criteria bar ---- */
-
-  .todo-toolbar-btn {
-    height: 34px;
-    padding: 0 14px;
-    @include rc-button;
-    font-size: 13px;
-  }
+  /* ---- Criteria bar ---- */
 
   .todo-filter-bar {
     gap: 14px 18px;
