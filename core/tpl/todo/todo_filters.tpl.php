@@ -18,7 +18,7 @@
 /**
  * \file    core/tpl/todo/todo_filters.tpl.php
  * \ingroup reedcrm
- * \brief   Criteria bar of the todo board (user, period, type of event, probability, text)
+ * \brief   Criteria bar of the todo board (user, period, type of event, probability, text), read as a sentence
  *
  * Variables expected from calling PHP:
  * - $todoFilters array     Criteria from reedcrmTodoGetFilters()
@@ -58,64 +58,72 @@ if ($menuId > 0) {
         <input type="hidden" name="idmenu" value="<?php echo $menuId; ?>">
     <?php endif; ?>
 
-    <div class="tdf-field">
-        <label for="search_user"><i class="fas fa-user"></i> <?php echo $langs->trans('AffectedTo'); ?></label>
-        <select class="flat tdf-select" id="search_user" name="search_user">
-            <option value="0"><?php echo dol_escape_htmltag($langs->trans('TodoAllUsers')); ?></option>
-            <?php foreach ($todoUsers as $todoUser) : ?>
-                <option value="<?php echo $todoUser['id']; ?>" <?php echo ($todoFilters['user'] == $todoUser['id']) ? 'selected' : ''; ?>>
-                    <?php echo dol_escape_htmltag($todoUser['fullname']); ?>
-                </option>
-            <?php endforeach; ?>
-        </select>
-    </div>
+    <?php // The criteria read as a sentence: each linking word is the label of the field that follows it.
+    // The fields draw their own underline, form-field keeps the boxes of the Saturne theme off them ?>
+    <div class="tdf-sentence">
+        <span class="tdf-part">
+            <label class="tdf-word tdf-word-lead" for="search_user"><?php echo $langs->trans('TodoSentenceListOf'); ?></label>
+            <select class="flat form-field tdf-select" id="search_user" name="search_user">
+                <option value="0"><?php echo dol_escape_htmltag($langs->trans('TodoAllUsers')); ?></option>
+                <?php // Photo and initials: todo_kanban.js shows the face of each user beside his name ?>
+                <?php foreach ($todoUsers as $todoUser) : ?>
+                    <option value="<?php echo $todoUser['id']; ?>" <?php echo ($todoFilters['user'] == $todoUser['id']) ? 'selected' : ''; ?>
+                            data-photo="<?php echo dol_escape_htmltag($todoUser['photo']); ?>"
+                            data-initials="<?php echo dol_escape_htmltag($todoUser['initials']); ?>">
+                        <?php echo dol_escape_htmltag($todoUser['fullname']); ?>
+                    </option>
+                <?php endforeach; ?>
+            </select>
+        </span>
 
-    <div class="tdf-field">
-        <label for="search_date_start"><i class="fas fa-calendar-plus"></i> <?php echo $langs->trans('DateActionStart'); ?></label>
-        <input type="date" class="flat tdf-date" id="search_date_start" name="search_date_start"
-               value="<?php echo !empty($todoFilters['date_start']) ? dol_print_date($todoFilters['date_start'], 'dayrfc') : ''; ?>">
-    </div>
+        <span class="tdf-part">
+            <label class="tdf-word" for="search_date_start"><?php echo $langs->trans('TodoSentenceFrom'); ?></label>
+            <input type="date" class="flat form-field tdf-date" id="search_date_start" name="search_date_start"
+                   value="<?php echo !empty($todoFilters['date_start']) ? dol_print_date($todoFilters['date_start'], 'dayrfc') : ''; ?>">
+        </span>
 
-    <div class="tdf-field">
-        <label for="search_date_end"><i class="fas fa-calendar-check"></i> <?php echo $langs->trans('DateActionEnd'); ?></label>
-        <input type="date" class="flat tdf-date" id="search_date_end" name="search_date_end"
-               value="<?php echo !empty($todoFilters['date_end']) ? dol_print_date($todoFilters['date_end'], 'dayrfc') : ''; ?>">
-    </div>
+        <span class="tdf-part">
+            <label class="tdf-word" for="search_date_end"><?php echo $langs->trans('TodoSentenceTo'); ?></label>
+            <input type="date" class="flat form-field tdf-date" id="search_date_end" name="search_date_end"
+                   value="<?php echo !empty($todoFilters['date_end']) ? dol_print_date($todoFilters['date_end'], 'dayrfc') : ''; ?>"><span class="tdf-word">,</span>
+        </span>
 
-    <div class="tdf-field">
-        <label for="search_type"><i class="fas fa-tag"></i> <?php echo $langs->trans('ActionType'); ?></label>
-        <select class="flat tdf-select" id="search_type" name="search_type">
-            <option value="0"><?php echo dol_escape_htmltag($langs->trans('TodoAllTypes')); ?></option>
-            <?php foreach ($todoTypes as $typeId => $typeLabel) : ?>
-                <option value="<?php echo $typeId; ?>" <?php echo ($todoFilters['type'] == $typeId) ? 'selected' : ''; ?>>
-                    <?php echo dol_escape_htmltag($typeLabel); ?>
-                </option>
-            <?php endforeach; ?>
-        </select>
-    </div>
+        <span class="tdf-part">
+            <select class="flat form-field tdf-select" id="search_type" name="search_type"
+                    title="<?php echo dol_escape_htmltag($langs->transnoentities('ActionType')); ?>"
+                    aria-label="<?php echo dol_escape_htmltag($langs->transnoentities('ActionType')); ?>">
+                <option value="0"><?php echo dol_escape_htmltag($langs->trans('TodoAllTypes')); ?></option>
+                <?php foreach ($todoTypes as $typeId => $typeLabel) : ?>
+                    <option value="<?php echo $typeId; ?>" <?php echo ($todoFilters['type'] == $typeId) ? 'selected' : ''; ?>>
+                        <?php echo dol_escape_htmltag($typeLabel); ?>
+                    </option>
+                <?php endforeach; ?>
+            </select><span class="tdf-word">,</span>
+        </span>
 
-    <?php // Probability of the opportunity of the project, read like the numeric search fields of the Dolibarr lists ?>
-    <div class="tdf-field">
-        <label for="search_probability"><i class="fas fa-percent"></i> <?php echo $langs->trans('TodoFilterProbability'); ?></label>
-        <input type="text" class="flat tdf-text tdf-probability" id="search_probability" name="search_probability"
-               value="<?php echo dol_escape_htmltag($todoFilters['probability']); ?>"
-               placeholder="<?php echo dol_escape_htmltag($langs->transnoentities('TodoFilterProbabilityPlaceholder')); ?>"
-               title="<?php echo dol_escape_htmltag($langs->transnoentities('TodoFilterProbabilityHelp')); ?>">
-    </div>
+        <?php // Probability of the opportunity of the project, read like the numeric search fields of the Dolibarr lists ?>
+        <span class="tdf-part">
+            <label class="tdf-word" for="search_probability"><?php echo $langs->trans('TodoFilterProbability'); ?></label>
+            <input type="text" class="flat form-field tdf-text tdf-probability" id="search_probability" name="search_probability"
+                   value="<?php echo dol_escape_htmltag($todoFilters['probability']); ?>"
+                   placeholder="<?php echo dol_escape_htmltag($langs->transnoentities('TodoFilterProbabilityPlaceholder')); ?>"
+                   title="<?php echo dol_escape_htmltag($langs->transnoentities('TodoFilterProbabilityHelp')); ?>"><span class="tdf-word">,</span>
+        </span>
 
-    <div class="tdf-field">
-        <label for="search_text"><i class="fas fa-search"></i> <?php echo $langs->trans('Search'); ?></label>
-        <input type="text" class="flat tdf-text" id="search_text" name="search_text"
-               value="<?php echo dol_escape_htmltag($todoFilters['search']); ?>"
-               placeholder="<?php echo dol_escape_htmltag($langs->trans('TodoSearchPlaceholder')); ?>">
-    </div>
+        <span class="tdf-part">
+            <label class="tdf-word" for="search_text"><?php echo $langs->trans('TodoSentenceContaining'); ?></label>
+            <input type="text" class="flat form-field tdf-text" id="search_text" name="search_text"
+                   value="<?php echo dol_escape_htmltag($todoFilters['search']); ?>"
+                   placeholder="<?php echo dol_escape_htmltag($langs->transnoentities('TodoSearchPlaceholder')); ?>">
+        </span>
 
-    <?php // Unchecked boxes are not submitted: the hidden twin carries the "show them" choice ?>
-    <input type="hidden" name="search_hide_auto" value="0">
-    <label class="tdf-toggle" title="<?php echo dol_escape_htmltag($langs->trans('TodoFilterHideAutoHelp')); ?>">
-        <input type="checkbox" name="search_hide_auto" value="1" <?php echo !empty($todoFilters['hide_auto']) ? 'checked' : ''; ?>>
-        <?php echo $langs->trans('TodoFilterHideAuto'); ?>
-    </label>
+        <?php // Unchecked boxes are not submitted: the hidden twin carries the "show them" choice ?>
+        <input type="hidden" name="search_hide_auto" value="0">
+        <label class="tdf-part tdf-toggle" title="<?php echo dol_escape_htmltag($langs->transnoentities('TodoFilterHideAutoHelp')); ?>">
+            <input type="checkbox" name="search_hide_auto" value="1" <?php echo !empty($todoFilters['hide_auto']) ? 'checked' : ''; ?>>
+            <?php echo $langs->trans('TodoFilterHideAuto'); ?>
+        </label>
+    </div>
 
     <div class="tdf-actions">
         <?php // Icons alone, like the search and remove filter buttons of the Dolibarr lists ?>

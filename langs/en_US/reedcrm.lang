@@ -1038,10 +1038,14 @@ TimeSpentOnAssignedTickets = Time on their tickets
 #
 TodoBoard = Todo
 TodoBoardNeedsAgendaRight = The Todo shows agenda events: it also needs the Agenda permission "%s".
-TodoAllUsers = Every user
-TodoAllTypes = Every type
-TodoSearchPlaceholder = Label, place or third party
-TodoFilterHideAuto = Hide the automatic events
+TodoSentenceListOf = To-do list of
+TodoSentenceFrom = from
+TodoSentenceTo = to
+TodoSentenceContaining = containing
+TodoAllUsers = everybody
+TodoAllTypes = every type
+TodoSearchPlaceholder = label, place or third party
+TodoFilterHideAuto = without the automatic events
 TodoFilterHideAutoHelp = The events traced by Dolibarr itself are not actions to carry out
 TodoNoEvent = No event
 TodoNoLabel = No label
@@ -1435,7 +1439,7 @@ TodoProjectRelaunches = Relaunches
 TodoSortByProbability = Sort by opportunity probability
 TodoSortProbabilityAsc = Sort by increasing probability
 TodoSortProbabilityDesc = Sort by decreasing probability
-TodoFilterProbability = Probability
+TodoFilterProbability = probability
 TodoFilterProbabilityPlaceholder = e.g. >= 50
 TodoFilterProbabilityHelp = Probability of the opportunity of the project, with an operator as in the Dolibarr lists: >= 50, < 20, 30, or several conditions separated by a space (>= 20 <= 60). Events without probability are then hidden.
 TodoOriginAmountHT = Amount excl. tax: %s
