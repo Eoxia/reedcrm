@@ -125,11 +125,66 @@ window.reedcrm.todoKanban.initUserSelect = function () {
     return;
   }
 
+  // Sized on the chosen name, as the other words of the criteria sentence
   $select.select2({
-    width: '220px',
+    width: 'auto',
     minimumResultsForSearch: 0,
-    dropdownAutoWidth: true
+    dropdownAutoWidth: true,
+    templateResult: window.reedcrm.todoKanban.renderUserChoice,
+    templateSelection: window.reedcrm.todoKanban.renderUserChoice
   });
+};
+
+/**
+ * Show a user of the criteria selector with his face: his photo, or his initials when he has none.
+ *
+ * Built from text nodes: select2 does not escape what a template hands back as an element.
+ *
+ * @param   {Object} choice Entry of select2, its element being the <option>
+ * @returns {jQuery|string}  Face and name, or the bare text of a row that is not an option
+ */
+window.reedcrm.todoKanban.renderUserChoice = function (choice) {
+  if (!choice.element) {
+    return choice.text;
+  }
+
+  var $option   = $(choice.element);
+  var photo     = $option.attr('data-photo');
+  var initials  = $option.attr('data-initials');
+  var $avatar;
+
+  if (photo) {
+    $avatar = $('<img class="tdf-user-avatar" alt="" loading="lazy">').attr('src', photo);
+    // A photo whose thumbnail was never generated falls back on the initials
+    $avatar.on('error', function () {
+      $(this).replaceWith(window.reedcrm.todoKanban.buildUserInitials(initials));
+    });
+  } else {
+    $avatar = window.reedcrm.todoKanban.buildUserInitials(initials);
+  }
+
+  return $('<span class="tdf-user"></span>').append(
+    $avatar,
+    $('<span class="tdf-user-name"></span>').text($.trim(choice.text))
+  );
+};
+
+/**
+ * Round badge with the initials of a user, or a group icon for "everybody".
+ *
+ * @param   {string} initials Initials of the user, empty for "everybody"
+ * @returns {jQuery}           Badge
+ */
+window.reedcrm.todoKanban.buildUserInitials = function (initials) {
+  var $badge = $('<span class="tdf-user-avatar tdf-user-initials"></span>');
+
+  if (initials) {
+    $badge.text(initials);
+  } else {
+    $badge.append('<i class="fas fa-users"></i>');
+  }
+
+  return $badge;
 };
 
 /**
