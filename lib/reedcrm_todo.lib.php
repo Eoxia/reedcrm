@@ -1556,7 +1556,7 @@ function reedcrmTodoGetUserInfos(DoliDB $db, array $userIds): array
  */
 function reedcrmTodoGetSelectableUsers(DoliDB $db, int $alwaysInclude = 0): array
 {
-    $sql  = 'SELECT u.rowid, u.firstname, u.lastname, u.photo FROM ' . MAIN_DB_PREFIX . 'user as u';
+    $sql  = 'SELECT u.rowid, u.firstname, u.lastname, u.photo, u.entity FROM ' . MAIN_DB_PREFIX . 'user as u';
     $sql .= ' WHERE (';
     $sql .= '   (u.statut = 1 AND u.fk_soc IS NULL AND u.entity IN (0, ' . getEntity('user') . '))';
     if ($alwaysInclude > 0) {
@@ -1583,7 +1583,7 @@ function reedcrmTodoGetSelectableUsers(DoliDB $db, int $alwaysInclude = 0): arra
 /**
  * Build the display infos of a user row
  *
- * @param  object $obj Row holding rowid, firstname, lastname and photo
+ * @param  object $obj Row holding rowid, firstname, lastname and photo, entity being optional
  * @return array       Display infos
  */
 function reedcrmTodoBuildUserInfos($obj): array
@@ -1599,10 +1599,14 @@ function reedcrmTodoBuildUserInfos($obj): array
         $initials = strtoupper(mb_substr($fullname, 0, 2));
     }
 
+    // Same thumbnail as Form::showphoto(): the photos sit in <id>/photos/, the only path viewimage.php opens to
+    // any connected user, and a user shared by every entity (0) is read from the current one. noalt keeps the
+    // "no photo" picture of a missing thumbnail away, so the page falls back on the initials
     $photoUrl = '';
     if (!empty($obj->photo)) {
-        $photoUrl  = DOL_URL_ROOT . '/viewimage.php?modulepart=userphoto&entity=' . $conf->entity;
-        $photoUrl .= '&file=' . urlencode((int) $obj->rowid . '/thumbs/' . preg_replace('/(\.\w+)$/', '_mini$1', $obj->photo));
+        $photoEntity = !empty($obj->entity) ? (int) $obj->entity : (int) $conf->entity;
+        $photoUrl    = DOL_URL_ROOT . '/viewimage.php?modulepart=userphoto&noalt=1&entity=' . $photoEntity;
+        $photoUrl   .= '&file=' . urlencode((int) $obj->rowid . '/photos/' . getImageFileNameForSize($obj->photo, '_mini'));
     }
 
     return [

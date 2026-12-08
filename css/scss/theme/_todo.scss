@@ -6,42 +6,40 @@
   /* ---- Criteria bar ---- */
 
   .todo-filter-bar {
-    gap: 14px 18px;
+    gap: 10px 18px;
     margin-bottom: 14px;
-    padding: 14px 18px;
+    padding: 12px 18px;
     @include rc-card;
   }
 
-  .tdf-field label {
-    @include rc-label;
-
-    i {
-      color: $rc-faint;
-      opacity: 1;
-    }
+  .tdf-sentence {
+    color: $rc-text-soft;
+    font-family: $rc-font;
   }
 
-  .tdf-select,
-  .tdf-date,
-  .tdf-text {
-    box-sizing: border-box;
-    height: 34px;
-    padding: 4px 10px;
-    border: 1px solid $rc-border-strong;
-    border-radius: $rc-radius-sm;
-    background: $rc-surface;
+  .tdf-word {
+    color: $rc-muted;
+  }
+
+  .tdf-word-lead {
+    color: $rc-text;
+  }
+
+  .tdf-part .tdf-select,
+  .tdf-part .tdf-date,
+  .tdf-part .tdf-text {
+    height: 30px;
+    border-bottom-color: $rc-border-strong;
     color: $rc-text;
     font-family: $rc-font;
-    transition: border-color $rc-transition, box-shadow $rc-transition;
+    transition: border-color $rc-transition;
 
     &:hover {
-      border-color: $rc-faint;
+      border-bottom-color: $rc-faint;
     }
 
     &:focus {
-      outline: none;
-      border-color: $rc-primary;
-      box-shadow: $rc-ring;
+      border-bottom: 1px solid $rc-primary;
     }
 
     &::placeholder {
@@ -49,33 +47,40 @@
     }
   }
 
-  .tdf-field .select2-container {
+  // The shared theme boxes every select2 with !important: only the same weight takes the box off
+  .tdf-part .select2-container {
     .select2-selection--single {
-      height: 34px;
-      border-color: $rc-border-strong;
-      border-radius: $rc-radius-sm;
+      height: 30px;
+      min-height: 0;
+      border: 0 !important;
+      border-bottom: 1px dashed $rc-border-strong !important;
+      border-radius: 0 !important;
+      background: transparent;
 
       .select2-selection__rendered {
-        height: 32px;
-        padding-left: 10px;
-        line-height: 32px;
+        height: 29px;
+        line-height: 29px;
         color: $rc-text;
       }
 
       .select2-selection__arrow {
-        height: 32px;
+        height: 29px;
       }
+    }
+
+    &:hover .select2-selection--single {
+      border-bottom-color: $rc-faint !important;
     }
 
     &.select2-container--focus .select2-selection--single,
     &.select2-container--open .select2-selection--single {
-      border-color: $rc-primary;
+      border-bottom: 1px solid $rc-primary !important;
+      box-shadow: none;
     }
   }
 
   .tdf-toggle {
-    height: 34px;
-    color: $rc-text-soft;
+    color: $rc-muted;
   }
 
   .tdf-btn {

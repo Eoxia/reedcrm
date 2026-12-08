@@ -3,13 +3,13 @@
  * columns are the statuses of the events
  * ============================================= */
 
-/* ---- Criteria bar ---- */
+/* ---- Criteria bar, read as a sentence: "To-do list of X from ... to ..., type, probability ..., containing ..." ---- */
 .todo-filter-bar {
     display: flex;
     flex-wrap: wrap;
-    align-items: flex-end;
-    gap: 14px;
-    padding: 12px 16px;
+    align-items: center;
+    gap: 10px 14px;
+    padding: 10px 16px;
     margin-bottom: 12px;
     background: #fff;
     border: 1px solid #e6e9ee;
@@ -17,85 +17,168 @@
     box-shadow: 0 1px 4px rgba(0, 0, 0, 0.05);
 }
 
-.tdf-field {
+// Takes what the buttons leave, so they stay at the end of the first line
+.tdf-sentence {
     display: flex;
-    flex-direction: column;
-    gap: 4px;
+    flex: 1 1 0;
+    flex-wrap: wrap;
+    align-items: center;
+    // Spaced like the words of a sentence
+    gap: 4px 7px;
+    min-width: 0;
+    font-size: 14px;
+    color: #55606e;
+}
 
-    label {
-        font-size: 11px;
-        font-weight: 700;
-        text-transform: uppercase;
-        letter-spacing: 0.03em;
-        color: #7a8695;
+// A linking word never ends a line without its field, nor a comma starts one
+.tdf-part {
+    display: inline-flex;
+    align-items: center;
+    white-space: nowrap;
 
-        i {
-            margin-right: 3px;
-            opacity: 0.7;
-        }
+    > label.tdf-word {
+        margin-right: 6px;
     }
 }
 
-.tdf-select,
-.tdf-date,
-.tdf-text {
-    height: 30px;
-    padding: 2px 8px;
-    border: 1px solid #d4d9e0;
-    border-radius: 6px;
-    background: #fff;
-    font-size: 13px;
+.tdf-word {
+    color: #7a8695;
+    cursor: default;
 }
 
-.tdf-text {
-    min-width: 200px;
+label.tdf-word {
+    cursor: pointer;
 }
 
-// A probability test is a few characters long: ">= 50"
-.tdf-text.tdf-probability {
-    min-width: 0;
-    width: 110px;
+.tdf-word-lead {
+    font-weight: 700;
+    color: #263c5c;
 }
 
-// The user criteria is a select2: line its box up on the plain fields beside it
-.tdf-field .select2-container {
+// The fields are the words of the sentence that can be changed: underlined, without a box.
+// Under .tdf-part to outweigh input.flat of eldy
+.tdf-part {
+    .tdf-select,
+    .tdf-date,
+    .tdf-text {
+        box-sizing: border-box;
+        height: 28px;
+        padding: 0 2px;
+        border: 0;
+        border-bottom: 1px dashed #b8c0cc;
+        border-radius: 0;
+        background: transparent;
+        box-shadow: none;
+        color: #263c5c;
+        font-size: 14px;
+        font-weight: 600;
+
+        &:hover,
+        &:focus {
+            outline: none;
+            border-bottom: 1px solid #63acc9;
+        }
+
+        &::placeholder {
+            color: #a9b2c0;
+            font-weight: 400;
+        }
+    }
+
+    // The browser gives a date field more room than "dd/mm/yyyy" and its calendar need
+    .tdf-date {
+        width: 118px;
+    }
+
+    // Sized on their value, as a word would be: what is typed widens the field
+    .tdf-select,
+    .tdf-text {
+        field-sizing: content;
+        min-width: 4ch;
+        max-width: 280px;
+    }
+}
+
+@supports not (field-sizing: content) {
+    .tdf-part .tdf-text {
+        width: 170px;
+    }
+
+    // A probability test is a few characters long: ">= 50"
+    .tdf-part .tdf-text.tdf-probability {
+        width: 80px;
+    }
+}
+
+// The user criteria is a select2: same underline as the plain fields beside it
+.tdf-part .select2-container {
     .select2-selection--single {
-        height: 30px;
-        border: 1px solid #d4d9e0;
-        border-radius: 6px;
-        background: #fff;
+        height: 28px;
+        border: 0;
+        border-bottom: 1px dashed #b8c0cc;
+        border-radius: 0;
+        background: transparent;
 
+        // Centred like the text of the plain fields: the face would push the name below their line
         .select2-selection__rendered {
-            height: 28px;
-            padding-left: 8px;
-            line-height: 28px;
-            font-size: 13px;
-            color: inherit;
+            display: flex;
+            align-items: center;
+            height: 27px;
+            padding-left: 2px;
+            padding-right: 20px;
+            line-height: 27px;
+            font-size: 14px;
+            font-weight: 600;
+            color: #263c5c;
         }
 
         .select2-selection__arrow {
-            height: 28px;
+            height: 27px;
         }
     }
 
+    &:hover .select2-selection--single,
     &.select2-container--focus .select2-selection--single,
     &.select2-container--open .select2-selection--single {
-        border-color: #a9b2c0;
+        border-bottom: 1px solid #63acc9;
     }
 }
 
 .tdf-toggle {
-    display: inline-flex;
-    align-items: center;
     gap: 6px;
-    height: 30px;
-    font-size: 12px;
-    color: #55606e;
+    color: #7a8695;
     cursor: pointer;
 
     input {
         margin: 0;
     }
+}
+
+// Face beside each name of the user criteria, in the field as in its list (appended to the body)
+.tdf-user {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    vertical-align: middle;
+}
+
+.tdf-user-avatar {
+    flex-shrink: 0;
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    object-fit: cover;
+}
+
+.tdf-user-initials {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    background: #e3e7ec;
+    color: #55606e;
+    font-size: 9px;
+    font-weight: 700;
+    line-height: 1;
 }
 
 .tdf-actions {
