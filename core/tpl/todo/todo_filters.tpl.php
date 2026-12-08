@@ -122,8 +122,14 @@ if ($menuId > 0) {
         <button type="submit" class="tdf-btn tdf-btn-search">
             <i class="fas fa-search"></i> <?php echo $langs->trans('Search'); ?>
         </button>
-        <a class="tdf-btn tdf-btn-reset" href="<?php echo dol_escape_htmltag($todoResetUrl); ?>">
-            <i class="fas fa-eraser"></i> <?php echo $langs->trans('RemoveFilter'); ?>
+        <?php // Icon alone, like the remove filter button of the Dolibarr lists: a funnel crossed by a small cross ?>
+        <a class="tdf-btn tdf-btn-reset" href="<?php echo dol_escape_htmltag($todoResetUrl); ?>"
+           title="<?php echo dol_escape_htmltag($langs->transnoentities('RemoveFilter')); ?>"
+           aria-label="<?php echo dol_escape_htmltag($langs->transnoentities('RemoveFilter')); ?>">
+            <span class="tdf-icon-filter-remove" aria-hidden="true">
+                <i class="fas fa-filter"></i>
+                <i class="fas fa-times"></i>
+            </span>
         </a>
         <span class="tdf-count">
             <i class="fas fa-clipboard-list"></i>
