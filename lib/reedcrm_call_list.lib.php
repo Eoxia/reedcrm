@@ -41,8 +41,11 @@ function call_list_prepare_head(CallList $object): array
     $head[$h][2] = 'card';
     $h++;
 
+    // Number of notes filled in, as the Notes tabs of Dolibarr show it: the quick note panel updates it (js/modules/quick_note.js)
+    $nbNote = (!empty($object->note_public) ? 1 : 0) + (!empty($object->note_private) ? 1 : 0);
+
     $head[$h][0] = dol_buildpath('/reedcrm/view/call_list_card.php', 1) . '?id=' . $object->id . '&show=notes';
-    $head[$h][1] = $langs->trans('Notes');
+    $head[$h][1] = $langs->trans('Notes') . ($nbNote > 0 ? '<span class="badge marginleftonlyshort">' . $nbNote . '</span>' : '');
     $head[$h][2] = 'notes';
     $h++;
 

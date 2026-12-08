@@ -84,6 +84,11 @@ window.reedcrm.quickNote.init = function () {
     return;
   }
 
+  // Already on the Notes page, the one a call list shows with show=notes: its editor is right there
+  if (window.reedcrm.quickNote.isNoteUrl(panel, window.location.href)) {
+    return;
+  }
+
   var tab = window.reedcrm.quickNote.findTab(panel);
   if (!tab) {
     // No Notes tab on this card (MAIN_DISABLE_NOTES_TAB): nothing opens the panel
@@ -102,6 +107,32 @@ window.reedcrm.quickNote.init = function () {
 };
 
 /**
+ * Whether an URL leads to the Notes page of the object: same page, and every parameter of the Notes URL with the
+ * same value. The id alone tells nothing on a card whose Notes tab is a view of the card itself (show=notes).
+ *
+ * @memberof ReedCRM_QuickNote
+ *
+ * @since   1.0.0
+ * @version 1.0.0
+ *
+ * @param  {Element} panel The quick note panel
+ * @param  {String}  href  URL to check
+ * @return {Boolean}
+ */
+window.reedcrm.quickNote.isNoteUrl = function (panel, href) {
+  var target = new URL(panel.dataset.noteUrl, window.location.href);
+  var url    = new URL(href, window.location.href);
+
+  var same   = url.pathname === target.pathname;
+
+  target.searchParams.forEach(function (value, key) {
+    same = same && url.searchParams.get(key) === value;
+  });
+
+  return same;
+};
+
+/**
  * The Notes tab of the card: the tab whose link goes to the Notes page of the object.
  *
  * @memberof ReedCRM_QuickNote
@@ -113,12 +144,10 @@ window.reedcrm.quickNote.init = function () {
  * @return {Element|null}  Link of the tab
  */
 window.reedcrm.quickNote.findTab = function (panel) {
-  var target = new URL(panel.dataset.noteUrl, window.location.href);
-  var links  = document.querySelectorAll('.tabs a.tab, a.tab');
+  var links = document.querySelectorAll('.tabs a.tab, a.tab');
 
   for (var i = 0; i < links.length; i++) {
-    var url = new URL(links[i].href, window.location.href);
-    if (url.pathname === target.pathname && url.searchParams.get('id') === target.searchParams.get('id')) {
+    if (window.reedcrm.quickNote.isNoteUrl(panel, links[i].href)) {
       return links[i];
     }
   }

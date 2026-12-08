@@ -39,7 +39,7 @@ require_once __DIR__ . '/../../lib/reedcrm_function.lib.php';
 require_once __DIR__ . '/../../lib/reedcrm_quicknote.lib.php';
 
 $quickNoteDef      = reedcrm_quicknote_elements()[$object->element];
-$quickNoteUrl      = DOL_URL_ROOT . $quickNoteDef['noteurl'] . '?id=' . ((int) $object->id);
+$quickNoteUrl      = reedcrm_quicknote_note_url($object->element, (int) $object->id);
 $quickNoteKinds    = reedcrm_quicknote_kinds($user);
 $quickNoteCanWrite = reedcrm_quicknote_can_write($user, $object);
 $quickNoteLabels   = [
