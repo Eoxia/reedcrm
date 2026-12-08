@@ -28,7 +28,10 @@
  * Objects the quick note is offered on, by element: their Notes tab, the access check and the right of that
  * tab (see their note.php), and whether their PDF prints the public note.
  *
- * @return array<string, array{class: string, file: string, feature: string, tableandshare: string, write: string[], noteurl: string, pdf: int}>
+ * The objects of the module have no restrictedArea() feature: their Notes tab is a tab of their card (noteparam),
+ * read with the right 'read', their files given from the module directory, their notes always in the rich editor.
+ *
+ * @return array<string, array{class: string, file: string, feature: string, tableandshare: string, write: string[], noteurl: string, pdf: int, read?: string[], noteparam?: string, module?: int}>
  */
 function reedcrm_quicknote_elements(): array
 {
@@ -114,7 +117,35 @@ function reedcrm_quicknote_elements(): array
             'noteurl'       => '/ticket/note.php',
             'pdf'           => 0,
         ],
+        // Read and write rights of view/call_list_card.php, whose Notes tab is its show=notes view
+        'call_list' => [
+            'class'         => 'CallList',
+            'file'          => '/reedcrm/class/calllist.class.php',
+            'feature'       => '',
+            'tableandshare' => '',
+            'read'          => ['reedcrm', 'call_list', 'read'],
+            'write'         => ['reedcrm', 'call_list', 'write'],
+            'noteurl'       => '/reedcrm/view/call_list_card.php',
+            'noteparam'     => '&show=notes',
+            'module'        => 1,
+            'pdf'           => 0,
+        ],
     ];
+}
+
+/**
+ * URL of the Notes tab of an object the quick note is offered on.
+ *
+ * @param  string $element Element of the object, listed by reedcrm_quicknote_elements()
+ * @param  int    $id      Id of the object
+ * @return string          URL, relative to the root of the web server
+ */
+function reedcrm_quicknote_note_url(string $element, int $id): string
+{
+    $definition = reedcrm_quicknote_elements()[$element];
+    $url        = empty($definition['module']) ? DOL_URL_ROOT . $definition['noteurl'] : dol_buildpath($definition['noteurl'], 1);
+
+    return $url . '?id=' . $id . ($definition['noteparam'] ?? '');
 }
 
 /**
@@ -134,12 +165,18 @@ function reedcrm_quicknote_fetch_object(string $element, int $id): ?CommonObject
     }
 
     $definition = $elements[$element];
-    require_once DOL_DOCUMENT_ROOT . '/core/lib/security.lib.php';
-    if (!restrictedArea($user, $definition['feature'], $id, $definition['tableandshare'], '', 'fk_soc', 'rowid', 0, 1)) {
-        return null;
+    if (!empty($definition['module'])) {
+        if (!$user->hasRight(...$definition['read'])) {
+            return null;
+        }
+        require_once dol_buildpath($definition['file'], 0);
+    } else {
+        require_once DOL_DOCUMENT_ROOT . '/core/lib/security.lib.php';
+        if (!restrictedArea($user, $definition['feature'], $id, $definition['tableandshare'], '', 'fk_soc', 'rowid', 0, 1)) {
+            return null;
+        }
+        require_once DOL_DOCUMENT_ROOT . $definition['file'];
     }
-
-    require_once DOL_DOCUMENT_ROOT . $definition['file'];
     $object = new $definition['class']($db);
     if ($object->fetch($id) <= 0) {
         return null;
@@ -181,12 +218,16 @@ function reedcrm_quicknote_kinds(User $user): array
  *
  * @param  string $kind    public or private
  * @param  string $current Current content of the note
+ * @param  string $element Element of the object: the Notes tab of the objects of the module always takes the rich editor
  * @return bool
  */
-function reedcrm_quicknote_is_html(string $kind, string $current): bool
+function reedcrm_quicknote_is_html(string $kind, string $current, string $element = ''): bool
 {
     if (dol_textishtml($current)) {
         return true;
+    }
+    if (!empty(reedcrm_quicknote_elements()[$element]['module'])) {
+        return isModEnabled('fckeditor');
     }
 
     return isModEnabled('fckeditor') && getDolGlobalString($kind === 'private' ? 'FCKEDITOR_ENABLE_NOTE_PRIVATE' : 'FCKEDITOR_ENABLE_NOTE_PUBLIC');
@@ -212,7 +253,7 @@ function reedcrm_quicknote_append(CommonObject $object, string $kind, string $te
     // server kept in UTC
     $stamp   = '-- ' . dol_print_date(dol_now(), 'dayhour', 'tzuserrel') . ' ' . $user->getFullName($langs) . ' --';
 
-    if (reedcrm_quicknote_is_html($kind, $current)) {
+    if (reedcrm_quicknote_is_html($kind, $current, $object->element)) {
         $entry = dol_escape_htmltag($stamp) . "<br>\n" . dol_nl2br(dol_escape_htmltag($text, 0, 1));
         // A note typed before the editor was switched on is plain text: dol_concatdesc() converts it
         $note  = dol_concatdesc($current, $entry);

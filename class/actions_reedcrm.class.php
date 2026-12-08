@@ -1383,8 +1383,8 @@ class ActionsReedcrm
         }
 
         // Quick note (#638): on the card of a third party, a contact, a project, a proposal, an order, an invoice, a
-        // contract, an intervention or a ticket, its Notes tab opens a panel that reads the notes and adds a dated
-        // line to them, without leaving the card. Not on the creation and edition forms.
+        // contract, an intervention, a ticket or a call list, its Notes tab opens a panel that reads the notes and adds
+        // a dated line to them, without leaving the card. Not on the creation and edition forms.
         if (strpos($parameters['context'], 'globalcard') !== false && !empty($user->id) && is_object($object) && !empty($object->id)
             && !in_array(GETPOST('action', 'aZ09'), ['create', 'edit'], true)) {
             require_once __DIR__ . '/../lib/reedcrm_quicknote.lib.php';
