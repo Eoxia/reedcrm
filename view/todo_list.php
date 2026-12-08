@@ -381,24 +381,12 @@ $todoTypes   = reedcrmTodoGetEventTypes($db);
 // classforhorizontalscrolloftabs did it before, but it keeps the width of the open left menu aside even once minimized
 saturne_header(0, '', $title, $helpUrl);
 
-$head       = [];
-$head[0][0] = $_SERVER['PHP_SELF'];
-// The picto of dol_get_fiche_head() already sits in the first tab: an icon in the label would show twice
-$head[0][1] = $langs->trans('TodoBoard');
-$head[0][2] = 'todo';
-
-print dol_get_fiche_head($head, 'todo', $title, -1, 'fontawesome_fa-clipboard-check_fas_#63ACC9');
-
-// New event button, pulled up onto the tab row: nothing may be printed between the tabs and it
-require __DIR__ . '/../core/tpl/todo/todo_toolbar.tpl.php';
-
+// No tab row: its single "Todo" tab repeated the menu, and events are created from the agenda
 // User, period, type of event and text criteria
 require __DIR__ . '/../core/tpl/todo/todo_filters.tpl.php';
 
 // The board itself, one column per event status
 require __DIR__ . '/../core/tpl/todo/todo_list_kanban.tpl.php';
-
-print dol_get_fiche_end();
 
 // End of page
 llxFooter();
