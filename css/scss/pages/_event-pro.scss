@@ -1411,11 +1411,15 @@ label > .reedcrm-event-duration {
                 background: #fff;
             }
 
+            // The calendar button goes to the right, against the hour
+            .ui-datepicker-trigger {
+                margin-left: auto;
+            }
+
             span.nowraponall {
                 display: inline-flex !important;
                 align-items: center;
                 gap: 3px;
-                margin-left: auto;
             }
 
             > .reedcrm-event-duration {
