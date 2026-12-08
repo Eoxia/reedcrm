@@ -106,6 +106,8 @@ $closeTickedTpl = $langs->trans('RelaunchCloseTodoTicked', '%s');
                             <?php echo reedcrm_get_relaunch_day_label((int) $row['datep']) . ' ' . dol_print_date($row['datep'], '%H:%M', 'tzuserrel'); ?>
                         <?php endif; ?>
                     </span>
+                <?php else : ?>
+                    <span class="eventpro-close-todo__when"><?php echo $langs->trans('RelaunchCloseTodoUndated'); ?></span>
                 <?php endif; ?>
             </div>
         <?php endforeach; ?>
