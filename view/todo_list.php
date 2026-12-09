@@ -375,6 +375,7 @@ $todoPage    = reedcrmTodoGetColumnPages($db, $todoFilters, $todoColumns, $todoC
 // The user being filtered on travels with the list, so the selector never shows a criteria
 // other than the one the board applied
 $todoUsers   = reedcrmTodoGetSelectableUsers($db, (int) $todoFilters['user']);
+$todoProject = reedcrmTodoGetProjectChoice($db, $user, (int) $todoFilters['project']);
 $todoTypes   = reedcrmTodoGetEventTypes($db);
 
 // The board scrolls sideways inside the page: _todo-kanban.scss bounds it with contain: inline-size. The body class
