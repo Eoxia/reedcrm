@@ -104,8 +104,9 @@ window.reedcrm.oppKanban = {
   },
 
   /**
-   * Turn the criteria into select2, as the user criteria of the todo board: the sales representatives and the origins
-   * are picked through by typing, the sales representatives with their face. The few states need no search field.
+   * Turn the criteria into select2, as the user criteria of the todo board: the sales representatives, the groups and
+   * the origins are picked through by typing, the sales representatives with their face. The few states need no
+   * search field.
    *
    * @return {void}
    */
@@ -126,7 +127,15 @@ window.reedcrm.oppKanban = {
       templateResult: window.reedcrm.todoKanban.renderUserChoice,
       templateSelection: window.reedcrm.todoKanban.renderUserChoice
     }));
+    $('#search_group').select2($.extend({}, options, { minimumResultsForSearch: 0 }));
     $('#search_origin').select2($.extend({}, options, { minimumResultsForSearch: 0 }));
+
+    // A group is picked to see its whole team: the connected user chosen by default would narrow it down to him
+    $('#search_group').on('change', function() {
+      if (this.value !== '0') {
+        $('#search_user').val('0').trigger('change');
+      }
+    });
   },
 
   /**
