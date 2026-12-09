@@ -215,6 +215,13 @@ $opk-tones: (
     align-items: center;
     gap: 6px 8px;
     font-variant-numeric: tabular-nums;
+}
+
+// Start and end: both fit beside each other, the field of the one being changed included
+.opk-card-dates {
+    flex-wrap: wrap;
+    gap: 6px;
+    font-variant-numeric: tabular-nums;
 
     .todo-date-input {
         width: 130px;
