@@ -77,6 +77,15 @@ $opk-tones: (
         .opk-initial {
             background: $color;
         }
+
+        // The gauge of the cards in the colour of their column, as their initials, from pale to full
+        .opk-gauge .reedcrm-opp-gauge-fill {
+            background: linear-gradient(90deg, color.mix($color, #fff, 45%), $color);
+
+            &::after {
+                border-color: $color;
+            }
+        }
     }
 }
 
@@ -188,7 +197,7 @@ $opk-tones: (
 
 // The gauge of the project card, as wide as the card: its track takes the room between the faces
 .opk-card {
-    @include gauge.opp-gauge('.opk-gauge');
+    @include gauge.opp-gauge('.opk-gauge', $level-colours: false);
     @include gauge.opp-gauge-busy('.opk-gauge');
 
     .opk-gauge {
@@ -234,19 +243,34 @@ $opk-tones: (
     }
 }
 
-// The sales representative then the other people, beside him when they fit, under him otherwise
+// One line, as on the cards of the todo board: the name of the sales representative gives way, the faces never
 .opk-card .todo-card-people {
-    flex-wrap: wrap;
-    gap: 6px 12px;
+    flex-wrap: nowrap;
     min-width: 0;
+
+    .opk-salesrep {
+        flex-shrink: 1;
+    }
 }
 
 .opk-person {
-    display: flex;
-    align-items: center;
-    gap: 4px;
-    min-width: 0;
-    max-width: 100%;
+    cursor: default;
+}
+
+// The photo covers the initials, which stay under it when it cannot load
+.opk-initial {
+    position: relative;
+    overflow: hidden;
+}
+
+.opk-photo {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    border-radius: 50%;
+    background: #fff;
 }
 
 .opk-card-salesrep {
