@@ -918,6 +918,23 @@ class modReedCRM extends DolibarrModules
             'user'     => 0,
         ];
 
+        // The same opportunities on a board, one column per step of the opportunity status
+        $this->menu[$r++] = [
+            'fk_menu'  => 'fk_mainmenu=reedcrm,fk_leftmenu=opportunities',
+            'type'     => 'left',
+            'titre'    => 'OppKanban',
+            'prefix'   => '<i class="fas fa-columns pictofixedwidth"></i>',
+            'mainmenu' => 'reedcrm',
+            'leftmenu' => 'opportunitykanban',
+            'url'      => '/reedcrm/view/opportunity_kanban.php',
+            'langs'    => 'reedcrm@reedcrm',
+            'position' => 1000 + $r,
+            'enabled'  => 'isModEnabled(\'reedcrm\') && isModEnabled(\'project\')',
+            'perms'    => '$user->hasRight(\'reedcrm\', \'read\') && $user->hasRight(\'projet\', \'lire\')',
+            'target'   => '',
+            'user'     => 0,
+        ];
+
         $this->menu[$r++] = [
             'fk_menu'  => 'fk_mainmenu=reedcrm,fk_leftmenu=opportunities',
             'type'     => 'left',
