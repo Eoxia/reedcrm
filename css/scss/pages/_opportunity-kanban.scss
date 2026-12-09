@@ -152,6 +152,39 @@ $opk-tones: (
     font-weight: 600;
 }
 
+// Round as the call list button of the columns, smaller: the todo board of the project, at the right of the header
+.opk-card-todo {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex: 0 0 auto;
+    width: 24px;
+    height: 24px;
+    margin-left: auto;
+    border: 1px solid var(--saturne-primary, #63acc9);
+    border-radius: 50%;
+    background: var(--saturne-primary-soft, #ecf5f9);
+    color: var(--saturne-primary-strong, #3d8daf);
+    font-size: 11px;
+    text-decoration: none;
+    transition: color 0.15s ease, background 0.15s ease;
+
+    i {
+        color: inherit;
+    }
+
+    &:hover,
+    &:focus-visible {
+        background: var(--saturne-primary, #63acc9);
+        color: #fff;
+    }
+}
+
+// The late flag already goes to the right: the button stays beside it
+.todo-card-late-badge + .opk-card-todo {
+    margin-left: 0;
+}
+
 .opk-card .todo-card-people {
     flex-wrap: nowrap;
     min-width: 0;
