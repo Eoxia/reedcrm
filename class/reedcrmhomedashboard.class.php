@@ -278,6 +278,21 @@ class ReedcrmHomeDashboard extends ReedcrmDirectionDashboard
     }
 
     /**
+     * Get the link to the Pipeline, on the open opportunities of the scope of the home page
+     *
+     * The criteria are posted as a search of the board: the ones it kept in session would show other opportunities
+     * than the pipe of the home page.
+     *
+     * @return string URL of the Pipeline
+     */
+    protected function getPipelineUrl(): string
+    {
+        $params = ['filtered' => 1, 'search_state' => 'open', 'search_user' => $this->filterUserId, 'mainmenu' => 'reedcrm', 'leftmenu' => 'pipeline'];
+
+        return dol_buildpath('/reedcrm/view/opportunity_kanban.php', 1) . '?' . http_build_query($params);
+    }
+
+    /**
      * Check whether the customer payments are recorded in Dolibarr
      *
      * A company collecting its invoices in another tool records no payment here: the payments are taken as recorded
@@ -484,8 +499,8 @@ class ReedcrmHomeDashboard extends ReedcrmDirectionDashboard
     /**
      * Get the open pipeline per stage, with the opportunities won over the period
      *
-     * Every link opens the opportunity list of ReedCRM, except the opportunities without a stage: that list cannot
-     * filter on an empty stage, the one of Dolibarr can.
+     * The whole pipe opens the Pipeline. Each stage opens the opportunity list of ReedCRM, except the opportunities
+     * without a stage: that list cannot filter on an empty stage, the one of Dolibarr can.
      *
      * @return array Stages in the order of the dictionary, totals of the open pipeline and the won opportunities
      */
@@ -510,7 +525,7 @@ class ReedcrmHomeDashboard extends ReedcrmDirectionDashboard
             $this->db->free($resql);
         }
 
-        $pipeline = ['stages' => [], 'nb' => 0, 'amount' => 0, 'weighted' => 0, 'max' => 0, 'wonNb' => 0, 'wonAmount' => 0, 'url' => $this->getOpportunityListUrl()];
+        $pipeline = ['stages' => [], 'nb' => 0, 'amount' => 0, 'weighted' => 0, 'max' => 0, 'wonNb' => 0, 'wonAmount' => 0, 'url' => $this->getPipelineUrl()];
         $noStage  = ['label' => $langs->transnoentities('HomePipelineNoStage'), 'nb' => 0, 'amount' => 0, 'weighted' => 0, 'url' => DOL_URL_ROOT . '/projet/list.php?search_opp_status=none'];
 
         foreach ($this->opportunities as $opportunity) {

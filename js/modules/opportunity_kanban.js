@@ -55,6 +55,7 @@ window.reedcrm.oppKanban = {
 
     self.initScrollbar();
     self.initSortable();
+    self.initCriteriaSelects();
 
     // Changed in place: title, sales representative, end date, amount and probability
     $(document).on('click', '.opk-board .opk-edit-title', self.editTitle);
@@ -100,6 +101,32 @@ window.reedcrm.oppKanban = {
         self.closeDropdowns();
       }
     });
+  },
+
+  /**
+   * Turn the criteria into select2, as the user criteria of the todo board: the sales representatives and the origins
+   * are picked through by typing, the sales representatives with their face. The few states need no search field.
+   *
+   * @return {void}
+   */
+  initCriteriaSelects: function() {
+    if (typeof $.fn.select2 === 'undefined') {
+      return;
+    }
+
+    // Sized on the chosen value, as the other words of the criteria sentence
+    var options = {
+      width: 'auto',
+      dropdownAutoWidth: true
+    };
+
+    $('#search_state').select2($.extend({}, options, { minimumResultsForSearch: Infinity }));
+    $('#search_user').select2($.extend({}, options, {
+      minimumResultsForSearch: 0,
+      templateResult: window.reedcrm.todoKanban.renderUserChoice,
+      templateSelection: window.reedcrm.todoKanban.renderUserChoice
+    }));
+    $('#search_origin').select2($.extend({}, options, { minimumResultsForSearch: 0 }));
   },
 
   /**

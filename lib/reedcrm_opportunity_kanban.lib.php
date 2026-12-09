@@ -135,15 +135,16 @@ function reedcrmOppKanbanPrice(float $amount): string
  * Same reading as the todo board (reedcrmTodoGetFilters()): the filter bar always posts `filtered`, a page opened
  * without it finds the criteria last searched, kept per entity in the session, and only the reset link wipes them.
  * The calls of the board itself (next page of a column, call list of a column) come without criteria: they work on
- * the ones the board was drawn with.
+ * the ones the board was drawn with. An untouched board shows the opportunities of the connected user, as the todo
+ * board shows his events.
  *
  * @return array Criteria: state (see reedcrmOppKanbanGetStates()), user (sales representative), origin, search
  */
 function reedcrmOppKanbanGetFilters(): array
 {
-    global $conf;
+    global $conf, $user;
 
-    $defaults   = ['state' => 'open', 'user' => 0, 'origin' => 0, 'search' => ''];
+    $defaults   = ['state' => 'open', 'user' => (int) $user->id, 'origin' => 0, 'search' => ''];
     $sessionKey = 'reedcrm_oppkanban_filters_' . (int) $conf->entity;
 
     if (GETPOSTINT('removefilter')) {

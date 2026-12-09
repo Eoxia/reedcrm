@@ -923,7 +923,7 @@ class modReedCRM extends DolibarrModules
             'fk_menu'  => 'fk_mainmenu=reedcrm',
             'type'     => 'left',
             'titre'    => 'OppKanban',
-            'prefix'   => '<i class="fas fa-columns pictofixedwidth"></i>',
+            'prefix'   => '<i class="fas fa-chart-line pictofixedwidth"></i>',
             'mainmenu' => 'reedcrm',
             'leftmenu' => 'pipeline',
             'url'      => '/reedcrm/view/opportunity_kanban.php',

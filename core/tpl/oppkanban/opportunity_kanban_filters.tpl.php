@@ -76,8 +76,11 @@ if ($menuId > 0) {
             <label class="tdf-word" for="search_user"><?php echo $langs->trans('OppKanbanSentenceOf'); ?></label>
             <select class="flat form-field tdf-select" id="search_user" name="search_user">
                 <option value="0"><?php echo $langs->trans('OppKanbanAllSalesReps'); ?></option>
+                <?php // Photo and initials: opportunity_kanban.js shows the face of each user beside his name ?>
                 <?php foreach ($oppKanbanUsers as $oppKanbanUser) : ?>
-                    <option value="<?php echo $oppKanbanUser['id']; ?>" <?php echo ($oppKanbanFilters['user'] == $oppKanbanUser['id']) ? 'selected' : ''; ?>>
+                    <option value="<?php echo $oppKanbanUser['id']; ?>" <?php echo ($oppKanbanFilters['user'] == $oppKanbanUser['id']) ? 'selected' : ''; ?>
+                            data-photo="<?php echo dol_escape_htmltag($oppKanbanUser['photo']); ?>"
+                            data-initials="<?php echo dol_escape_htmltag($oppKanbanUser['initials']); ?>">
                         <?php echo dol_escape_htmltag($oppKanbanUser['fullname']); ?>
                     </option>
                 <?php endforeach; ?>
