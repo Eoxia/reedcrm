@@ -1,0 +1,103 @@
+<?php
+/* Copyright (C) 2026 EVARISK
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with this program.  If not, see <https://www.gnu.org/licenses/>.
+ */
+
+/**
+ * \file    core/tpl/oppkanban/opportunity_kanban_card.tpl.php
+ * \ingroup reedcrm
+ * \brief   Card of an opportunity on the opportunity board, with the classes of the cards of the todo board: title,
+ *          sales representative, end date, amount and probability are changed in place
+ *
+ * Rendered by opportunity_kanban_board.tpl.php or view/opportunity_kanban.php (inherits its scope). Expects:
+ * - $card              array     One card of reedcrmOppKanbanGetCards()
+ * - $permissionToWrite bool      Whether the user may change an opportunity
+ * - $langs             Translate Translation object
+ */
+
+// The probability of an opportunity won or lost is the decision itself: it changes by moving the card
+$cardPercentEditable = $permissionToWrite && $card['decided'] === false;
+?>
+<div class="todo-card opk-card<?php echo $card['late'] ? ' todo-card-late' : ''; ?>" data-project-id="<?php echo $card['id']; ?>"
+     data-amount="<?php echo (float) $card['amount']; ?>" data-percent="<?php echo $card['percent'] !== null ? $card['percent'] : ''; ?>"
+     data-date-start="<?php echo dol_escape_htmltag($card['date_start_raw']); ?>" data-date-end="<?php echo dol_escape_htmltag($card['date_end_raw']); ?>">
+
+    <!-- Reference + late flag -->
+    <div class="todo-card-header">
+        <a href="<?php echo $card['url']; ?>" class="todo-card-ref" target="_blank">
+            <i class="fas fa-external-link-alt"></i> <?php echo dol_escape_htmltag($card['ref']); ?>
+        </a>
+        <?php if ($card['late']) : ?>
+            <span class="todo-card-late-badge" title="<?php echo dol_escape_htmltag($langs->trans('OppKanbanLateHelp')); ?>">
+                <i class="fas fa-exclamation-circle"></i> <?php echo $langs->trans('TodoLateEvent'); ?>
+            </span>
+        <?php endif; ?>
+    </div>
+
+    <!-- Title of the opportunity, the reference above opening it -->
+    <div class="todo-card-label opk-card-title<?php echo $permissionToWrite ? ' todo-editable-label opk-edit-title' : ''; ?>"><?php echo dol_escape_htmltag($card['title']); ?></div>
+
+    <!-- Third party, then the contact of the opportunity: name, phone to call, e-mail to write to -->
+    <?php if ($card['soc_id'] > 0 || $card['contact_name'] !== '' || $card['contact_phone'] !== '' || $card['contact_email'] !== '') : ?>
+        <div class="todo-card-links">
+            <?php if ($card['soc_id'] > 0) : ?>
+                <a class="todo-link-badge" href="<?php echo $card['soc_url']; ?>" target="_blank" title="<?php echo dol_escape_htmltag($card['soc_name']); ?>">
+                    <i class="fas fa-building"></i> <?php echo dol_escape_htmltag($card['soc_name']); ?>
+                </a>
+            <?php endif; ?>
+            <?php if ($card['contact_name'] !== '') : ?>
+                <span class="todo-link-badge todo-link-contact" title="<?php echo dol_escape_htmltag($langs->trans('Contact')); ?>">
+                    <i class="fas fa-user"></i> <?php echo dol_escape_htmltag($card['contact_name']); ?>
+                </span>
+            <?php endif; ?>
+            <?php if ($card['contact_phone'] !== '') : ?>
+                <a class="todo-link-badge opk-link-phone" href="tel:<?php echo dol_escape_htmltag(preg_replace('/[^0-9+]/', '', $card['contact_phone'])); ?>" title="<?php echo dol_escape_htmltag($langs->trans('Phone')); ?>">
+                    <i class="fas fa-phone"></i> <?php echo dol_escape_htmltag($card['contact_phone']); ?>
+                </a>
+            <?php endif; ?>
+            <?php if ($card['contact_email'] !== '') : ?>
+                <a class="todo-link-badge opk-link-email" href="mailto:<?php echo dol_escape_htmltag($card['contact_email']); ?>" title="<?php echo dol_escape_htmltag($card['contact_email']); ?>">
+                    <i class="fas fa-envelope"></i>
+                </a>
+            <?php endif; ?>
+        </div>
+    <?php endif; ?>
+
+    <!-- Sales representative, coloured as the column, picked from the users of the board -->
+    <div class="todo-card-people">
+        <div class="todo-owner-wrapper opk-salesrep<?php echo $permissionToWrite ? ' opk-edit-salesrep' : ''; ?>" data-current-user="<?php echo !empty($card['salesrep']) ? $card['salesrep']['id'] : 0; ?>"
+             title="<?php echo dol_escape_htmltag($permissionToWrite ? $langs->trans('OppKanbanChangeSalesRep') : ''); ?>">
+            <span class="todo-initial opk-initial<?php echo empty($card['salesrep']) ? ' opk-initial-empty' : ''; ?>"><?php echo dol_escape_htmltag(!empty($card['salesrep']) ? $card['salesrep']['initials'] : '?'); ?></span>
+            <span class="opk-card-salesrep<?php echo empty($card['salesrep']) ? ' opk-card-salesrep-empty' : ''; ?>"><?php echo dol_escape_htmltag(!empty($card['salesrep']) ? $card['salesrep']['fullname'] : $langs->trans('OppKanbanNoSalesRep')); ?></span>
+            <?php if ($permissionToWrite) : ?>
+                <div class="todo-owner-dropdown">
+                    <input type="text" class="todo-owner-search" placeholder="<?php echo dol_escape_htmltag($langs->trans('Search')); ?>..." autocomplete="off">
+                    <div class="todo-user-options"></div>
+                </div>
+            <?php endif; ?>
+        </div>
+    </div>
+
+    <!-- End date, amount and probability -->
+    <div class="opk-card-footer">
+        <?php if ($permissionToWrite || $card['date_end'] !== '') : ?>
+            <span class="todo-date opk-card-date<?php echo $permissionToWrite ? ' todo-editable-date opk-edit-date' : ''; ?>" title="<?php echo dol_escape_htmltag($langs->trans('DateEnd')); ?>">
+                <i class="fas fa-calendar-check"></i> <span class="todo-date-value"><?php echo $card['date_end'] !== '' ? dol_escape_htmltag($card['date_end']) : '-'; ?></span>
+            </span>
+        <?php endif; ?>
+        <span class="opk-card-amount<?php echo $permissionToWrite ? ' opk-editable opk-edit-amount' : ''; ?>" title="<?php echo dol_escape_htmltag($langs->trans('OpportunityAmount')); ?>"><?php echo dol_escape_htmltag($card['amount_fmt']); ?></span>
+        <span class="opk-card-percent<?php echo $cardPercentEditable ? ' opk-editable opk-edit-percent' : ''; ?>" title="<?php echo dol_escape_htmltag($langs->trans('OpportunityProbability')); ?>"><?php echo $card['percent'] !== null ? $card['percent'] . ' %' : '- %'; ?></span>
+    </div>
+</div>
