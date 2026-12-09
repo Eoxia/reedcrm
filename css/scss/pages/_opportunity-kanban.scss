@@ -1,0 +1,411 @@
+@use "sass:color";
+
+/* =============================================
+ * OPPORTUNITY BOARD — the opportunities on a Kanban
+ * whose columns are the steps of the opportunity status.
+ * Columns and cards are the ones of the todo board
+ * (_todo-kanban.scss): only what they lack is here.
+ * ============================================= */
+
+// One tone per column: the open steps from the coldest to the hottest, then won and lost
+$opk-tones: (
+    'none': #cbd5e1,
+    'step-0': #94a3b8,
+    'step-1': #60a5fa,
+    'step-2': #a78bfa,
+    'step-3': #f59e0b,
+    'step-4': #14b8a6,
+    'step-5': #f472b6,
+    'won': #22c55e,
+    'lost': #ef4444,
+);
+
+/* ---- Totals under the title ---- */
+.opk-summary {
+    margin: -6px 0 12px;
+    color: var(--saturne-muted, #7a8695);
+    font-size: 14px;
+
+    span {
+        color: var(--saturne-text, #263c5c);
+        font-weight: 700;
+        font-variant-numeric: tabular-nums;
+    }
+}
+
+/* ---- Board, as the todo board ---- */
+.opk-board {
+    display: flex;
+    gap: 20px;
+    padding: 4px 0 16px;
+    overflow-x: auto;
+    min-height: 400px;
+    align-items: stretch;
+    // #id-right is a table cell, as wide as what it holds: the board scrolls instead of widening the page
+    contain: inline-size;
+    scrollbar-width: none;
+
+    &::-webkit-scrollbar {
+        display: none;
+    }
+}
+
+.opk-column {
+    flex: 1 0 270px;
+    min-width: 270px;
+    max-width: 330px;
+}
+
+/* The coloured top rule of each column is its identity, as on the todo board */
+.todo-column-header.opk-column-header {
+    gap: 6px;
+    border-top: 3px solid transparent;
+}
+
+@each $tone, $color in $opk-tones {
+    .opk-tone-#{$tone} {
+        .opk-column-header {
+            border-top-color: $color;
+        }
+
+        .opk-column-percent {
+            background: color.change($color, $alpha: 0.16);
+            color: color.adjust($color, $lightness: -22%);
+        }
+
+        .opk-initial {
+            background: $color;
+        }
+    }
+}
+
+.opk-column-percent {
+    padding: 1px 7px;
+    border-radius: 999px;
+    font-size: 11.5px;
+    font-weight: 700;
+    white-space: nowrap;
+}
+
+/* Round phone of the header: a call list of all the opportunities of the column */
+.opk-column-calllist {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex: 0 0 auto;
+    width: 28px;
+    height: 28px;
+    margin: 0;
+    padding: 0;
+    border: 1px solid var(--saturne-primary, #63acc9);
+    border-radius: 50%;
+    background: var(--saturne-primary-soft, #ecf5f9);
+    color: var(--saturne-primary-strong, #3d8daf);
+    font-size: 12px;
+    cursor: pointer;
+    transition: color 0.15s ease, background 0.15s ease;
+
+    // The theme gives .fa-phone a colour of its own (#440): the icon follows the button, white on hover
+    i {
+        color: inherit;
+    }
+
+    &:hover,
+    &:focus-visible,
+    &.opk-column-calllist-open {
+        background: var(--saturne-primary, #63acc9);
+        color: #fff;
+    }
+
+    &:disabled {
+        opacity: 0.4;
+        cursor: default;
+        pointer-events: none;
+    }
+}
+
+.opk-column-amounts {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0 5px;
+    padding: 7px 14px;
+    border-bottom: 1px solid var(--saturne-border, #e6e9ee);
+    background: var(--saturne-surface, #fff);
+    color: var(--saturne-muted, #7a8695);
+    font-size: 12px;
+    font-variant-numeric: tabular-nums;
+}
+
+.opk-column-amount {
+    color: var(--saturne-text, #263c5c);
+    font-weight: 700;
+}
+
+.opk-column-weighted {
+    color: var(--saturne-text-soft, #55606e);
+    font-weight: 600;
+}
+
+/* ---- Cards ---- */
+.todo-card-label.opk-card-title {
+    font-weight: 600;
+}
+
+.opk-card .todo-card-people {
+    flex-wrap: nowrap;
+    min-width: 0;
+}
+
+.opk-card-salesrep {
+    min-width: 0;
+    overflow: hidden;
+    color: var(--saturne-text-soft, #55606e);
+    font-size: 12px;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.opk-card-salesrep-empty {
+    color: var(--saturne-faint, #97a1b0);
+    font-style: italic;
+}
+
+.todo-initial.opk-initial-empty {
+    background: #d0d5dd !important;
+    color: #7a8695;
+}
+
+.opk-card-footer {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px 8px;
+    font-variant-numeric: tabular-nums;
+
+    .todo-date-input {
+        width: 130px;
+    }
+}
+
+/* ---- Changed in place, as on the cards of the todo board ---- */
+.opk-editable {
+    padding: 1px 4px;
+    border-radius: 4px;
+    cursor: pointer;
+    transition: background 0.15s ease, outline 0.15s ease;
+
+    &:hover {
+        background: var(--saturne-primary-soft, #f0f4ff);
+        outline: 1px dashed rgba(99, 172, 201, 0.6);
+    }
+
+    &.opk-editing {
+        padding: 0;
+        background: none;
+        outline: none;
+    }
+}
+
+// The field of an amount or of a probability: one line, as wide as its value
+textarea.todo-inline-edit,
+input.todo-inline-edit.opk-inline-input {
+    box-sizing: border-box;
+}
+
+input.todo-inline-edit.opk-inline-input {
+    width: 96px;
+    min-height: 0;
+    height: 26px;
+    padding: 2px 6px;
+    font-size: 13px;
+    text-align: right;
+
+    &.opk-inline-percent {
+        width: 62px;
+    }
+}
+
+/* Contact of the opportunity: phone and e-mail open the dialer and the mail client */
+.opk-card .todo-card-links i {
+    // The theme gives .fa-phone a colour of its own (#440)
+    color: inherit;
+}
+
+.opk-link-phone {
+    font-variant-numeric: tabular-nums;
+}
+
+.opk-salesrep {
+    min-width: 0;
+}
+
+.opk-edit-salesrep {
+    > .opk-initial,
+    > .opk-card-salesrep {
+        cursor: pointer;
+    }
+
+    &:hover > .opk-initial {
+        box-shadow: 0 0 0 3px rgba(99, 172, 201, 0.3);
+    }
+
+    &:hover > .opk-card-salesrep {
+        color: var(--saturne-primary-strong, #3d8daf);
+        text-decoration: underline dotted;
+    }
+}
+
+.opk-card-amount {
+    margin-left: auto;
+    color: var(--saturne-text, #263c5c);
+    font-size: 14px;
+    font-weight: 700;
+    white-space: nowrap;
+}
+
+.opk-card-percent {
+    color: var(--saturne-muted, #7a8695);
+    font-size: 12px;
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+/* ---- Popovers: the call list of a column, the reason of a loss ---- */
+.opk-popover {
+    position: absolute;
+    z-index: 1000;
+    box-sizing: border-box;
+    width: 320px;
+    padding: 12px;
+    border: 1px solid var(--saturne-border, #e6e9ee);
+    border-radius: 10px;
+    background: var(--saturne-surface, #fff);
+    box-shadow: 0 6px 20px rgba(0, 0, 0, 0.15);
+    font-size: 13px;
+
+    &[hidden] {
+        display: none;
+    }
+
+    &.opk-popover-busy {
+        opacity: 0.6;
+        pointer-events: none;
+    }
+}
+
+.opk-popover-form {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    margin: 0;
+}
+
+.opk-popover-title {
+    margin-bottom: 4px;
+    color: var(--saturne-text, #263c5c);
+    font-weight: 700;
+
+    i {
+        margin-right: 4px;
+        color: var(--saturne-primary, #63acc9);
+    }
+}
+
+.opk-popover-label {
+    color: var(--saturne-muted, #7a8695);
+    font-size: 12px;
+}
+
+input.opk-popover-input {
+    box-sizing: border-box;
+    width: 100%;
+    margin: 0;
+    padding: 6px 8px;
+    border: 1px solid var(--saturne-border-strong, #c4cbd4);
+    border-radius: 6px;
+    font-size: 13px;
+}
+
+.opk-popover-help {
+    color: var(--saturne-muted, #7a8695);
+    font-size: 12px;
+    line-height: 1.4;
+}
+
+.opk-popover-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 6px;
+    margin-top: 4px;
+}
+
+.opk-popover-cancel,
+.opk-popover-submit {
+    margin: 0;
+    padding: 6px 12px;
+    border: 1px solid var(--saturne-border-strong, #c4cbd4);
+    border-radius: 6px;
+    background: var(--saturne-surface, #fff);
+    color: var(--saturne-text-soft, #55606e);
+    font-size: 12.5px;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.opk-popover-submit {
+    border-color: var(--saturne-primary, #63acc9);
+    background: var(--saturne-primary, #63acc9);
+    color: #fff;
+
+    &:disabled {
+        opacity: 0.6;
+        cursor: progress;
+    }
+}
+
+/* Why the opportunity is lost: the reasons of the probability gauge of the project card */
+.opk-popover-lost {
+    border-color: #fecaca;
+    background: #fef2f2;
+
+    .opk-popover-title {
+        color: #dc2626;
+    }
+}
+
+.opk-reasons {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+    margin-bottom: 8px;
+}
+
+.opk-reason {
+    margin: 0;
+    padding: 3px 9px;
+    border: 1px solid #fecaca;
+    border-radius: 999px;
+    background: #fff;
+    color: #dc2626;
+    font-size: 12px;
+    line-height: 1.4;
+    cursor: pointer;
+
+    &:hover,
+    &:focus-visible {
+        border-color: #ef4444;
+        background: #ef4444;
+        color: #fff;
+    }
+}
+
+.opk-popover-details {
+    display: flex;
+    gap: 6px;
+
+    input.opk-popover-input {
+        flex: 1;
+        min-width: 0;
+    }
+}
