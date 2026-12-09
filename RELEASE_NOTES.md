@@ -10,14 +10,18 @@ Description : ReedCRM ajoute un **Pipeline** où les opportunités passent d'une
 
 * Nouvelle entrée **Commerce > Pipeline** du menu : une colonne par étape de l'opportunité, jusqu'à « Gagné » et « Perdu ». Chaque colonne donne son nombre d'opportunités, son montant et son montant pondéré ; l'en-tête, le total de la sélection.
 * **Glisser une carte** dans une autre colonne change l'étape de l'opportunité et lui donne la probabilité de l'étape. Vers « Gagné », l'opportunité est close gagnée ; vers « Perdu », le motif est demandé avant de la clore ; sortie de « Gagné » ou « Perdu », elle est rouverte. Pendant le glisser, les colonnes où la carte peut aller sont mises en avant.
-* Sur la carte : le tiers, le contact avec son téléphone et son e-mail, le commercial, la date de fin (pastille « En retard » une fois dépassée), le montant et la probabilité. Libellé, commercial, date de fin, montant et probabilité **se modifient sur place**.
-* Critères écrits comme une phrase : opportunités ouvertes, en retard, gagnées, perdues ou toutes, d'un commercial (avec sa photo ou ses initiales), d'une origine, contenant un texte (référence, titre, tiers). La page s'ouvre sur les opportunités de l'utilisateur connecté ; « tous les commerciaux » reste au choix.
+* Sur la carte : le tiers, le contact avec son téléphone et son e-mail, **toutes les personnes de l'opportunité** sur une ligne (le commercial, puis les autres commerciaux et les chefs de projet, chacun avec sa photo ou, à défaut, ses initiales ; nom et rôle au survol), les **dates de début et de fin** (pastille « En retard » une fois la fin dépassée), les **documents du projet** comptés par type (devis, commandes, factures, contrats, interventions, tickets ; un clic ouvre la vue d'ensemble du projet), le montant et la probabilité. Libellé, commercial, dates de début et de fin, montant et probabilité **se modifient sur place**.
+* **Jauge de probabilité** sur chaque carte, comme sur la fiche projet et de la couleur de sa colonne : une étape enregistre la probabilité et range la carte dans la colonne de l'étape atteinte (100 % la passe en « Gagné ») ; le visage souriant envoie la carte en « Gagné », le visage triste en « Perdu » après avoir demandé le motif.
+* Un **bouton Todo** rond, en haut à droite de chaque carte, ouvre la Todo du projet.
+* Critères écrits comme une phrase : opportunités ouvertes, en retard, gagnées, perdues ou toutes, d'un commercial (avec sa photo ou ses initiales), d'un **groupe d'utilisateurs** (choisir un groupe affiche toute son équipe), d'un **tag** (le tag ou l'un de ses sous-tags), d'une origine, contenant un texte (référence, titre, tiers). La page s'ouvre **toujours** sur les opportunités ouvertes de l'utilisateur connecté, quelle que soit la recherche précédente ; « tous les commerciaux » reste au choix.
 * Le bouton téléphone d'une colonne **crée une liste d'appel** avec ses opportunités ; celles sans numéro de téléphone sont laissées de côté.
-* Sur l'accueil de ReedCRM, « Tout voir » du bloc « Le pipe » et la tuile « Pipe ouvert » ouvrent le Pipeline.
+* Sur l'accueil de ReedCRM, le bloc « Pipeline » et la tuile « Pipeline ouvert » ouvrent le Pipeline.
 
-<img src="https://raw.githubusercontent.com/nicolas-eoxia/easycrm/refs/heads/assets/release-23.5.0/pipeline.png" alt="Pipeline : 7 opportunités, 33 500 € au total et 12 440 € pondérés, critères « Opportunités ouvertes de Camille Martin, origine toutes, contenant… », colonnes Prospection, Qualification, Proposition, Négociation, En attente, Gagné et Perdu avec leur probabilité, leur nombre, leur montant et leur pondéré, et cartes portant le tiers, le contact, son téléphone, le commercial, la date de fin, le montant et la probabilité">
+<img src="https://raw.githubusercontent.com/nicolas-eoxia/easycrm/refs/heads/assets/release-23.5.0/pipeline.png" alt="Pipeline : 7 opportunités, 33 500 € au total et 12 440 € pondérés, critères « Opportunités ouvertes de Camille Martin, groupe tous, tag tous, origine toutes, contenant… », colonnes Prospection, Qualification, Proposition, Négociation, En attente, Gagné et Perdu avec leur probabilité, leur nombre, leur montant et leur pondéré ; chaque carte porte son bouton Todo rond, sa jauge de probabilité de la couleur de sa colonne entre visage triste et visage souriant, le tiers, le contact et son téléphone, les personnes de l'opportunité, les dates de début et de fin, le montant et la probabilité ; la carte PJ2612-6415 compte trois personnes et un devis">
 
-<img src="https://raw.githubusercontent.com/nicolas-eoxia/easycrm/refs/heads/assets/release-23.5.0/pipeline-liste-appel.png" width="50%" alt="Pipeline : fenêtre Nouvelle liste d'appel ouverte depuis la colonne Proposition, libellé « Proposition - 09/12/2026 » et message « Les 2 opportunités de Proposition y seront ajoutées, celles sans numéro de téléphone laissées de côté », boutons Annuler et Créer la liste">
+<img src="https://raw.githubusercontent.com/nicolas-eoxia/easycrm/refs/heads/assets/release-23.5.0/pipeline-carte.png" width="30%" alt="Carte PJ2612-6415 « Accompagnement RPS » du Pipeline en gros plan : bouton Todo rond, jauge de probabilité violette à 40 % entre visage triste et visage souriant, tiers Imprimerie Ardent, contact Inès Olivain, téléphone et e-mail, personnes de l'opportunité sur une ligne (Camille Martin, puis TB et LG en initiales), date de début 18/11/2026 et date de fin 22/01/2027, compteur d'un devis, montant de 6 500 € et probabilité de 40 %">
+
+<img src="https://raw.githubusercontent.com/nicolas-eoxia/easycrm/refs/heads/assets/release-23.5.0/pipeline-liste-appel.png" width="50%" alt="Pipeline : fenêtre Nouvelle liste d'appel ouverte depuis la colonne Proposition, libellé « Proposition - 09/12/2026 » et message « Les 2 opportunités de Proposition y seront ajoutées, celles sans numéro de téléphone laissées de côté », boutons Annuler et Créer la liste ; derrière, les cartes avec leur jauge, leurs personnes, leurs dates et le compteur de devis">
 
 ### Newsletters et rappels par e-mail
 
@@ -64,6 +68,7 @@ Description : ReedCRM ajoute un **Pipeline** où les opportunités passent d'une
 ### Tableau Todo
 
 * Critères écrits comme une phrase : « Todo liste de [utilisateur] du [date] au [date], [type], probabilité [>= 50], contenant [texte], ☑ sans les événements automatiques ». Le sélecteur d'utilisateurs montre la photo ou les initiales de chacun.
+* Nouveau critère **projet** : le bouton Todo d'une carte du Pipeline ouvre la Todo du projet, pour tout le monde. Le critère n'apparaît dans la phrase que lorsqu'un projet est choisi, et « tous les projets » le retire.
 * Barre allégée : une loupe à la place de « Rechercher » et une icône pour remettre les filtres à zéro (libellés en infobulle), sans le compteur d'événements. Le bandeau de la Todo, son onglet « Todo » et le bouton « Créer événement » sont retirés.
 
 <img src="https://raw.githubusercontent.com/nicolas-eoxia/easycrm/refs/heads/assets/release-23.5.0/todo-criteres.png" alt="Barre de critères de la Todo écrite comme une phrase : Todo liste de Camille Martin (initiales CM) du jj/mm/aaaa au jj/mm/aaaa, tous les types, probabilité ex. >= 50, contenant libellé, lieu ou tiers, case sans les événements automatiques cochée, loupe et icône de remise à zéro">
@@ -107,9 +112,10 @@ Description : ReedCRM ajoute un **Pipeline** où les opportunités passent d'une
 * Le graphique suit la période choisie : l'exercice ou le trimestre mois par mois (mois à venir grisés), le mois jour par jour, face à la période précédente.
 * Les encaissements ne s'affichent que si les règlements sont saisis dans Dolibarr.
 * « Mes ventes » à côté des ventes de l'entreprise ; tuiles disposées selon leur nombre, listes de produits qui défilent dans leur carte.
-* Chaque étape du pipe ouvre la liste des opportunités de ReedCRM filtrée sur l'étape.
+* Le **Pipeline** arrive sur l'accueil : le bloc du pipe s'appelle désormais « Pipeline » et sa tuile « Pipeline ouvert ». La tuile et le « Tout voir » du bloc ouvrent le Pipeline sur les opportunités ouvertes de toute l'entreprise ou sur les vôtres, selon « Toute l'entreprise » ou « Mes chiffres ».
+* Chaque étape du Pipeline de l'accueil ouvre la liste des opportunités de ReedCRM filtrée sur l'étape.
 
-<!-- 📸 Accueil de ReedCRM : graphique de la période choisie, encaissements, Mes ventes. Capture à faire hors de la base partagée : ouvrir l'accueil de la candidate y réinitialiserait le module. -->
+<img src="https://raw.githubusercontent.com/nicolas-eoxia/easycrm/refs/heads/assets/release-23.5.0/accueil.png" alt="Accueil de ReedCRM sur l'exercice en cours et Mes chiffres, du 01/07/2026 au 30/06/2027, chiffres au 09/12/2026 : tuiles Chiffre d'affaires HT, Devis signés HT, Pipeline ouvert (33 500 €, pondéré 12 440 €, 7 opportunités) et Encaissements TTC avec leur évolution par rapport à l'exercice précédent ; graphique du chiffre d'affaires HT de l'exercice 2026-2027 mois par mois face à l'exercice 2025-2026, mois à venir grisés ; bloc Pipeline avec le brut et le pondéré de chaque étape, Tout voir et les opportunités gagnées sur la période">
 
 ### Groupes d'utilisateurs prêts à l'emploi
 
@@ -197,6 +203,30 @@ Description : ReedCRM ajoute un **Pipeline** où les opportunités passent d'une
 
 ## Comparaison des versions [23.4.0](https://github.com/Eoxia/reedcrm/compare/23.4.0...23.5.0) et 23.5.0
 
+* [#1453] [Projet] fix: callback of array_filter returning a bool, as PHPStan expects [`108b260a`](https://github.com/Eoxia/reedcrm/commit/108b260a)
+* [#1453] [Assets] chore: rebuild reedcrm.min.js and reedcrm.min.css [`b07d125a`](https://github.com/Eoxia/reedcrm/commit/b07d125a)
+* [#1453] [Langs] feat: tag criteria of the Pipeline [`7e49756a`](https://github.com/Eoxia/reedcrm/commit/7e49756a)
+* [#1453] [SCSS] feat: gauge of the cards in the colour of their column, people on one line [`5186440d`](https://github.com/Eoxia/reedcrm/commit/5186440d)
+* [#1453] [JS] feat: select2 on the tag criteria, photo of the sales representative picked, missing photos left to the initials [`92c427a6`](https://github.com/Eoxia/reedcrm/commit/92c427a6)
+* [#1453] [Projet] feat: people of the cards on one line, with their photo over their initials [`f7271c63`](https://github.com/Eoxia/reedcrm/commit/f7271c63)
+* [#1453] [Projet] feat: tag criteria of the Pipeline, the tag or one of its sub tags [`35a503fe`](https://github.com/Eoxia/reedcrm/commit/35a503fe)
+* [#1451] [Assets] chore: rebuild reedcrm.min.js and reedcrm.min.css [`4b0aa88e`](https://github.com/Eoxia/reedcrm/commit/4b0aa88e)
+* [#1451] [Langs] feat: document counters of the cards [`ee2c90aa`](https://github.com/Eoxia/reedcrm/commit/ee2c90aa)
+* [#1451] [SCSS] feat: gauge, documents and people on the cards of the Pipeline [`f6256d21`](https://github.com/Eoxia/reedcrm/commit/f6256d21)
+* [#1451] [JS] feat: gauge of the cards, a step saves the probability, the faces move the card to won or lost [`63960d2d`](https://github.com/Eoxia/reedcrm/commit/63960d2d)
+* [#1451] [Projet] feat: gauge, document counters and every person of the opportunity on the cards of the Pipeline [`3940501b`](https://github.com/Eoxia/reedcrm/commit/3940501b)
+* [#1451] [JS] rework: handlers of the gauge of the project card scoped to its root [`860c71d5`](https://github.com/Eoxia/reedcrm/commit/860c71d5)
+* [#1451] [SCSS] rework: probability gauge of the project card in a mixin shared with the Pipeline, same CSS [`06a42c35`](https://github.com/Eoxia/reedcrm/commit/06a42c35)
+* [#1449] [Assets] chore: rebuild reedcrm.min.js and reedcrm.min.css [`3d78df2c`](https://github.com/Eoxia/reedcrm/commit/3d78df2c)
+* [#1449] [SCSS] feat: row of the start and end dates on the cards [`60b3701c`](https://github.com/Eoxia/reedcrm/commit/60b3701c)
+* [#1449] [JS] feat: start date changed in place on the cards, as the end date [`72461474`](https://github.com/Eoxia/reedcrm/commit/72461474)
+* [#1449] [Projet] feat: start date beside the end date on the cards of the Pipeline [`4e3a1122`](https://github.com/Eoxia/reedcrm/commit/4e3a1122)
+* [#1449] [Assets] chore: rebuild reedcrm.min.js and reedcrm.min.css [`ad4d77ab`](https://github.com/Eoxia/reedcrm/commit/ad4d77ab)
+* [#1449] [Langs] feat: Pipeline on the home page, group and project criteria, todo button [`b8cc5a99`](https://github.com/Eoxia/reedcrm/commit/b8cc5a99)
+* [#1449] [SCSS] feat: round todo button at the right of the card header [`8e37d3b7`](https://github.com/Eoxia/reedcrm/commit/8e37d3b7)
+* [#1449] [JS] feat: select2 on the group criteria of the Pipeline, everybody once a group is picked [`35a3c5ea`](https://github.com/Eoxia/reedcrm/commit/35a3c5ea)
+* [#1449] [Todo] feat: project criteria of the todo board, shown while set [`2638c909`](https://github.com/Eoxia/reedcrm/commit/2638c909)
+* [#1449] [Projet] feat: the Pipeline opens on the connected user every time, group criteria, todo button on the cards [`471c4eb1`](https://github.com/Eoxia/reedcrm/commit/471c4eb1)
 * [#1447] [Dashboard] feat: the pipe of the home page opens the Pipeline [`a042b6da`](https://github.com/Eoxia/reedcrm/commit/a042b6da)
 * [#1447] [Assets] chore: rebuild reedcrm.min.js [`a96fc058`](https://github.com/Eoxia/reedcrm/commit/a96fc058)
 * [#1447] [JS] feat: select2 on the criteria of the Pipeline, the sales representatives with their face [`ef1b22ef`](https://github.com/Eoxia/reedcrm/commit/ef1b22ef)
