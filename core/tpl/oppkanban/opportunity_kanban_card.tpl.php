@@ -34,7 +34,7 @@ $cardPercentEditable = $permissionToWrite && $card['decided'] === false;
      data-amount="<?php echo (float) $card['amount']; ?>" data-percent="<?php echo $card['percent'] !== null ? $card['percent'] : ''; ?>"
      data-date-start="<?php echo dol_escape_htmltag($card['date_start_raw']); ?>" data-date-end="<?php echo dol_escape_htmltag($card['date_end_raw']); ?>">
 
-    <!-- Reference + late flag -->
+    <!-- Reference + late flag + todo board of the project -->
     <div class="todo-card-header">
         <a href="<?php echo $card['url']; ?>" class="todo-card-ref" target="_blank">
             <i class="fas fa-external-link-alt"></i> <?php echo dol_escape_htmltag($card['ref']); ?>
@@ -44,6 +44,11 @@ $cardPercentEditable = $permissionToWrite && $card['decided'] === false;
                 <i class="fas fa-exclamation-circle"></i> <?php echo $langs->trans('TodoLateEvent'); ?>
             </span>
         <?php endif; ?>
+        <a href="<?php echo dol_escape_htmltag($card['todo_url']); ?>" class="opk-card-todo" target="_blank"
+           title="<?php echo dol_escape_htmltag($langs->transnoentities('OppKanbanSeeTodo')); ?>"
+           aria-label="<?php echo dol_escape_htmltag($langs->transnoentities('OppKanbanSeeTodo')); ?>">
+            <i class="fas fa-clipboard-check"></i>
+        </a>
     </div>
 
     <!-- Title of the opportunity, the reference above opening it -->

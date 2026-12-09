@@ -79,9 +79,9 @@ function reedcrmOppKanbanAjaxAnswer(DoliDB $db, array $payload, int $code = 200)
 if ($action == 'loadColumn' || $action == 'createCallList') {
     header('Content-Type: application/json');
 
-    $oppKanbanFilters = reedcrmOppKanbanGetFilters();
+    $oppKanbanFilters = reedcrmOppKanbanGetFilters(true);
     $oppKanbanColumns = reedcrmOppKanbanGetColumns($db);
-    $column           = reedcrmOppKanbanFindColumn($oppKanbanColumns, GETPOST('column', 'aZ09'));
+    $column          = reedcrmOppKanbanFindColumn($oppKanbanColumns, GETPOST('column', 'aZ09'));
     if (empty($column)) {
         reedcrmOppKanbanAjaxAnswer($db, ['success' => 0, 'error' => 'Unknown column'], 400);
     }
@@ -146,11 +146,12 @@ if ($resHook < 0) {
 $title   = $langs->trans('OppKanban');
 $helpUrl = 'FR:Module_' . $moduleName;
 
-// State, sales representative, origin and text criteria, then what they select, column by column
+// State, sales representative, group, origin and text criteria, then what they select, column by column
 $oppKanbanFilters = reedcrmOppKanbanGetFilters();
 $oppKanbanColumns = reedcrmOppKanbanGetColumns($db);
 $oppKanbanTotals  = reedcrmOppKanbanGetTotals($db, $user, $oppKanbanFilters, $oppKanbanColumns);
 $oppKanbanUsers   = reedcrmTodoGetSelectableUsers($db, $oppKanbanFilters['user']);
+$oppKanbanGroups  = reedcrmOppKanbanGetGroups($db);
 $oppKanbanOrigins = reedcrmOppKanbanGetOrigins($db);
 
 // Each column shows its first page, "load more" fetching the rest. The column of the opportunities without step

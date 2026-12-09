@@ -18,12 +18,13 @@
 /**
  * \file    core/tpl/oppkanban/opportunity_kanban_filters.tpl.php
  * \ingroup reedcrm
- * \brief   Criteria bar of the opportunity board (state, sales representative, origin, text), read as a sentence
- *          with the classes of the criteria bar of the todo board
+ * \brief   Criteria bar of the opportunity board (state, sales representative, group, origin, text), read as a
+ *          sentence with the classes of the criteria bar of the todo board
  *
  * Rendered by view/opportunity_kanban.php (inherits its scope). Expects:
  * - $oppKanbanFilters array     Criteria from reedcrmOppKanbanGetFilters()
  * - $oppKanbanUsers   array     Selectable users
+ * - $oppKanbanGroups  array     Selectable user groups
  * - $oppKanbanOrigins array     Selectable origins
  * - $langs            Translate Translation object
  */
@@ -33,7 +34,7 @@ $menuMain = GETPOST('mainmenu', 'aZ09');
 $menuLeft = GETPOST('leftmenu', 'aZ09');
 $menuId   = GETPOSTINT('idmenu');
 
-// Wiping the criteria has to say so: a plain link would find the last ones back
+// Back to the criteria of an untouched board: the connected user, every group, origin and text
 $oppKanbanResetUrl = $_SERVER['PHP_SELF'] . '?removefilter=1';
 if (!empty($menuMain)) {
     $oppKanbanResetUrl .= '&mainmenu=' . urlencode($menuMain);
@@ -86,6 +87,20 @@ if ($menuId > 0) {
                 <?php endforeach; ?>
             </select><span class="tdf-word">,</span>
         </span>
+
+        <?php if (!empty($oppKanbanGroups)) : ?>
+            <span class="tdf-part">
+                <label class="tdf-word" for="search_group"><?php echo $langs->trans('OppKanbanSentenceGroup'); ?></label>
+                <select class="flat form-field tdf-select" id="search_group" name="search_group">
+                    <option value="0"><?php echo $langs->trans('OppKanbanAllGroups'); ?></option>
+                    <?php foreach ($oppKanbanGroups as $groupId => $groupName) : ?>
+                        <option value="<?php echo $groupId; ?>" <?php echo ($oppKanbanFilters['group'] == $groupId) ? 'selected' : ''; ?>>
+                            <?php echo dol_escape_htmltag($groupName); ?>
+                        </option>
+                    <?php endforeach; ?>
+                </select><span class="tdf-word">,</span>
+            </span>
+        <?php endif; ?>
 
         <?php if (!empty($oppKanbanOrigins)) : ?>
             <span class="tdf-part">
