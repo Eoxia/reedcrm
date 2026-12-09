@@ -99,11 +99,12 @@ $cardPercentEditable = $permissionToWrite && $card['decided'] === false;
         </div>
     <?php endif; ?>
 
-    <!-- Sales representative, coloured as the column, picked from the users of the board, then the other people -->
+    <!-- On one line as on the cards of the todo board: the sales representative, coloured as the column and picked from
+         the users of the board, then the other people. Their photo covers their initials, left when it cannot load -->
     <div class="todo-card-people">
         <div class="todo-owner-wrapper opk-salesrep<?php echo $permissionToWrite ? ' opk-edit-salesrep' : ''; ?>" data-current-user="<?php echo !empty($card['salesrep']) ? $card['salesrep']['id'] : 0; ?>"
              title="<?php echo dol_escape_htmltag($permissionToWrite ? $langs->trans('OppKanbanChangeSalesRep') : ''); ?>">
-            <span class="todo-initial opk-initial<?php echo empty($card['salesrep']) ? ' opk-initial-empty' : ''; ?>"><?php echo dol_escape_htmltag(!empty($card['salesrep']) ? $card['salesrep']['initials'] : '?'); ?></span>
+            <span class="todo-initial opk-initial<?php echo empty($card['salesrep']) ? ' opk-initial-empty' : ''; ?>"><?php echo dol_escape_htmltag(!empty($card['salesrep']) ? $card['salesrep']['initials'] : '?'); ?><?php if (!empty($card['salesrep']['photo'])) : ?><img class="opk-photo" src="<?php echo dol_escape_htmltag($card['salesrep']['photo']); ?>" alt="" loading="lazy"><?php endif; ?></span>
             <span class="opk-card-salesrep<?php echo empty($card['salesrep']) ? ' opk-card-salesrep-empty' : ''; ?>"><?php echo dol_escape_htmltag(!empty($card['salesrep']) ? $card['salesrep']['fullname'] : $langs->trans('OppKanbanNoSalesRep')); ?></span>
             <?php if ($permissionToWrite) : ?>
                 <div class="todo-owner-dropdown">
@@ -112,13 +113,13 @@ $cardPercentEditable = $permissionToWrite && $card['decided'] === false;
                 </div>
             <?php endif; ?>
         </div>
-        <?php // The other sales representatives and project leaders, their role told on hover ?>
-        <?php foreach ($card['people'] as $person) : ?>
-            <span class="opk-person" data-user-id="<?php echo $person['id']; ?>" title="<?php echo dol_escape_htmltag($person['fullname'] . ' - ' . $person['role']); ?>">
-                <span class="todo-initial opk-initial"><?php echo dol_escape_htmltag($person['initials']); ?></span>
-                <span class="opk-card-salesrep"><?php echo dol_escape_htmltag($person['fullname']); ?></span>
-            </span>
-        <?php endforeach; ?>
+        <?php // The other sales representatives and project leaders, their name and role told on hover ?>
+        <?php if (!empty($card['people'])) : ?>
+            <span class="todo-separator">|</span>
+            <?php foreach ($card['people'] as $person) : ?>
+                <span class="todo-initial opk-initial opk-person" data-user-id="<?php echo $person['id']; ?>" title="<?php echo dol_escape_htmltag($person['fullname'] . ' - ' . $person['role']); ?>"><?php echo dol_escape_htmltag($person['initials']); ?><?php if (!empty($person['photo'])) : ?><img class="opk-photo" src="<?php echo dol_escape_htmltag($person['photo']); ?>" alt="" loading="lazy"><?php endif; ?></span>
+            <?php endforeach; ?>
+        <?php endif; ?>
     </div>
 
     <!-- Start and end dates, on a row of their own as on the cards of the todo board -->
