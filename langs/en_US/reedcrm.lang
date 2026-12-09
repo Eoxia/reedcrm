@@ -2595,7 +2595,7 @@ QuickNoteEventPrivate = %s: line added to the private note
 QuickNoteRefusedByFirewall =Text refused by the Dolibarr protection: remove the tags (<script>, <style>…) and try again.
 
 # Opportunity board: one column per step of the opportunity status, a call list per column
-OppKanban = Opportunity board
+OppKanban = Pipeline
 OppKanbanNewOpportunity = New opportunity
 OppKanbanSummary = %s opportunities: %s in total, %s weighted
 OppKanbanNoStep = No step

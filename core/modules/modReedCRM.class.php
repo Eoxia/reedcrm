@@ -918,14 +918,14 @@ class modReedCRM extends DolibarrModules
             'user'     => 0,
         ];
 
-        // The same opportunities on a board, one column per step of the opportunity status
+        // Pipeline of the Commerce section: the opportunities on a board, one column per step of the opportunity status
         $this->menu[$r++] = [
-            'fk_menu'  => 'fk_mainmenu=reedcrm,fk_leftmenu=opportunities',
+            'fk_menu'  => 'fk_mainmenu=reedcrm',
             'type'     => 'left',
             'titre'    => 'OppKanban',
             'prefix'   => '<i class="fas fa-columns pictofixedwidth"></i>',
             'mainmenu' => 'reedcrm',
-            'leftmenu' => 'opportunitykanban',
+            'leftmenu' => 'pipeline',
             'url'      => '/reedcrm/view/opportunity_kanban.php',
             'langs'    => 'reedcrm@reedcrm',
             'position' => 1000 + $r,
