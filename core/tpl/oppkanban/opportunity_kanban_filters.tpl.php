@@ -18,13 +18,14 @@
 /**
  * \file    core/tpl/oppkanban/opportunity_kanban_filters.tpl.php
  * \ingroup reedcrm
- * \brief   Criteria bar of the opportunity board (state, sales representative, group, origin, text), read as a
+ * \brief   Criteria bar of the opportunity board (state, sales representative, group, tag, origin, text), read as a
  *          sentence with the classes of the criteria bar of the todo board
  *
  * Rendered by view/opportunity_kanban.php (inherits its scope). Expects:
  * - $oppKanbanFilters array     Criteria from reedcrmOppKanbanGetFilters()
  * - $oppKanbanUsers   array     Selectable users
  * - $oppKanbanGroups  array     Selectable user groups
+ * - $oppKanbanTags    array     Selectable tags of the projects, from reedcrmOppKanbanGetTags()
  * - $oppKanbanOrigins array     Selectable origins
  * - $langs            Translate Translation object
  */
@@ -96,6 +97,20 @@ if ($menuId > 0) {
                     <?php foreach ($oppKanbanGroups as $groupId => $groupName) : ?>
                         <option value="<?php echo $groupId; ?>" <?php echo ($oppKanbanFilters['group'] == $groupId) ? 'selected' : ''; ?>>
                             <?php echo dol_escape_htmltag($groupName); ?>
+                        </option>
+                    <?php endforeach; ?>
+                </select><span class="tdf-word">,</span>
+            </span>
+        <?php endif; ?>
+
+        <?php if (!empty($oppKanbanTags)) : ?>
+            <span class="tdf-part">
+                <label class="tdf-word" for="search_tag"><?php echo $langs->trans('OppKanbanSentenceTag'); ?></label>
+                <select class="flat form-field tdf-select" id="search_tag" name="search_tag">
+                    <option value="0"><?php echo $langs->trans('OppKanbanAllTags'); ?></option>
+                    <?php foreach ($oppKanbanTags as $tagId => $tag) : ?>
+                        <option value="<?php echo $tagId; ?>" <?php echo ($oppKanbanFilters['tag'] == $tagId) ? 'selected' : ''; ?>>
+                            <?php echo dol_escape_htmltag($tag['label']); ?>
                         </option>
                     <?php endforeach; ?>
                 </select><span class="tdf-word">,</span>

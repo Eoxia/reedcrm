@@ -146,12 +146,13 @@ if ($resHook < 0) {
 $title   = $langs->trans('OppKanban');
 $helpUrl = 'FR:Module_' . $moduleName;
 
-// State, sales representative, group, origin and text criteria, then what they select, column by column
+// State, sales representative, group, tag, origin and text criteria, then what they select, column by column
 $oppKanbanFilters = reedcrmOppKanbanGetFilters();
 $oppKanbanColumns = reedcrmOppKanbanGetColumns($db);
 $oppKanbanTotals  = reedcrmOppKanbanGetTotals($db, $user, $oppKanbanFilters, $oppKanbanColumns);
 $oppKanbanUsers   = reedcrmTodoGetSelectableUsers($db, $oppKanbanFilters['user']);
 $oppKanbanGroups  = reedcrmOppKanbanGetGroups($db);
+$oppKanbanTags    = reedcrmOppKanbanGetTags($db, $user);
 $oppKanbanOrigins = reedcrmOppKanbanGetOrigins($db);
 
 // Each column shows its first page, "load more" fetching the rest. The column of the opportunities without step
