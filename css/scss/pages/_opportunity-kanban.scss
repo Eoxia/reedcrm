@@ -1,4 +1,5 @@
 @use "sass:color";
+@use "../element/opp-gauge" as gauge;
 
 /* =============================================
  * OPPORTUNITY BOARD — the opportunities on a Kanban
@@ -185,9 +186,67 @@ $opk-tones: (
     margin-left: 0;
 }
 
+// The gauge of the project card, as wide as the card: its track takes the room between the faces
+.opk-card {
+    @include gauge.opp-gauge('.opk-gauge');
+    @include gauge.opp-gauge-busy('.opk-gauge');
+
+    .opk-gauge {
+        display: flex;
+        margin: 0 0 8px;
+
+        .reedcrm-opp-gauge-bar {
+            flex: 1 1 auto;
+            width: auto;
+        }
+
+        .reedcrm-opp-gauge-face:disabled,
+        .reedcrm-opp-gauge-steps button:disabled {
+            cursor: default;
+            pointer-events: none;
+        }
+    }
+}
+
+// Documents of the project: one chip per type it holds, its picto in the colour of the theme and its number
+.opk-card-elements {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+    margin-bottom: 8px;
+}
+
+.opk-card-element {
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+    padding: 1px 6px;
+    border-radius: 4px;
+    background: #f6f8fa;
+    color: #55606e;
+    font-size: 11px;
+    font-weight: 600;
+    text-decoration: none;
+
+    &:hover {
+        background: var(--saturne-primary-soft, #ecf5f9);
+        color: var(--saturne-primary-strong, #3d8daf);
+    }
+}
+
+// The sales representative then the other people, beside him when they fit, under him otherwise
 .opk-card .todo-card-people {
-    flex-wrap: nowrap;
+    flex-wrap: wrap;
+    gap: 6px 12px;
     min-width: 0;
+}
+
+.opk-person {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    min-width: 0;
+    max-width: 100%;
 }
 
 .opk-card-salesrep {
