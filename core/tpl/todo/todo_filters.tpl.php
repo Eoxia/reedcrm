@@ -18,11 +18,13 @@
 /**
  * \file    core/tpl/todo/todo_filters.tpl.php
  * \ingroup reedcrm
- * \brief   Criteria bar of the todo board (user, period, type of event, probability, text), read as a sentence
+ * \brief   Criteria bar of the todo board (user, project, period, type of event, probability, text), read as a
+ *          sentence
  *
  * Variables expected from calling PHP:
  * - $todoFilters array     Criteria from reedcrmTodoGetFilters()
  * - $todoUsers   array     Selectable users
+ * - $todoProject array     Project filtered on, from reedcrmTodoGetProjectChoice(), empty without one
  * - $todoTypes   array     Selectable types of event
  * - $langs       Translate Translation object
  */
@@ -75,6 +77,17 @@ if ($menuId > 0) {
                 <?php endforeach; ?>
             </select>
         </span>
+
+        <?php // Only while set, by the button of a card of the Pipeline: "all projects" takes it off ?>
+        <?php if (!empty($todoProject)) : ?>
+            <span class="tdf-part">
+                <label class="tdf-word" for="search_project"><?php echo $langs->trans('TodoSentenceProject'); ?></label>
+                <select class="flat form-field tdf-select" id="search_project" name="search_project">
+                    <option value="0"><?php echo dol_escape_htmltag($langs->trans('TodoAllProjects')); ?></option>
+                    <option value="<?php echo $todoProject['id']; ?>" selected><?php echo dol_escape_htmltag($todoProject['label']); ?></option>
+                </select>
+            </span>
+        <?php endif; ?>
 
         <span class="tdf-part">
             <label class="tdf-word" for="search_date_start"><?php echo $langs->trans('TodoSentenceFrom'); ?></label>

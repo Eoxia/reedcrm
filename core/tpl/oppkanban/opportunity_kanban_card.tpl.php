@@ -34,7 +34,7 @@ $cardPercentEditable = $permissionToWrite && $card['decided'] === false;
      data-amount="<?php echo (float) $card['amount']; ?>" data-percent="<?php echo $card['percent'] !== null ? $card['percent'] : ''; ?>"
      data-date-start="<?php echo dol_escape_htmltag($card['date_start_raw']); ?>" data-date-end="<?php echo dol_escape_htmltag($card['date_end_raw']); ?>">
 
-    <!-- Reference + late flag -->
+    <!-- Reference + late flag + todo board of the project -->
     <div class="todo-card-header">
         <a href="<?php echo $card['url']; ?>" class="todo-card-ref" target="_blank">
             <i class="fas fa-external-link-alt"></i> <?php echo dol_escape_htmltag($card['ref']); ?>
@@ -44,6 +44,11 @@ $cardPercentEditable = $permissionToWrite && $card['decided'] === false;
                 <i class="fas fa-exclamation-circle"></i> <?php echo $langs->trans('TodoLateEvent'); ?>
             </span>
         <?php endif; ?>
+        <a href="<?php echo dol_escape_htmltag($card['todo_url']); ?>" class="opk-card-todo" target="_blank"
+           title="<?php echo dol_escape_htmltag($langs->transnoentities('OppKanbanSeeTodo')); ?>"
+           aria-label="<?php echo dol_escape_htmltag($langs->transnoentities('OppKanbanSeeTodo')); ?>">
+            <i class="fas fa-clipboard-check"></i>
+        </a>
     </div>
 
     <!-- Title of the opportunity, the reference above opening it -->
@@ -90,13 +95,19 @@ $cardPercentEditable = $permissionToWrite && $card['decided'] === false;
         </div>
     </div>
 
-    <!-- End date, amount and probability -->
+    <!-- Start and end dates, on a row of their own as on the cards of the todo board -->
+    <?php if ($permissionToWrite || $card['date_start'] !== '' || $card['date_end'] !== '') : ?>
+        <div class="todo-dates-row opk-card-dates">
+            <?php foreach (['start' => ['DateStart', 'fa-calendar-plus'], 'end' => ['DateEnd', 'fa-calendar-check']] as $bound => $dateDisplay) : ?>
+                <span class="todo-date opk-card-date<?php echo $permissionToWrite ? ' todo-editable-date opk-edit-date' : ''; ?>" data-bound="<?php echo $bound; ?>" title="<?php echo dol_escape_htmltag($langs->trans($dateDisplay[0])); ?>">
+                    <i class="fas <?php echo $dateDisplay[1]; ?>"></i> <span class="todo-date-value"><?php echo $card['date_' . $bound] !== '' ? dol_escape_htmltag($card['date_' . $bound]) : '-'; ?></span>
+                </span>
+            <?php endforeach; ?>
+        </div>
+    <?php endif; ?>
+
+    <!-- Amount and probability -->
     <div class="opk-card-footer">
-        <?php if ($permissionToWrite || $card['date_end'] !== '') : ?>
-            <span class="todo-date opk-card-date<?php echo $permissionToWrite ? ' todo-editable-date opk-edit-date' : ''; ?>" title="<?php echo dol_escape_htmltag($langs->trans('DateEnd')); ?>">
-                <i class="fas fa-calendar-check"></i> <span class="todo-date-value"><?php echo $card['date_end'] !== '' ? dol_escape_htmltag($card['date_end']) : '-'; ?></span>
-            </span>
-        <?php endif; ?>
         <span class="opk-card-amount<?php echo $permissionToWrite ? ' opk-editable opk-edit-amount' : ''; ?>" title="<?php echo dol_escape_htmltag($langs->trans('OpportunityAmount')); ?>"><?php echo dol_escape_htmltag($card['amount_fmt']); ?></span>
         <span class="opk-card-percent<?php echo $cardPercentEditable ? ' opk-editable opk-edit-percent' : ''; ?>" title="<?php echo dol_escape_htmltag($langs->trans('OpportunityProbability')); ?>"><?php echo $card['percent'] !== null ? $card['percent'] . ' %' : '- %'; ?></span>
     </div>
