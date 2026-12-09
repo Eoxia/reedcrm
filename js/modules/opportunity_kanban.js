@@ -999,7 +999,7 @@ window.reedcrm.oppKanban = {
   },
 
   /**
-   * Change the end date of an opportunity in place, its start date going back as it was.
+   * Change the start or the end date of an opportunity in place, the other one going back as it was.
    *
    * @return {void}
    */
@@ -1008,25 +1008,32 @@ window.reedcrm.oppKanban = {
     var $date  = $(this);
     var $value = $date.find('.todo-date-value');
     var $card  = $date.closest('.opk-card');
+    var bound  = $date.attr('data-bound') === 'start' ? 'start' : 'end';
 
     if ($value.hasClass('opk-editing')) {
       return;
     }
 
-    var original = $card.attr('data-date-end') || '';
+    var original = $card.attr('data-date-' + bound) || '';
 
     self.editInPlace($value, $('<input type="date" class="todo-date-input">').val(original), original, function(typed) {
-      var dateStart = $card.attr('data-date-start') || '';
+      var dates = {
+        start: $card.attr('data-date-start') || '',
+        end: $card.attr('data-date-end') || ''
+      };
+      dates[bound] = typed;
 
       // An end date before the start date is refused before the round trip
-      if (typed !== '' && dateStart !== '' && typed < dateStart) {
+      if (dates.start !== '' && dates.end !== '' && dates.end < dates.start) {
         self.flag($card, 'todo-card-error');
         return;
       }
 
-      self.post('updateoppdates', { date_start: dateStart, date_end: typed }, $card, function(response) {
-        $card.attr('data-date-end', response.end || '');
-        $value.text(response.end ? response.end_formatted : '-');
+      self.post('updateoppdates', { date_start: dates.start, date_end: dates.end }, $card, function(response) {
+        $.each(['start', 'end'], function(index, savedBound) {
+          $card.attr('data-date-' + savedBound, response[savedBound] || '');
+          $card.find('.opk-card-date[data-bound="' + savedBound + '"] .todo-date-value').text(response[savedBound] ? response[savedBound + '_formatted'] : '-');
+        });
         self.syncCard($card, $card.closest('.opk-column'));
       });
     });
