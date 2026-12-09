@@ -664,7 +664,9 @@ function reedcrmOppKanbanGetTags(DoliDB $db, User $user): array
         // fullpath reads "_<parent>_<child>"
         $tags[(int) $node['id']] = [
             'label' => (string) $node['fulllabel'],
-            'path'  => array_map('intval', array_filter(explode('_', (string) $node['fullpath']), 'strlen')),
+            'path'  => array_map('intval', array_filter(explode('_', (string) $node['fullpath']), function (string $id): bool {
+                return $id !== '';
+            })),
         ];
     }
 
