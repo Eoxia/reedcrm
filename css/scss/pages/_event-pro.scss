@@ -1,3 +1,11 @@
+// The event form of the relaunch widget opens in the side modal and on the CardPro page (view/procard.php). Its rules
+// are scoped by both hosts, two ids each, so that it reads the same in both whatever the page around it: eldy on the
+// native cards and lists, the theme of Saturne on its own pages, css/temp.css on the CardPro page
+$eventpro-form-hosts: '#eventproCardModal #eventproCardModal-content, #eventproCardPro #eventproCardPro-content';
+
+// The font of the theme of Saturne, which draws the CardPro page and the other pages of the module
+$eventpro-font: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+
 #eventproCardModal {
     z-index: 1003 !important;
 
@@ -49,9 +57,7 @@
         overflow: hidden !important;
     }
 
-    // =============================================
-    // Modal AJAX content - mobile-like layout
-    // =============================================
+    // Modal AJAX content: the panel scrolls, the form it loads is laid out below, with the CardPro page
     #eventproCardModal-content {
         width: 100%;
         height: 100%;
@@ -59,212 +65,6 @@
         overflow-x: hidden;
         box-sizing: border-box;
         padding: 4px 20px 20px;
-
-        // Force single-column layout
-        .wpeo-grid.grid-2 > *,
-        .wpeo-grid.grid-3 > * {
-            width: 100% !important;
-        }
-
-        // Forms: full width, no border
-        #addeventform,
-        #createticketform {
-            width: 100% !important;
-            margin: 0 !important;
-            padding: 0 !important;
-            box-sizing: border-box !important;
-            border: none !important;
-        }
-
-        // Override ALL Dolibarr fixed-width classes
-        .maxwidth200, .maxwidth300, .maxwidth400, .maxwidth500,
-        .minwidth200, .minwidth300, .minwidth400, .minwidth500,
-        .quatrevingtpercent, .centpercent {
-            max-width: 100% !important;
-            min-width: 0 !important;
-            width: 100% !important;
-            box-sizing: border-box !important;
-        }
-
-        // All inputs, textareas, selects full width
-        input:not([type="checkbox"]):not([type="radio"]):not([type="submit"]):not([type="button"]):not([type="hidden"]),
-        textarea,
-        select {
-            max-width: 100% !important;
-            width: 100% !important;
-            min-width: 0 !important;
-            box-sizing: border-box !important;
-        }
-
-        // Select2 full width
-        .select2-container {
-            max-width: 100% !important;
-            width: 100% !important;
-            min-width: 0 !important;
-            box-sizing: border-box !important;
-
-            .select2-choice,
-            .select2-selection {
-                width: 100% !important;
-            }
-        }
-
-        // Labels: preserve flex row (picto + input side by side). The type chips are labels too, with their own
-        // style (pages/_relaunch-widget.scss): left out, without changing the specificity for the other labels
-        .template-pwa label:not(:where(.reedcrm-reminder-type-choice)) {
-            display: flex !important;
-            flex-direction: row !important;
-            flex-wrap: nowrap !important;
-            align-items: center !important;
-            width: 100%;
-
-            > img, > span.fas, > span.far, > span.fa, > .pictofixedwidth {
-                flex-shrink: 0 !important;
-                margin-right: 6px !important;
-            }
-
-            > .select2-container,
-            > div.select2-container {
-                flex: 1 !important;
-                min-width: 0 !important;
-                overflow: hidden !important;
-            }
-        }
-
-        // ---- Tables (ticket, email presend) ----
-        table {
-            width: 100% !important;
-            table-layout: auto !important;
-
-            &.border {
-                border-collapse: collapse;
-            }
-
-            td, th {
-                word-wrap: break-word;
-                overflow-wrap: break-word;
-                box-sizing: border-box;
-            }
-
-            .titlefield, .tdtop {
-                width: 100px !important;
-                white-space: normal !important;
-                font-size: 0.9em;
-            }
-
-            td:not(.titlefield):not(.tdtop) {
-                width: auto !important;
-            }
-
-            td {
-                .select2-container,
-                select,
-                input:not([type="checkbox"]):not([type="radio"]):not([type="submit"]):not([type="button"]):not([type="hidden"]) {
-                    width: 100% !important;
-                    max-width: 100% !important;
-                    min-width: 0 !important;
-                    box-sizing: border-box !important;
-                }
-
-                // A select2 keeps its whole text on one line, which the table took as the least width of its
-                // column: the email and ticket tables went past the panel. Sized by its cell, it cuts its text
-                .select2-container {
-                    contain: inline-size;
-                }
-            }
-        }
-
-        // ---- Email presend form ----
-        #formmailbeforetitle, .formmail, #tablelines, #formmailaftertitle {
-            width: 100% !important;
-            max-width: 100% !important;
-        }
-
-        .formmail table {
-            width: 100% !important;
-        }
-
-        div.divmail {
-            max-width: 100% !important;
-            overflow-x: hidden !important;
-        }
-
-        // CKEditor responsive
-        .cke, .cke_inner, .cke_contents, iframe.cke_wysiwyg_frame {
-            width: 100% !important;
-            max-width: 100% !important;
-            box-sizing: border-box !important;
-        }
-
-        .cke_top, .cke_bottom {
-            max-width: 100% !important;
-            overflow-x: auto !important;
-        }
-
-        // ---- Note tab ----
-        .wpeo-grid.grid-1 > * {
-            width: 100% !important;
-        }
-
-        .nowraponall:not(.divfordateinput), .nowrap {
-            white-space: normal !important;
-        }
-
-        .dpInvisibleButtons {
-            max-width: 100% !important;
-        }
-
-        // Date area: keep inline layout
-        .divfordateinput {
-            display: inline-block !important;
-            width: auto !important;
-
-            input.maxwidthdate {
-                width: auto !important;
-                max-width: 130px !important;
-            }
-        }
-
-        // Hour:minute selects wrapper
-        span.nowraponall {
-            white-space: nowrap !important;
-            display: inline-block !important;
-        }
-
-        // Date selects: keep auto width
-        select.flat:not([name*="socid"]):not([name*="contactid"]):not([name*="project"]) {
-            width: auto !important;
-            max-width: 100% !important;
-        }
-
-        // ---- Ticket tab ----
-        #createticketform table {
-            table-layout: auto !important;
-        }
-
-        // ---- Add contact / project forms ----
-        .reedcrm-add-contact-form .wpeo-grid.grid-2 > *,
-        .reedcrm-add-project-form .wpeo-grid.grid-2 > * {
-            width: 100% !important;
-        }
-
-        // ---- Tabs ----
-        .tabs {
-            display: flex;
-            flex-wrap: wrap;
-            gap: 0;
-            margin-bottom: 10px;
-
-            .inline-block {
-                flex-shrink: 0;
-            }
-        }
-
-        // ---- Buttons ----
-        .butAction, .button {
-            max-width: 100%;
-            box-sizing: border-box;
-        }
     }
 
     #eventproCardModal-loader {
@@ -280,6 +80,242 @@
 
     #eventproCardModal-loader.wpeo-loader {
         display: block !important;
+    }
+}
+
+// =============================================
+// The event form, in the side modal and on the CardPro page alike (view/procard.php): mobile-like layout, one
+// field per line, every field as wide as the form
+// =============================================
+#{$eventpro-form-hosts} {
+    // The grid pulls its cells .5em to the left and pads them back by .5em: as wide as the form plus 1em, so that the
+    // fields line up with both edges. The grid of Saturne, loaded on its own pages, keeps 100%: 1em short on the right
+    .wpeo-grid {
+        width: calc(100% + 1em);
+        margin-right: 0;
+        margin-left: -.5em;
+    }
+
+    // Force single-column layout
+    .wpeo-grid.grid-2 > *,
+    .wpeo-grid.grid-3 > * {
+        width: 100% !important;
+    }
+
+    // Forms: full width, no border
+    #addeventform,
+    #createticketform {
+        width: 100% !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        box-sizing: border-box !important;
+        border: none !important;
+    }
+
+    // Override ALL Dolibarr fixed-width classes
+    .maxwidth200, .maxwidth300, .maxwidth400, .maxwidth500,
+    .minwidth200, .minwidth300, .minwidth400, .minwidth500,
+    .quatrevingtpercent, .centpercent {
+        max-width: 100% !important;
+        min-width: 0 !important;
+        width: 100% !important;
+        box-sizing: border-box !important;
+    }
+
+    // All inputs, textareas, selects full width
+    input:not([type="checkbox"]):not([type="radio"]):not([type="submit"]):not([type="button"]):not([type="hidden"]),
+    textarea,
+    select {
+        max-width: 100% !important;
+        width: 100% !important;
+        min-width: 0 !important;
+        box-sizing: border-box !important;
+    }
+
+    // Select2 full width
+    .select2-container {
+        max-width: 100% !important;
+        width: 100% !important;
+        min-width: 0 !important;
+        box-sizing: border-box !important;
+
+        .select2-choice,
+        .select2-selection {
+            width: 100% !important;
+        }
+    }
+
+    // Labels: preserve flex row (picto + input side by side). The type chips are labels too, with their own
+    // style (pages/_relaunch-widget.scss): left out, without changing the specificity for the other labels
+    .template-pwa label:not(:where(.reedcrm-reminder-type-choice)) {
+        display: flex !important;
+        flex-direction: row !important;
+        flex-wrap: nowrap !important;
+        align-items: center !important;
+        width: 100%;
+
+        > img, > span.fas, > span.far, > span.fa, > .pictofixedwidth {
+            flex-shrink: 0 !important;
+            margin-right: 6px !important;
+        }
+
+        > .select2-container,
+        > div.select2-container {
+            flex: 1 !important;
+            min-width: 0 !important;
+            overflow: hidden !important;
+        }
+    }
+
+    // ---- Tables (ticket, email presend) ----
+    table {
+        width: 100% !important;
+        table-layout: auto !important;
+
+        &.border {
+            border-collapse: collapse;
+        }
+
+        td, th {
+            word-wrap: break-word;
+            overflow-wrap: break-word;
+            box-sizing: border-box;
+        }
+
+        .titlefield, .tdtop {
+            width: 100px !important;
+            white-space: normal !important;
+            font-size: 0.9em;
+        }
+
+        td:not(.titlefield):not(.tdtop) {
+            width: auto !important;
+        }
+
+        td {
+            .select2-container,
+            select,
+            input:not([type="checkbox"]):not([type="radio"]):not([type="submit"]):not([type="button"]):not([type="hidden"]) {
+                width: 100% !important;
+                max-width: 100% !important;
+                min-width: 0 !important;
+                box-sizing: border-box !important;
+            }
+
+            // A select2 keeps its whole text on one line, which the table took as the least width of its
+            // column: the email and ticket tables went past the panel. Sized by its cell, it cuts its text
+            .select2-container {
+                contain: inline-size;
+            }
+        }
+    }
+
+    // ---- Email presend form ----
+    #formmailbeforetitle, .formmail, #tablelines, #formmailaftertitle {
+        width: 100% !important;
+        max-width: 100% !important;
+    }
+
+    .formmail table {
+        width: 100% !important;
+    }
+
+    div.divmail {
+        max-width: 100% !important;
+        overflow-x: hidden !important;
+    }
+
+    // CKEditor responsive
+    .cke, .cke_inner, .cke_contents, iframe.cke_wysiwyg_frame {
+        width: 100% !important;
+        max-width: 100% !important;
+        box-sizing: border-box !important;
+    }
+
+    .cke_top, .cke_bottom {
+        max-width: 100% !important;
+        overflow-x: auto !important;
+    }
+
+    // ---- Note tab ----
+    .wpeo-grid.grid-1 > * {
+        width: 100% !important;
+    }
+
+    .nowraponall:not(.divfordateinput), .nowrap {
+        white-space: normal !important;
+    }
+
+    .dpInvisibleButtons {
+        max-width: 100% !important;
+    }
+
+    // Date area: keep inline layout
+    .divfordateinput {
+        display: inline-block !important;
+        width: auto !important;
+
+        input.maxwidthdate {
+            width: auto !important;
+            max-width: 130px !important;
+        }
+    }
+
+    // Hour:minute selects wrapper
+    span.nowraponall {
+        white-space: nowrap !important;
+        display: inline-block !important;
+    }
+
+    // Date selects: keep auto width
+    select.flat:not([name*="socid"]):not([name*="contactid"]):not([name*="project"]) {
+        width: auto !important;
+        max-width: 100% !important;
+    }
+
+    // ---- Ticket tab ----
+    #createticketform table {
+        table-layout: auto !important;
+    }
+
+    // Its three tables sit in the form, not as cards of their own (the theme of Saturne frames every table.border)
+    #id-container > table.border {
+        margin: 0 0 12px !important;
+        border: none !important;
+        border-radius: 0;
+        background: transparent;
+        box-shadow: none;
+
+        // The project and its "+" on one line: the select2 takes what the button leaves
+        .reedcrm-project-field-wrapper .select2-container {
+            flex: 1 1 0;
+            min-width: 0;
+            width: auto !important;
+        }
+    }
+
+    // ---- Add contact / project forms ----
+    .reedcrm-add-contact-form .wpeo-grid.grid-2 > *,
+    .reedcrm-add-project-form .wpeo-grid.grid-2 > * {
+        width: 100% !important;
+    }
+
+    // ---- Tabs ----
+    .tabs {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0;
+        margin-bottom: 10px;
+
+        .inline-block {
+            flex-shrink: 0;
+        }
+    }
+
+    // ---- Buttons ----
+    .butAction, .button {
+        max-width: 100%;
+        box-sizing: border-box;
     }
 }
 
@@ -1115,15 +1151,18 @@ body > .select2-drop.select2-drop-active {
     }
 }
 
-// The modal stretches every input to the full width of its column: the duration keeps its own width beside the hour
-#eventproCardModal #eventproCardModal-content #event_duration {
-    width: 60px !important;
-}
+#{$eventpro-form-hosts} {
+    // Every input of the form is stretched to the full width of its column: the duration keeps its own width beside
+    // the hour
+    #event_duration {
+        width: 60px !important;
+    }
 
-// The date keeps its own width, so that the duration follows the hour instead of the end of the line
-#eventproCardModal #eventproCardModal-content .template-pwa label > div.reedcrm-event-date {
-    flex: 0 0 auto !important;
-    width: auto !important;
+    // The date keeps its own width, so that the duration follows the hour instead of the end of the line
+    .template-pwa label > div.reedcrm-event-date {
+        flex: 0 0 auto !important;
+        width: auto !important;
+    }
 }
 
 // In the label of the date, on the desktop card and in its modal
@@ -1314,6 +1353,11 @@ label > .reedcrm-event-duration {
 // read the same (same title, same opportunity, same boxes, same reminder fields, same button)
 // =============================================
 #eventproCardModal {
+    // The font of the forms it holds (below), on the native cards as well
+    .modal-container {
+        font-family: $eventpro-font;
+    }
+
     // The name of the button that opened it, then the ref in a pill. !important: Saturne writes the modal titles in
     // capitals
     .modal-header .modal-title {
@@ -1336,9 +1380,32 @@ label > .reedcrm-event-duration {
         letter-spacing: .02em;
         white-space: nowrap;
     }
+}
+
+// The forms of the modal, and the event form on the CardPro page as well
+#{$eventpro-form-hosts} {
+    // The type of the form, whatever the page around it: eldy (Arial, 14px) on the native cards and lists, the theme of
+    // Saturne (system font, 15px) on its own pages. Fields and buttons do not inherit the font by default
+    font-family: $eventpro-font;
+    font-size: 14px;
+    line-height: 1.4;
+    color: #1e293b;
+
+    input,
+    select,
+    textarea,
+    button {
+        font-family: inherit;
+    }
+
+    input,
+    select,
+    textarea {
+        color: inherit;
+    }
 
     // The boxes of the event form, drawn like the ones of the reminder fields (pages/_relaunch-widget.scss). The modal
-    // also opens on the native cards, without css/temp.css nor the theme that frame them on the CardPro page
+    // also opens on the native cards, without css/temp.css nor the theme of Saturne: every box is drawn here
     #addeventform #id-container {
         > .wpeo-grid > div > label:not(.reedcrm-reminder-type-choice),
         .reedcrm-contact-field-wrapper > label {
@@ -1369,12 +1436,37 @@ label > .reedcrm-event-duration {
                 color: #94a3b8;
             }
 
-            // !important and the chain of classes: eldy frames a focused select2 with a more specific selector
+            // css/temp.css pads every other child of a box on the CardPro page (0.7em 0.5em)
+            > div.reedcrm-event-date {
+                padding: 0 !important;
+            }
+
+            // !important and the chain of classes: eldy frames a focused select2 with a more specific selector, and
+            // css/temp.css pads it on the CardPro page
             .select2-container span.selection span.select2-selection {
                 min-height: 0;
+                padding: 0 !important;
                 border: 0 !important;
+                border-radius: 0 !important;
                 background: transparent !important;
                 box-shadow: none !important;
+            }
+
+            // The height and the colour of eldy, which the theme of Saturne sets otherwise on its pages
+            .select2-selection--single .select2-selection__rendered {
+                color: inherit;
+                line-height: 28px;
+            }
+
+            .select2-selection--single .select2-selection__arrow {
+                height: 26px !important;
+            }
+
+            // The search field of the contacts, padded by css/temp.css on the CardPro page
+            .select2-search--inline .select2-search__field {
+                height: 19px;
+                margin: 5px 0 1px !important;
+                padding: 0 !important;
             }
         }
 
@@ -1399,6 +1491,7 @@ label > .reedcrm-event-duration {
                 width: 7.5em !important;
                 padding: 8px 0 !important;
                 border: 0 !important;
+                border-radius: 0 !important;
                 background: transparent !important;
                 text-align: left;
             }
@@ -1425,13 +1518,16 @@ label > .reedcrm-event-duration {
             > .reedcrm-event-duration {
                 align-self: stretch;
                 margin-left: 4px;
-                padding-left: 10px;
+                padding: 0 0 0 10px !important;
                 border-left: 1px solid #e2e8f0;
 
+                // The margin of eldy made the box of the date 1px higher than the others
                 #event_duration {
                     width: 40px !important;
+                    margin: 0 !important;
                     padding: 8px 0 !important;
                     border: 0 !important;
+                    border-radius: 0 !important;
                     background: transparent !important;
                 }
             }
@@ -1440,139 +1536,248 @@ label > .reedcrm-event-duration {
 
     // The dates of the boxes keep no frame of their own once focused: eldy frames every focused input with a
     // selector holding an id
-    #eventproCardModal-content #event_:focus,
-    #eventproCardModal-content #event_duration:focus,
-    #eventproCardModal-content #reminder_:focus {
+    #event_:focus,
+    #event_duration:focus,
+    #reminder_:focus {
         border: 0 !important;
     }
 
-    #eventproCardModal-content {
-        // Tabs: a segmented control, the open tab in white
-        .tabs {
-            flex-wrap: nowrap;
-            gap: 0;
-            margin: 4px 0 14px;
-            padding: 3px;
-            border: 0;
-            border-radius: 8px;
-            background: #eef2f6;
+    // Tabs: a segmented control, the open tab in white
+    .tabs {
+        flex-wrap: nowrap;
+        gap: 0;
+        margin: 4px 0 14px;
+        padding: 3px;
+        border: 0;
+        border-radius: 8px;
+        background: #eef2f6;
+        box-shadow: none;
 
-            // Each segment as wide as its label plus an equal share of the room left: with equal segments, "Send an
-            // email" filled its own and "Ticket" floated in the middle of a wide one, so the labels looked off centre
-            .tabsElem {
-                flex: 1 1 auto;
-                min-width: 0;
-                margin: 0 !important;
-            }
-
-            // !important: eldy underlines the open tab and frames the others with !important
-            div.tab {
-                margin: 0 !important;
-                padding: 0 !important;
-                border: 0 !important;
-                border-radius: 6px;
-                background: transparent !important;
-            }
-
-            div.tab.tabactive {
-                background: #fff !important;
-                box-shadow: 0 1px 3px rgba(15, 23, 42, .14);
-            }
-
-            a.tab {
-                display: flex !important;
-                align-items: center;
-                justify-content: center;
-                gap: 6px;
-                margin: 0 !important;
-                padding: 8px 6px !important;
-                border: 0 !important;
-                background: transparent !important;
-                color: #475569 !important;
-                font-size: 13px;
-                font-weight: 600;
-                white-space: nowrap;
-            }
-
-            div.tab.tabactive a.tab {
-                color: #0f172a !important;
-            }
-
-            .pictofixedwidth {
-                width: auto !important;
-                margin: 0 !important;
-            }
-        }
-
-        // The chips of the types, of the status and of the dates take the whole line
-        .reedcrm-reminder-type-choices {
-            flex-wrap: nowrap;
-
-            .reedcrm-reminder-type-choice {
-                flex: 1 1 0;
-                justify-content: center;
-                min-width: 0;
-            }
-        }
-
-        .reedcrm-reminder-shortcut {
+        // Each segment as wide as its label plus an equal share of the room left: with equal segments, "Send an
+        // email" filled its own and "Ticket" floated in the middle of a wide one, so the labels looked off centre
+        .tabsElem {
             flex: 1 1 auto;
+            min-width: 0;
+            margin: 0 !important;
         }
 
-        // A cell of the grid of Saturne, which pulls its cells .5em out to the left and pads them back with !important:
-        // the box and the panel below keep that .5em, so that they line up with the fields
-        .eventpro-reminder-toggle {
-            display: inline-flex !important;
-            width: auto !important;
-            margin: 2px 0 !important;
-            padding: 4px .5em !important;
+        // !important: eldy underlines the open tab and frames the others with !important
+        div.tab {
+            margin: 0 !important;
+            padding: 0 !important;
             border: 0 !important;
+            border-radius: 6px;
+            background: transparent !important;
+        }
+
+        div.tab.tabactive {
+            background: #fff !important;
+            box-shadow: 0 1px 3px rgba(15, 23, 42, .14);
+        }
+
+        a.tab {
+            display: flex !important;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            margin: 0 !important;
+            padding: 8px 6px !important;
+            border: 0 !important;
+            border-radius: 6px !important;
             background: transparent !important;
             box-shadow: none !important;
+            color: #475569 !important;
+            font-size: 13px;
+            font-weight: 600;
+            white-space: nowrap;
         }
 
-        // Reminder of the complete event form: the fields of the direct reminder, on a soft panel
-        .wpeo-grid.grid-1 > .reminder-fields {
-            width: calc(100% - 1em) !important;
-            margin: 4px .5em 0;
-            padding: 12px !important;
-            border: 1px solid #e2e8f0;
-            border-radius: 8px;
-            background: #f8fafc;
+        div.tab.tabactive a.tab {
+            color: #0f172a !important;
+        }
 
-            .reedcrm-reminder-field:last-child {
-                margin-bottom: 0;
+        .pictofixedwidth {
+            width: auto !important;
+            margin: 0 !important;
+        }
+
+        // eldy colours the picto of the tickets (infobox-contrat), the theme of Saturne does not: in the colour of its
+        // label, as the picto of the email
+        .infobox-contrat {
+            color: inherit !important;
+        }
+    }
+
+    // The chips of the types, of the status and of the dates take the whole line
+    .reedcrm-reminder-type-choices {
+        flex-wrap: nowrap;
+
+        .reedcrm-reminder-type-choice {
+            flex: 1 1 0;
+            justify-content: center;
+            min-width: 0;
+        }
+    }
+
+    .reedcrm-reminder-shortcut {
+        flex: 1 1 auto;
+    }
+
+    // A cell of the grid of Saturne, which pulls its cells .5em out to the left and pads them back with !important:
+    // the box and the panel below keep that .5em, so that they line up with the fields
+    .eventpro-reminder-toggle {
+        display: inline-flex !important;
+        width: auto !important;
+        min-height: 0 !important;
+        margin: 2px 0 !important;
+        padding: 4px .5em !important;
+        border: 0 !important;
+        border-radius: 0 !important;
+        background: transparent !important;
+        box-shadow: none !important;
+    }
+
+    // css/temp.css pads every child of a box on the CardPro page (0.7em 0.5em)
+    .eventpro-reminder-toggle > * {
+        padding: 0 !important;
+    }
+
+    // The placeholders in the grey of the pictos. css/temp.css hides them once the field is focused, on the CardPro page
+    input::placeholder,
+    textarea::placeholder {
+        color: #94a3b8;
+        opacity: 1 !important;
+    }
+
+    // The fields of a reminder (pages/_relaunch-widget.scss), under the event form and in the direct reminder form: on
+    // the pages of Saturne, its theme frames their select2 again inside the box, and css/temp.css pads it
+    .reedcrm-reminder-box {
+        .select2-container span.selection span.select2-selection {
+            min-height: 0;
+            padding: 0 !important;
+            border: 0 !important;
+            border-radius: 0 !important;
+        }
+
+        .select2-selection--single .select2-selection__rendered {
+            color: inherit;
+            line-height: 28px;
+        }
+
+        .select2-selection--single .select2-selection__arrow {
+            height: 26px !important;
+        }
+    }
+
+    // The inline creation forms of a contact and of a project: the fields and the navy button of their own rules (see
+    // .reedcrm-add-contact-form above), rather than the capitals and the grey of eldy, or the blue of css/temp.css and of
+    // the theme of Saturne
+    .reedcrm-add-contact-form,
+    .reedcrm-add-project-form {
+        input {
+            height: auto;
+            margin: 0;
+            padding: 8px 12px !important;
+            border: 1px solid #ced4da !important;
+            border-radius: 4px !important;
+            background: #fff;
+            font-size: 14px;
+        }
+
+        .reedcrm-add-contact-actions button,
+        .reedcrm-add-project-actions button {
+            min-width: 0;
+            height: auto;
+            margin: 0;
+            padding: 9px 18px !important;
+            border-radius: 6px !important;
+            box-shadow: none !important;
+            font-size: 14px !important;
+            font-weight: 600 !important;
+            line-height: 1.3 !important;
+            text-transform: none !important;
+        }
+
+        .reedcrm-add-contact-submit,
+        .reedcrm-add-project-submit {
+            border: 1px solid #1e3a5f !important;
+            background: #1e3a5f !important;
+            color: #fff !important;
+
+            &:hover:not(:disabled) {
+                border-color: #2a4f7a !important;
+                background: #2a4f7a !important;
             }
         }
 
-        // The navy of the "+" of the contact and the project, rather than the purple of Dolibarr. !important: eldy
-        // colours .butAction with !important
-        .eventpro-submit,
-        .reedcrm-reminder-submit {
-            margin-top: 16px;
-            text-align: center;
+        .reedcrm-add-contact-cancel,
+        .reedcrm-add-project-cancel {
+            border: 1px solid #dee2e6 !important;
+            background: #fff !important;
+            color: #6c757d !important;
 
-            .butAction {
-                display: inline-flex;
-                align-items: center;
-                gap: 8px;
-                margin: 0;
-                border: none !important;
-                border-radius: 6px !important;
-                background: linear-gradient(135deg, #1e3a5f 0%, #2a4f7a 100%) !important;
-                box-shadow: 0 2px 4px rgba(30, 58, 95, .2) !important;
-                color: #fff !important;
-                transition: background .2s ease, box-shadow .2s ease, transform .2s ease;
+            &:hover {
+                border-color: #adb5bd !important;
+                background: #f8f9fa !important;
+                color: #495057 !important;
+            }
+        }
+    }
 
-                &:hover {
-                    background: linear-gradient(135deg, #2a4f7a 0%, #3a6fa0 100%) !important;
-                    box-shadow: 0 3px 6px rgba(30, 58, 95, .3) !important;
-                    transform: translateY(-1px);
-                }
+    // css/temp.css and the theme of Saturne colour every field of the CardPro page
+    .eventpro-note-card > input,
+    .eventpro-note-card > textarea {
+        color: #0f172a;
+    }
 
-                &:active {
-                    transform: translateY(0);
-                }
+    // Reminder of the complete event form: the fields of the direct reminder, on a soft panel
+    .wpeo-grid.grid-1 > .reminder-fields {
+        width: calc(100% - 1em) !important;
+        margin: 4px .5em 0;
+        padding: 12px !important;
+        border: 1px solid #e2e8f0;
+        border-radius: 8px;
+        background: #f8fafc;
+
+        .reedcrm-reminder-field:last-child {
+            margin-bottom: 0;
+        }
+    }
+
+    // The navy of the "+" of the contact and the project, rather than the purple of Dolibarr. !important: eldy
+    // colours .butAction with !important
+    .eventpro-submit,
+    .reedcrm-reminder-submit {
+        margin-top: 16px;
+        text-align: center;
+
+        // Written as the title of the modal, not in the capitals of eldy
+        .butAction {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            margin: 0;
+            padding: 8px 16px !important;
+            font-size: 13px !important;
+            font-weight: 600 !important;
+            line-height: 1.3 !important;
+            text-transform: none !important;
+            border: none !important;
+            border-radius: 6px !important;
+            background: linear-gradient(135deg, #1e3a5f 0%, #2a4f7a 100%) !important;
+            box-shadow: 0 2px 4px rgba(30, 58, 95, .2) !important;
+            color: #fff !important;
+            transition: background .2s ease, box-shadow .2s ease, transform .2s ease;
+
+            &:hover {
+                background: linear-gradient(135deg, #2a4f7a 0%, #3a6fa0 100%) !important;
+                box-shadow: 0 3px 6px rgba(30, 58, 95, .3) !important;
+                transform: translateY(-1px);
+            }
+
+            &:active {
+                transform: translateY(0);
             }
         }
     }
