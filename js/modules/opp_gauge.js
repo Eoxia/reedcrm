@@ -53,13 +53,14 @@ window.reedcrm.oppGauge = {
 
     document.querySelectorAll('.reedcrm-opp-gauge').forEach(self.render);
 
-    $(document).on('click', '.reedcrm-opp-gauge-steps button', function() {
+    // Only the gauge of the project card: the cards of the Pipeline draw the same one, under their own root
+    $(document).on('click', '.reedcrm-opp-gauge .reedcrm-opp-gauge-steps button', function() {
       self.pick(this.closest('.reedcrm-opp-gauge'), parseInt(this.getAttribute('data-percent'), 10));
     });
-    $(document).on('click', '.reedcrm-opp-gauge-won', function() {
+    $(document).on('click', '.reedcrm-opp-gauge .reedcrm-opp-gauge-won', function() {
       self.markWon(this.closest('.reedcrm-opp-gauge'));
     });
-    $(document).on('click', '.reedcrm-opp-gauge-lost', function() {
+    $(document).on('click', '.reedcrm-opp-gauge .reedcrm-opp-gauge-lost', function() {
       self.ask(this.closest('.reedcrm-opp-gauge'));
     });
     $(document).on('click', '.reedcrm-banner-opp-why-reasons button', function() {
