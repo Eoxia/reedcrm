@@ -1,4 +1,5 @@
 @use "sass:color";
+@use "../element/opp-gauge" as gauge;
 
 /* =============================================
  * OPPORTUNITY BOARD — the opportunities on a Kanban
@@ -76,6 +77,15 @@ $opk-tones: (
         .opk-initial {
             background: $color;
         }
+
+        // The gauge of the cards in the colour of their column, as their initials, from pale to full
+        .opk-gauge .reedcrm-opp-gauge-fill {
+            background: linear-gradient(90deg, color.mix($color, #fff, 45%), $color);
+
+            &::after {
+                border-color: $color;
+            }
+        }
     }
 }
 
@@ -152,9 +162,115 @@ $opk-tones: (
     font-weight: 600;
 }
 
+// Round as the call list button of the columns, smaller: the todo board of the project, at the right of the header
+.opk-card-todo {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex: 0 0 auto;
+    width: 24px;
+    height: 24px;
+    margin-left: auto;
+    border: 1px solid var(--saturne-primary, #63acc9);
+    border-radius: 50%;
+    background: var(--saturne-primary-soft, #ecf5f9);
+    color: var(--saturne-primary-strong, #3d8daf);
+    font-size: 11px;
+    text-decoration: none;
+    transition: color 0.15s ease, background 0.15s ease;
+
+    i {
+        color: inherit;
+    }
+
+    &:hover,
+    &:focus-visible {
+        background: var(--saturne-primary, #63acc9);
+        color: #fff;
+    }
+}
+
+// The late flag already goes to the right: the button stays beside it
+.todo-card-late-badge + .opk-card-todo {
+    margin-left: 0;
+}
+
+// The gauge of the project card, as wide as the card: its track takes the room between the faces
+.opk-card {
+    @include gauge.opp-gauge('.opk-gauge', $level-colours: false);
+    @include gauge.opp-gauge-busy('.opk-gauge');
+
+    .opk-gauge {
+        display: flex;
+        margin: 0 0 8px;
+
+        .reedcrm-opp-gauge-bar {
+            flex: 1 1 auto;
+            width: auto;
+        }
+
+        .reedcrm-opp-gauge-face:disabled,
+        .reedcrm-opp-gauge-steps button:disabled {
+            cursor: default;
+            pointer-events: none;
+        }
+    }
+}
+
+// Documents of the project: one chip per type it holds, its picto in the colour of the theme and its number
+.opk-card-elements {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+    margin-bottom: 8px;
+}
+
+.opk-card-element {
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+    padding: 1px 6px;
+    border-radius: 4px;
+    background: #f6f8fa;
+    color: #55606e;
+    font-size: 11px;
+    font-weight: 600;
+    text-decoration: none;
+
+    &:hover {
+        background: var(--saturne-primary-soft, #ecf5f9);
+        color: var(--saturne-primary-strong, #3d8daf);
+    }
+}
+
+// One line, as on the cards of the todo board: the name of the sales representative gives way, the faces never
 .opk-card .todo-card-people {
     flex-wrap: nowrap;
     min-width: 0;
+
+    .opk-salesrep {
+        flex-shrink: 1;
+    }
+}
+
+.opk-person {
+    cursor: default;
+}
+
+// The photo covers the initials, which stay under it when it cannot load
+.opk-initial {
+    position: relative;
+    overflow: hidden;
+}
+
+.opk-photo {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    border-radius: 50%;
+    background: #fff;
 }
 
 .opk-card-salesrep {
@@ -181,6 +297,13 @@ $opk-tones: (
     flex-wrap: wrap;
     align-items: center;
     gap: 6px 8px;
+    font-variant-numeric: tabular-nums;
+}
+
+// Start and end: both fit beside each other, the field of the one being changed included
+.opk-card-dates {
+    flex-wrap: wrap;
+    gap: 6px;
     font-variant-numeric: tabular-nums;
 
     .todo-date-input {

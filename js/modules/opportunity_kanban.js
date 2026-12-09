@@ -56,6 +56,29 @@ window.reedcrm.oppKanban = {
     self.initScrollbar();
     self.initSortable();
     self.initCriteriaSelects();
+    self.renderGauges($('.opk-card'));
+
+    // A photo whose thumbnail was never generated leaves the initials under it. Errors do not bubble: caught on
+    // their way down, and those raised before this script ran looked for
+    document.addEventListener('error', function(event) {
+      if (event.target.classList && event.target.classList.contains('opk-photo')) {
+        event.target.remove();
+      }
+    }, true);
+    document.querySelectorAll('.opk-photo').forEach(function(photo) {
+      if (photo.complete && photo.naturalWidth === 0) {
+        photo.remove();
+      }
+    });
+
+    // The gauge of the project card: a step sets the probability, the faces move the card to won or lost
+    $(document).on('click', '.opk-gauge .reedcrm-opp-gauge-steps button', self.pickStep);
+    $(document).on('click', '.opk-gauge .reedcrm-opp-gauge-won', function() {
+      self.moveTo($(this).closest('.opk-card'), 'won');
+    });
+    $(document).on('click', '.opk-gauge .reedcrm-opp-gauge-lost', function() {
+      self.moveTo($(this).closest('.opk-card'), 'lost');
+    });
 
     // Changed in place: title, sales representative, end date, amount and probability
     $(document).on('click', '.opk-board .opk-edit-title', self.editTitle);
@@ -104,8 +127,9 @@ window.reedcrm.oppKanban = {
   },
 
   /**
-   * Turn the criteria into select2, as the user criteria of the todo board: the sales representatives and the origins
-   * are picked through by typing, the sales representatives with their face. The few states need no search field.
+   * Turn the criteria into select2, as the user criteria of the todo board: the sales representatives, the groups and
+   * the origins are picked through by typing, the sales representatives with their face. The few states need no
+   * search field.
    *
    * @return {void}
    */
@@ -126,7 +150,16 @@ window.reedcrm.oppKanban = {
       templateResult: window.reedcrm.todoKanban.renderUserChoice,
       templateSelection: window.reedcrm.todoKanban.renderUserChoice
     }));
+    $('#search_group').select2($.extend({}, options, { minimumResultsForSearch: 0 }));
+    $('#search_tag').select2($.extend({}, options, { minimumResultsForSearch: 0 }));
     $('#search_origin').select2($.extend({}, options, { minimumResultsForSearch: 0 }));
+
+    // A group is picked to see its whole team: the connected user chosen by default would narrow it down to him
+    $('#search_group').on('change', function() {
+      if (this.value !== '0') {
+        $('#search_user').val('0').trigger('change');
+      }
+    });
   },
 
   /**
@@ -334,6 +367,183 @@ window.reedcrm.oppKanban = {
     // The probability of an opportunity won or lost is the decision itself: it changes by moving the card
     if ($board.data('editable')) {
       $card.find('.opk-card-percent').toggleClass('opk-editable opk-edit-percent', !decided);
+    }
+
+    window.reedcrm.oppKanban.renderGauge($card, $column);
+  },
+
+  /**
+   * Draw the gauges of some cards.
+   *
+   * @param  {jQuery} $cards Cards.
+   * @return {void}
+   */
+  renderGauges: function($cards) {
+    $cards.each(function() {
+      window.reedcrm.oppKanban.renderGauge($(this), $(this).closest('.opk-column'));
+    });
+  },
+
+  /**
+   * Draw the gauge of a card from its probability and its column, as the gauge of the project card draws itself
+   * (opp_gauge.js): won fills it, lost empties it.
+   *
+   * @param  {jQuery} $card   Card.
+   * @param  {jQuery} $column Column it stands in.
+   * @return {void}
+   */
+  renderGauge: function($card, $column) {
+    var gauge = $card.find('.opk-gauge')[0];
+
+    if (!gauge) {
+      return;
+    }
+
+    var kind    = $column.attr('data-kind');
+    var state   = (kind === 'won' || kind === 'lost') ? kind : 'open';
+    var percent = Math.max(0, Math.min(100, parseInt($card.attr('data-percent'), 10) || 0));
+
+    if (state === 'won') {
+      percent = 100;
+    } else if (state === 'lost') {
+      percent = 0;
+    }
+
+    var level = window.reedcrm.oppGauge.levels.filter(function(step) {
+      return step <= percent;
+    }).pop();
+
+    gauge.setAttribute('data-state', state);
+    gauge.setAttribute('data-level', String(level));
+    gauge.querySelector('.reedcrm-opp-gauge-fill').style.width = percent + '%';
+    gauge.querySelector('.reedcrm-opp-gauge-lost').setAttribute('aria-pressed', String(state === 'lost'));
+    gauge.querySelector('.reedcrm-opp-gauge-won').setAttribute('aria-pressed', String(state === 'won'));
+  },
+
+  /**
+   * A step of the gauge of a card: the probability is saved, the card going to the column of the step it reaches.
+   * 100 % is won. An opportunity won or lost is opened again first, as when its card is dragged out of the column.
+   *
+   * @return {void}
+   */
+  pickStep: function() {
+    var self     = window.reedcrm.oppKanban;
+    var $card    = $(this).closest('.opk-card');
+    var percent  = parseInt(this.getAttribute('data-percent'), 10) || 0;
+    var kind     = $card.closest('.opk-column').attr('data-kind');
+    var reopened = kind === 'won' || kind === 'lost';
+
+    if ($card.hasClass('todo-card-saving')) {
+      return;
+    }
+    if (percent >= 100) {
+      self.moveTo($card, 'won');
+      return;
+    }
+    if (!reopened && percent === (parseInt($card.attr('data-percent'), 10) || 0)) {
+      return;
+    }
+
+    // Opened again but its probability refused: the page shows where the opportunity really stands
+    var setPercent = function() {
+      self.post('updateopppercent', { percent: percent }, $card, function(response) {
+        self.placeByStep($card, percent, response);
+      }, reopened ? function() {
+        window.location.reload();
+      } : null);
+    };
+
+    if (!reopened) {
+      setPercent();
+      return;
+    }
+
+    var fail = function(response) {
+      $card.removeClass('todo-card-saving');
+      self.flag($card, 'todo-card-error');
+      self.notify(self.errorOf(response));
+    };
+
+    $card.addClass('todo-card-saving');
+    $.ajax({
+      url: self.closeUrl(),
+      type: 'POST',
+      dataType: 'json',
+      data: { token: window.saturne.toolbox.getToken(), action: 'reopen', id: $card.attr('data-project-id'), type: 'project' },
+      success: function(response) {
+        if (response && response.success) {
+          setPercent();
+        } else {
+          fail(response);
+        }
+      },
+      error: function() {
+        fail(null);
+      }
+    });
+  },
+
+  /**
+   * Move a card to the won or the lost column, as when it is dragged there: lost asks why first.
+   *
+   * @param  {jQuery} $card Card.
+   * @param  {string} kind  'won' or 'lost'.
+   * @return {void}
+   */
+  moveTo: function($card, kind) {
+    var self  = window.reedcrm.oppKanban;
+    var $from = $card.closest('.opk-column');
+    var $to   = $('.opk-column[data-kind="' + kind + '"]').first();
+
+    if (!$to.length || $to.is($from) || $card.hasClass('todo-card-saving')) {
+      return;
+    }
+
+    // Where it stood, for it to go back there when the move is given up or refused
+    $card.data('opkIndex', $from.find('.opk-sortable').children('.opk-card').index($card));
+    $to.find('.opk-sortable').prepend($card);
+    self.transfer($card, $from, $to);
+    if ($('.opk-board').data('editable')) {
+      $('.opk-sortable').sortable('refresh');
+    }
+
+    if (kind === 'lost') {
+      // The question shows beside the card, in a column that may be out of sight
+      $card[0].scrollIntoView({ block: 'nearest', inline: 'nearest' });
+      self.askLost($card, $from, $to);
+      return;
+    }
+
+    self.save($card, $from, $to, {});
+  },
+
+  /**
+   * Show a card whose probability was saved: in the column of the step the probability led to, its amounts and
+   * those of the columns following.
+   *
+   * @param  {jQuery} $card    Card.
+   * @param  {number} percent  Probability saved.
+   * @param  {Object} response Answer of updateopppercent, with the step.
+   * @return {void}
+   */
+  placeByStep: function($card, percent, response) {
+    var self  = window.reedcrm.oppKanban;
+    var $from = $card.closest('.opk-column');
+    var $to   = $('.opk-column[data-status-id="' + (parseInt(response.opp_status, 10) || 0) + '"]');
+
+    if (!$to.length || $to.attr('data-kind') !== 'open') {
+      $to = $from;
+    }
+    if (!$to.is($from)) {
+      $to.find('.opk-sortable').prepend($card);
+    }
+
+    self.reprice($card, $from, $to, parseFloat($card.attr('data-amount')) || 0, percent);
+    self.syncCard($card, $to);
+    self.tidyColumn($from);
+    self.tidyColumn($to);
+    if ($('.opk-board').data('editable')) {
+      $('.opk-sortable').sortable('refresh');
     }
   },
 
@@ -730,6 +940,7 @@ window.reedcrm.oppKanban = {
 
         $button.before(response.html);
         $body.attr('data-offset', offset + (response.loaded || 0));
+        self.renderGauges($body.children('.opk-card'));
 
         if (response.remaining > 0) {
           var label = String($('.opk-board').attr('data-load-more-label') || '%s').replace('%s', response.remaining);
@@ -968,29 +1179,13 @@ window.reedcrm.oppKanban = {
       }
 
       self.post('updateopppercent', { percent: percent }, $card, function(response) {
-        var $from = $card.closest('.opk-column');
-        var $to   = $('.opk-column[data-status-id="' + (parseInt(response.opp_status, 10) || 0) + '"]');
-
-        if (!$to.length || $to.attr('data-kind') !== 'open') {
-          $to = $from;
-        }
-        if (!$to.is($from)) {
-          $to.find('.opk-sortable').prepend($card);
-        }
-
-        self.reprice($card, $from, $to, parseFloat($card.attr('data-amount')) || 0, percent);
-        self.syncCard($card, $to);
-        self.tidyColumn($from);
-        self.tidyColumn($to);
-        if ($('.opk-board').data('editable')) {
-          $('.opk-sortable').sortable('refresh');
-        }
+        self.placeByStep($card, percent, response);
       });
     });
   },
 
   /**
-   * Change the end date of an opportunity in place, its start date going back as it was.
+   * Change the start or the end date of an opportunity in place, the other one going back as it was.
    *
    * @return {void}
    */
@@ -999,25 +1194,32 @@ window.reedcrm.oppKanban = {
     var $date  = $(this);
     var $value = $date.find('.todo-date-value');
     var $card  = $date.closest('.opk-card');
+    var bound  = $date.attr('data-bound') === 'start' ? 'start' : 'end';
 
     if ($value.hasClass('opk-editing')) {
       return;
     }
 
-    var original = $card.attr('data-date-end') || '';
+    var original = $card.attr('data-date-' + bound) || '';
 
     self.editInPlace($value, $('<input type="date" class="todo-date-input">').val(original), original, function(typed) {
-      var dateStart = $card.attr('data-date-start') || '';
+      var dates = {
+        start: $card.attr('data-date-start') || '',
+        end: $card.attr('data-date-end') || ''
+      };
+      dates[bound] = typed;
 
       // An end date before the start date is refused before the round trip
-      if (typed !== '' && dateStart !== '' && typed < dateStart) {
+      if (dates.start !== '' && dates.end !== '' && dates.end < dates.start) {
         self.flag($card, 'todo-card-error');
         return;
       }
 
-      self.post('updateoppdates', { date_start: dateStart, date_end: typed }, $card, function(response) {
-        $card.attr('data-date-end', response.end || '');
-        $value.text(response.end ? response.end_formatted : '-');
+      self.post('updateoppdates', { date_start: dates.start, date_end: dates.end }, $card, function(response) {
+        $.each(['start', 'end'], function(index, savedBound) {
+          $card.attr('data-date-' + savedBound, response[savedBound] || '');
+          $card.find('.opk-card-date[data-bound="' + savedBound + '"] .todo-date-value').text(response[savedBound] ? response[savedBound + '_formatted'] : '-');
+        });
         self.syncCard($card, $card.closest('.opk-column'));
       });
     });
@@ -1095,13 +1297,14 @@ window.reedcrm.oppKanban = {
     var before = {
       id: parseInt($wrapper.attr('data-current-user'), 10) || 0,
       initials: $wrapper.find('.opk-initial').text(),
-      name: $wrapper.find('.opk-card-salesrep').text()
+      name: $wrapper.find('.opk-card-salesrep').text(),
+      photo: $wrapper.find('.opk-photo').attr('src') || ''
     };
 
     self.closeDropdowns();
-    self.paintSalesRep($wrapper, userId, userId > 0 ? String($option.attr('data-initial') || '') : '?', userId > 0 ? $option.text().trim() : '');
+    self.paintSalesRep($wrapper, userId, userId > 0 ? String($option.attr('data-initial') || '') : '?', userId > 0 ? $option.text().trim() : '', String($option.attr('data-photo') || ''));
     self.post('updateoppsalesrep', { salesrepid: userId }, $card, null, function() {
-      self.paintSalesRep($wrapper, before.id, before.initials, before.id > 0 ? before.name : '');
+      self.paintSalesRep($wrapper, before.id, before.initials, before.id > 0 ? before.name : '', before.photo);
     });
   },
 
@@ -1112,11 +1315,26 @@ window.reedcrm.oppKanban = {
    * @param  {number} userId   User, 0 for none.
    * @param  {string} initials Initials of the user.
    * @param  {string} fullname Name of the user, empty for none.
+   * @param  {string} photo    Thumbnail of the user, empty for none.
    * @return {void}
    */
-  paintSalesRep: function($wrapper, userId, initials, fullname) {
+  paintSalesRep: function($wrapper, userId, initials, fullname, photo) {
+    var $initial = $wrapper.find('.opk-initial');
+    var $others  = $wrapper.siblings('.opk-person');
+
+    // The new sales representative may be one of the other people of the card: he shows once
+    $others.each(function() {
+      $(this).toggle((parseInt($(this).attr('data-user-id'), 10) || 0) !== userId);
+    });
+    $wrapper.siblings('.todo-separator').toggle($others.filter(function() {
+      return (parseInt($(this).attr('data-user-id'), 10) || 0) !== userId;
+    }).length > 0);
+
     $wrapper.attr('data-current-user', userId);
-    $wrapper.find('.opk-initial').text(userId > 0 ? initials : '?').toggleClass('opk-initial-empty', userId <= 0);
+    $initial.text(userId > 0 ? initials : '?').toggleClass('opk-initial-empty', userId <= 0);
+    if (userId > 0 && photo) {
+      $initial.append($('<img class="opk-photo" alt="" loading="lazy">').attr('src', photo));
+    }
     $wrapper.find('.opk-card-salesrep')
       .text(userId > 0 ? fullname : ($('.opk-board').attr('data-no-salesrep-label') || ''))
       .toggleClass('opk-card-salesrep-empty', userId <= 0);

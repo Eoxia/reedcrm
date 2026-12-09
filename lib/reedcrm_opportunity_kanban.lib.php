@@ -132,42 +132,43 @@ function reedcrmOppKanbanPrice(float $amount): string
 /**
  * Read the criteria of the board
  *
- * Same reading as the todo board (reedcrmTodoGetFilters()): the filter bar always posts `filtered`, a page opened
- * without it finds the criteria last searched, kept per entity in the session, and only the reset link wipes them.
- * The calls of the board itself (next page of a column, call list of a column) come without criteria: they work on
- * the ones the board was drawn with. An untouched board shows the opportunities of the connected user, as the todo
- * board shows his events.
+ * The board always opens on the open opportunities of the connected user: the filter bar posts `filtered` with its
+ * criteria, a page opened without it takes the default ones, whatever was searched before. The criteria the board is
+ * drawn with are kept per entity in the session for the calls of the board itself (next page of a column, call list
+ * of a column), which come without criteria.
  *
- * @return array Criteria: state (see reedcrmOppKanbanGetStates()), user (sales representative), origin, search
+ * @param  bool  $boardCall True for a call of the board itself: it works on the criteria the board was drawn with
+ * @return array            Criteria: state (see reedcrmOppKanbanGetStates()), user (sales representative), group (of
+ *                          the sales representative), tag (of the project), origin, search
  */
-function reedcrmOppKanbanGetFilters(): array
+function reedcrmOppKanbanGetFilters(bool $boardCall = false): array
 {
     global $conf, $user;
 
-    $defaults   = ['state' => 'open', 'user' => (int) $user->id, 'origin' => 0, 'search' => ''];
+    $defaults   = ['state' => 'open', 'user' => (int) $user->id, 'group' => 0, 'tag' => 0, 'origin' => 0, 'search' => ''];
     $sessionKey = 'reedcrm_oppkanban_filters_' . (int) $conf->entity;
 
-    if (GETPOSTINT('removefilter')) {
-        unset($_SESSION[$sessionKey]);
-
-        return $defaults;
-    }
-
-    if (!GETPOSTINT('filtered')) {
+    if ($boardCall) {
         $filters = array_merge($defaults, array_intersect_key((array) ($_SESSION[$sessionKey] ?? []), $defaults));
-    } else {
+    } elseif (GETPOSTINT('filtered') && !GETPOSTINT('removefilter')) {
         $filters = [
             'state'  => GETPOST('search_state', 'aZ09'),
             'user'   => GETPOSTINT('search_user'),
+            'group'  => GETPOSTINT('search_group'),
+            'tag'    => GETPOSTINT('search_tag'),
             'origin' => GETPOSTINT('search_origin'),
             'search' => trim(GETPOST('search_text', 'alphanohtml')),
         ];
+    } else {
+        $filters = $defaults;
     }
 
     if (!in_array($filters['state'], reedcrmOppKanbanGetStates(), true)) {
         $filters['state'] = 'open';
     }
     $filters['user']   = (int) $filters['user'];
+    $filters['group']  = (int) $filters['group'];
+    $filters['tag']    = (int) $filters['tag'];
     $filters['origin'] = (int) $filters['origin'];
     $filters['search'] = (string) $filters['search'];
 
@@ -227,12 +228,22 @@ function reedcrmOppKanbanGetWhere(DoliDB $db, User $user, array $filters): strin
         $sql .= " AND ls.code = 'LOST'";
     }
 
-    // Sales representative of the opportunity, the project leader standing in for him, as on the cards
     if ($filters['user'] > 0) {
-        $sql .= ' AND EXISTS (SELECT 1 FROM ' . MAIN_DB_PREFIX . 'element_contact as ec';
-        $sql .= ' INNER JOIN ' . MAIN_DB_PREFIX . 'c_type_contact as ctc ON ctc.rowid = ec.fk_c_type_contact';
-        $sql .= " WHERE ec.element_id = t.rowid AND ctc.element = 'project' AND ctc.source = 'internal'";
-        $sql .= " AND ctc.code IN ('SALESREPINTERNAL', 'PROJECTLEADER') AND ec.fk_socpeople = " . ((int) $filters['user']) . ')';
+        $sql .= ' AND ' . reedcrmOppKanbanGetSalesRepCondition((string) ((int) $filters['user']));
+    }
+
+    // Same membership as the sales team of the goals (reedcrm_sales_team_get_user_ids())
+    if ($filters['group'] > 0) {
+        $groupSql  = 'SELECT ugu.fk_user FROM ' . MAIN_DB_PREFIX . 'usergroup_user as ugu';
+        $groupSql .= ' WHERE ugu.fk_usergroup = ' . ((int) $filters['group']) . ' AND ugu.entity IN (' . getEntity('usergroup') . ')';
+
+        $sql .= ' AND ' . reedcrmOppKanbanGetSalesRepCondition($groupSql);
+    }
+
+    // The tag or one of its sub tags
+    if ($filters['tag'] > 0) {
+        $sql .= ' AND EXISTS (SELECT 1 FROM ' . MAIN_DB_PREFIX . 'categorie_project as cp';
+        $sql .= ' WHERE cp.fk_project = t.rowid AND cp.fk_categorie IN (' . implode(',', reedcrmOppKanbanGetTagBranch($db, $filters['tag'])) . '))';
     }
 
     if ($filters['origin'] > 0) {
@@ -242,6 +253,23 @@ function reedcrmOppKanbanGetWhere(DoliDB $db, User $user, array $filters): strin
     if ($filters['search'] !== '') {
         $sql .= natural_search(['t.ref', 't.title', 's.nom', 's.name_alias'], $filters['search']);
     }
+
+    return $sql;
+}
+
+/**
+ * Condition keeping the opportunities whose sales representative is among some users, the project leader standing in
+ * for him, as on the cards
+ *
+ * @param  string $usersSql ID of a user, or a subquery selecting user IDs
+ * @return string           SQL condition
+ */
+function reedcrmOppKanbanGetSalesRepCondition(string $usersSql): string
+{
+    $sql  = 'EXISTS (SELECT 1 FROM ' . MAIN_DB_PREFIX . 'element_contact as ec';
+    $sql .= ' INNER JOIN ' . MAIN_DB_PREFIX . 'c_type_contact as ctc ON ctc.rowid = ec.fk_c_type_contact';
+    $sql .= " WHERE ec.element_id = t.rowid AND ctc.element = 'project' AND ctc.source = 'internal'";
+    $sql .= " AND ctc.code IN ('SALESREPINTERNAL', 'PROJECTLEADER') AND ec.fk_socpeople IN (" . $usersSql . '))';
 
     return $sql;
 }
@@ -402,11 +430,22 @@ function reedcrmOppKanbanGetCards(DoliDB $db, User $user, array $filters, array 
             'ref'            => (string) $obj->ref,
             'title'          => (string) $obj->title,
             'url'            => DOL_URL_ROOT . '/projet/card.php?id=' . ((int) $obj->rowid),
+            // The events of the project, whoever has to do them, as a search of the todo board: the criteria it kept
+            // would hide some of them
+            'todo_url'       => dol_buildpath('/reedcrm/view/todo_list.php', 1) . '?' . http_build_query([
+                'filtered'         => 1,
+                'search_user'      => 0,
+                'search_project'   => (int) $obj->rowid,
+                'search_hide_auto' => 1,
+                'mainmenu'         => 'reedcrm',
+                'leftmenu'         => 'reedcrmtodo',
+            ]),
             'soc_id'         => (int) $obj->fk_soc,
             'soc_name'       => (string) $obj->soc_name,
             'soc_url'        => (int) $obj->fk_soc > 0 ? DOL_URL_ROOT . '/societe/card.php?socid=' . ((int) $obj->fk_soc) : '',
+            'date_start'     => !empty($dateStart) ? dol_print_date($dateStart, 'day') : '',
             'date_end'       => !empty($dateEnd) ? dol_print_date($dateEnd, 'day') : '',
-            // The way the date pickers read them, the start date going back with the end date when the latter is changed
+            // The way the date pickers read them, each date going back with the other one when it is changed
             'date_start_raw' => !empty($dateStart) ? dol_print_date($dateStart, '%Y-%m-%d') : '',
             'date_end_raw'   => !empty($dateEnd) ? dol_print_date($dateEnd, '%Y-%m-%d') : '',
             // Won and lost are decided, only an opportunity still open runs late
@@ -420,38 +459,122 @@ function reedcrmOppKanbanGetCards(DoliDB $db, User $user, array $filters, array 
             'contact_phone'  => trim((string) $obj->projectphone),
             'contact_email'  => trim((string) $obj->reedcrm_email),
             'salesrep'       => [],
+            'people'         => [],
+            'elements'       => [],
+            // The overview of the project lists them all
+            'elements_url'   => DOL_URL_ROOT . '/projet/element.php?id=' . ((int) $obj->rowid),
         ];
     }
     $db->free($resql);
 
-    foreach (reedcrmOppKanbanGetSalesReps($db, array_keys($cards)) as $projectId => $salesRep) {
-        $cards[$projectId]['salesrep'] = $salesRep;
+    // The first person is the sales representative changed in place, the others are shown beside him
+    foreach (reedcrmOppKanbanGetSalesReps($db, array_keys($cards)) as $projectId => $people) {
+        $cards[$projectId]['salesrep'] = array_shift($people);
+        $cards[$projectId]['people']   = $people;
+    }
+    foreach (reedcrmOppKanbanGetElementCounts($db, $user, array_keys($cards)) as $projectId => $elements) {
+        $cards[$projectId]['elements'] = $elements;
     }
 
     return array_values($cards);
 }
 
 /**
- * Sales representative of each opportunity: its internal sales representative contact, its project leader otherwise
+ * Documents linked to a project that a card counts, each one only with its module enabled and the right to read it
+ *
+ * @param  User  $user Connected user
+ * @return array       [type => table, project field, entity element, picto, translation key of the count]
+ */
+function reedcrmOppKanbanGetElementTypes(User $user): array
+{
+    $types = [
+        'propal'    => ['module' => 'propal', 'right' => ['propal', 'lire'], 'table' => 'propal', 'field' => 'fk_projet', 'entity' => 'propal', 'picto' => 'propal', 'label' => 'OppKanbanElementsPropal'],
+        'commande'  => ['module' => 'order', 'right' => ['commande', 'lire'], 'table' => 'commande', 'field' => 'fk_projet', 'entity' => 'commande', 'picto' => 'order', 'label' => 'OppKanbanElementsOrder'],
+        'facture'   => ['module' => 'invoice', 'right' => ['facture', 'lire'], 'table' => 'facture', 'field' => 'fk_projet', 'entity' => 'invoice', 'picto' => 'bill', 'label' => 'OppKanbanElementsInvoice'],
+        'contrat'   => ['module' => 'contract', 'right' => ['contrat', 'lire'], 'table' => 'contrat', 'field' => 'fk_projet', 'entity' => 'contract', 'picto' => 'contract', 'label' => 'OppKanbanElementsContract'],
+        'fichinter' => ['module' => 'intervention', 'right' => ['ficheinter', 'lire'], 'table' => 'fichinter', 'field' => 'fk_projet', 'entity' => 'intervention', 'picto' => 'intervention', 'label' => 'OppKanbanElementsIntervention'],
+        'ticket'    => ['module' => 'ticket', 'right' => ['ticket', 'read'], 'table' => 'ticket', 'field' => 'fk_project', 'entity' => 'ticket', 'picto' => 'ticket', 'label' => 'OppKanbanElementsTicket'],
+    ];
+
+    return array_filter($types, function (array $type) use ($user) {
+        return isModEnabled($type['module']) && $user->hasRight($type['right'][0], $type['right'][1]);
+    });
+}
+
+/**
+ * Number of documents of each type linked to each opportunity, in a single query for a page of cards
+ *
+ * @param  DoliDB $db         Database handler
+ * @param  User   $user       Connected user
+ * @param  int[]  $projectIds Project IDs
+ * @return array              [project ID => [type => ['count', 'picto', 'label']]], only the types it holds
+ */
+function reedcrmOppKanbanGetElementCounts(DoliDB $db, User $user, array $projectIds): array
+{
+    $projectIds = array_filter(array_map('intval', $projectIds));
+    $types      = reedcrmOppKanbanGetElementTypes($user);
+    if (empty($projectIds) || empty($types)) {
+        return [];
+    }
+
+    $queries = [];
+    foreach ($types as $key => $type) {
+        $queries[] = "SELECT '" . $key . "' as type, d." . $type['field'] . ' as fk_project, COUNT(d.rowid) as nb'
+            . ' FROM ' . MAIN_DB_PREFIX . $type['table'] . ' as d'
+            . ' WHERE d.' . $type['field'] . ' IN (' . implode(',', $projectIds) . ')'
+            . ' AND d.entity IN (' . getEntity($type['entity']) . ')'
+            . ' GROUP BY d.' . $type['field'];
+    }
+
+    $resql = $db->query(implode(' UNION ALL ', $queries));
+    if (!$resql) {
+        dol_syslog(__FUNCTION__ . ': ' . $db->lasterror(), LOG_ERR);
+        return [];
+    }
+
+    $counts = [];
+    while ($obj = $db->fetch_object($resql)) {
+        $counts[(int) $obj->fk_project][$obj->type] = (int) $obj->nb;
+    }
+    $db->free($resql);
+
+    // In the order of the types, the one of the sale
+    $elements = [];
+    foreach ($counts as $projectId => $projectCounts) {
+        foreach ($types as $key => $type) {
+            if (!empty($projectCounts[$key])) {
+                $elements[$projectId][$key] = ['count' => $projectCounts[$key], 'picto' => $type['picto'], 'label' => $type['label']];
+            }
+        }
+    }
+
+    return $elements;
+}
+
+/**
+ * People of each opportunity: its internal sales representatives, then its project leaders, each user once. The first
+ * one is the sales representative of the card, a project leader standing in for him when there is none
  *
  * @param  DoliDB $db         Database handler
  * @param  int[]  $projectIds Project IDs
- * @return array              [project ID => user infos of reedcrmTodoBuildUserInfos()]
+ * @return array              [project ID => list of user infos of reedcrmTodoBuildUserInfos(), with their 'role']
  */
 function reedcrmOppKanbanGetSalesReps(DoliDB $db, array $projectIds): array
 {
+    global $langs;
+
     $projectIds = array_filter(array_map('intval', $projectIds));
     if (empty($projectIds)) {
         return [];
     }
 
-    $sql  = 'SELECT ec.element_id, u.rowid, u.firstname, u.lastname, u.photo, u.entity';
+    $sql  = 'SELECT ec.element_id, ctc.code, ctc.libelle, u.rowid, u.firstname, u.lastname, u.photo, u.entity';
     $sql .= ' FROM ' . MAIN_DB_PREFIX . 'element_contact as ec';
     $sql .= ' INNER JOIN ' . MAIN_DB_PREFIX . 'c_type_contact as ctc ON ctc.rowid = ec.fk_c_type_contact';
     $sql .= ' INNER JOIN ' . MAIN_DB_PREFIX . 'user as u ON u.rowid = ec.fk_socpeople';
     $sql .= " WHERE ctc.element = 'project' AND ctc.source = 'internal' AND ctc.code IN ('SALESREPINTERNAL', 'PROJECTLEADER')";
     $sql .= ' AND ec.element_id IN (' . implode(',', $projectIds) . ')';
-    // The sales representative first, then the first one linked
+    // The sales representatives first, then the project leaders, each in the order they were linked
     $sql .= " ORDER BY ec.element_id, CASE WHEN ctc.code = 'SALESREPINTERNAL' THEN 0 ELSE 1 END, ec.rowid";
 
     $resql = $db->query($sql);
@@ -462,11 +585,22 @@ function reedcrmOppKanbanGetSalesReps(DoliDB $db, array $projectIds): array
 
     $salesReps = [];
     while ($obj = $db->fetch_object($resql)) {
-        if (!isset($salesReps[(int) $obj->element_id])) {
-            $salesReps[(int) $obj->element_id] = reedcrmTodoBuildUserInfos($obj);
+        $projectId = (int) $obj->element_id;
+        // A user both sales representative and project leader shows once, as the first
+        if (isset($salesReps[$projectId][(int) $obj->rowid])) {
+            continue;
         }
+
+        $roleKey = 'TypeContact_project_internal_' . $obj->code;
+        $role    = $langs->trans($roleKey);
+
+        $salesReps[$projectId][(int) $obj->rowid] = reedcrmTodoBuildUserInfos($obj) + [
+            'role' => $role !== $roleKey ? $role : (string) $obj->libelle,
+        ];
     }
     $db->free($resql);
+
+    $salesReps = array_map('array_values', $salesReps);
 
     return $salesReps;
 }
@@ -495,6 +629,89 @@ function reedcrmOppKanbanGetOrigins(DoliDB $db): array
     asort($origins, SORT_NATURAL | SORT_FLAG_CASE);
 
     return $origins;
+}
+
+/**
+ * Tags of the projects, for the criteria selector: each one with its parents in its label, its tree read once
+ *
+ * @param  DoliDB $db   Database handler
+ * @param  User   $user Connected user
+ * @return array        [tag ID => ['label' => full label, 'path' => IDs of the tag and of its parents]], empty without
+ *                      the module or the right to read the tags
+ */
+function reedcrmOppKanbanGetTags(DoliDB $db, User $user): array
+{
+    static $tags = null;
+
+    if ($tags !== null) {
+        return $tags;
+    }
+
+    $tags = [];
+    if (!isModEnabled('category') || !$user->hasRight('categorie', 'lire')) {
+        return $tags;
+    }
+
+    require_once DOL_DOCUMENT_ROOT . '/categories/class/categorie.class.php';
+
+    $category = new Categorie($db);
+    $tree     = $category->get_full_arbo(Categorie::TYPE_PROJECT);
+    if (!is_array($tree)) {
+        return $tags;
+    }
+
+    foreach ($tree as $node) {
+        // fullpath reads "_<parent>_<child>"
+        $tags[(int) $node['id']] = [
+            'label' => (string) $node['fulllabel'],
+            'path'  => array_map('intval', array_filter(explode('_', (string) $node['fullpath']), function (string $id): bool {
+                return $id !== '';
+            })),
+        ];
+    }
+
+    return $tags;
+}
+
+/**
+ * A tag and its sub tags, whose projects the tag criteria keeps
+ *
+ * @param  DoliDB $db    Database handler
+ * @param  int    $tagId Tag picked
+ * @return int[]         IDs of the tag and of the tags under it
+ */
+function reedcrmOppKanbanGetTagBranch(DoliDB $db, int $tagId): array
+{
+    global $user;
+
+    $branch = [$tagId];
+    foreach (reedcrmOppKanbanGetTags($db, $user) as $id => $tag) {
+        if ($id !== $tagId && in_array($tagId, $tag['path'], true)) {
+            $branch[] = $id;
+        }
+    }
+
+    return $branch;
+}
+
+/**
+ * User groups of the entity, for the criteria selector
+ *
+ * @param  DoliDB $db Database handler
+ * @return array      [group ID => name]
+ */
+function reedcrmOppKanbanGetGroups(DoliDB $db): array
+{
+    $groups = [];
+    $resql  = $db->query('SELECT rowid, nom FROM ' . MAIN_DB_PREFIX . 'usergroup WHERE entity IN (' . getEntity('usergroup') . ') ORDER BY nom');
+    if ($resql) {
+        while ($obj = $db->fetch_object($resql)) {
+            $groups[(int) $obj->rowid] = (string) $obj->nom;
+        }
+        $db->free($resql);
+    }
+
+    return $groups;
 }
 
 /**

@@ -19,7 +19,8 @@
  * \file    core/tpl/oppkanban/opportunity_kanban_card.tpl.php
  * \ingroup reedcrm
  * \brief   Card of an opportunity on the opportunity board, with the classes of the cards of the todo board: title,
- *          sales representative, end date, amount and probability are changed in place
+ *          sales representative, dates, amount and probability are changed in place, the probability on the gauge of
+ *          the project card too, and the documents of the project are counted
  *
  * Rendered by opportunity_kanban_board.tpl.php or view/opportunity_kanban.php (inherits its scope). Expects:
  * - $card              array     One card of reedcrmOppKanbanGetCards()
@@ -34,7 +35,7 @@ $cardPercentEditable = $permissionToWrite && $card['decided'] === false;
      data-amount="<?php echo (float) $card['amount']; ?>" data-percent="<?php echo $card['percent'] !== null ? $card['percent'] : ''; ?>"
      data-date-start="<?php echo dol_escape_htmltag($card['date_start_raw']); ?>" data-date-end="<?php echo dol_escape_htmltag($card['date_end_raw']); ?>">
 
-    <!-- Reference + late flag -->
+    <!-- Reference + late flag + todo board of the project -->
     <div class="todo-card-header">
         <a href="<?php echo $card['url']; ?>" class="todo-card-ref" target="_blank">
             <i class="fas fa-external-link-alt"></i> <?php echo dol_escape_htmltag($card['ref']); ?>
@@ -44,6 +45,29 @@ $cardPercentEditable = $permissionToWrite && $card['decided'] === false;
                 <i class="fas fa-exclamation-circle"></i> <?php echo $langs->trans('TodoLateEvent'); ?>
             </span>
         <?php endif; ?>
+        <a href="<?php echo dol_escape_htmltag($card['todo_url']); ?>" class="opk-card-todo" target="_blank"
+           title="<?php echo dol_escape_htmltag($langs->transnoentities('OppKanbanSeeTodo')); ?>"
+           aria-label="<?php echo dol_escape_htmltag($langs->transnoentities('OppKanbanSeeTodo')); ?>">
+            <i class="fas fa-clipboard-check"></i>
+        </a>
+    </div>
+
+    <?php // The gauge of the project card (_opp-gauge.scss), drawn by opportunity_kanban.js from the card and its
+    // column: a step sets the probability, 100 % and the happy face move the card to won, the sad face to lost ?>
+    <div class="opk-gauge reedcrm-opp-gauge-controls">
+        <button type="button" class="reedcrm-opp-gauge-face reedcrm-opp-gauge-lost" title="<?php echo dol_escape_htmltag($langs->trans('OppStatusLOST')); ?>"
+                aria-label="<?php echo dol_escape_htmltag($langs->trans('OppStatusLOST')); ?>" aria-pressed="false"<?php echo $permissionToWrite ? '' : ' disabled'; ?>>&#x1F622;</button>
+        <span class="reedcrm-opp-gauge-bar">
+            <span class="reedcrm-opp-gauge-fill"></span>
+            <span class="reedcrm-opp-gauge-steps">
+                <?php foreach ([20, 40, 60, 80, 100] as $gaugeStep) : ?>
+                    <button type="button" data-percent="<?php echo $gaugeStep; ?>" title="<?php echo $gaugeStep; ?> %"
+                            aria-label="<?php echo dol_escape_htmltag($langs->trans('ReedCRMBannerProbabilityStep', $gaugeStep . ' %')); ?>"<?php echo $permissionToWrite ? '' : ' disabled'; ?>></button>
+                <?php endforeach; ?>
+            </span>
+        </span>
+        <button type="button" class="reedcrm-opp-gauge-face reedcrm-opp-gauge-won" title="<?php echo dol_escape_htmltag($langs->trans('OppStatusWON')); ?>"
+                aria-label="<?php echo dol_escape_htmltag($langs->trans('OppStatusWON')); ?>" aria-pressed="false"<?php echo $permissionToWrite ? '' : ' disabled'; ?>>&#x1F60D;</button>
     </div>
 
     <!-- Title of the opportunity, the reference above opening it -->
@@ -75,11 +99,12 @@ $cardPercentEditable = $permissionToWrite && $card['decided'] === false;
         </div>
     <?php endif; ?>
 
-    <!-- Sales representative, coloured as the column, picked from the users of the board -->
+    <!-- On one line as on the cards of the todo board: the sales representative, coloured as the column and picked from
+         the users of the board, then the other people. Their photo covers their initials, left when it cannot load -->
     <div class="todo-card-people">
         <div class="todo-owner-wrapper opk-salesrep<?php echo $permissionToWrite ? ' opk-edit-salesrep' : ''; ?>" data-current-user="<?php echo !empty($card['salesrep']) ? $card['salesrep']['id'] : 0; ?>"
              title="<?php echo dol_escape_htmltag($permissionToWrite ? $langs->trans('OppKanbanChangeSalesRep') : ''); ?>">
-            <span class="todo-initial opk-initial<?php echo empty($card['salesrep']) ? ' opk-initial-empty' : ''; ?>"><?php echo dol_escape_htmltag(!empty($card['salesrep']) ? $card['salesrep']['initials'] : '?'); ?></span>
+            <span class="todo-initial opk-initial<?php echo empty($card['salesrep']) ? ' opk-initial-empty' : ''; ?>"><?php echo dol_escape_htmltag(!empty($card['salesrep']) ? $card['salesrep']['initials'] : '?'); ?><?php if (!empty($card['salesrep']['photo'])) : ?><img class="opk-photo" src="<?php echo dol_escape_htmltag($card['salesrep']['photo']); ?>" alt="" loading="lazy"><?php endif; ?></span>
             <span class="opk-card-salesrep<?php echo empty($card['salesrep']) ? ' opk-card-salesrep-empty' : ''; ?>"><?php echo dol_escape_htmltag(!empty($card['salesrep']) ? $card['salesrep']['fullname'] : $langs->trans('OppKanbanNoSalesRep')); ?></span>
             <?php if ($permissionToWrite) : ?>
                 <div class="todo-owner-dropdown">
@@ -88,15 +113,40 @@ $cardPercentEditable = $permissionToWrite && $card['decided'] === false;
                 </div>
             <?php endif; ?>
         </div>
+        <?php // The other sales representatives and project leaders, their name and role told on hover ?>
+        <?php if (!empty($card['people'])) : ?>
+            <span class="todo-separator">|</span>
+            <?php foreach ($card['people'] as $person) : ?>
+                <span class="todo-initial opk-initial opk-person" data-user-id="<?php echo $person['id']; ?>" title="<?php echo dol_escape_htmltag($person['fullname'] . ' - ' . $person['role']); ?>"><?php echo dol_escape_htmltag($person['initials']); ?><?php if (!empty($person['photo'])) : ?><img class="opk-photo" src="<?php echo dol_escape_htmltag($person['photo']); ?>" alt="" loading="lazy"><?php endif; ?></span>
+            <?php endforeach; ?>
+        <?php endif; ?>
     </div>
 
-    <!-- End date, amount and probability -->
+    <!-- Start and end dates, on a row of their own as on the cards of the todo board -->
+    <?php if ($permissionToWrite || $card['date_start'] !== '' || $card['date_end'] !== '') : ?>
+        <div class="todo-dates-row opk-card-dates">
+            <?php foreach (['start' => ['DateStart', 'fa-calendar-plus'], 'end' => ['DateEnd', 'fa-calendar-check']] as $bound => $dateDisplay) : ?>
+                <span class="todo-date opk-card-date<?php echo $permissionToWrite ? ' todo-editable-date opk-edit-date' : ''; ?>" data-bound="<?php echo $bound; ?>" title="<?php echo dol_escape_htmltag($langs->trans($dateDisplay[0])); ?>">
+                    <i class="fas <?php echo $dateDisplay[1]; ?>"></i> <span class="todo-date-value"><?php echo $card['date_' . $bound] !== '' ? dol_escape_htmltag($card['date_' . $bound]) : '-'; ?></span>
+                </span>
+            <?php endforeach; ?>
+        </div>
+    <?php endif; ?>
+
+    <!-- Documents of the project, only the types it holds, on a row of their own -->
+    <?php if (!empty($card['elements'])) : ?>
+        <div class="opk-card-elements">
+            <?php foreach ($card['elements'] as $element) : ?>
+                <a class="opk-card-element" href="<?php echo dol_escape_htmltag($card['elements_url']); ?>" target="_blank"
+                   title="<?php echo dol_escape_htmltag($langs->transnoentities($element['label'], $element['count'])); ?>">
+                    <?php echo img_picto('', $element['picto']); ?><span><?php echo $element['count']; ?></span>
+                </a>
+            <?php endforeach; ?>
+        </div>
+    <?php endif; ?>
+
+    <!-- Amount and probability -->
     <div class="opk-card-footer">
-        <?php if ($permissionToWrite || $card['date_end'] !== '') : ?>
-            <span class="todo-date opk-card-date<?php echo $permissionToWrite ? ' todo-editable-date opk-edit-date' : ''; ?>" title="<?php echo dol_escape_htmltag($langs->trans('DateEnd')); ?>">
-                <i class="fas fa-calendar-check"></i> <span class="todo-date-value"><?php echo $card['date_end'] !== '' ? dol_escape_htmltag($card['date_end']) : '-'; ?></span>
-            </span>
-        <?php endif; ?>
         <span class="opk-card-amount<?php echo $permissionToWrite ? ' opk-editable opk-edit-amount' : ''; ?>" title="<?php echo dol_escape_htmltag($langs->trans('OpportunityAmount')); ?>"><?php echo dol_escape_htmltag($card['amount_fmt']); ?></span>
         <span class="opk-card-percent<?php echo $cardPercentEditable ? ' opk-editable opk-edit-percent' : ''; ?>" title="<?php echo dol_escape_htmltag($langs->trans('OpportunityProbability')); ?>"><?php echo $card['percent'] !== null ? $card['percent'] . ' %' : '- %'; ?></span>
     </div>

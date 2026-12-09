@@ -8,6 +8,9 @@
 // the card (see the end of the file).
 // Most blocks carry inline styles, hence the !important.
 
+// Probability gauge, shared with the cards of the Pipeline: its colours ($gauge-*) and its rules
+@use "opp-gauge" as *;
+
 $card-ink: #0f172a;
 $card-text: #334155;
 $card-muted: #64748b;
@@ -26,20 +29,6 @@ $picto-user: #79633f;
 $picto-origin: #986c6a;
 $picto-money: #65953d;
 $picto-date: #906080;
-
-// Probability gauge: tint and colour of the fill from each level, track, faces and question of a loss
-$gauge-levels: (0 #fca5a5 #ef4444, 20 #fdba74 #f97316, 40 #fcd34d #f59e0b, 60 #93c5fd #3b82f6, 80 #5eead4 #14b8a6, 100 #86efac #22c55e);
-$gauge-track: #e9eef5;
-$gauge-lost: #ef4444;
-$gauge-lost-pale: #fee2e2;
-$gauge-lost-ring: #fca5a5;
-$gauge-lost-soft: #fef2f2;
-$gauge-lost-line: #fecaca;
-$gauge-lost-chip: #fecaca;
-$gauge-lost-text: #dc2626;
-$gauge-won-pale: #dcfce7;
-$gauge-won-ring: #86efac;
-$gauge-won-text: #16a34a;
 
 body.reedcrm-banner-card {
 
@@ -558,172 +547,7 @@ body.reedcrm-banner-card {
             }
         }
 
-        .reedcrm-opp-gauge-controls {
-            display: inline-flex;
-            align-items: center;
-            gap: 6px;
-        }
-
-        // The faces stay discreet until hovered or pressed
-        .reedcrm-opp-gauge-face {
-            box-sizing: border-box;
-            width: 24px;
-            height: 24px;
-            margin: 0;
-            padding: 0;
-            font-size: 15px;
-            line-height: 24px;
-            text-align: center;
-            background: transparent;
-            border: 0;
-            border-radius: 50%;
-            cursor: pointer;
-            opacity: 0.45;
-            filter: grayscale(1);
-            transition: opacity 0.2s, filter 0.2s, transform 0.15s, background-color 0.2s, box-shadow 0.2s;
-
-            &:hover,
-            &:focus-visible {
-                opacity: 1;
-                filter: none;
-                transform: scale(1.15);
-            }
-        }
-
-        .reedcrm-opp-gauge-lost[aria-pressed="true"],
-        .reedcrm-opp-gauge-won[aria-pressed="true"] {
-            opacity: 1;
-            filter: none;
-        }
-
-        .reedcrm-opp-gauge-lost[aria-pressed="true"] {
-            background: $gauge-lost-pale;
-            box-shadow: inset 0 0 0 1px $gauge-lost-ring;
-        }
-
-        .reedcrm-opp-gauge-won[aria-pressed="true"] {
-            background: $gauge-won-pale;
-            box-shadow: inset 0 0 0 1px $gauge-won-ring;
-        }
-
-        // Track, rounded and slightly sunk
-        .reedcrm-opp-gauge-bar {
-            position: relative;
-            display: block;
-            flex: none;
-            width: 110px;
-            height: 8px;
-            // The knob stands out of the track at both ends: room for it before the faces
-            margin: 0 5px;
-            background: $gauge-track;
-            border-radius: 999px;
-            box-shadow: inset 0 1px 2px rgba(15, 23, 42, 0.1);
-        }
-
-        // Fill, with a knob at its end
-        .reedcrm-opp-gauge-fill {
-            position: absolute;
-            top: 0;
-            bottom: 0;
-            left: 0;
-            width: 0;
-            border-radius: 999px;
-            transition: width 0.3s cubic-bezier(0.4, 0, 0.2, 1);
-
-            &::after {
-                content: "";
-                position: absolute;
-                top: 50%;
-                right: -6px;
-                z-index: 2;
-                box-sizing: border-box;
-                width: 12px;
-                height: 12px;
-                background: #fff;
-                border: 2px solid $card-faint;
-                border-radius: 50%;
-                box-shadow: 0 1px 3px rgba(15, 23, 42, 0.25);
-                transform: translateY(-50%);
-                transition: border-color 0.3s;
-            }
-        }
-
-        // Lost, or about to be: an empty track, no knob
-        .reedcrm-opp-gauge[data-state="lost"],
-        .reedcrm-opp-gauge-asking {
-            .reedcrm-opp-gauge-fill::after {
-                display: none;
-            }
-        }
-
-        // Dots between the steps
-        .reedcrm-opp-gauge-bar::after {
-            content: "";
-            position: absolute;
-            inset: 0;
-            z-index: 1;
-            pointer-events: none;
-            background:
-                radial-gradient(circle, rgba(255, 255, 255, 0.9) 1.5px, transparent 2px) 20% 50% / 4px 4px no-repeat,
-                radial-gradient(circle, rgba(255, 255, 255, 0.9) 1.5px, transparent 2px) 40% 50% / 4px 4px no-repeat,
-                radial-gradient(circle, rgba(255, 255, 255, 0.9) 1.5px, transparent 2px) 60% 50% / 4px 4px no-repeat,
-                radial-gradient(circle, rgba(255, 255, 255, 0.9) 1.5px, transparent 2px) 80% 50% / 4px 4px no-repeat;
-        }
-
-        // One step a fifth of the track, taller than the track to be easy to hit. Hovered, the step shows on the track
-        .reedcrm-opp-gauge-steps {
-            position: absolute;
-            top: -8px;
-            right: 0;
-            bottom: -8px;
-            left: 0;
-            z-index: 3;
-            display: flex;
-
-            button {
-                position: relative;
-                flex: 1;
-                height: 100%;
-                margin: 0;
-                padding: 0;
-                background: transparent;
-                border: 0;
-                cursor: pointer;
-
-                // Hollow knob where the click would put the probability
-                &::before {
-                    content: "";
-                    position: absolute;
-                    top: 50%;
-                    right: -6px;
-                    box-sizing: border-box;
-                    width: 12px;
-                    height: 12px;
-                    background: rgba(255, 255, 255, 0.85);
-                    border: 2px solid $card-faint;
-                    border-radius: 50%;
-                    opacity: 0;
-                    transform: translateY(-50%) scale(0.6);
-                    transition: opacity 0.15s, transform 0.15s;
-                }
-
-                &:hover::before,
-                &:focus-visible::before {
-                    opacity: 1;
-                    transform: translateY(-50%) scale(1);
-                }
-            }
-        }
-
-        @each $level, $tint, $colour in $gauge-levels {
-            .reedcrm-opp-gauge[data-level="#{$level}"] .reedcrm-opp-gauge-fill {
-                background: linear-gradient(90deg, $tint, $colour);
-
-                &::after {
-                    border-color: $colour;
-                }
-            }
-        }
+        @include opp-gauge('.reedcrm-opp-gauge');
 
         .reedcrm-opp-gauge[data-state="won"] .inline-edit-proj-percent {
             color: $gauge-won-text;
@@ -737,11 +561,7 @@ body.reedcrm-banner-card {
             color: #2ecc71;
         }
 
-        // Waiting for the save: nothing more can be pressed
-        .reedcrm-opp-gauge-busy {
-            pointer-events: none;
-            opacity: 0.55;
-        }
+        @include opp-gauge-busy('.reedcrm-opp-gauge');
 
         // Why the opportunity is lost, under its line
         .reedcrm-banner-opp-why {
