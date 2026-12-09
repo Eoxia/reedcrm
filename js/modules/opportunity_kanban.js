@@ -56,6 +56,16 @@ window.reedcrm.oppKanban = {
     self.initScrollbar();
     self.initSortable();
     self.initCriteriaSelects();
+    self.renderGauges($('.opk-card'));
+
+    // The gauge of the project card: a step sets the probability, the faces move the card to won or lost
+    $(document).on('click', '.opk-gauge .reedcrm-opp-gauge-steps button', self.pickStep);
+    $(document).on('click', '.opk-gauge .reedcrm-opp-gauge-won', function() {
+      self.moveTo($(this).closest('.opk-card'), 'won');
+    });
+    $(document).on('click', '.opk-gauge .reedcrm-opp-gauge-lost', function() {
+      self.moveTo($(this).closest('.opk-card'), 'lost');
+    });
 
     // Changed in place: title, sales representative, end date, amount and probability
     $(document).on('click', '.opk-board .opk-edit-title', self.editTitle);
@@ -343,6 +353,183 @@ window.reedcrm.oppKanban = {
     // The probability of an opportunity won or lost is the decision itself: it changes by moving the card
     if ($board.data('editable')) {
       $card.find('.opk-card-percent').toggleClass('opk-editable opk-edit-percent', !decided);
+    }
+
+    window.reedcrm.oppKanban.renderGauge($card, $column);
+  },
+
+  /**
+   * Draw the gauges of some cards.
+   *
+   * @param  {jQuery} $cards Cards.
+   * @return {void}
+   */
+  renderGauges: function($cards) {
+    $cards.each(function() {
+      window.reedcrm.oppKanban.renderGauge($(this), $(this).closest('.opk-column'));
+    });
+  },
+
+  /**
+   * Draw the gauge of a card from its probability and its column, as the gauge of the project card draws itself
+   * (opp_gauge.js): won fills it, lost empties it.
+   *
+   * @param  {jQuery} $card   Card.
+   * @param  {jQuery} $column Column it stands in.
+   * @return {void}
+   */
+  renderGauge: function($card, $column) {
+    var gauge = $card.find('.opk-gauge')[0];
+
+    if (!gauge) {
+      return;
+    }
+
+    var kind    = $column.attr('data-kind');
+    var state   = (kind === 'won' || kind === 'lost') ? kind : 'open';
+    var percent = Math.max(0, Math.min(100, parseInt($card.attr('data-percent'), 10) || 0));
+
+    if (state === 'won') {
+      percent = 100;
+    } else if (state === 'lost') {
+      percent = 0;
+    }
+
+    var level = window.reedcrm.oppGauge.levels.filter(function(step) {
+      return step <= percent;
+    }).pop();
+
+    gauge.setAttribute('data-state', state);
+    gauge.setAttribute('data-level', String(level));
+    gauge.querySelector('.reedcrm-opp-gauge-fill').style.width = percent + '%';
+    gauge.querySelector('.reedcrm-opp-gauge-lost').setAttribute('aria-pressed', String(state === 'lost'));
+    gauge.querySelector('.reedcrm-opp-gauge-won').setAttribute('aria-pressed', String(state === 'won'));
+  },
+
+  /**
+   * A step of the gauge of a card: the probability is saved, the card going to the column of the step it reaches.
+   * 100 % is won. An opportunity won or lost is opened again first, as when its card is dragged out of the column.
+   *
+   * @return {void}
+   */
+  pickStep: function() {
+    var self     = window.reedcrm.oppKanban;
+    var $card    = $(this).closest('.opk-card');
+    var percent  = parseInt(this.getAttribute('data-percent'), 10) || 0;
+    var kind     = $card.closest('.opk-column').attr('data-kind');
+    var reopened = kind === 'won' || kind === 'lost';
+
+    if ($card.hasClass('todo-card-saving')) {
+      return;
+    }
+    if (percent >= 100) {
+      self.moveTo($card, 'won');
+      return;
+    }
+    if (!reopened && percent === (parseInt($card.attr('data-percent'), 10) || 0)) {
+      return;
+    }
+
+    // Opened again but its probability refused: the page shows where the opportunity really stands
+    var setPercent = function() {
+      self.post('updateopppercent', { percent: percent }, $card, function(response) {
+        self.placeByStep($card, percent, response);
+      }, reopened ? function() {
+        window.location.reload();
+      } : null);
+    };
+
+    if (!reopened) {
+      setPercent();
+      return;
+    }
+
+    var fail = function(response) {
+      $card.removeClass('todo-card-saving');
+      self.flag($card, 'todo-card-error');
+      self.notify(self.errorOf(response));
+    };
+
+    $card.addClass('todo-card-saving');
+    $.ajax({
+      url: self.closeUrl(),
+      type: 'POST',
+      dataType: 'json',
+      data: { token: window.saturne.toolbox.getToken(), action: 'reopen', id: $card.attr('data-project-id'), type: 'project' },
+      success: function(response) {
+        if (response && response.success) {
+          setPercent();
+        } else {
+          fail(response);
+        }
+      },
+      error: function() {
+        fail(null);
+      }
+    });
+  },
+
+  /**
+   * Move a card to the won or the lost column, as when it is dragged there: lost asks why first.
+   *
+   * @param  {jQuery} $card Card.
+   * @param  {string} kind  'won' or 'lost'.
+   * @return {void}
+   */
+  moveTo: function($card, kind) {
+    var self  = window.reedcrm.oppKanban;
+    var $from = $card.closest('.opk-column');
+    var $to   = $('.opk-column[data-kind="' + kind + '"]').first();
+
+    if (!$to.length || $to.is($from) || $card.hasClass('todo-card-saving')) {
+      return;
+    }
+
+    // Where it stood, for it to go back there when the move is given up or refused
+    $card.data('opkIndex', $from.find('.opk-sortable').children('.opk-card').index($card));
+    $to.find('.opk-sortable').prepend($card);
+    self.transfer($card, $from, $to);
+    if ($('.opk-board').data('editable')) {
+      $('.opk-sortable').sortable('refresh');
+    }
+
+    if (kind === 'lost') {
+      // The question shows beside the card, in a column that may be out of sight
+      $card[0].scrollIntoView({ block: 'nearest', inline: 'nearest' });
+      self.askLost($card, $from, $to);
+      return;
+    }
+
+    self.save($card, $from, $to, {});
+  },
+
+  /**
+   * Show a card whose probability was saved: in the column of the step the probability led to, its amounts and
+   * those of the columns following.
+   *
+   * @param  {jQuery} $card    Card.
+   * @param  {number} percent  Probability saved.
+   * @param  {Object} response Answer of updateopppercent, with the step.
+   * @return {void}
+   */
+  placeByStep: function($card, percent, response) {
+    var self  = window.reedcrm.oppKanban;
+    var $from = $card.closest('.opk-column');
+    var $to   = $('.opk-column[data-status-id="' + (parseInt(response.opp_status, 10) || 0) + '"]');
+
+    if (!$to.length || $to.attr('data-kind') !== 'open') {
+      $to = $from;
+    }
+    if (!$to.is($from)) {
+      $to.find('.opk-sortable').prepend($card);
+    }
+
+    self.reprice($card, $from, $to, parseFloat($card.attr('data-amount')) || 0, percent);
+    self.syncCard($card, $to);
+    self.tidyColumn($from);
+    self.tidyColumn($to);
+    if ($('.opk-board').data('editable')) {
+      $('.opk-sortable').sortable('refresh');
     }
   },
 
@@ -739,6 +926,7 @@ window.reedcrm.oppKanban = {
 
         $button.before(response.html);
         $body.attr('data-offset', offset + (response.loaded || 0));
+        self.renderGauges($body.children('.opk-card'));
 
         if (response.remaining > 0) {
           var label = String($('.opk-board').attr('data-load-more-label') || '%s').replace('%s', response.remaining);
@@ -977,23 +1165,7 @@ window.reedcrm.oppKanban = {
       }
 
       self.post('updateopppercent', { percent: percent }, $card, function(response) {
-        var $from = $card.closest('.opk-column');
-        var $to   = $('.opk-column[data-status-id="' + (parseInt(response.opp_status, 10) || 0) + '"]');
-
-        if (!$to.length || $to.attr('data-kind') !== 'open') {
-          $to = $from;
-        }
-        if (!$to.is($from)) {
-          $to.find('.opk-sortable').prepend($card);
-        }
-
-        self.reprice($card, $from, $to, parseFloat($card.attr('data-amount')) || 0, percent);
-        self.syncCard($card, $to);
-        self.tidyColumn($from);
-        self.tidyColumn($to);
-        if ($('.opk-board').data('editable')) {
-          $('.opk-sortable').sortable('refresh');
-        }
+        self.placeByStep($card, percent, response);
       });
     });
   },
@@ -1131,6 +1303,11 @@ window.reedcrm.oppKanban = {
    * @return {void}
    */
   paintSalesRep: function($wrapper, userId, initials, fullname) {
+    // The new sales representative may be one of the other people of the card: he shows once
+    $wrapper.siblings('.opk-person').each(function() {
+      $(this).toggle((parseInt($(this).attr('data-user-id'), 10) || 0) !== userId);
+    });
+
     $wrapper.attr('data-current-user', userId);
     $wrapper.find('.opk-initial').text(userId > 0 ? initials : '?').toggleClass('opk-initial-empty', userId <= 0);
     $wrapper.find('.opk-card-salesrep')
