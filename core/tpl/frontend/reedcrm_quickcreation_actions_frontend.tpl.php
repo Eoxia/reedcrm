@@ -211,6 +211,14 @@ if ($action == 'updateopppercent') {
             // Status of the dictionary matching the probability: won and lost are left to the closing of the
             // opportunity (the gauge of the project card), the row IDs of the dictionary differ from one instance to the other
             $proj->opp_status = reedcrm_get_opp_status_for_percent((int) $newPercent);
+            // A card of the opportunity board dropped on a step names it: two steps may share a probability
+            $wantedStatusId = GETPOSTINT('oppstatus');
+            if ($wantedStatusId > 0) {
+                $wantedStatusCode = (string) getDictionaryValue('c_lead_status', 'code', $wantedStatusId);
+                if ($wantedStatusCode !== '' && $wantedStatusCode !== 'WON' && $wantedStatusCode !== 'LOST') {
+                    $proj->opp_status = $wantedStatusId;
+                }
+            }
 
             // Last event of the project before the update: the one the update adds comes after it
             $lastEventId = 0;
@@ -222,6 +230,8 @@ if ($action == 'updateopppercent') {
             // Update the project
             if ($proj->update($user) > 0) {
                 $res['success'] = true;
+                // The step the probability led to: the opportunity board moves the card to its column
+                $res['opp_status'] = (int) $proj->opp_status;
 
                 // Intercept the auto-generated "Projet modifié" Agenda event and overwrite its label. Only the one
                 // this update added: another event of the same second (the project validated again by the gauge
@@ -580,6 +590,8 @@ if ($action == 'updateoppamount') {
             if ($proj->update($user) > 0) {
                 $res['success'] = true;
                 $res['formatted_amount'] = price($newAmount, 1, $langs, 1, -1, -1, $conf->currency);
+                // The amount as read, for the totals of the opportunity board
+                $res['amount'] = (float) $newAmount;
 
                 // Intercept the auto-generated "Projet modifié" Agenda event and overwrite its label
                 require_once DOL_DOCUMENT_ROOT . '/comm/action/class/actioncomm.class.php';
