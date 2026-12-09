@@ -42,7 +42,7 @@ $oppKanbanToday = dol_print_date(dol_now(), 'day');
             <?php echo dol_escape_htmltag($langs->trans('OppKanbanNoSalesRep')); ?>
         </div>
         <?php foreach ($oppKanbanUsers as $oppKanbanUser) : ?>
-            <div class="todo-user-option" data-value="<?php echo $oppKanbanUser['id']; ?>" data-initial="<?php echo dol_escape_htmltag($oppKanbanUser['initials']); ?>" data-search="<?php echo dol_escape_htmltag(dol_strtolower($oppKanbanUser['fullname'])); ?>">
+            <div class="todo-user-option" data-value="<?php echo $oppKanbanUser['id']; ?>" data-initial="<?php echo dol_escape_htmltag($oppKanbanUser['initials']); ?>" data-photo="<?php echo dol_escape_htmltag($oppKanbanUser['photo']); ?>" data-search="<?php echo dol_escape_htmltag(dol_strtolower($oppKanbanUser['fullname'])); ?>">
                 <?php echo dol_escape_htmltag($oppKanbanUser['fullname']); ?>
             </div>
         <?php endforeach; ?>

@@ -58,6 +58,19 @@ window.reedcrm.oppKanban = {
     self.initCriteriaSelects();
     self.renderGauges($('.opk-card'));
 
+    // A photo whose thumbnail was never generated leaves the initials under it. Errors do not bubble: caught on
+    // their way down, and those raised before this script ran looked for
+    document.addEventListener('error', function(event) {
+      if (event.target.classList && event.target.classList.contains('opk-photo')) {
+        event.target.remove();
+      }
+    }, true);
+    document.querySelectorAll('.opk-photo').forEach(function(photo) {
+      if (photo.complete && photo.naturalWidth === 0) {
+        photo.remove();
+      }
+    });
+
     // The gauge of the project card: a step sets the probability, the faces move the card to won or lost
     $(document).on('click', '.opk-gauge .reedcrm-opp-gauge-steps button', self.pickStep);
     $(document).on('click', '.opk-gauge .reedcrm-opp-gauge-won', function() {
@@ -138,6 +151,7 @@ window.reedcrm.oppKanban = {
       templateSelection: window.reedcrm.todoKanban.renderUserChoice
     }));
     $('#search_group').select2($.extend({}, options, { minimumResultsForSearch: 0 }));
+    $('#search_tag').select2($.extend({}, options, { minimumResultsForSearch: 0 }));
     $('#search_origin').select2($.extend({}, options, { minimumResultsForSearch: 0 }));
 
     // A group is picked to see its whole team: the connected user chosen by default would narrow it down to him
@@ -1283,13 +1297,14 @@ window.reedcrm.oppKanban = {
     var before = {
       id: parseInt($wrapper.attr('data-current-user'), 10) || 0,
       initials: $wrapper.find('.opk-initial').text(),
-      name: $wrapper.find('.opk-card-salesrep').text()
+      name: $wrapper.find('.opk-card-salesrep').text(),
+      photo: $wrapper.find('.opk-photo').attr('src') || ''
     };
 
     self.closeDropdowns();
-    self.paintSalesRep($wrapper, userId, userId > 0 ? String($option.attr('data-initial') || '') : '?', userId > 0 ? $option.text().trim() : '');
+    self.paintSalesRep($wrapper, userId, userId > 0 ? String($option.attr('data-initial') || '') : '?', userId > 0 ? $option.text().trim() : '', String($option.attr('data-photo') || ''));
     self.post('updateoppsalesrep', { salesrepid: userId }, $card, null, function() {
-      self.paintSalesRep($wrapper, before.id, before.initials, before.id > 0 ? before.name : '');
+      self.paintSalesRep($wrapper, before.id, before.initials, before.id > 0 ? before.name : '', before.photo);
     });
   },
 
@@ -1300,16 +1315,26 @@ window.reedcrm.oppKanban = {
    * @param  {number} userId   User, 0 for none.
    * @param  {string} initials Initials of the user.
    * @param  {string} fullname Name of the user, empty for none.
+   * @param  {string} photo    Thumbnail of the user, empty for none.
    * @return {void}
    */
-  paintSalesRep: function($wrapper, userId, initials, fullname) {
+  paintSalesRep: function($wrapper, userId, initials, fullname, photo) {
+    var $initial = $wrapper.find('.opk-initial');
+    var $others  = $wrapper.siblings('.opk-person');
+
     // The new sales representative may be one of the other people of the card: he shows once
-    $wrapper.siblings('.opk-person').each(function() {
+    $others.each(function() {
       $(this).toggle((parseInt($(this).attr('data-user-id'), 10) || 0) !== userId);
     });
+    $wrapper.siblings('.todo-separator').toggle($others.filter(function() {
+      return (parseInt($(this).attr('data-user-id'), 10) || 0) !== userId;
+    }).length > 0);
 
     $wrapper.attr('data-current-user', userId);
-    $wrapper.find('.opk-initial').text(userId > 0 ? initials : '?').toggleClass('opk-initial-empty', userId <= 0);
+    $initial.text(userId > 0 ? initials : '?').toggleClass('opk-initial-empty', userId <= 0);
+    if (userId > 0 && photo) {
+      $initial.append($('<img class="opk-photo" alt="" loading="lazy">').attr('src', photo));
+    }
     $wrapper.find('.opk-card-salesrep')
       .text(userId > 0 ? fullname : ($('.opk-board').attr('data-no-salesrep-label') || ''))
       .toggleClass('opk-card-salesrep-empty', userId <= 0);

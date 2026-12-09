@@ -20,8 +20,9 @@ $gauge-won-ring: #86efac;
 $gauge-won-text: #16a34a;
 
 // The gauge under a root: $root is the selector of the element carrying data-level and data-state, its "-asking"
-// and "-busy" classes being the ones of the question of a loss and of a save
-@mixin opp-gauge($root) {
+// and "-busy" classes being the ones of the question of a loss and of a save. Without $level-colours, the fill takes
+// its colour from where the gauge stands (the column of a card of the Pipeline)
+@mixin opp-gauge($root, $level-colours: true) {
     .reedcrm-opp-gauge-controls {
         display: inline-flex;
         align-items: center;
@@ -179,12 +180,14 @@ $gauge-won-text: #16a34a;
         }
     }
 
-    @each $level, $tint, $colour in $gauge-levels {
-        #{$root}[data-level="#{$level}"] .reedcrm-opp-gauge-fill {
-            background: linear-gradient(90deg, $tint, $colour);
+    @if $level-colours {
+        @each $level, $tint, $colour in $gauge-levels {
+            #{$root}[data-level="#{$level}"] .reedcrm-opp-gauge-fill {
+                background: linear-gradient(90deg, $tint, $colour);
 
-            &::after {
-                border-color: $colour;
+                &::after {
+                    border-color: $colour;
+                }
             }
         }
     }
