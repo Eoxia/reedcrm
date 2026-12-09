@@ -451,38 +451,122 @@ function reedcrmOppKanbanGetCards(DoliDB $db, User $user, array $filters, array 
             'contact_phone'  => trim((string) $obj->projectphone),
             'contact_email'  => trim((string) $obj->reedcrm_email),
             'salesrep'       => [],
+            'people'         => [],
+            'elements'       => [],
+            // The overview of the project lists them all
+            'elements_url'   => DOL_URL_ROOT . '/projet/element.php?id=' . ((int) $obj->rowid),
         ];
     }
     $db->free($resql);
 
-    foreach (reedcrmOppKanbanGetSalesReps($db, array_keys($cards)) as $projectId => $salesRep) {
-        $cards[$projectId]['salesrep'] = $salesRep;
+    // The first person is the sales representative changed in place, the others are shown beside him
+    foreach (reedcrmOppKanbanGetSalesReps($db, array_keys($cards)) as $projectId => $people) {
+        $cards[$projectId]['salesrep'] = array_shift($people);
+        $cards[$projectId]['people']   = $people;
+    }
+    foreach (reedcrmOppKanbanGetElementCounts($db, $user, array_keys($cards)) as $projectId => $elements) {
+        $cards[$projectId]['elements'] = $elements;
     }
 
     return array_values($cards);
 }
 
 /**
- * Sales representative of each opportunity: its internal sales representative contact, its project leader otherwise
+ * Documents linked to a project that a card counts, each one only with its module enabled and the right to read it
+ *
+ * @param  User  $user Connected user
+ * @return array       [type => table, project field, entity element, picto, translation key of the count]
+ */
+function reedcrmOppKanbanGetElementTypes(User $user): array
+{
+    $types = [
+        'propal'    => ['module' => 'propal', 'right' => ['propal', 'lire'], 'table' => 'propal', 'field' => 'fk_projet', 'entity' => 'propal', 'picto' => 'propal', 'label' => 'OppKanbanElementsPropal'],
+        'commande'  => ['module' => 'order', 'right' => ['commande', 'lire'], 'table' => 'commande', 'field' => 'fk_projet', 'entity' => 'commande', 'picto' => 'order', 'label' => 'OppKanbanElementsOrder'],
+        'facture'   => ['module' => 'invoice', 'right' => ['facture', 'lire'], 'table' => 'facture', 'field' => 'fk_projet', 'entity' => 'invoice', 'picto' => 'bill', 'label' => 'OppKanbanElementsInvoice'],
+        'contrat'   => ['module' => 'contract', 'right' => ['contrat', 'lire'], 'table' => 'contrat', 'field' => 'fk_projet', 'entity' => 'contract', 'picto' => 'contract', 'label' => 'OppKanbanElementsContract'],
+        'fichinter' => ['module' => 'intervention', 'right' => ['ficheinter', 'lire'], 'table' => 'fichinter', 'field' => 'fk_projet', 'entity' => 'intervention', 'picto' => 'intervention', 'label' => 'OppKanbanElementsIntervention'],
+        'ticket'    => ['module' => 'ticket', 'right' => ['ticket', 'read'], 'table' => 'ticket', 'field' => 'fk_project', 'entity' => 'ticket', 'picto' => 'ticket', 'label' => 'OppKanbanElementsTicket'],
+    ];
+
+    return array_filter($types, function (array $type) use ($user) {
+        return isModEnabled($type['module']) && $user->hasRight($type['right'][0], $type['right'][1]);
+    });
+}
+
+/**
+ * Number of documents of each type linked to each opportunity, in a single query for a page of cards
+ *
+ * @param  DoliDB $db         Database handler
+ * @param  User   $user       Connected user
+ * @param  int[]  $projectIds Project IDs
+ * @return array              [project ID => [type => ['count', 'picto', 'label']]], only the types it holds
+ */
+function reedcrmOppKanbanGetElementCounts(DoliDB $db, User $user, array $projectIds): array
+{
+    $projectIds = array_filter(array_map('intval', $projectIds));
+    $types      = reedcrmOppKanbanGetElementTypes($user);
+    if (empty($projectIds) || empty($types)) {
+        return [];
+    }
+
+    $queries = [];
+    foreach ($types as $key => $type) {
+        $queries[] = "SELECT '" . $key . "' as type, d." . $type['field'] . ' as fk_project, COUNT(d.rowid) as nb'
+            . ' FROM ' . MAIN_DB_PREFIX . $type['table'] . ' as d'
+            . ' WHERE d.' . $type['field'] . ' IN (' . implode(',', $projectIds) . ')'
+            . ' AND d.entity IN (' . getEntity($type['entity']) . ')'
+            . ' GROUP BY d.' . $type['field'];
+    }
+
+    $resql = $db->query(implode(' UNION ALL ', $queries));
+    if (!$resql) {
+        dol_syslog(__FUNCTION__ . ': ' . $db->lasterror(), LOG_ERR);
+        return [];
+    }
+
+    $counts = [];
+    while ($obj = $db->fetch_object($resql)) {
+        $counts[(int) $obj->fk_project][$obj->type] = (int) $obj->nb;
+    }
+    $db->free($resql);
+
+    // In the order of the types, the one of the sale
+    $elements = [];
+    foreach ($counts as $projectId => $projectCounts) {
+        foreach ($types as $key => $type) {
+            if (!empty($projectCounts[$key])) {
+                $elements[$projectId][$key] = ['count' => $projectCounts[$key], 'picto' => $type['picto'], 'label' => $type['label']];
+            }
+        }
+    }
+
+    return $elements;
+}
+
+/**
+ * People of each opportunity: its internal sales representatives, then its project leaders, each user once. The first
+ * one is the sales representative of the card, a project leader standing in for him when there is none
  *
  * @param  DoliDB $db         Database handler
  * @param  int[]  $projectIds Project IDs
- * @return array              [project ID => user infos of reedcrmTodoBuildUserInfos()]
+ * @return array              [project ID => list of user infos of reedcrmTodoBuildUserInfos(), with their 'role']
  */
 function reedcrmOppKanbanGetSalesReps(DoliDB $db, array $projectIds): array
 {
+    global $langs;
+
     $projectIds = array_filter(array_map('intval', $projectIds));
     if (empty($projectIds)) {
         return [];
     }
 
-    $sql  = 'SELECT ec.element_id, u.rowid, u.firstname, u.lastname, u.photo, u.entity';
+    $sql  = 'SELECT ec.element_id, ctc.code, ctc.libelle, u.rowid, u.firstname, u.lastname, u.photo, u.entity';
     $sql .= ' FROM ' . MAIN_DB_PREFIX . 'element_contact as ec';
     $sql .= ' INNER JOIN ' . MAIN_DB_PREFIX . 'c_type_contact as ctc ON ctc.rowid = ec.fk_c_type_contact';
     $sql .= ' INNER JOIN ' . MAIN_DB_PREFIX . 'user as u ON u.rowid = ec.fk_socpeople';
     $sql .= " WHERE ctc.element = 'project' AND ctc.source = 'internal' AND ctc.code IN ('SALESREPINTERNAL', 'PROJECTLEADER')";
     $sql .= ' AND ec.element_id IN (' . implode(',', $projectIds) . ')';
-    // The sales representative first, then the first one linked
+    // The sales representatives first, then the project leaders, each in the order they were linked
     $sql .= " ORDER BY ec.element_id, CASE WHEN ctc.code = 'SALESREPINTERNAL' THEN 0 ELSE 1 END, ec.rowid";
 
     $resql = $db->query($sql);
@@ -493,11 +577,22 @@ function reedcrmOppKanbanGetSalesReps(DoliDB $db, array $projectIds): array
 
     $salesReps = [];
     while ($obj = $db->fetch_object($resql)) {
-        if (!isset($salesReps[(int) $obj->element_id])) {
-            $salesReps[(int) $obj->element_id] = reedcrmTodoBuildUserInfos($obj);
+        $projectId = (int) $obj->element_id;
+        // A user both sales representative and project leader shows once, as the first
+        if (isset($salesReps[$projectId][(int) $obj->rowid])) {
+            continue;
         }
+
+        $roleKey = 'TypeContact_project_internal_' . $obj->code;
+        $role    = $langs->trans($roleKey);
+
+        $salesReps[$projectId][(int) $obj->rowid] = reedcrmTodoBuildUserInfos($obj) + [
+            'role' => $role !== $roleKey ? $role : (string) $obj->libelle,
+        ];
     }
     $db->free($resql);
+
+    $salesReps = array_map('array_values', $salesReps);
 
     return $salesReps;
 }
