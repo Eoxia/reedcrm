@@ -435,8 +435,9 @@ function reedcrmOppKanbanGetCards(DoliDB $db, User $user, array $filters, array 
             'soc_id'         => (int) $obj->fk_soc,
             'soc_name'       => (string) $obj->soc_name,
             'soc_url'        => (int) $obj->fk_soc > 0 ? DOL_URL_ROOT . '/societe/card.php?socid=' . ((int) $obj->fk_soc) : '',
+            'date_start'     => !empty($dateStart) ? dol_print_date($dateStart, 'day') : '',
             'date_end'       => !empty($dateEnd) ? dol_print_date($dateEnd, 'day') : '',
-            // The way the date pickers read them, the start date going back with the end date when the latter is changed
+            // The way the date pickers read them, each date going back with the other one when it is changed
             'date_start_raw' => !empty($dateStart) ? dol_print_date($dateStart, '%Y-%m-%d') : '',
             'date_end_raw'   => !empty($dateEnd) ? dol_print_date($dateEnd, '%Y-%m-%d') : '',
             // Won and lost are decided, only an opportunity still open runs late
