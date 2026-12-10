@@ -128,12 +128,15 @@ window.reedcrm.oppKanban = {
 
   /**
    * Turn the criteria into select2, as the user criteria of the todo board: the sales representatives, the groups and
-   * the origins are picked through by typing, the sales representatives with their face. The few states need no
-   * search field.
+   * the origins are picked through by typing, the sales representatives with their face, the tags in their tree. The
+   * few states need no search field.
    *
    * @return {void}
    */
   initCriteriaSelects: function() {
+    var self    = window.reedcrm.oppKanban;
+    var tagTerm = '';
+
     if (typeof $.fn.select2 === 'undefined') {
       return;
     }
@@ -141,7 +144,8 @@ window.reedcrm.oppKanban = {
     // Sized on the chosen value, as the other words of the criteria sentence
     var options = {
       width: 'auto',
-      dropdownAutoWidth: true
+      dropdownAutoWidth: true,
+      dropdownCssClass: 'opk-dropdown'
     };
 
     $('#search_state').select2($.extend({}, options, { minimumResultsForSearch: Infinity }));
@@ -151,7 +155,18 @@ window.reedcrm.oppKanban = {
       templateSelection: window.reedcrm.todoKanban.renderUserChoice
     }));
     $('#search_group').select2($.extend({}, options, { minimumResultsForSearch: 0 }));
-    $('#search_tag').select2($.extend({}, options, { minimumResultsForSearch: 0 }));
+    $('#search_tag').select2($.extend({}, options, {
+      minimumResultsForSearch: 0,
+      // The tags are drawn right after they are matched: the term read here is the one they are drawn for
+      matcher: function(params, choice) {
+        tagTerm = self.normalizeText($.trim(params.term || ''));
+        return self.matchTag(tagTerm, choice) ? choice : null;
+      },
+      templateResult: function(choice) {
+        return self.renderTagChoice(choice, tagTerm !== '');
+      },
+      templateSelection: self.renderTagSelection
+    }));
     $('#search_origin').select2($.extend({}, options, { minimumResultsForSearch: 0 }));
 
     // A group is picked to see its whole team: the connected user chosen by default would narrow it down to him
@@ -160,6 +175,87 @@ window.reedcrm.oppKanban = {
         $('#search_user').val('0').trigger('change');
       }
     });
+  },
+
+  /**
+   * Lower case a text without its accents: "securite" finds "Sécurité".
+   *
+   * @param  {string} text Text
+   * @return {string}      Text to compare
+   */
+  normalizeText: function(text) {
+    return String(text).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+  },
+
+  /**
+   * Tell whether a tag answers the text typed, by its own label or by the one of its parents.
+   *
+   * @param  {string}  term   Text typed, from normalizeText()
+   * @param  {Object}  choice Entry of select2, its element being the <option>
+   * @return {boolean}        True when the tag is kept
+   */
+  matchTag: function(term, choice) {
+    var parents = choice.element ? $(choice.element).attr('data-parents') || '' : '';
+
+    return term === '' || window.reedcrm.oppKanban.normalizeText(parents + ' ' + choice.text).indexOf(term) !== -1;
+  },
+
+  /**
+   * Show a tag of the list in its tree: the lines linking it to its parent, its colour and its label. While typing,
+   * the lines would link tags no longer shown: its parents are written before it instead.
+   *
+   * Built from text nodes: select2 does not escape what a template hands back as an element.
+   *
+   * @param  {Object}        choice      Entry of select2, its element being the <option>
+   * @param  {boolean}       isSearching True when a text is typed
+   * @return {jQuery|string}             Tag, or the bare text of a row that is not an option
+   */
+  renderTagChoice: function(choice, isSearching) {
+    var $tag = window.reedcrm.oppKanban.renderTagSelection(choice);
+
+    if (!choice.element) {
+      return $tag;
+    }
+
+    // attr() and not data(): jQuery would turn a label made of digits into a number
+    var $option = $(choice.element);
+    var parents = $option.attr('data-parents');
+    var branch  = $option.attr('data-branch');
+
+    $tag.toggleClass('opk-tag-root', !branch);
+    if (isSearching && parents) {
+      $tag.prepend($('<span class="opk-tag-parents"></span>').text(parents + ' ›'));
+    } else if (branch) {
+      var guides = ($option.attr('data-guides') || '').split(',').filter(Boolean).map(function(guide) {
+        return $('<span class="opk-tag-guide"></span>').addClass('opk-tag-guide-' + guide);
+      });
+      $tag.prepend(guides, $('<span class="opk-tag-branch"></span>').addClass('opk-tag-branch-' + branch));
+    }
+
+    return $tag;
+  },
+
+  /**
+   * Show the tag picked: its colour and its label, its parents being in its tooltip.
+   *
+   * @param  {Object}        choice Entry of select2, its element being the <option>
+   * @return {jQuery|string}        Tag, or the bare text of a row that is not an option
+   */
+  renderTagSelection: function(choice) {
+    if (!choice.element) {
+      return choice.text;
+    }
+
+    var color = $(choice.element).attr('data-color');
+    var $mark = $('<span class="opk-tag-dot"></span>');
+
+    if (choice.id === '0') {
+      $mark = $('<i class="fas fa-tags opk-tag-all" aria-hidden="true"></i>');
+    } else if (color) {
+      $mark.css('background', '#' + color);
+    }
+
+    return $('<span class="opk-tag"></span>').append($mark, $('<span class="opk-tag-label"></span>').text($.trim(choice.text)));
   },
 
   /**
