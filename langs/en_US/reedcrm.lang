@@ -1629,6 +1629,7 @@ SalesSignaturesPerMonth = Proposals signed per month
 SalesFunnel = Sales funnel of the period
 SalesProposalsIssued = Proposals issued
 SalesProposalsSigned = Proposals signed
+SalesProposalsPaid = Proposals paid
 SalesOpenOpportunitiesStatus = Open opportunities per stage
 NbOfOpportunities = Number of opportunities
 NoStatus = No status

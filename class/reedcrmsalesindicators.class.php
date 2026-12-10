@@ -825,6 +825,33 @@ abstract class ReedcrmSalesIndicators
     }
 
     /**
+     * Check whether the customer payments are recorded in Dolibarr
+     *
+     * A company collecting its invoices in another tool records no payment here: the payments are taken as recorded
+     * once one was entered over the last twelve months.
+     *
+     * @return bool True when at least one payment was recorded over the last twelve months
+     */
+    protected function hasRecordedPayments(): bool
+    {
+        $sql  = 'SELECT p.rowid FROM ' . MAIN_DB_PREFIX . 'paiement AS p';
+        $sql .= ' WHERE p.entity IN (' . getEntity('invoice') . ')';
+        $sql .= " AND p.datep >= '" . $this->db->idate(dol_time_plus_duree($this->now, -12, 'm')) . "'";
+        $sql .= $this->db->plimit(1);
+
+        $resql = $this->db->query($sql);
+        if (!$resql) {
+            dol_syslog(__METHOD__ . ' ' . $this->db->lasterror(), LOG_ERR);
+            return false;
+        }
+
+        $hasPayments = $this->db->num_rows($resql) > 0;
+        $this->db->free($resql);
+
+        return $hasPayments;
+    }
+
+    /**
      * Build the row of an opportunity, shared by the opportunity lists
      *
      * @param  stdClass $opportunity Compact opportunity row

@@ -1636,6 +1636,7 @@ SalesSignaturesPerMonth = Devis signés par mois
 SalesFunnel = Entonnoir commercial de la période
 SalesProposalsIssued = Devis émis
 SalesProposalsSigned = Devis signés
+SalesProposalsPaid = Devis encaissés
 SalesOpenOpportunitiesStatus = Opportunités ouvertes par étape
 NbOfOpportunities = Nombre d'opportunités
 NoStatus = Sans statut

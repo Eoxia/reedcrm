@@ -23,6 +23,7 @@
 
 // Load Dolibarr libraries
 require_once DOL_DOCUMENT_ROOT . '/comm/action/class/actioncomm.class.php';
+require_once DOL_DOCUMENT_ROOT . '/compta/facture/class/facture.class.php';
 
 // Load ReedCRM libraries
 require_once __DIR__ . '/reedcrmsalesindicators.class.php';
@@ -727,13 +728,13 @@ class ReedcrmSalesDashboard extends ReedcrmSalesIndicators
     }
 
     /**
-     * Get the sales funnel of the period, from the calls to the signatures
+     * Get the sales funnel of the period, from the calls to the proposals paid
      *
      * @return array Graph of the volume of each step of the funnel
      */
     protected function getFunnel(): array
     {
-        global $langs;
+        global $langs, $user;
 
         // Graph title parameters
         $array['title'] = $langs->transnoentities('SalesFunnel') . $this->getScopeSuffix();
@@ -760,7 +761,71 @@ class ReedcrmSalesDashboard extends ReedcrmSalesIndicators
             [$langs->transnoentities('SalesProposalsSigned'), count($this->getSignedProposals($this->periodStart, $this->periodEnd))]
         ];
 
+        // A company collecting in another tool would read a step stuck at zero
+        if ($user->hasRight('facture', 'lire') && $this->hasRecordedPayments()) {
+            $array['data'][] = [$langs->transnoentities('SalesProposalsPaid'), $this->countPaidProposals()];
+        }
+
         return $array;
+    }
+
+    /**
+     * Count the signed proposals of the scope whose invoices ended up fully paid over the period
+     *
+     * A proposal is paid once every invoice made from it is, on the date of the last payment. Its invoices are found
+     * as the "not billed" tag of the proposals does: linked to it, or to the order or the contract made from it. A
+     * deposit alone does not make it paid, and an invoice settled without any payment counts on its closing date.
+     *
+     * @return int Number of proposals
+     */
+    protected function countPaidProposals(): int
+    {
+        $linkTable = MAIN_DB_PREFIX . 'element_element';
+
+        // The link is stored either way round depending on how the invoice was made
+        $sqlLinks  = 'SELECT ee.fk_source AS fk_propal, ee.fk_target AS fk_facture FROM ' . $linkTable . ' AS ee';
+        $sqlLinks .= " WHERE ee.sourcetype = 'propal' AND ee.targettype = 'facture'";
+        $sqlLinks .= ' UNION SELECT ee.fk_target, ee.fk_source FROM ' . $linkTable . ' AS ee';
+        $sqlLinks .= " WHERE ee.targettype = 'propal' AND ee.sourcetype = 'facture'";
+        $sqlLinks .= ' UNION SELECT e1.fk_source, e2.fk_target FROM ' . $linkTable . ' AS e1';
+        $sqlLinks .= ' INNER JOIN ' . $linkTable . " AS e2 ON e2.fk_source = e1.fk_target AND e2.sourcetype = e1.targettype AND e2.targettype = 'facture'";
+        $sqlLinks .= " WHERE e1.sourcetype = 'propal' AND e1.targettype IN ('commande', 'contrat')";
+
+        $sqlPayments  = 'SELECT pf.fk_facture, MAX(p.datep) AS last_payment FROM ' . MAIN_DB_PREFIX . 'paiement_facture AS pf';
+        $sqlPayments .= ' INNER JOIN ' . MAIN_DB_PREFIX . 'paiement AS p ON p.rowid = pf.fk_paiement';
+        $sqlPayments .= ' GROUP BY pf.fk_facture';
+
+        $paidDate = 'MAX(COALESCE(pay.last_payment, f.date_closing))';
+
+        $sql  = 'SELECT pr.rowid, MAX(COALESCE(sr.rep0, sr.rep1, pr.fk_user_author)) AS fk_user';
+        $sql .= ' FROM ' . MAIN_DB_PREFIX . 'propal AS pr';
+        $sql .= ' INNER JOIN (' . $sqlLinks . ') AS li ON li.fk_propal = pr.rowid';
+        $sql .= ' INNER JOIN ' . MAIN_DB_PREFIX . 'facture AS f ON f.rowid = li.fk_facture';
+        $sql .= ' LEFT JOIN (' . $sqlPayments . ') AS pay ON pay.fk_facture = f.rowid';
+        $sql .= $this->getSalesRepJoin('propal', 'pr.rowid', ['SALESREPINTERNAL', 'SALESREPFOLL']);
+        $sql .= ' WHERE pr.entity IN (' . getEntity('propal') . ')';
+        $sql .= ' AND pr.fk_statut IN (' . Propal::STATUS_SIGNED . ', ' . Propal::STATUS_BILLED . ')';
+        $sql .= ' AND f.fk_statut <> ' . Facture::STATUS_ABANDONED . ' AND f.type <> ' . Facture::TYPE_CREDIT_NOTE;
+        $sql .= ' GROUP BY pr.rowid';
+        $sql .= ' HAVING MIN(f.paye) = 1 AND MAX(CASE WHEN f.type = ' . Facture::TYPE_DEPOSIT . ' THEN 0 ELSE 1 END) = 1';
+        $sql .= ' AND ' . $paidDate . " >= '" . $this->db->idate($this->periodStart) . "'";
+        $sql .= ' AND ' . $paidDate . " <= '" . $this->db->idate($this->periodEnd) . "'";
+
+        $resql = $this->db->query($sql);
+        if (!$resql) {
+            dol_syslog(__METHOD__ . ' ' . $this->db->lasterror(), LOG_ERR);
+            return 0;
+        }
+
+        $nb = 0;
+        while ($obj = $this->db->fetch_object($resql)) {
+            if ($this->isInScope((int) $obj->fk_user)) {
+                $nb++;
+            }
+        }
+        $this->db->free($resql);
+
+        return $nb;
     }
 
     /**
