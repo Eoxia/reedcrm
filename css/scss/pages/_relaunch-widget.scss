@@ -720,6 +720,26 @@ table.liste td[class*="tdoverflowmax"] {
             border-radius: 4px;
             background: #fff;
         }
+
+        // The duration after a thin line, as in the box of the date of the event form. By the ids: the modal, its page
+        // and the App size and frame every input of their forms
+        .reedcrm-event-duration {
+            flex-shrink: 0;
+            align-self: stretch;
+            padding-left: 10px;
+            border-left: 1px solid #e2e8f0;
+        }
+
+        #reminder_duration,
+        #quick_close_duration {
+            width: 40px !important;
+            margin: 0 !important;
+            padding: 8px 0 !important;
+            border: 0 !important;
+            border-radius: 0 !important;
+            background: transparent !important;
+            box-shadow: none !important;
+        }
     }
 }
 
@@ -866,6 +886,24 @@ table.liste td[class*="tdoverflowmax"] {
 
         > input[type="text"] {
             font-size: 16px;
+        }
+    }
+
+    // The date, its hour and the duration do not hold on one line of a phone: the duration goes under them
+    .reedcrm-reminder-field .reedcrm-reminder-date {
+        flex-wrap: wrap;
+        row-gap: 4px;
+        padding-top: 4px;
+
+        .reedcrm-event-duration {
+            flex: 0 0 100%;
+            padding-left: 0;
+            border-top: 1px solid #e2e8f0;
+            border-left: 0;
+        }
+
+        #reminder_duration {
+            text-align: left;
         }
     }
 
