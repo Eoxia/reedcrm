@@ -1100,6 +1100,7 @@ TodoGroup = Grouper
 TodoFreeze = Figer
 TodoHideColumn = Masquer
 TodoComingSoon = Bientôt disponible
+TodoTaskCreatedHidden = Tâche créée, mais masquée par les critères affichés
 
 # Todo - relances automatiques (crons)
 TodoColumnPropalRelaunch = Devis à relancer

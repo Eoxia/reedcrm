@@ -90,7 +90,8 @@
     font-size: 13px;
   }
 
-  .tdf-btn-search {
+  .tdf-btn-search,
+  .tdf-btn-create {
     @include rc-button-primary;
   }
 

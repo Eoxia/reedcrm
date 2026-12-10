@@ -136,6 +136,7 @@
 <div class="todo-board" data-token="<?php echo newToken(); ?>" data-editable="<?php echo $permissionToWrite ? 1 : 0; ?>"
      data-na-label="<?php echo dol_escape_htmltag($langs->trans('StatusNotApplicable')); ?>"
      data-empty-label="<?php echo dol_escape_htmltag($langs->trans('TodoNoEvent')); ?>"
+     data-task-hidden-label="<?php echo dol_escape_htmltag($langs->transnoentitiesnoconv('TodoTaskCreatedHidden')); ?>"
      data-load-more-label="<?php echo dol_escape_htmltag($langs->trans('TodoLoadMore', '%s')); ?>"
      data-quick-close-label="<?php echo dol_escape_htmltag($langs->trans('QuickCloseEventTooltip')); ?>"
      data-move-refused-relaunch-label="<?php echo dol_escape_htmltag($langs->transnoentitiesnoconv('TodoMoveRefusedRelaunch', $langs->transnoentitiesnoconv('StatusActionDone'), $langs->transnoentitiesnoconv('StatusNotApplicable'))); ?>"

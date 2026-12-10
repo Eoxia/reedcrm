@@ -1081,6 +1081,7 @@ TodoGroup = Group
 TodoFreeze = Freeze
 TodoHideColumn = Hide
 TodoComingSoon = Coming soon
+TodoTaskCreatedHidden = Task created, but left out by the current criteria
 
 # Todo - automatic relaunches (crons)
 TodoColumnPropalRelaunch = Proposals to relaunch
