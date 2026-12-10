@@ -259,7 +259,7 @@ if (empty($eventProRedirectAfterTicket)) {
             // $result is deliberately not overwritten: a failed reminder used to be reported to the user
             // as a failed event, and blocked the opportunity update below.
             $reminderUserId = GETPOSTINT('reminder_user_id') ?: $user->id;
-            reedcrm_create_call_reminder($db, $user, $reminderLabel, $dateReminder > 0 ? $dateReminder : dol_now(), $reminderUserId, (int) $actionComm->fk_project, (int) $actionComm->socid, (int) ($eventContactIds[0] ?? 0), $reminderType);
+            reedcrm_create_call_reminder($db, $user, $reminderLabel, $dateReminder > 0 ? $dateReminder : dol_now(), $reminderUserId, (int) $actionComm->fk_project, (int) $actionComm->socid, (int) ($eventContactIds[0] ?? 0), $reminderType, [], ['duration' => GETPOSTINT('reminder_duration')]);
         }
 
         $newOpportunityPercent = GETPOST('new_opportunity_percent');
@@ -318,7 +318,7 @@ if (empty($eventProRedirectAfterTicket)) {
                 GETPOSTINT('contactid'),
                 GETPOST('actioncode', 'aZ09') ?: 'AC_OTH',
                 [],
-                $reminderNote !== '' ? ['note' => $reminderNote] : []
+                ['duration' => GETPOSTINT('reminder_duration'), 'note' => $reminderNote]
             );
         }
 

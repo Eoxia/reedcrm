@@ -975,8 +975,9 @@ function reedcrm_flag_call_reminder(DoliDB $db, User $user, ActionComm $actionCo
  * @param  int    $contactId Linked contact id (0 = none)
  * @param  string $typeCode  Type of the reminder event, one of reedcrm_get_relaunch_types()
  * @param  int[]  $otherUserIds Other users to remind, assigned to the same event and notified too
- * @param  array{due_date?: int, note?: string, notify?: bool} $options 'due_date': deadline of the event (its end date),
- *                           notified before it rather than before $date; 'note': private note of the event;
+ * @param  array{due_date?: int, duration?: int, note?: string, notify?: bool} $options 'due_date': deadline of the event
+ *                           (its end date), notified before it rather than before $date; 'duration': minutes it
+ *                           takes, setting its end date when it has no deadline; 'note': private note of the event;
  *                           'notify': false to create no browser notification
  * @return int               Id of the reminder event (> 0), or -1 on error
  */
@@ -984,7 +985,8 @@ function reedcrm_create_call_reminder(DoliDB $db, User $user, string $label, int
 {
     require_once DOL_DOCUMENT_ROOT . '/comm/action/class/actioncomm.class.php';
 
-    $dueDate = (int) ($options['due_date'] ?? 0);
+    $dueDate  = (int) ($options['due_date'] ?? 0);
+    $duration = (int) ($options['duration'] ?? 0);
 
     $db->begin();
 
@@ -994,6 +996,8 @@ function reedcrm_create_call_reminder(DoliDB $db, User $user, string $label, int
     $actionComm->datep        = $date;
     if ($dueDate > 0) {
         $actionComm->datef = $dueDate;
+    } elseif ($duration > 0) {
+        $actionComm->datef = $date + $duration * 60;
     }
     if (!empty($options['note'])) {
         $actionComm->note_private = $options['note'];

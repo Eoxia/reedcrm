@@ -18,7 +18,7 @@
 /**
  * \file    core/tpl/view/eventpro/eventpro_reminder_fields.tpl.php
  * \ingroup reedcrm
- * \brief   Fields of a reminder - what, type, when, who - shared by the direct reminder form
+ * \brief   Fields of a reminder - who, what, type, when and how long - shared by the direct reminder form
  *          (view_eventpro_reminder.tpl.php), the reminder of the complete event form
  *          (view_eventpro_actioncomm_note.tpl.php) and the one of the quick close modal
  *          (reedcrm_event_quick_close_modal.tpl.php), so that all of them read the same.
@@ -55,6 +55,14 @@ $reminderShortcuts = [
     7 => ['picto' => 'calendar-week', 'label' => 'RelaunchInOneWeek'],
 ];
 ?>
+
+<div class="reedcrm-reminder-field">
+    <span class="eventpro-field-title eventpro-app-only"><i class="fas fa-user reedcrm-reminder-label-picto"></i><?php echo $langs->trans('RelaunchWho'); ?></span>
+    <label for="<?php echo $reminderUserName; ?>" class="reedcrm-reminder-box">
+        <span class="reedcrm-reminder-box-picto"><?php echo img_picto('', 'user'); ?></span>
+        <?php echo $form->select_dolusers(GETPOSTISSET($reminderUserName) ? GETPOSTINT($reminderUserName) : $user->id, $reminderUserName, 0, null, 0, '', '', 0, 0, 0, '', 0, '', 'minwidth200 maxwidth300'); ?>
+    </label>
+</div>
 
 <div class="reedcrm-reminder-field">
     <span class="eventpro-field-title eventpro-app-only"><i class="fas fa-pen reedcrm-reminder-label-picto"></i><?php echo $langs->trans('RelaunchWhat'); ?></span>
@@ -94,16 +102,17 @@ $reminderShortcuts = [
     <div class="reedcrm-reminder-box reedcrm-reminder-date">
         <span class="far fa-clock reedcrm-reminder-box-picto"></span>
         <?php echo $form->selectDate($reminderDate, $reminderFieldPrefix, 1, 1, 0, $reminderFormName, 1, 0, 0, '', '', '', '', 1, '', '', 'tzuserrel'); ?>
+        <?php
+        // As beside the date of the event: how long it should take
+        $durationName     = $reminderFieldPrefix . 'duration';
+        $durationTypeName = $reminderTypeName;
+        $durationTypeCode = $reminderTypeCode;
+        $durationHelp     = $langs->trans('ReminderDurationHelp');
+        require __DIR__ . '/eventpro_event_duration.tpl.php';
+        ?>
     </div>
 </div>
 
-<div class="reedcrm-reminder-field">
-    <span class="eventpro-field-title eventpro-app-only"><i class="fas fa-user reedcrm-reminder-label-picto"></i><?php echo $langs->trans('RelaunchWho'); ?></span>
-    <label for="<?php echo $reminderUserName; ?>" class="reedcrm-reminder-box">
-        <span class="reedcrm-reminder-box-picto"><?php echo img_picto('', 'user'); ?></span>
-        <?php echo $form->select_dolusers(GETPOSTISSET($reminderUserName) ? GETPOSTINT($reminderUserName) : $user->id, $reminderUserName, 0, null, 0, '', '', 0, 0, 0, '', 0, '', 'minwidth200 maxwidth300'); ?>
-    </label>
-</div>
 <?php
 // The next form including these fields keeps the default ones
 unset($reminderFieldPrefix, $reminderTitleMaxLength);

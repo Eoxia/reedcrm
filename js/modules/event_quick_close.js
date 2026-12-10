@@ -263,6 +263,17 @@ window.reedcrm.eventQuickClose.event = function () {
     window.reedcrm.eventQuickClose.refreshNewLabelCount();
   });
 
+  // The duration follows the type of the reminder, as long as it was not typed by hand
+  $(document).on('input.reedcrmQuickClose', '#quick_close_duration', function () {
+    $(this).attr('data-edited', '1');
+  });
+
+  $(document).on('change.reedcrmQuickClose', 'input[name="reedcrm-quick-close-new-type"]', function () {
+    if ($('#quick_close_duration').attr('data-edited') !== '1') {
+      window.reedcrm.eventQuickClose.setReminderDuration($(this).val());
+    }
+  });
+
   $(document).on('click.reedcrmQuickClose', '.reedcrm-quick-close-confirm', function () {
     window.reedcrm.eventQuickClose.confirm($(this));
   });
@@ -323,6 +334,8 @@ window.reedcrm.eventQuickClose.open = function ($trigger) {
   if (currentType) {
     $('input[name="reedcrm-quick-close-new-type"][value="' + currentType + '"]').prop('checked', true);
   }
+  $('#quick_close_duration').removeAttr('data-edited');
+  window.reedcrm.eventQuickClose.setReminderDuration(currentType);
 
   // The rescheduled event repeats the closed one, its name stays editable
   $('#quick_close_title').val(label);
@@ -543,6 +556,28 @@ window.reedcrm.eventQuickClose.setReminderDate = function (date, withHour) {
 };
 
 /**
+ * Offer the duration set in the module for a type of event
+ *
+ * @memberof ReedCRM_EventQuickClose
+ *
+ * @since   23.4.0
+ * @version 23.4.0
+ *
+ * @param  {String} type Code of the type, empty when it is not known
+ * @return {void}
+ */
+window.reedcrm.eventQuickClose.setReminderDuration = function (type) {
+  var $duration = $('#quick_close_duration');
+  var durations = $duration.data('durations') || {};
+  var typeKeys  = $duration.data('type-keys') || {};
+  var typeKey   = typeKeys[type] || 'other';
+
+  if (durations[typeKey] !== undefined) {
+    $duration.val(durations[typeKey]);
+  }
+};
+
+/**
  * Read the day of the reminder
  *
  * @memberof ReedCRM_EventQuickClose
@@ -673,7 +708,8 @@ window.reedcrm.eventQuickClose.confirm = function ($button) {
       delay_time: $('#quick_close_hour').val() + ':' + $('#quick_close_min').val(),
       new_label: $('#quick_close_title').val(),
       new_type: $('input[name="reedcrm-quick-close-new-type"]:checked').val() || '',
-      new_user_id: $('#quick_close_user_id').val() || 0
+      new_user_id: $('#quick_close_user_id').val() || 0,
+      new_duration: $('#quick_close_duration').val() || 0
     },
     success: function (response) {
       $button.removeClass('button-disable');

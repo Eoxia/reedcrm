@@ -116,7 +116,8 @@ window.reedcrm.eventpro.fixDatePickerTriggers = function ($scope) {
 };
 
 /**
- * Follow the type of event with the duration offered beside its date, as long as it was not typed by hand
+ * Follow the type of event with the duration offered beside its date, as long as it was not typed by hand. The
+ * reminder of the form has a duration of its own, which follows its own type
  *
  * The file is both bundled into reedcrm.min.js and loaded alone on the native cards, hence the namespaced handlers
  *
@@ -128,12 +129,12 @@ window.reedcrm.eventpro.fixDatePickerTriggers = function ($scope) {
  * @returns {void}
  */
 window.reedcrm.eventpro.initEventDuration = function () {
-  $(document).off('input.reedcrmEventDuration').on('input.reedcrmEventDuration', '#event_duration', function () {
+  $(document).off('input.reedcrmEventDuration').on('input.reedcrmEventDuration', '.reedcrm-event-duration input', function () {
     $(this).attr('data-edited', '1');
   });
 
-  $(document).off('change.reedcrmEventDuration').on('change.reedcrmEventDuration', '#addeventform [name="actioncode"]', function () {
-    var $duration = $(this).closest('form').find('#event_duration');
+  $(document).off('change.reedcrmEventDuration').on('change.reedcrmEventDuration', '.reedcrm-reminder-type-choice input[type="radio"]', function () {
+    var $duration = $(this).closest('form').find('.reedcrm-event-duration input[data-type-name="' + this.name + '"]');
     if (!$duration.length || $duration.attr('data-edited') === '1') {
       return;
     }

@@ -666,6 +666,7 @@ ReedCRMTimeSpentSaveError=Le temps passé n'a pas pu être enregistré
 ReedCRMTimeSpentInvalidMinutes=Veuillez saisir un temps supérieur à 0
 EventDefaultDuration=Durée par défaut des événements
 EventDefaultDurationDescription=Durée en minutes proposée à côté de la date dans l'ajout rapide d'événement. Elle fixe la date de fin et, une fois l'événement fait, est pointée en temps passé sur le projet associé.
+ReminderDurationHelp=Durée en minutes : fixe l'heure de fin du rappel
 EventDurationHelp=Durée en minutes : fixe la date de fin et, si l'événement est fait, est pointée en temps passé sur le projet associé
 ReedCRMProjectTimeTitle=Temps du projet
 ReedCRMProjectTimeTitleShort=Temps
