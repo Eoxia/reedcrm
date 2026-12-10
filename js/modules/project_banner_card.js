@@ -483,7 +483,12 @@ window.reedcrm.projectBannerCard = {
         // The inline editor reads the values of the other fields with data(): both are kept in step
         span.attr('data-val', value).data('val', value);
         if (value !== '') {
-          span.text(field === 'website' ? value.replace(/^https?:\/\//, '') : value);
+          if (field === 'website') {
+            value = value.replace(/^https?:\/\//, '');
+          } else if (field === 'phone') {
+            value = window.reedcrm.formatPhone(value);
+          }
+          span.text(value);
         }
       });
       master.classList.remove('reedcrm-banner-contact-empty');

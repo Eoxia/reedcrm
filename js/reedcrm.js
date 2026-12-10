@@ -1425,6 +1425,24 @@ window.reedcrm.call_list_widget.onSelectChange = function() {
     btn.prop('disabled', !$(this).val());
 };
 
+/**
+ * Phone number to show on a screen, as reedcrm_format_phone() on the server: by pairs for a French number
+ *
+ * @param  {String} phone Phone number as typed
+ * @return {String}       Phone number to show
+ */
+window.reedcrm.formatPhone = function(phone) {
+    var digits = String(phone || '').replace(/[^0-9+]/g, '');
+    var international = digits.match(/^\+33([1-9])([0-9]{8})$/);
+    if (/^0[1-9][0-9]{8}$/.test(digits)) {
+        return digits.match(/../g).join(' ');
+    }
+    if (international) {
+        return '+33 ' + international[1] + ' ' + international[2].match(/../g).join(' ');
+    }
+    return String(phone || '');
+};
+
 window.reedcrm.isValidPhone = function(phone) {
     var trimmed = $.trim(phone || '');
     if (!trimmed) {
