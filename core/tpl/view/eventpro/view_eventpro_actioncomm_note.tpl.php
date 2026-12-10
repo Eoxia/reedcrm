@@ -44,7 +44,7 @@ $eventStatusChecked = GETPOSTISSET('event_percentage') ? GETPOSTINT('event_perce
     <label class="eventpro-reminder-toggle">
         <input type="checkbox" id="toggle_reminder" name="add_reminder" value="1">
         <i class="far fa-bell"></i>
-        <?= $langs->trans('AddReminder'); ?>
+        <?= $langs->trans('ScheduleReminder'); ?>
     </label>
 
     <?php // The fields of the direct reminder form (view_eventpro_reminder.tpl.php), titled in the App ?>
