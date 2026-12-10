@@ -18,8 +18,8 @@
 /**
  * \file    lib/reedcrm_mention.lib.php
  * \ingroup reedcrm
- * \brief   "@" mentions of the eventPro forms (#851): people offered by the typeahead, mentions kept on save, e-mail to
- *          the colleagues mentioned. A mention is "@" followed by the full name of the person, written in the text.
+ * \brief   "@" mentions of the eventPro forms (#851): people offered by the typeahead, mentions kept on save. A mention
+ *          is "@" followed by the full name of the person, written in the text.
  */
 
 /**
@@ -137,85 +137,4 @@ function reedcrm_mention_resolve(DoliDB $db, User $user, int $socId, int $projec
     }
 
     return $mentions;
-}
-
-/**
- * E-mail to the colleagues mentioned in an event: who mentioned them, the title, the note and the link to the event.
- * Sent from the address of the instance, the answer goes to the author
- *
- * @param  DoliDB     $db      Database handler
- * @param  User       $author  User who wrote the mentions
- * @param  int[]      $userIds Users mentioned
- * @param  ActionComm $event   Event holding the mentions
- * @return array{sent: int, failed: int} Number of e-mails sent, and of colleagues not reached (no address, sending error)
- */
-function reedcrm_mention_notify(DoliDB $db, User $author, array $userIds, ActionComm $event): array
-{
-    global $conf, $langs;
-
-    require_once DOL_DOCUMENT_ROOT . '/core/class/CMailFile.class.php';
-    require_once DOL_DOCUMENT_ROOT . '/projet/class/project.class.php';
-    require_once DOL_DOCUMENT_ROOT . '/societe/class/societe.class.php';
-
-    $result = ['sent' => 0, 'failed' => 0];
-
-    $context = [];
-    if ($event->fk_project > 0) {
-        $project = new Project($db);
-        if ($project->fetch((int) $event->fk_project) > 0) {
-            $context['Project'] = $project->ref . ' - ' . $project->title;
-        }
-    }
-    if ($event->socid > 0) {
-        $thirdparty = new Societe($db);
-        if ($thirdparty->fetch((int) $event->socid) > 0) {
-            $context['ThirdParty'] = $thirdparty->name;
-        }
-    }
-
-    $authorName = $author->getFullName($langs);
-    $from       = getDolGlobalString('MAIN_MAIL_EMAIL_FROM');
-    $replyTo    = isValidEmail($author->email) ? $author->email : '';
-    $eventUrl   = DOL_MAIN_URL_ROOT . '/comm/action/card.php?id=' . ((int) $event->id);
-    $note       = trim(dol_string_nohtmltag((string) $event->note_private));
-
-    foreach (array_unique(array_map('intval', $userIds)) as $userId) {
-        if ($userId == $author->id) {
-            continue;
-        }
-        $recipient = new User($db);
-        if ($recipient->fetch($userId) <= 0 || !isValidEmail($recipient->email)) {
-            $result['failed']++;
-            continue;
-        }
-
-        // In the language of the colleague
-        $outputLangs = new Translate('', $conf);
-        $outputLangs->setDefaultLang(!empty($recipient->lang) ? $recipient->lang : $langs->defaultlang);
-        $outputLangs->loadLangs(['main', 'commercial', 'reedcrm@reedcrm']);
-
-        // The line breaks after the tags keep the text version of the e-mail readable
-        $html  = '<p>' . dol_escape_htmltag($outputLangs->transnoentities('MentionMailIntro', $authorName)) . "</p>\n\n";
-        $html .= '<p><strong>' . dol_escape_htmltag((string) $event->label) . "</strong><br>\n";
-        $html .= dol_escape_htmltag(dol_print_date($event->datep, 'dayhour', 'tzserver', $outputLangs) . ' - ' . $outputLangs->transnoentities('Action' . $event->type_code));
-        foreach ($context as $key => $value) {
-            $html .= "<br>\n" . dol_escape_htmltag($outputLangs->transnoentities($key) . ' : ' . $value);
-        }
-        $html .= "</p>\n\n";
-        if ($note !== '') {
-            $html .= '<p>' . dol_nl2br(dol_escape_htmltag($note)) . "</p>\n\n";
-        }
-        $html .= '<p><a href="' . dol_escape_htmltag($eventUrl) . '">' . dol_escape_htmltag($outputLangs->transnoentities('MentionMailLink')) . "</a></p>\n";
-
-        $subject = $outputLangs->transnoentities('MentionMailSubject', $authorName, (string) $event->label);
-        $mail    = new CMailFile($subject, $recipient->email, $from, $html, [], [], [], '', '', 0, 1, '', '', 'ac' . $event->id, '', 'standard', $replyTo);
-        if ($mail->sendfile()) {
-            $result['sent']++;
-        } else {
-            dol_syslog(__FUNCTION__ . ' mention of the event ' . $event->id . ' not sent to the user ' . $userId . ': ' . $mail->error, LOG_WARNING);
-            $result['failed']++;
-        }
-    }
-
-    return $result;
 }
