@@ -1498,7 +1498,7 @@ function reedcrmTodoGetAssignedUsers(DoliDB $db, array $eventIds): array
         return [];
     }
 
-    $sql  = 'SELECT r.fk_actioncomm, u.rowid, u.firstname, u.lastname, u.photo';
+    $sql  = 'SELECT r.fk_actioncomm, u.rowid, u.firstname, u.lastname, u.photo, u.email, u.entity';
     $sql .= ' FROM ' . MAIN_DB_PREFIX . 'actioncomm_resources as r';
     $sql .= ' INNER JOIN ' . MAIN_DB_PREFIX . 'user as u ON u.rowid = r.fk_element';
     $sql .= " WHERE r.element_type = 'user'";
@@ -1533,7 +1533,7 @@ function reedcrmTodoGetUserInfos(DoliDB $db, array $userIds): array
         return [];
     }
 
-    $sql  = 'SELECT u.rowid, u.firstname, u.lastname, u.photo FROM ' . MAIN_DB_PREFIX . 'user as u';
+    $sql  = 'SELECT u.rowid, u.firstname, u.lastname, u.photo, u.email, u.entity FROM ' . MAIN_DB_PREFIX . 'user as u';
     $sql .= ' WHERE u.rowid IN (' . implode(',', $userIds) . ')';
 
     $resql = $db->query($sql);
@@ -1559,17 +1559,21 @@ function reedcrmTodoGetUserInfos(DoliDB $db, array $userIds): array
  * selectors, hence out of reach of the board.
  *
  * @param  DoliDB $db            Database handler
- * @param  int    $alwaysInclude User to return whatever the criteria, so that the selector
+ * @param  int|int[] $alwaysInclude User or users to return whatever the criteria, so that the selector
  *                               always holds an option for the one it is filtering on
  * @return array                 User infos, ordered by name
  */
-function reedcrmTodoGetSelectableUsers(DoliDB $db, int $alwaysInclude = 0): array
+function reedcrmTodoGetSelectableUsers(DoliDB $db, $alwaysInclude = 0): array
 {
-    $sql  = 'SELECT u.rowid, u.firstname, u.lastname, u.photo, u.entity FROM ' . MAIN_DB_PREFIX . 'user as u';
+    $alwaysInclude = array_filter(array_map('intval', (array) $alwaysInclude), static function (int $userId): bool {
+        return $userId > 0;
+    });
+
+    $sql  = 'SELECT u.rowid, u.firstname, u.lastname, u.photo, u.email, u.entity FROM ' . MAIN_DB_PREFIX . 'user as u';
     $sql .= ' WHERE (';
     $sql .= '   (u.statut = 1 AND u.fk_soc IS NULL AND u.entity IN (0, ' . getEntity('user') . '))';
-    if ($alwaysInclude > 0) {
-        $sql .= ' OR u.rowid = ' . $alwaysInclude;
+    if (!empty($alwaysInclude)) {
+        $sql .= ' OR u.rowid IN (' . implode(',', $alwaysInclude) . ')';
     }
     $sql .= ' )';
     $sql .= ' ORDER BY u.lastname, u.firstname';
@@ -1592,13 +1596,11 @@ function reedcrmTodoGetSelectableUsers(DoliDB $db, int $alwaysInclude = 0): arra
 /**
  * Build the display infos of a user row
  *
- * @param  object $obj Row holding rowid, firstname, lastname and photo, entity being optional
+ * @param  object $obj Row holding rowid, firstname, lastname, photo, email and entity
  * @return array       Display infos
  */
 function reedcrmTodoBuildUserInfos($obj): array
 {
-    global $conf;
-
     $firstname = (string) $obj->firstname;
     $lastname  = (string) $obj->lastname;
 
@@ -1608,22 +1610,54 @@ function reedcrmTodoBuildUserInfos($obj): array
         $initials = strtoupper(mb_substr($fullname, 0, 2));
     }
 
-    // Same thumbnail as Form::showphoto(): the photos sit in <id>/photos/, the only path viewimage.php opens to
-    // any connected user, and a user shared by every entity (0) is read from the current one. noalt keeps the
-    // "no photo" picture of a missing thumbnail away, so the page falls back on the initials
-    $photoUrl = '';
-    if (!empty($obj->photo)) {
-        $photoEntity = !empty($obj->entity) ? (int) $obj->entity : (int) $conf->entity;
-        $photoUrl    = DOL_URL_ROOT . '/viewimage.php?modulepart=userphoto&noalt=1&entity=' . $photoEntity;
-        $photoUrl   .= '&file=' . urlencode((int) $obj->rowid . '/photos/' . getImageFileNameForSize($obj->photo, '_mini'));
-    }
-
     return [
         'id'       => (int) $obj->rowid,
         'fullname' => $fullname,
         'initials' => $initials,
-        'photo'    => $photoUrl,
+        'photo'    => reedcrmTodoGetUserPhotoUrl($obj),
     ];
+}
+
+/**
+ * Photo of a user as Dolibarr shows it everywhere: the one of his card, else the one of Gravatar when that module is on
+ *
+ * @param  object $obj Row holding rowid, photo, email and entity of the user
+ * @return string      URL of the photo, empty for a user to show by his initials
+ */
+function reedcrmTodoGetUserPhotoUrl($obj): string
+{
+    global $db;
+
+    // A board shows the same few people over and over
+    static $photoUrls = [];
+
+    $userId = (int) $obj->rowid;
+    if (isset($photoUrls[$userId])) {
+        return $photoUrls[$userId];
+    }
+
+    require_once DOL_DOCUMENT_ROOT . '/core/class/html.form.class.php';
+    require_once DOL_DOCUMENT_ROOT . '/user/class/user.class.php';
+
+    $userTmp         = new User($db);
+    $userTmp->id     = $userId;
+    $userTmp->photo  = (string) $obj->photo;
+    $userTmp->email  = (string) $obj->email;
+    $userTmp->entity = (int) $obj->entity;
+
+    $photoUrl = '';
+    if (preg_match('/\ssrc="([^"]+)"/', Form::showphoto('userphoto', $userTmp, 64, 0, 0, '', 'mini', 0, 1), $matches)) {
+        $photoUrl = html_entity_decode($matches[1]);
+    }
+
+    // The initials tell who the user is, the anonymous figure of Dolibarr does not, nor does the pattern Gravatar draws
+    // for an e-mail it does not know: asked for an error instead, the page falls back on the initials
+    if (strpos($photoUrl, '/public/theme/common/') !== false) {
+        $photoUrl = '';
+    }
+    $photoUrls[$userId] = str_replace('&d=identicon', '&d=404', $photoUrl);
+
+    return $photoUrls[$userId];
 }
 
 /**

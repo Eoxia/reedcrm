@@ -110,6 +110,86 @@ $opk-tones: (
     content: '';
 }
 
+/* ---- Criteria taking several values ---- */
+
+// Several values in the field: the sales representatives by their faces alone, the tags by their short labels
+.tdf-part .select2-container .opk-several {
+    gap: 5px;
+
+    .tdf-user-name {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+        white-space: nowrap;
+    }
+
+    .opk-tag + .opk-tag {
+        margin-left: 6px;
+    }
+
+    .opk-tag-dot {
+        margin-right: 6px;
+    }
+
+    .opk-tag-label {
+        max-width: 130px;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+
+    // On a phone, two tags would run under the search button
+    @media (max-width: 480px) {
+        .opk-tag-label {
+            max-width: 60px;
+        }
+    }
+}
+
+.opk-more {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 22px;
+    height: 22px;
+    padding: 0 5px;
+    box-sizing: border-box;
+    border-radius: 11px;
+    background: var(--saturne-primary-soft, #e3e7ec);
+    color: var(--saturne-primary-strong, #55606e);
+    font-size: 11px;
+    font-weight: 700;
+    line-height: 1;
+}
+
+// A box to tick before each value of the list
+.opk-dropdown-multi .select2-results__option[aria-selected] {
+    display: flex;
+    align-items: center;
+
+    &::before {
+        flex-shrink: 0;
+        box-sizing: border-box;
+        width: 16px;
+        height: 16px;
+        margin-right: 10px;
+        border: 1px solid var(--saturne-border-strong, #b8c0cc);
+        border-radius: 4px;
+        background: #fff;
+        color: #fff;
+        content: '';
+        font: 900 9px/14px 'Font Awesome 5 Free';
+        text-align: center;
+    }
+
+    &[aria-selected='true']::before {
+        border-color: var(--saturne-primary, #63acc9);
+        background: var(--saturne-primary, #63acc9);
+        content: '\f00c';
+    }
+}
+
 /* ---- Board, as the todo board ---- */
 .opk-board {
     display: flex;
