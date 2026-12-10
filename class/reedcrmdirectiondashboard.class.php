@@ -171,17 +171,18 @@ class ReedcrmDirectionDashboard extends ReedcrmSalesIndicators
 
         // Each entry names the method building it, so a hidden graph costs a lookup instead of its whole computation
         $graphs = [
-            'DirectionRevenuePerMonth'       => 'getRevenuePerMonth',
-            'DirectionRecurringRevenueShare' => 'getRecurringRevenueShare',
-            'DirectionSignedPerMonth'        => 'getSignedPerMonth',
-            'DirectionOpportunitiesPerMonth' => 'getOpportunitiesPerMonth',
-            'DirectionPipelineFunnel'        => 'getPipelineFunnel',
-            'DirectionPipelineByStage'       => 'getPipelineByStage',
-            'DirectionOpportunitySources'    => 'getOpportunitySources',
-            'DirectionLostReasons'           => 'getLostReasons',
-            'DirectionUnpaidAge'             => 'getUnpaidAge',
-            'DirectionOutstandingEvolution'  => 'getOutstandingEvolution',
-            'DirectionSignedPerUser'         => 'getSignedPerUser'
+            'DirectionRevenuePerMonth'             => 'getRevenuePerMonth',
+            'DirectionRecurringRevenueShare'       => 'getRecurringRevenueShare',
+            'DirectionSignedPerMonth'              => 'getSignedPerMonth',
+            'DirectionOpportunitiesPerMonth'       => 'getOpportunitiesPerMonth',
+            'DirectionPipelineFunnel'              => 'getPipelineFunnel',
+            'DirectionPipelineByStage'             => 'getPipelineByStage',
+            'DirectionOpportunitySources'          => 'getOpportunitySources',
+            'DirectionProposalsByCommercialStatus' => 'getProposalsByCommercialStatus',
+            'DirectionLostReasons'                 => 'getLostReasons',
+            'DirectionUnpaidAge'                   => 'getUnpaidAge',
+            'DirectionOutstandingEvolution'        => 'getOutstandingEvolution',
+            'DirectionSignedPerUser'               => 'getSignedPerUser'
         ];
 
         $lists = [
@@ -1173,6 +1174,69 @@ class ReedcrmDirectionDashboard extends ReedcrmSalesIndicators
             $array['labels'][$reason] = ['label' => $reasons[$reason] ?? $langs->transnoentities('DirectionNoReason'), 'color' => $reason == 0 ? '#778d90' : SaturneDashboard::getColorRange($colorIndex++ * 2)];
             $array['data'][$reason]   = $nb;
         }
+
+        return $array;
+    }
+
+    /**
+     * Get the open proposals per commercial status
+     *
+     * @return array Graph of the open proposals per commercial status, and the proposal list link of each slice
+     */
+    protected function getProposalsByCommercialStatus(): array
+    {
+        global $conf, $langs;
+
+        // Graph title parameters
+        $array['title'] = $langs->transnoentities('DirectionProposalsByCommercialStatus');
+        $array['name']  = 'DirectionProposalsByCommercialStatus';
+        $array['picto'] = 'fontawesome_fa-file-signature_fas_#1f8a5f';
+
+        // Graph parameters
+        $array['width']      = '100%';
+        $array['height']     = 300;
+        $array['type']       = 'pie';
+        $array['showlegend'] = ($conf->browser->layout ?? '') == 'phone' ? 1 : 2;
+        $array['dataset']    = 1;
+
+        $statuses = $this->getDictionaryLabels('c_commercial_status');
+
+        $sql  = 'SELECT pe.commstatus, COUNT(pr.rowid) AS nb';
+        $sql .= ' FROM ' . MAIN_DB_PREFIX . 'propal AS pr';
+        $sql .= ' LEFT JOIN ' . MAIN_DB_PREFIX . 'propal_extrafields AS pe ON pe.fk_object = pr.rowid';
+        $sql .= $this->getSalesRepJoin('propal', 'pr.rowid', ['SALESREPINTERNAL', 'SALESREPFOLL']);
+        $sql .= ' WHERE pr.entity IN (' . getEntity('propal') . ')';
+        $sql .= $this->getScopeSql('COALESCE(sr.rep0, sr.rep1, pr.fk_user_author)');
+        $sql .= ' AND pr.fk_statut = ' . Propal::STATUS_VALIDATED;
+        $sql .= ' GROUP BY pe.commstatus';
+
+        $perStatus = [];
+
+        $resql = $this->db->query($sql);
+        if ($resql) {
+            while ($obj = $this->db->fetch_object($resql)) {
+                $statusId             = isset($statuses[(int) $obj->commstatus]) ? (int) $obj->commstatus : 0;
+                $perStatus[$statusId] = ($perStatus[$statusId] ?? 0) + (int) $obj->nb;
+            }
+            $this->db->free($resql);
+        } else {
+            dol_syslog(__METHOD__ . ' ' . $this->db->lasterror(), LOG_ERR);
+        }
+
+        arsort($perStatus);
+
+        $array['labels'] = [];
+        $array['data']   = [];
+        $links           = [];
+        $colorIndex      = 0;
+        foreach ($perStatus as $statusId => $nb) {
+            $array['labels'][$statusId] = ['label' => $statuses[$statusId] ?? $langs->transnoentities('NoStatus'), 'color' => $statusId == 0 ? '#778d90' : SaturneDashboard::getColorRange($colorIndex++ * 2)];
+            $array['data'][$statusId]   = $nb;
+            // The proposal list cannot be filtered on a missing status
+            $links[] = $statusId > 0 ? DOL_URL_ROOT . '/comm/propal/list.php?search_status=' . Propal::STATUS_VALIDATED . '&search_options_commstatus=' . $statusId : '';
+        }
+
+        $array['morehtmlright'] = SaturneDashboard::getGraphOptionsInput(['links' => $links]);
 
         return $array;
     }

@@ -1693,6 +1693,7 @@ DirectionPipelineByStage = Pipeline ouvert par étape (montant HT)
 DirectionOpportunitySources = Origine des opportunités sur la période
 DirectionOpportunitiesWon = Opportunités gagnées
 DirectionUnknownOrigin = Origine non renseignée
+DirectionProposalsByCommercialStatus = Devis ouverts par statut commercial
 DirectionLostReasons = Motifs de perte et de refus sur la période
 DirectionNoReason = Motif non renseigné
 DirectionUnpaidAge = Ancienneté des impayés (TTC)
