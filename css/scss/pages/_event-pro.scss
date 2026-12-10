@@ -3,6 +3,10 @@
 // native cards and lists, the theme of Saturne on its own pages, css/temp.css on the CardPro page
 $eventpro-form-hosts: '#eventproCardModal #eventproCardModal-content, #eventproCardPro #eventproCardPro-content';
 
+// The fields of a reminder also show in the quick close modal of an event (reedcrm_event_quick_close_modal.tpl.php)
+$eventpro-quick-close-host: '#reedcrm-quick-close-modal #reedcrm-quick-close-reminder';
+$eventpro-reminder-hosts: '#{$eventpro-form-hosts}, #{$eventpro-quick-close-host}';
+
 // The font of the theme of Saturne, which draws the CardPro page and the other pages of the module
 $eventpro-font: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
 
@@ -1332,6 +1336,18 @@ label > .reedcrm-event-duration {
     }
 }
 
+// Soft panel of the reminder fields that a box unfolds
+@mixin eventpro-reminder-panel {
+    padding: 12px !important;
+    border: 1px solid #e2e8f0;
+    border-radius: 8px;
+    background: #f8fafc;
+
+    .reedcrm-reminder-field:last-child {
+        margin-bottom: 0;
+    }
+}
+
 // The box asking for a reminder with the event
 .eventpro-reminder-toggle {
     display: inline-flex;
@@ -1608,21 +1624,6 @@ label > .reedcrm-event-duration {
         }
     }
 
-    // The chips of the types, of the status and of the dates take the whole line
-    .reedcrm-reminder-type-choices {
-        flex-wrap: nowrap;
-
-        .reedcrm-reminder-type-choice {
-            flex: 1 1 0;
-            justify-content: center;
-            min-width: 0;
-        }
-    }
-
-    .reedcrm-reminder-shortcut {
-        flex: 1 1 auto;
-    }
-
     // A cell of the grid of Saturne, which pulls its cells .5em out to the left and pads them back with !important:
     // the box and the panel below keep that .5em, so that they line up with the fields
     .eventpro-reminder-toggle {
@@ -1640,33 +1641,6 @@ label > .reedcrm-event-duration {
     // css/temp.css pads every child of a box on the CardPro page (0.7em 0.5em)
     .eventpro-reminder-toggle > * {
         padding: 0 !important;
-    }
-
-    // The placeholders in the grey of the pictos. css/temp.css hides them once the field is focused, on the CardPro page
-    input::placeholder,
-    textarea::placeholder {
-        color: #94a3b8;
-        opacity: 1 !important;
-    }
-
-    // The fields of a reminder (pages/_relaunch-widget.scss), under the event form and in the direct reminder form: on
-    // the pages of Saturne, its theme frames their select2 again inside the box, and css/temp.css pads it
-    .reedcrm-reminder-box {
-        .select2-container span.selection span.select2-selection {
-            min-height: 0;
-            padding: 0 !important;
-            border: 0 !important;
-            border-radius: 0 !important;
-        }
-
-        .select2-selection--single .select2-selection__rendered {
-            color: inherit;
-            line-height: 28px;
-        }
-
-        .select2-selection--single .select2-selection__arrow {
-            height: 26px !important;
-        }
     }
 
     // The inline creation forms of a contact and of a project: the fields and the navy button of their own rules (see
@@ -1732,16 +1706,10 @@ label > .reedcrm-event-duration {
 
     // Reminder of the complete event form: the fields of the direct reminder, on a soft panel
     .wpeo-grid.grid-1 > .reminder-fields {
+        @include eventpro-reminder-panel;
+
         width: calc(100% - 1em) !important;
         margin: 4px .5em 0;
-        padding: 12px !important;
-        border: 1px solid #e2e8f0;
-        border-radius: 8px;
-        background: #f8fafc;
-
-        .reedcrm-reminder-field:last-child {
-            margin-bottom: 0;
-        }
     }
 
     // The navy of the "+" of the contact and the project, rather than the purple of Dolibarr. !important: eldy
@@ -1780,5 +1748,95 @@ label > .reedcrm-event-duration {
                 transform: translateY(0);
             }
         }
+    }
+}
+
+// =============================================
+// The fields of a reminder, the same in the forms above and in the quick close modal of an event
+// =============================================
+#{$eventpro-reminder-hosts} {
+    // The chips of the types, of the status and of the dates take the whole line
+    .reedcrm-reminder-type-choices {
+        flex-wrap: nowrap;
+
+        .reedcrm-reminder-type-choice {
+            flex: 1 1 0;
+            justify-content: center;
+            min-width: 0;
+        }
+    }
+
+    .reedcrm-reminder-shortcut {
+        flex: 1 1 auto;
+    }
+
+    // The placeholders in the grey of the pictos. css/temp.css hides them once the field is focused, on the CardPro page
+    input::placeholder,
+    textarea::placeholder {
+        color: #94a3b8;
+        opacity: 1 !important;
+    }
+
+    // The fields of a reminder (pages/_relaunch-widget.scss), under the event form and in the direct reminder form: on
+    // the pages of Saturne, its theme frames their select2 again inside the box, and css/temp.css pads it
+    .reedcrm-reminder-box {
+        .select2-container span.selection span.select2-selection {
+            min-height: 0;
+            padding: 0 !important;
+            border: 0 !important;
+            border-radius: 0 !important;
+        }
+
+        .select2-selection--single .select2-selection__rendered {
+            color: inherit;
+            line-height: 28px;
+        }
+
+        .select2-selection--single .select2-selection__arrow {
+            height: 26px !important;
+        }
+    }
+}
+
+// The quick close modal is not a form of the event: what its reminder needs of the rules of those forms. Its modal opens
+// on the native cards and lists (eldy) as on the pages of the module (theme of Saturne)
+#{$eventpro-quick-close-host} {
+    @include eventpro-reminder-panel;
+
+    box-sizing: border-box;
+    color: #1e293b;
+    font-family: $eventpro-font;
+    font-size: 14px;
+    line-height: 1.4;
+
+    input,
+    select,
+    button {
+        color: inherit;
+        font-family: inherit;
+    }
+
+    .reedcrm-reminder-shortcut:not(.is-active):not(:hover) {
+        color: #475569;
+    }
+
+    .select2-container {
+        width: 100% !important;
+        min-width: 0 !important;
+        max-width: 100% !important;
+    }
+
+    .divfordateinput,
+    select.flat {
+        width: auto !important;
+    }
+
+    .divfordateinput input {
+        width: auto !important;
+        max-width: 130px !important;
+    }
+
+    #quick_close_:focus {
+        border: 0 !important;
     }
 }
