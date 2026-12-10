@@ -1,0 +1,72 @@
+/* One button look for the whole page : links and submits alike, away from the eldy .button */
+a.reedcrm-btn,
+button.reedcrm-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  height: 32px;
+  padding: 0 14px;
+  border: 1px solid #cddbd8;
+  border-radius: 6px;
+  background: #ffffff;
+  box-shadow: none;
+  color: #335155;
+  font-family: inherit;
+  font-size: 0.85em;
+  font-weight: 500;
+  line-height: 1;
+  text-transform: none;
+  text-decoration: none;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+
+  &:hover {
+    border-color: #014751;
+    background: #f1f9f5;
+    color: #19363a;
+  }
+
+  i {
+    font-size: 0.95em;
+    opacity: 0.8;
+  }
+
+  &.reedcrm-btn-icon {
+    width: 32px;
+    padding: 0;
+
+    i {
+      opacity: 1;
+    }
+  }
+
+  /* Selected view, active shortcut */
+  &.reedcrm-btn-on {
+    border-color: #014751;
+    background: #e9f1ee;
+    color: #012a30;
+    font-weight: 600;
+
+    i {
+      opacity: 1;
+    }
+  }
+
+  &.reedcrm-btn-primary {
+    border-color: #014751;
+    background: #014751;
+    color: #ffffff;
+
+    &:hover {
+      border-color: #012a30;
+      background: #012a30;
+      color: #ffffff;
+    }
+
+    i {
+      opacity: 1;
+    }
+  }
+}
