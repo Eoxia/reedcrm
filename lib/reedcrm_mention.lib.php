@@ -138,3 +138,61 @@ function reedcrm_mention_resolve(DoliDB $db, User $user, int $socId, int $projec
 
     return $mentions;
 }
+
+/**
+ * Colleagues to add to the events of the Dolibarr timeline: the users assigned to each event, except its owner, already
+ * shown as its author. Only the events the user may read are looked at
+ *
+ * @param  DoliDB             $db       Database handler
+ * @param  User               $user     User reading the timeline
+ * @param  array<int|string>  $eventIds Ids of the events of the timeline
+ * @return array<int, string>              Links to the colleagues (HTML), by id of the event
+ */
+function reedcrm_mention_event_colleagues(DoliDB $db, User $user, array $eventIds): array
+{
+    $colleagues = [];
+    $eventIds   = array_filter(array_unique(array_map('intval', $eventIds)));
+    if (empty($eventIds) || (!$user->hasRight('agenda', 'allactions', 'read') && !$user->hasRight('agenda', 'myactions', 'read'))) {
+        return $colleagues;
+    }
+
+    $sql  = 'SELECT a.id, u.rowid AS user_id';
+    $sql .= ' FROM ' . MAIN_DB_PREFIX . 'actioncomm AS a';
+    $sql .= ' INNER JOIN ' . MAIN_DB_PREFIX . "actioncomm_resources AS r ON r.fk_actioncomm = a.id AND r.element_type = 'user'";
+    $sql .= ' INNER JOIN ' . MAIN_DB_PREFIX . 'user AS u ON u.rowid = r.fk_element';
+    $sql .= ' WHERE a.id IN (' . $db->sanitize(implode(',', $eventIds)) . ')';
+    $sql .= ' AND a.entity IN (' . getEntity('agenda') . ')';
+    $sql .= ' AND (a.fk_user_action IS NULL OR a.fk_user_action <> u.rowid)';
+    if ($user->socid > 0) {
+        $sql .= ' AND a.fk_soc = ' . ((int) $user->socid);
+    }
+    if (!$user->hasRight('agenda', 'allactions', 'read')) {
+        $sql .= ' AND (a.fk_user_author = ' . ((int) $user->id) . ' OR a.fk_user_action = ' . ((int) $user->id);
+        $sql .= ' OR EXISTS (SELECT mine.rowid FROM ' . MAIN_DB_PREFIX . 'actioncomm_resources AS mine';
+        $sql .= " WHERE mine.fk_actioncomm = a.id AND mine.element_type = 'user' AND mine.fk_element = " . ((int) $user->id) . '))';
+    }
+    $sql .= ' ORDER BY a.id, u.lastname, u.firstname';
+
+    $resql = $db->query($sql);
+    if (!$resql) {
+        dol_syslog(__FUNCTION__ . ' ' . $db->lasterror(), LOG_ERR);
+        return $colleagues;
+    }
+
+    require_once DOL_DOCUMENT_ROOT . '/core/class/html.form.class.php'; // Photo of User::getNomUrl()
+
+    $links = []; // The same colleagues come back on many events
+    while ($obj = $db->fetch_object($resql)) {
+        $userId = (int) $obj->user_id;
+        if (!isset($links[$userId])) {
+            $colleague      = new User($db);
+            $links[$userId] = $colleague->fetch($userId) > 0 ? $colleague->getNomUrl(-1, '', 0, 1) : '';
+        }
+        if ($links[$userId] !== '') {
+            $colleagues[(int) $obj->id] = (isset($colleagues[(int) $obj->id]) ? $colleagues[(int) $obj->id] . ', ' : '') . $links[$userId];
+        }
+    }
+    $db->free($resql);
+
+    return $colleagues;
+}

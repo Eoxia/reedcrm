@@ -1302,6 +1302,7 @@ EventProDescriptionPlaceholder = Description (@ pour mentionner, / pour le type)
 MentionColleagues = Collègues
 MentionContacts = Contacts
 MentionEventType = Type d'événement
+EventColleague = Collègue concerné
 RelaunchReminderTitleRequired = L'objet du rappel est obligatoire
 ErrorEventVoiceNotAttached = L'événement est créé, mais le vocal n'a pas pu lui être joint
 QuickCloseEventInMonths = Dans

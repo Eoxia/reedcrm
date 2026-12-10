@@ -1269,6 +1269,7 @@ EventProDescriptionPlaceholder = Description (@ to mention, / for the type)
 MentionColleagues = Colleagues
 MentionContacts = Contacts
 MentionEventType = Event type
+EventColleague = Colleague concerned
 RelaunchReminderTitleRequired = The reminder subject is required
 ErrorEventVoiceNotAttached = The event is created, but the voice note could not be attached to it
 QuickCloseEventInMonths = In

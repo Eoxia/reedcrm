@@ -1397,6 +1397,12 @@ class ActionsReedcrm
             require __DIR__ . '/../core/tpl/reedcrm_ticket_quick_close_modal.tpl.php';
         }
 
+        // Timelines of events (messaging.php tab of a project, a third party, a proposal..., and our calls tab): colleagues
+        // assigned to each event, that Dolibarr does not show there (#851)
+        if (in_array(basename($_SERVER['PHP_SELF']), ['messaging.php', 'thirdparty_calls.php'], true) && isModEnabled('agenda') && $user->hasRight('reedcrm', 'read')) {
+            require __DIR__ . '/../core/tpl/reedcrm_event_colleagues.tpl.php';
+        }
+
         // Same preference, offered as a setting in the display setup of a user
         if (strpos($parameters['context'], 'userihm') !== false && is_object($object) && $object->id > 0) {
             $langs->load('reedcrm@reedcrm');
