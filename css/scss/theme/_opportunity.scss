@@ -1,9 +1,105 @@
 @use 'tokens' as *;
 
-/* ReedCRM modern theme: columns ReedCRM adds to the opportunity list (saturne_list.php, object_type
-   project): quick actions, relaunch counters and the coordinates block of the contact */
+/* ReedCRM modern theme: lists of the criteria of the Pipeline, then columns ReedCRM adds to the opportunity list
+   (saturne_list.php, object_type project): quick actions, relaunch counters and the coordinates block of the contact */
 
 #{$rc-scope} {
+  /* ---- Lists of the criteria of the Pipeline (view/opportunity_kanban.php) ---- */
+
+  .select2-dropdown.opk-dropdown {
+    // Dolibarr widens every list to 300 px with !important
+    min-width: 200px !important;
+    padding: 0;
+    border: 1px solid $rc-border;
+    background: $rc-surface;
+    box-shadow: $rc-shadow-lg;
+    font-family: $rc-font;
+
+    &.select2-dropdown--below {
+      margin-top: 6px;
+    }
+
+    &.select2-dropdown--above {
+      margin-bottom: 6px;
+    }
+
+    .select2-search--dropdown {
+      position: relative;
+      padding: 8px;
+      border-bottom: 1px solid $rc-border-soft;
+
+      &::before {
+        position: absolute;
+        top: 50%;
+        left: 19px;
+        transform: translateY(-50%);
+        color: $rc-faint;
+        content: '\f002';
+        font: 900 12px 'Font Awesome 5 Free';
+        pointer-events: none;
+      }
+    }
+
+    // Dolibarr underlines the field with !important
+    .select2-search__field {
+      height: 34px;
+      padding: 0 10px 0 32px;
+      border: 1px solid $rc-border !important;
+      border-radius: $rc-radius-sm !important;
+      background: $rc-surface-soft;
+      color: $rc-text;
+      font-family: $rc-font;
+      font-size: 14px;
+
+      &:focus {
+        border-color: $rc-primary !important;
+        background: $rc-surface;
+      }
+    }
+
+    .select2-results > .select2-results__options {
+      max-height: 342px;
+      padding: 6px;
+      scrollbar-width: thin;
+      scrollbar-color: $rc-border-strong transparent;
+    }
+
+    .select2-results__option {
+      display: flex;
+      align-items: center;
+      min-height: 34px;
+      padding: 0 10px;
+      border-radius: $rc-radius-sm;
+      background: transparent;
+      color: $rc-text;
+      font-size: 14px;
+    }
+
+    .select2-results__option--highlighted[aria-selected] {
+      background: $rc-primary-soft;
+      color: $rc-text;
+
+      // Dolibarr whitens what the row under the mouse holds
+      span {
+        color: inherit !important;
+      }
+    }
+
+    .select2-results__option[aria-selected='true'] {
+      color: $rc-primary-strong;
+      font-weight: 600;
+
+      &::after {
+        margin-left: auto;
+        padding-left: 14px;
+        content: '\f00c';
+        font: 900 11px 'Font Awesome 5 Free';
+      }
+    }
+  }
+
+  /* ---- Opportunity list ---- */
+
   .reedcrm-row-action {
     width: 24px;
     height: 24px;

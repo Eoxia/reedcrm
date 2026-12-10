@@ -34,6 +34,82 @@ $opk-tones: (
     }
 }
 
+/* ---- Tags of the criteria, drawn as a tree ---- */
+.opk-tag {
+    display: inline-flex;
+    align-items: center;
+    vertical-align: middle;
+
+    // The lines take the whole height of a row, so that those of two rows meet
+    .opk-dropdown & {
+        display: flex;
+        min-height: 34px;
+    }
+}
+
+.opk-tag-root .opk-tag-label {
+    font-weight: 600;
+}
+
+.opk-tag-dot {
+    flex-shrink: 0;
+    width: 9px;
+    height: 9px;
+    margin-right: 8px;
+    border-radius: 50%;
+    // Tag without colour, nor any on its parents
+    background: var(--saturne-border-strong, #cbd5e1);
+}
+
+.opk-tag-all {
+    margin-right: 7px;
+    color: var(--saturne-faint, #94a3b8);
+    font-size: 12px;
+}
+
+.opk-tag-parents {
+    margin-right: 6px;
+    opacity: 0.6;
+}
+
+.opk-tag-guide,
+.opk-tag-branch {
+    position: relative;
+    flex: 0 0 18px;
+    align-self: stretch;
+
+    &::before,
+    &::after {
+        position: absolute;
+        left: 4px;
+        border-color: var(--saturne-border-strong, #cbd5e1);
+    }
+}
+
+.opk-tag-guide-line::before {
+    top: 0;
+    bottom: 0;
+    border-left: 1px solid var(--saturne-border-strong, #cbd5e1);
+    content: '';
+}
+
+.opk-tag-branch::before {
+    top: 0;
+    width: 9px;
+    height: 50%;
+    border: 0 solid var(--saturne-border-strong, #cbd5e1);
+    border-width: 0 0 1px 1px;
+    border-bottom-left-radius: 5px;
+    content: '';
+}
+
+.opk-tag-branch-mid::after {
+    top: 0;
+    bottom: 0;
+    border-left: 1px solid var(--saturne-border-strong, #cbd5e1);
+    content: '';
+}
+
 /* ---- Board, as the todo board ---- */
 .opk-board {
     display: flex;
