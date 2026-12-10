@@ -66,7 +66,7 @@ $oppFullName    = trim($oppContact['firstname'] . ' ' . $oppContact['lastname'])
     <?php if (!$pwaHeadCompact) : ?>
         <?php if ($oppPhone !== '') : ?>
             <div class="pwa-call-phone-row">
-                <a class="pwa-call-btn-call" href="tel:<?php echo dol_escape_htmltag($oppPhone); ?>"><i class="fas fa-phone"></i> <?php echo dol_escape_htmltag($oppPhone); ?></a>
+                <a class="pwa-call-btn-call" href="tel:<?php echo dol_escape_htmltag($oppPhone); ?>"><i class="fas fa-phone"></i> <?php echo dol_escape_htmltag(reedcrm_format_phone($oppPhone)); ?></a>
                 <button type="button" class="pwa-call-btn-copy" data-action="copy-phone" data-phone="<?php echo dol_escape_htmltag($oppPhone); ?>" title="<?php echo dol_escape_htmltag($langs->trans('CopyPhoneNumber')); ?>" aria-label="<?php echo dol_escape_htmltag($langs->trans('CopyPhoneNumber')); ?>"><i class="fas fa-copy"></i></button>
             </div>
         <?php else : ?>

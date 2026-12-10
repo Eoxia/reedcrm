@@ -88,7 +88,7 @@ $cardPercentEditable = $permissionToWrite && $card['decided'] === false;
             <?php endif; ?>
             <?php if ($card['contact_phone'] !== '') : ?>
                 <a class="todo-link-badge opk-link-phone" href="tel:<?php echo dol_escape_htmltag(preg_replace('/[^0-9+]/', '', $card['contact_phone'])); ?>" title="<?php echo dol_escape_htmltag($langs->trans('Phone')); ?>">
-                    <i class="fas fa-phone"></i> <?php echo dol_escape_htmltag($card['contact_phone']); ?>
+                    <i class="fas fa-phone"></i> <?php echo dol_escape_htmltag(reedcrm_format_phone($card['contact_phone'])); ?>
                 </a>
             <?php endif; ?>
             <?php if ($card['contact_email'] !== '') : ?>

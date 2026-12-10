@@ -27,6 +27,7 @@ require_once DOL_DOCUMENT_ROOT . '/comm/action/class/actioncomm.class.php';
 require_once DOL_DOCUMENT_ROOT . '/contact/class/contact.class.php';
 require_once DOL_DOCUMENT_ROOT . '/projet/class/project.class.php';
 require_once DOL_DOCUMENT_ROOT . '/societe/class/societe.class.php';
+require_once __DIR__ . '/reedcrm_function.lib.php';
 
 /**
  * Existing contacts an opportunity may take as its contact: those linked to the project first (any external role), then
@@ -83,7 +84,7 @@ function reedcrm_project_contact_choices(DoliDB $db, Project $project, User $use
             $choices[$group][] = [
                 'id'     => (int) $obj->rowid,
                 'name'   => dolGetFirstLastname((string) $obj->firstname, (string) $obj->lastname),
-                'detail' => implode(' · ', array_filter([trim((string) $obj->poste), trim((string) $obj->email) ?: $phone])),
+                'detail' => implode(' · ', array_filter([trim((string) $obj->poste), trim((string) $obj->email) ?: reedcrm_format_phone($phone)])),
             ];
         }
         $db->free($resql);

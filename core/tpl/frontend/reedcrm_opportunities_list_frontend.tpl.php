@@ -25,6 +25,7 @@
 
 dol_include_once('/saturne/lib/medias.lib.php');
 dol_include_once('/reedcrm/lib/reedcrm.lib.php');
+require_once __DIR__ . '/../../../lib/reedcrm_function.lib.php';
 
 $pwaProjectIds = [];
 if (!empty($latestProjects)) {
@@ -183,7 +184,7 @@ $pwaDocs = reedcrm_get_pwa_projects_documents($pwaProjectIds);
 
         $hFirstName = $cFirstName ?: '<span style="color:#cbd5e0;font-style:italic;">Prénom</span>';
         $hLastName  = $cLastName  ?: '<span style="color:#cbd5e0;font-style:italic;">Nom</span>';
-        $hPhone     = $cPhone     ?: '<span style="color:#cbd5e0;font-style:italic;">Téléphone</span>';
+        $hPhone     = $cPhone     ? dol_escape_htmltag(reedcrm_format_phone($cPhone)) : '<span style="color:#cbd5e0;font-style:italic;">Téléphone</span>';
         $hEmail     = $cEmail     ?: '<span style="color:#cbd5e0;font-style:italic;">Email</span>';
         $hWeb       = $cWeb       ?: '<span style="color:#cbd5e0;font-style:italic;">Site Web</span>';
 

@@ -301,7 +301,7 @@ if (is_array($geolocations) && !empty($geolocations)) {
         if (!empty($geolocation->address_name) || !empty($geolocation->tmp_phone)) {
             $contactLine = dol_escape_htmltag(trim($geolocation->address_name));
             if (!empty($geolocation->tmp_phone)) {
-                $contactLine .= ' - ' . dol_escape_htmltag($geolocation->tmp_phone);
+                $contactLine .= ' - ' . dol_escape_htmltag(reedcrm_format_phone($geolocation->tmp_phone));
             }
             $objectLinkedInfo .= '<div class="reedcrm-map-popup-meta">' . $contactLine . '</div>';
         }

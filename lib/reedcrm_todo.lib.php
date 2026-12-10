@@ -21,6 +21,8 @@
  * \brief   Library files with common functions for the todo board (agenda events Kanban)
  */
 
+require_once __DIR__ . '/reedcrm_function.lib.php';
+
 // Codes carried by the events the relaunch cron jobs create. They sit on the AC_OTH type
 // of the dictionary, the same way Dolibarr flags its own events with AC_OTH_AUTO.
 const REEDCRM_TODO_CODE_PROPAL_RELAUNCH  = 'AC_REEDCRM_PROPAL_RELAUNCH';
@@ -1347,7 +1349,7 @@ function reedcrmTodoGetProjectInfos(DoliDB $db, array $events): array
             $details[] = ['label' => $langs->transnoentities('TodoProjectContact'), 'value' => $contactName];
         }
         if (!empty($obj->projectphone)) {
-            $details[] = ['label' => $langs->transnoentities('TodoProjectPhone'), 'value' => $obj->projectphone];
+            $details[] = ['label' => $langs->transnoentities('TodoProjectPhone'), 'value' => reedcrm_format_phone($obj->projectphone)];
         }
         if (!empty($obj->reedcrm_email)) {
             $details[] = ['label' => $langs->transnoentities('TodoProjectEmail'), 'value' => $obj->reedcrm_email];

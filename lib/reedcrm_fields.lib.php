@@ -21,6 +21,8 @@
  * \brief   Library files with common functions for fields of custom list
  */
 
+require_once __DIR__ . '/reedcrm_function.lib.php';
+
 /**
  * Render the relaunch commercial field: the two-button widget (past / upcoming).
  *
@@ -108,7 +110,7 @@ function reedcrm_field_contact_details(array $parameters, CommonObject $object):
     $out .= '<div class="reedcrm-bizcard-name">' . $span('firstname', $firstname, $langs->transnoentities('Firstname')) . ' ' . $span('lastname', $lastname, $langs->transnoentities('Lastname')) . '</div>';
     $out .= '<div class="reedcrm-bizcard-line"><span class="reedcrm-bizcard-item reedcrm-bizcard-email"><i class="fas fa-envelope"></i>' . $span('email', $email, $langs->transnoentities('Email')) . '</span></div>';
     $out .= '<div class="reedcrm-bizcard-line">';
-    $out .= '<span class="reedcrm-bizcard-item reedcrm-bizcard-phone"><i class="fas fa-phone-alt"></i>' . $span('phone', $phone, $langs->transnoentities('Phone'), reedcrm_contact_card_phone($phone)) . '</span>';
+    $out .= '<span class="reedcrm-bizcard-item reedcrm-bizcard-phone"><i class="fas fa-phone-alt"></i>' . $span('phone', $phone, $langs->transnoentities('Phone'), reedcrm_format_phone($phone)) . '</span>';
     // An empty website is not shown, its span stays: the inline editor saves the five values together
     $out .= '<span class="reedcrm-bizcard-item reedcrm-bizcard-website' . ($website === '' ? ' is-empty' : '') . '"><i class="fas fa-globe"></i>' . $span('website', $website, $langs->transnoentities('ContactCardWebsite'), preg_replace('#^https?://(www\.)?#i', '', rtrim($website, '/'))) . '</span>';
     $out .= '</div>';
@@ -150,26 +152,6 @@ function reedcrm_field_contact_details(array $parameters, CommonObject $object):
     $out .= '</div>';
 
     return $out;
-}
-
-/**
- * Phone number of the business card, grouped to be read at a glance: by pairs for a French number
- * (06 12 34 56 78, +33 6 12 34 56 78), unchanged otherwise.
- *
- * @param  string $phone Phone number as typed
- * @return string        Phone number to show
- */
-function reedcrm_contact_card_phone(string $phone): string
-{
-    $digits = preg_replace('/[^0-9+]/', '', $phone);
-    if (preg_match('/^0[1-9][0-9]{8}$/', $digits)) {
-        return trim(chunk_split($digits, 2, ' '));
-    }
-    if (preg_match('/^\+33([1-9])([0-9]{8})$/', $digits, $matches)) {
-        return '+33 ' . $matches[1] . ' ' . trim(chunk_split($matches[2], 2, ' '));
-    }
-
-    return $phone;
 }
 
 /**

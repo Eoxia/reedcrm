@@ -25,6 +25,27 @@
 dol_include_once('/saturne/lib/asset.lib.php');
 
 /**
+ * Phone number to show on a screen, grouped to be read at a glance: by pairs for a French number
+ * (06 12 34 56 78, +33 6 12 34 56 78), unchanged otherwise. The links (tel:) and
+ * the values edited in place keep the number as typed.
+ *
+ * @param  string $phone Phone number as typed
+ * @return string        Phone number to show
+ */
+function reedcrm_format_phone(string $phone): string
+{
+    $digits = preg_replace('/[^0-9+]/', '', $phone);
+    if (preg_match('/^0[1-9][0-9]{8}$/', $digits)) {
+        return trim(chunk_split($digits, 2, ' '));
+    }
+    if (preg_match('/^\+33([1-9])([0-9]{8})$/', $digits, $matches)) {
+        return '+33 ' . $matches[1] . ' ' . trim(chunk_split($matches[2], 2, ' '));
+    }
+
+    return $phone;
+}
+
+/**
  * Set notation object contact
  *
  * @param  CommonObject $object Object
