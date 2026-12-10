@@ -112,6 +112,36 @@ function reedcrm_project_contact_phone(?string $pro, ?string $mobile, ?string $p
 }
 
 /**
+ * Check the phone and the email typed for the contact of an opportunity, before they are saved: a phone number holds
+ * digits and + . - ( ) only (the rule of the call lists), an email is valid for Dolibarr. A value which does not change
+ * is not checked, so a contact saved before these checks can still be edited field by field
+ *
+ * @param  DoliDB                $db      Database handler
+ * @param  Project               $project Opportunity, with its extrafields fetched
+ * @param  array<string, string> $values  firstname, lastname, phone, email, website
+ * @return string                         Error to show, '' when the values may be saved
+ */
+function reedcrm_project_check_contact_fields(DoliDB $db, Project $project, array $values): string
+{
+    global $langs;
+
+    require_once __DIR__ . '/reedcrm_call_list.lib.php';
+
+    $phone = trim((string) ($values['phone'] ?? ''));
+    if ($phone !== '' && $phone !== trim((string) ($project->array_options['options_projectphone'] ?? '')) && !reedcrm_call_list_is_valid_phone($db, $phone)) {
+        return $langs->transnoentities('ReedCRMContactInvalidPhone');
+    }
+
+    $email = trim((string) ($values['email'] ?? ''));
+    if ($email !== '' && $email !== trim((string) ($project->array_options['options_reedcrm_email'] ?? '')) && !isValidEmail($email)) {
+        $langs->load('errors');
+        return $langs->transnoentities('ErrorBadEMail', $email);
+    }
+
+    return '';
+}
+
+/**
  * Save the five contact fields of an opportunity, and keep what changed in its history with an event
  *
  * @param  DoliDB                $db      Database handler

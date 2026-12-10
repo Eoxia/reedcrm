@@ -8,6 +8,8 @@ $bizcard-text:       #1e293b;
 $bizcard-soft:       #475569;
 $bizcard-faint:      #94a3b8;
 $bizcard-border:     #e2e8f0;
+// Hover of a value edited in place: the blue of the fields of the project card (_project-banner-card.scss)
+$bizcard-edit-hover: #2563eb;
 
 // Initials on a pale tint, in the dark shade of the same colour, like the pills of the relaunch widget
 $bizcard-avatar-colors: (
@@ -126,7 +128,8 @@ $bizcard-avatar-colors: (
     }
 }
 
-// Editable in place: no underline at rest, a light hover like the pills of the relaunch widget
+// Editable in place: no underline at rest, the text turns blue when hovered, as on the project card (a grey
+// background read as a disabled value)
 .reedcrm-bizcard-value {
     min-width: 0;
     overflow: hidden;
@@ -138,10 +141,11 @@ $bizcard-avatar-colors: (
         padding: 0 3px;
         border-radius: 3px;
         cursor: text;
+        transition: color .15s;
 
-        &:hover {
-            background: rgba(15, 23, 42, .06);
-            color: $bizcard-text;
+        &:hover,
+        &:hover .reedcrm-bizcard-placeholder {
+            color: $bizcard-edit-hover;
         }
     }
 }
