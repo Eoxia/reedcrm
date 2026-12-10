@@ -409,6 +409,34 @@ window.saturne.contact_inline.applyInputMaterial = function(el, invalid) {
     el.style.setProperty('box-shadow', shadow, 'important');
 };
 
+// Email of a contact field: the rule of isValidEmail() on the server, and a domain ending with an extension of two
+// letters or more ("a@b" or "jean@exemple" no longer pass)
+window.saturne.contact_inline.isValidEmail = function(email) {
+    return /^[a-zA-Z0-9!#$%&'*+/=?^_`{|}~-]+(\.[a-zA-Z0-9!#$%&'*+/=?^_`{|}~-]+)*@([a-zA-Z0-9]([a-zA-Z0-9-]*[a-zA-Z0-9])?\.)+[a-zA-Z]{2,}$/.test(email);
+};
+
+// Phone of a contact field: the rule of the call lists (window.reedcrm.isValidPhone, reedcrm_call_list_is_valid_phone()
+// on the server): digits and + . - ( ) and spaces, 10 digits for a French number
+window.saturne.contact_inline.isValidPhone = function(phone) {
+    return typeof window.reedcrm.isValidPhone === 'function' ? window.reedcrm.isValidPhone(phone) : /^\+?[0-9 .()-]{6,}$/.test(phone);
+};
+
+// Drop from a phone input, as they are typed or pasted, the characters a phone number cannot hold (letters...), the
+// caret staying where it was
+window.saturne.contact_inline.filterPhoneInput = function(el) {
+    const notPhone = /[^0-9+. ()-]/g;
+    let val = el.value;
+    let cleaned = val.replace(notPhone, '');
+    if (cleaned === val) {
+        return;
+    }
+    let caret = el.selectionStart === null ? cleaned.length : el.selectionStart - (val.slice(0, el.selectionStart).length - val.slice(0, el.selectionStart).replace(notPhone, '').length);
+    el.value = cleaned;
+    if (el.setSelectionRange) {
+        el.setSelectionRange(caret, caret);
+    }
+};
+
 // Cancel an inline edit: tear down the phone widget if any and restore the original markup.
 window.saturne.contact_inline.cancelInlineEdit = function(span, input, originalHtml) {
     if (input && input[0] && input[0].iti) {
@@ -521,7 +549,13 @@ window.saturne.contact_inline.startInlineEdit = function(e) {
     let extraPadding = isPhone ? 'padding-left: 52px !important; ' : '';
     let input = $('<input type="' + inputType + '" style="width: ' + inputWidth + '; border: 1px solid #3b82f6; border-radius: 4px; padding: 2px 6px; ' + extraPadding + 'font-weight: inherit; font-size: inherit; color: #0f172a; outline: none; box-sizing: border-box; background: white; margin: 0; display: inline-block; line-height: normal; box-shadow: 0 0 0 2px rgba(59, 130, 246, 0.2);" value="">');
     input.val(currentVal);
-    
+
+    // The name and the first name stand side by side: empty, nothing else tells which one is being edited
+    const namePlaceholders = {lastname: 'Nom', firstname: 'Prénom'};
+    if (namePlaceholders[span.data('field')]) {
+        input.attr('placeholder', namePlaceholders[span.data('field')]);
+    }
+
     if (isWebsite) {
         if (currentVal === '' || currentVal === 'http://') {
             input.val('https://');
@@ -549,8 +583,16 @@ window.saturne.contact_inline.startInlineEdit = function(e) {
     if (isEmail) {
         input.on('input', function() {
             let val = $(this).val().trim();
-            const materialEmailRegex = /^[a-zA-Z0-9.!#$%&'*+/=?^_`{|}~-]+@[a-zA-Z0-9-]+(?:\.[a-zA-Z0-9-]+)*$/;
-            window.saturne.contact_inline.applyInputMaterial(this, val !== '' && !materialEmailRegex.test(val));
+            window.saturne.contact_inline.applyInputMaterial(this, val !== '' && !window.saturne.contact_inline.isValidEmail(val));
+        });
+    }
+
+    // No letters in a phone number: dropped as typed, the number in red until it is complete
+    if (isPhone) {
+        input.on('input', function() {
+            window.saturne.contact_inline.filterPhoneInput(this);
+            let val = this.value.trim();
+            window.saturne.contact_inline.applyInputMaterial(this, val !== '' && !window.saturne.contact_inline.isValidPhone(val));
         });
     }
 
@@ -669,8 +711,17 @@ window.saturne.contact_inline.submitContactDetail = function(span, input, origin
 
     // Email validation
     if (field === 'email' && newVal !== '') {
-        const materialEmailRegex = /^[a-zA-Z0-9.!#$%&'*+/=?^_`{|}~-]+@[a-zA-Z0-9-]+(?:\.[a-zA-Z0-9-]+)*$/;
-        invalid = !materialEmailRegex.test(newVal);
+        invalid = !window.saturne.contact_inline.isValidEmail(newVal);
+    }
+
+    // Phone validation
+    if (field === 'phone' && newVal !== '') {
+        invalid = !window.saturne.contact_inline.isValidPhone(newVal);
+    }
+
+    // A value saved before these checks is left as it is while it is not changed
+    if (invalid && newVal === currentVal) {
+        invalid = false;
     }
 
     // Website validation (normalize the protocol first)
@@ -739,6 +790,15 @@ window.saturne.contact_inline.submitContactDetail = function(span, input, origin
             website: bWeb
         },
         success: function(res) {
+            // Refused by the server (a phone or an email it does not take): the value stays as it was
+            if (res && res.success === false) {
+                alert(res.error || 'Erreur');
+                span.html(originalHtml).css('min-width', '');
+                span.data('val', currentVal);
+                span.css({color: '#e74c3c'});
+                setTimeout(() => span.css({color: ''}), 1500);
+                return;
+            }
             span.css({color: '#2ecc71', 'min-width': ''});
             var pText = '';
             if (field === 'firstname') pText = 'Prénom';

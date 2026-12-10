@@ -660,13 +660,20 @@ if ($action == 'updateoppcontact') {
     $res  = ['success' => false];
     $proj = new Project($db);
     if (GETPOSTINT('projectid') > 0 && $proj->fetch(GETPOSTINT('projectid')) > 0) {
-        $res = reedcrm_project_set_contact_fields($db, $proj, [
+        $contactValues = [
             'firstname' => GETPOST('firstname'),
             'lastname'  => GETPOST('lastname'),
             'phone'     => GETPOST('phone'),
             'email'     => GETPOST('email'),
             'website'   => GETPOST('website'),
-        ], $user);
+        ];
+        $proj->fetch_optionals();
+        $contactError = reedcrm_project_check_contact_fields($db, $proj, $contactValues);
+        if ($contactError !== '') {
+            $res['error'] = $contactError;
+        } else {
+            $res = reedcrm_project_set_contact_fields($db, $proj, $contactValues, $user);
+        }
     } elseif (GETPOSTINT('projectid') > 0) {
         $res['error'] = 'Project not found';
     }

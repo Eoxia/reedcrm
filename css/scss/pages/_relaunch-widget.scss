@@ -723,6 +723,24 @@ table.liste td[class*="tdoverflowmax"] {
     }
 }
 
+/* Characters of the subject out of the most the event keeps, red past it (quick close modal of an event) */
+.reedcrm-reminder-title-counter {
+    display: block;
+    margin-top: 3px;
+    color: #64748b;
+    font-size: 11px;
+    text-align: right;
+
+    &.reedcrm-reminder-title-counter-invalid {
+        color: #dc2626;
+        font-weight: 600;
+    }
+}
+
+.reedcrm-reminder-field .reedcrm-reminder-box.reedcrm-reminder-box-invalid {
+    border-color: #dc2626;
+}
+
 /* Date shortcuts: plain chips, deliberately not Dolibarr's .button */
 .reedcrm-reminder-shortcuts {
     display: flex;
