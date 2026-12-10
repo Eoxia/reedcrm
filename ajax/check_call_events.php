@@ -84,7 +84,7 @@ if ($user->id > 0) {
             'callee' => $event->callee ?? '',
             'call_date' => dol_print_date($event->call_date, 'dayhour'),
             'contact_name' => $contact_name,
-            'contact_phone' => $event->phone ?: ($event->phone_mobile ?? ''),
+            'contact_phone' => reedcrm_format_phone((string) ($event->phone ?: ($event->phone_mobile ?? ''))),
             'contact_email' => $event->email ?? '',
             'url' => $contact_url,
             'icon' => 'phone'

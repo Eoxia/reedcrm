@@ -171,7 +171,7 @@ if (is_array($geolocations) && !empty($geolocations)) {
         if (!empty($geoSingle->address_name) || !empty($geoSingle->tmp_phone)) {
             $contactLine = dol_escape_htmltag(trim($geoSingle->address_name));
             if (!empty($geoSingle->tmp_phone)) {
-                $contactLine .= ' - ' . dol_escape_htmltag($geoSingle->tmp_phone);
+                $contactLine .= ' - ' . dol_escape_htmltag(reedcrm_format_phone($geoSingle->tmp_phone));
             }
             $objectLinkedInfo .= '<div style="color:#555;font-size:0.9em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">' . $contactLine . '</div>';
         }

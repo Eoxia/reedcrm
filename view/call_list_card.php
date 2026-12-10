@@ -994,7 +994,7 @@ if ($object->id > 0) {
                 print '<td class="nowraponall">';
                 if ($phone !== '') {
                     $telHref = preg_replace('/[^0-9+]/', '', $phone);
-                    print '<a href="tel:' . dol_escape_htmltag($telHref) . '" class="reedcrm-call-link"><i class="fas fa-phone-alt paddingright opacitymedium"></i>' . dol_escape_htmltag($phone) . '</a>';
+                    print '<a href="tel:' . dol_escape_htmltag($telHref) . '" class="reedcrm-call-link"><i class="fas fa-phone-alt paddingright opacitymedium"></i>' . dol_escape_htmltag(reedcrm_format_phone($phone)) . '</a>';
                 }
                 print '</td>';
             }

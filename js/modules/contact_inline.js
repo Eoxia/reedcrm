@@ -806,7 +806,8 @@ window.saturne.contact_inline.submitContactDetail = function(span, input, origin
             if (field === 'phone') pText = 'Téléphone';
             if (field === 'email') pText = 'Email';
             if (field === 'website') pText = 'Site Web';
-            span.html(newVal ? newVal : '<span style="color:#cbd5e0; font-style:italic;">' + pText + '</span>');
+            var shown = field === 'phone' ? window.reedcrm.formatPhone(newVal) : newVal;
+            span.html(newVal ? shown : '<span style="color:#cbd5e0; font-style:italic;">' + pText + '</span>');
             setTimeout(function() { span.css({color: ''}); }, 1500);
             
             if (isTabbing) {

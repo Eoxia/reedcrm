@@ -327,7 +327,7 @@ if (empty($lines)) {
         // Ligne 2 : Gros bouton d'appel vert + bouton copier le numéro
         if ($phone) {
             print '<div class="pwa-call-phone-row">';
-            print '<a class="pwa-call-btn-call" href="tel:' . dol_escape_htmltag($phone) . '"><i class="fas fa-phone"></i> ' . $phone . '</a>';
+            print '<a class="pwa-call-btn-call" href="tel:' . dol_escape_htmltag($phone) . '"><i class="fas fa-phone"></i> ' . reedcrm_format_phone($phone) . '</a>';
             print '<button type="button" class="pwa-call-btn-copy" data-action="copy-phone" data-phone="' . dol_escape_htmltag($phone) . '" title="Copier le numéro" aria-label="Copier le numéro"><i class="fas fa-copy"></i></button>';
             print '</div>';
         } else {
