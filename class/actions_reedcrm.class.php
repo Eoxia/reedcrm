@@ -3261,6 +3261,50 @@ class ActionsReedcrm
         return 0;
     }
 
+    /**
+     * Overloading the getFormMail function : the email typed on the project fills the "To" field of the mails sent from it
+     *
+     * @param  array $parameters Hook metadata (context, trackid, etc...)
+     * @param  mixed $object     Mail form (FormMail)
+     * @return int               0 < on error, 0 on success, 1 to replace standard code
+     */
+    public function getFormMail(array $parameters, $object): int
+    {
+        global $conf;
+
+        // Track ID of a project : proj<id> on its card, project<id> on the CardPro. Once the form is posted (template
+        // applied, file attached...), the field keeps what the user left in it
+        if (!$object instanceof FormMail || !preg_match('/^proj(?:ect)?(\d+)$/', (string) ($parameters['trackid'] ?? ''), $matches) || GETPOSTISSET('sendto')) {
+            return 0;
+        }
+
+        require_once DOL_DOCUMENT_ROOT . '/projet/class/project.class.php';
+
+        $project = new Project($this->db);
+        if ($project->fetch((int) $matches[1]) <= 0) {
+            return 0;
+        }
+
+        $email = trim((string) ($project->array_options['options_reedcrm_email'] ?? ''));
+        if (!isValidEmail($email)) {
+            return 0;
+        }
+
+        // The core preselects the recipient of the list when there is only one : left to it when it is this address,
+        // turned off otherwise, or the mail would go to both
+        if (is_array($object->withto) && count($object->withto) == 1 && GETPOST('action', 'aZ09') == 'presend' && !getDolGlobalInt('MAIN_MAIL_NO_WITH_TO_SELECTED')) {
+            $recipient = reset($object->withto);
+            $recipient = dol_html_entity_decode(is_array($recipient) ? $recipient['label'] : $recipient, ENT_QUOTES);
+            if (stripos($recipient, '<' . $email . '>') !== false) {
+                return 0;
+            }
+            $conf->global->MAIN_MAIL_NO_WITH_TO_SELECTED = 1;
+        }
+
+        $object->withtofree = dol_escape_htmltag($email);
+
+        return 0;
+    }
 
     /**
      * Overloading the getTooltipContent function : intercepting the tooltip content
