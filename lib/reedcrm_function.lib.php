@@ -911,6 +911,54 @@ function reedcrm_get_call_reminder_category_id(DoliDB $db, User $user): int
 }
 
 /**
+ * Make a to-do event a call reminder: the category the dashboard and the relaunch widget look for, and a browser
+ * notification for each user, REEDCRM_QUICK_CREATION_REMINDER_OFFSET / _UNIT before its date.
+ *
+ * @param  DoliDB     $db         Database handler
+ * @param  User       $user       User setting the reminder
+ * @param  ActionComm $actionComm Event, already created
+ * @param  int[]      $userIds    Users to notify, none for no notification
+ * @param  int        $date       Date to be notified before (timestamp)
+ * @return int                    1 if OK, -1 on error
+ */
+function reedcrm_flag_call_reminder(DoliDB $db, User $user, ActionComm $actionComm, array $userIds, int $date): int
+{
+    require_once DOL_DOCUMENT_ROOT . '/categories/class/categorie.class.php';
+    require_once DOL_DOCUMENT_ROOT . '/comm/action/class/actioncommreminder.class.php';
+    require_once DOL_DOCUMENT_ROOT . '/core/lib/date.lib.php';
+
+    $categoryID = reedcrm_get_call_reminder_category_id($db, $user);
+    if ($categoryID > 0) {
+        $category = new Categorie($db);
+        // The clone of a reminder already carries it
+        if ($category->fetch($categoryID) > 0 && $category->containsObject('actioncomm', (int) $actionComm->id) <= 0) {
+            $category->add_type($actionComm, 'actioncomm');
+        }
+    }
+
+    $offsetValue = getDolGlobalInt('REEDCRM_QUICK_CREATION_REMINDER_OFFSET', 30);
+    $offsetUnit  = getDolGlobalString('REEDCRM_QUICK_CREATION_REMINDER_UNIT', 'i');
+
+    foreach ($userIds as $userId) {
+        $actionCommReminder                = new ActionCommReminder($db);
+        $actionCommReminder->dateremind    = dol_time_plus_duree($date, -1 * $offsetValue, $offsetUnit);
+        $actionCommReminder->typeremind    = 'browser';
+        $actionCommReminder->offsetvalue   = $offsetValue;
+        $actionCommReminder->offsetunit    = $offsetUnit;
+        $actionCommReminder->fk_actioncomm = (int) $actionComm->id;
+        $actionCommReminder->fk_user       = (int) $userId;
+        $actionCommReminder->status        = ActionCommReminder::STATUS_TODO;
+
+        if ($actionCommReminder->create($user) <= 0) {
+            dol_syslog(__FUNCTION__ . ' ' . $actionCommReminder->error . ' ' . implode(', ', $actionCommReminder->errors), LOG_ERR);
+            return -1;
+        }
+    }
+
+    return 1;
+}
+
+/**
  * Create an automatic call reminder: a future to-do event and its browser notification.
  *
  * Same reminder as the ProCard/EventPro "AddReminder" checkbox: tagged with the dedicated call
@@ -934,10 +982,7 @@ function reedcrm_get_call_reminder_category_id(DoliDB $db, User $user): int
  */
 function reedcrm_create_call_reminder(DoliDB $db, User $user, string $label, int $date, int $userId, int $projectId = 0, int $socId = 0, int $contactId = 0, string $typeCode = 'AC_OTH', array $otherUserIds = [], array $options = []): int
 {
-    require_once DOL_DOCUMENT_ROOT . '/categories/class/categorie.class.php';
     require_once DOL_DOCUMENT_ROOT . '/comm/action/class/actioncomm.class.php';
-    require_once DOL_DOCUMENT_ROOT . '/comm/action/class/actioncommreminder.class.php';
-    require_once DOL_DOCUMENT_ROOT . '/core/lib/date.lib.php';
 
     $dueDate = (int) ($options['due_date'] ?? 0);
 
@@ -975,32 +1020,9 @@ function reedcrm_create_call_reminder(DoliDB $db, User $user, string $label, int
         return -1;
     }
 
-    $categoryID = reedcrm_get_call_reminder_category_id($db, $user);
-    if ($categoryID > 0) {
-        $category = new Categorie($db);
-        if ($category->fetch($categoryID) > 0) {
-            $category->add_type($actionComm, 'actioncomm');
-        }
-    }
-
-    $offsetValue = getDolGlobalInt('REEDCRM_QUICK_CREATION_REMINDER_OFFSET', 30);
-    $offsetUnit  = getDolGlobalString('REEDCRM_QUICK_CREATION_REMINDER_UNIT', 'i');
-
-    foreach (($options['notify'] ?? true) ? $remindedUserIds : [] as $remindedUserId) {
-        $actionCommReminder                = new ActionCommReminder($db);
-        $actionCommReminder->dateremind    = dol_time_plus_duree($dueDate > 0 ? $dueDate : $date, -1 * $offsetValue, $offsetUnit);
-        $actionCommReminder->typeremind    = 'browser';
-        $actionCommReminder->offsetvalue   = $offsetValue;
-        $actionCommReminder->offsetunit    = $offsetUnit;
-        $actionCommReminder->fk_actioncomm = $actionCommID;
-        $actionCommReminder->fk_user       = $remindedUserId;
-        $actionCommReminder->status        = ActionCommReminder::STATUS_TODO;
-
-        if ($actionCommReminder->create($user) <= 0) {
-            dol_syslog(__FUNCTION__ . ' ' . $actionCommReminder->error . ' ' . implode(', ', $actionCommReminder->errors), LOG_ERR);
-            $db->rollback();
-            return -1;
-        }
+    if (reedcrm_flag_call_reminder($db, $user, $actionComm, ($options['notify'] ?? true) ? $remindedUserIds : [], $dueDate > 0 ? $dueDate : $date) < 0) {
+        $db->rollback();
+        return -1;
     }
 
     $db->commit();

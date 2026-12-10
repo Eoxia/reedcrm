@@ -20,7 +20,7 @@
  * \ingroup reedcrm
  * \brief   Closes a to-do event (progress set to 100%, ended today), or only moves its progress to a lower percentage,
  *          renaming it if asked, with an optional comment, and optionally clones it as a new to-do event, renamed at will and
- *          postponed by X months, X days, or to a picked day, at the hour picked if any.
+ *          postponed by X months, X days, or to a picked day, at the hour picked if any, for the user picked if any.
  */
 
 if (!defined('NOTOKENRENEWAL')) {
@@ -61,6 +61,7 @@ $delayDate   = GETPOST('delay_date', 'aZ09');
 $delayTime   = GETPOST('delay_time', 'alphanohtml');
 $newLabel    = GETPOST('new_label', 'alphanohtml');
 $newType     = GETPOST('new_type', 'aZ09');
+$newUserID   = GETPOSTINT('new_user_id');
 // 100% closes the event, what a caller sending nothing still asks for. A lower percentage only
 // records how far the event went, it stays to do.
 $percentage  = GETPOSTISSET('percentage') ? max(0, min(100, GETPOSTINT('percentage'))) : 100;
@@ -182,12 +183,22 @@ if ($reschedule > 0) {
         exit;
     }
 
-    // The one who sets the reminder leads it: an assignee of a shared event becomes the owner of the
-    // clone, first of its users, and the former owner stays assigned right after. An event the user
-    // is not assigned to keeps its owner, so the reminder lands on the board of the one it concerns
-    if ((int) $clone->userownerid !== (int) $user->id && array_key_exists((int) $user->id, $clone->userassigned)) {
-        $clone->userownerid  = $user->id;
-        $clone->userassigned = [$user->id => $clone->userassigned[$user->id]] + $clone->userassigned;
+    // The reminder goes to the user picked in the modal, the closed event keeps its own. Someone already on
+    // the event takes the lead and the former owner stays assigned, anyone else takes the place of that owner
+    $formerOwnerID = (int) $clone->userownerid;
+    $replaceOwner  = false;
+    if ($newUserID > 0 && $newUserID !== $formerOwnerID) {
+        $newOwner = new User($db);
+        if ($newOwner->fetch($newUserID) <= 0 || (int) $newOwner->status !== User::STATUS_ENABLED) {
+            $db->rollback();
+            echo json_encode(['success' => false, 'error' => $langs->trans('ErrorRecordNotFound')]);
+            exit;
+        }
+        $replaceOwner       = !array_key_exists($newUserID, $clone->userassigned);
+        $clone->userownerid = $newUserID;
+    } elseif ($newUserID <= 0 && $formerOwnerID !== (int) $user->id && array_key_exists((int) $user->id, $clone->userassigned)) {
+        // A caller picking no one: an assignee of a shared event who sets a reminder leads it
+        $clone->userownerid = $user->id;
     }
 
     // The clone repeats the event as it was, the closure comment belongs to the closed one only
@@ -203,6 +214,11 @@ if ($reschedule > 0) {
     if (!empty($newType) && in_array($newType, array_column(reedcrm_get_relaunch_types(), 'actioncode'), true)) {
         $cActionComm = new CActionComm($db);
         if ($cActionComm->fetch($newType) > 0) {
+            // create() writes the code of the closed event ahead of the type, an unchanged type keeps it: the
+            // relaunches raised by the cron carry one of their own
+            if ($cActionComm->code !== $clone->type_code) {
+                $clone->code = $cActionComm->code;
+            }
             $clone->type_id   = $cActionComm->id;
             $clone->type_code = $cActionComm->code;
         }
@@ -220,6 +236,25 @@ if ($reschedule > 0) {
     if ($newID <= 0) {
         $db->rollback();
         echo json_encode(['success' => false, 'error' => $clone->error]);
+        exit;
+    }
+
+    // createFromClone() reads the assigned users again from the closed event, the former owner among them
+    if ($replaceOwner && $formerOwnerID > 0) {
+        $sql  = 'DELETE FROM ' . MAIN_DB_PREFIX . 'actioncomm_resources';
+        $sql .= ' WHERE fk_actioncomm = ' . ((int) $newID) . " AND element_type = 'user' AND fk_element = " . $formerOwnerID;
+        if (!$db->query($sql)) {
+            $error = $db->lasterror();
+            $db->rollback();
+            echo json_encode(['success' => false, 'error' => $error]);
+            exit;
+        }
+    }
+
+    // Same reminder as the one of the event form: listed in the upcoming ones, and notified to its user
+    if (reedcrm_flag_call_reminder($db, $user, $clone, $clone->userownerid > 0 ? [(int) $clone->userownerid] : [], $newDatep) < 0) {
+        $db->rollback();
+        echo json_encode(['success' => false, 'error' => $langs->trans('QuickCloseEventError')]);
         exit;
     }
 
