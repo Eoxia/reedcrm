@@ -108,8 +108,14 @@ if ($menuId > 0) {
                 <label class="tdf-word" for="search_tag"><?php echo $langs->trans('OppKanbanSentenceTag'); ?></label>
                 <select class="flat form-field tdf-select" id="search_tag" name="search_tag">
                     <option value="0"><?php echo $langs->trans('OppKanbanAllTags'); ?></option>
+                    <?php // Colour, parents and lines of the tree: opportunity_kanban.js draws the tags with them ?>
                     <?php foreach ($oppKanbanTags as $tagId => $tag) : ?>
-                        <option value="<?php echo $tagId; ?>" <?php echo ($oppKanbanFilters['tag'] == $tagId) ? 'selected' : ''; ?>>
+                        <option value="<?php echo $tagId; ?>" <?php echo ($oppKanbanFilters['tag'] == $tagId) ? 'selected' : ''; ?>
+                                title="<?php echo dol_escape_htmltag(implode(' › ', array_merge($tag['parents'], [$tag['label']]))); ?>"
+                                data-color="<?php echo dol_escape_htmltag($tag['color']); ?>"
+                                data-parents="<?php echo dol_escape_htmltag(implode(' › ', $tag['parents'])); ?>"
+                                data-guides="<?php echo implode(',', $tag['guides']); ?>"
+                                data-branch="<?php echo $tag['branch']; ?>">
                             <?php echo dol_escape_htmltag($tag['label']); ?>
                         </option>
                     <?php endforeach; ?>

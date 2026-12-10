@@ -632,12 +632,11 @@ function reedcrmOppKanbanGetOrigins(DoliDB $db): array
 }
 
 /**
- * Tags of the projects, for the criteria selector: each one with its parents in its label, its tree read once
+ * Tags of the projects, for the criteria selector: in the order of their tree, read once
  *
  * @param  DoliDB $db   Database handler
  * @param  User   $user Connected user
- * @return array        [tag ID => ['label' => full label, 'path' => IDs of the tag and of its parents]], empty without
- *                      the module or the right to read the tags
+ * @return array        Tags from reedcrmOppKanbanSortTags(), empty without the module or the right to read the tags
  */
 function reedcrmOppKanbanGetTags(DoliDB $db, User $user): array
 {
@@ -660,14 +659,51 @@ function reedcrmOppKanbanGetTags(DoliDB $db, User $user): array
         return $tags;
     }
 
+    $children = [];
     foreach ($tree as $node) {
-        // fullpath reads "_<parent>_<child>"
-        $tags[(int) $node['id']] = [
-            'label' => (string) $node['fulllabel'],
-            'path'  => array_map('intval', array_filter(explode('_', (string) $node['fullpath']), function (string $id): bool {
-                return $id !== '';
-            })),
+        // A parent left out of the tree, in another entity, leaves its child at the root
+        $parentId = (int) $node['fk_parent'];
+        $children[isset($tree[$parentId]) ? $parentId : 0][] = $node;
+    }
+    $tags = reedcrmOppKanbanSortTags($children);
+
+    return $tags;
+}
+
+/**
+ * Tags in the order of their tree, each one followed by its sub tags, with the lines drawn before it
+ *
+ * @param  array $children Nodes of the tree, by the ID of their parent, 0 for the root
+ * @param  int   $parentId Tag whose sub tags are read
+ * @param  array $parent   That tag, as returned here, empty for the root
+ * @return array           [tag ID => [
+ *                             'label'   => its own label,
+ *                             'color'   => its colour, else the one of its closest coloured parent,
+ *                             'path'    => IDs of its parents, then its own,
+ *                             'parents' => labels of its parents,
+ *                             'guides'  => one per parent under the root: 'line' when that parent has tags below it, else 'blank',
+ *                             'branch'  => 'last' for the last tag of its parent, else 'mid', '' at the root,
+ *                         ]]
+ */
+function reedcrmOppKanbanSortTags(array $children, int $parentId = 0, array $parent = []): array
+{
+    $tags   = [];
+    $nodes  = $children[$parentId] ?? [];
+    $guides = empty($parent['branch']) ? [] : array_merge($parent['guides'], [$parent['branch'] === 'last' ? 'blank' : 'line']);
+
+    foreach ($nodes as $index => $node) {
+        $id     = (int) $node['id'];
+        $branch = $index === count($nodes) - 1 ? 'last' : 'mid';
+
+        $tags[$id] = [
+            'label'   => (string) $node['label'],
+            'color'   => !empty($node['color']) ? (string) $node['color'] : ($parent['color'] ?? ''),
+            'path'    => array_merge($parent['path'] ?? [], [$id]),
+            'parents' => empty($parent) ? [] : array_merge($parent['parents'], [$parent['label']]),
+            'guides'  => $guides,
+            'branch'  => empty($parent) ? '' : $branch,
         ];
+        $tags += reedcrmOppKanbanSortTags($children, $id, $tags[$id]);
     }
 
     return $tags;
