@@ -58,9 +58,14 @@ class ReedcrmHomeDashboard extends ReedcrmDirectionDashboard
     public const NB_LAST_EVENTS = 8;
 
     /**
-     * @var int Number of products of the last sale lists
+     * @var int Number of products of the last sale lists, read by scrolling inside the card
      */
-    public const NB_PRODUCTS = 8;
+    public const NB_PRODUCTS = 30;
+
+    /**
+     * @var int[] Number of months of each period of the home page, the span its comparison period is moved back by
+     */
+    public const PERIOD_NB_MONTHS = ['month' => 1, 'quarter' => 3, 'year' => 12];
 
     /**
      * @var string[] Types of event a person does by hand, the automatic and module ones being left out
@@ -129,6 +134,7 @@ class ReedcrmHomeDashboard extends ReedcrmDirectionDashboard
             'canReadTeam'     => $this->canReadTeam,
             'periodStart'     => $this->periodStart,
             'periodEnd'       => $this->periodEnd,
+            'periodFullEnd'   => $this->periodFullEnd,
             'comparisonStart' => $this->comparisonStart,
             'comparisonEnd'   => $this->comparisonEnd,
             'kpis'            => [],
@@ -143,7 +149,7 @@ class ReedcrmHomeDashboard extends ReedcrmDirectionDashboard
 
         if ($canReadInvoices) {
             $data['kpis']['revenue'] = $this->getRevenueKpi();
-            $data['revenueChart']    = $this->getRevenueChart();
+            $data['revenueChart']    = $this->getRevenueChart($data['kpis']['revenue']);
         }
 
         if ($canReadProposals) {
@@ -160,7 +166,8 @@ class ReedcrmHomeDashboard extends ReedcrmDirectionDashboard
             $data['kpis']['pipeline'] = $this->getPipelineKpi($data['pipeline']);
         }
 
-        if ($canReadInvoices) {
+        // Without any payment recorded, every invoice would look unpaid and overdue: the company collects elsewhere
+        if ($canReadInvoices && $this->hasRecordedPayments()) {
             $this->loadUnpaidInvoices();
 
             $data['payments']     = $this->getPayments();
@@ -253,8 +260,63 @@ class ReedcrmHomeDashboard extends ReedcrmDirectionDashboard
             'value'     => $this->formatAmount($pipeline['amount']),
             'evolution' => '',
             'detail'    => $langs->transnoentities('HomePipelineDetail', $this->formatAmount($pipeline['weighted']), (string) $pipeline['nb']),
-            'url'       => DOL_URL_ROOT . '/projet/list.php?search_opp_status=openedopp'
+            'url'       => $pipeline['url']
         ];
+    }
+
+    /**
+     * Get the link to the opportunity list of ReedCRM, the one of its menu
+     *
+     * @param  array  $filters Search filters of the list, keyed by their parameter name
+     * @return string          URL of the list
+     */
+    protected function getOpportunityListUrl(array $filters = []): string
+    {
+        $params = ['object_type' => 'project', 'search_usage_opportunity' => 1] + $filters + ['mainmenu' => 'reedcrm', 'leftmenu' => 'opportunities'];
+
+        return dol_buildpath('/saturne/view/saturne_list.php', 1) . '?' . http_build_query($params);
+    }
+
+    /**
+     * Get the link to the Pipeline, on the open opportunities of the scope of the home page
+     *
+     * The criteria are posted as a search of the board: the ones it kept in session would show other opportunities
+     * than the pipe of the home page.
+     *
+     * @return string URL of the Pipeline
+     */
+    protected function getPipelineUrl(): string
+    {
+        $params = ['filtered' => 1, 'search_state' => 'open', 'search_user' => $this->filterUserId, 'mainmenu' => 'reedcrm', 'leftmenu' => 'pipeline'];
+
+        return dol_buildpath('/reedcrm/view/opportunity_kanban.php', 1) . '?' . http_build_query($params);
+    }
+
+    /**
+     * Check whether the customer payments are recorded in Dolibarr
+     *
+     * A company collecting its invoices in another tool records no payment here: the payments are taken as recorded
+     * once one was entered over the last twelve months.
+     *
+     * @return bool True when at least one payment was recorded over the last twelve months
+     */
+    protected function hasRecordedPayments(): bool
+    {
+        $sql  = 'SELECT p.rowid FROM ' . MAIN_DB_PREFIX . 'paiement AS p';
+        $sql .= ' WHERE p.entity IN (' . getEntity('invoice') . ')';
+        $sql .= " AND p.datep >= '" . $this->db->idate(dol_time_plus_duree($this->now, -12, 'm')) . "'";
+        $sql .= $this->db->plimit(1);
+
+        $resql = $this->db->query($sql);
+        if (!$resql) {
+            dol_syslog(__METHOD__ . ' ' . $this->db->lasterror(), LOG_ERR);
+            return false;
+        }
+
+        $hasPayments = $this->db->num_rows($resql) > 0;
+        $this->db->free($resql);
+
+        return $hasPayments;
     }
 
     /**
@@ -282,79 +344,135 @@ class ReedcrmHomeDashboard extends ReedcrmDirectionDashboard
     }
 
     /**
-     * Get the revenue of the last twelve months next to the same months one year earlier
+     * Get the revenue of the selected period, cut in months or in days, next to the same cuts of the comparison period
      *
-     * The scale is rounded up to a value its four grid lines divide evenly, so the axis reads round amounts.
+     * The chart covers the whole period, the months or days still to come included: there the bars of the comparison
+     * period show what is left to match. The year and the quarter are cut in months, the month in days. The header
+     * repeats the figure of the revenue tile, so both read the same amount and the same change.
      *
-     * @return array Months with their revenue, the scale and the totals of both years
+     * @param  array $revenueKpi Tile of the revenue, from getRevenueKpi()
+     * @return array             Buckets with their revenue, the scale, the labels of both periods and the total
      */
-    protected function getRevenueChart(): array
+    protected function getRevenueChart(array $revenueKpi): array
     {
-        $months         = $this->getMonthBuckets();
-        $previousMonths = $this->getMonthBuckets(self::NB_MONTHS_OF_FLOW, 12);
+        global $langs;
 
-        $this->loadRevenue((int) reset($previousMonths)['start']);
+        $isDaily       = $this->period === 'month';
+        $nbMonths      = self::PERIOD_NB_MONTHS[$this->period] ?? 1;
+        $previousStart = (int) dol_time_plus_duree($this->periodStart, -$nbMonths, 'm');
+        $revenuePerDay = $this->getRevenuePerDay($previousStart, $this->periodEnd);
 
-        $rows = [];
-        $max  = 0;
-        foreach (array_keys($months) as $index => $monthKey) {
-            $previousKey = array_keys($previousMonths)[$index];
-            $current     = $this->revenuePerMonth[$monthKey]['total'] ?? 0;
-            $previous    = $this->revenuePerMonth[$previousKey]['total'] ?? 0;
+        $rows  = [];
+        $max   = 0;
+        $index = 0;
+        for ($start = $this->periodStart; $start <= $this->periodFullEnd; $start = (int) dol_time_plus_duree($this->periodStart, ++$index, $isDaily ? 'd' : 'm')) {
+            // A day of the previous month is the day of the same rank, missing when the previous month is shorter
+            if ($isDaily) {
+                $previousDay  = (int) dol_time_plus_duree($previousStart, $index, 'd');
+                $previousKey  = $previousDay < $this->periodStart ? dol_print_date($previousDay, '%Y-%m-%d') : '';
+                $currentKey   = dol_print_date($start, '%Y-%m-%d');
+            } else {
+                $previousDay  = (int) dol_time_plus_duree($start, -$nbMonths, 'm');
+                $previousKey  = dol_print_date($previousDay, '%Y-%m');
+                $currentKey   = dol_print_date($start, '%Y-%m');
+            }
+
+            $isFuture = $start > $this->now;
+            $current  = $this->sumRevenueOfKey($revenuePerDay, $currentKey);
+            $previous = $previousKey !== '' ? $this->sumRevenueOfKey($revenuePerDay, $previousKey) : 0;
 
             $rows[] = [
-                'label'             => dol_print_date($months[$monthKey]['start'], '%b'),
-                'name'              => dol_print_date($months[$monthKey]['start'], '%B'),
-                'title'             => dol_print_date($months[$monthKey]['start'], '%B %Y'),
-                'previousTitle'     => dol_print_date($previousMonths[$previousKey]['start'], '%B %Y'),
+                'label'             => $isDaily ? (string) (int) dol_print_date($start, '%d') : dol_print_date($start, '%b'),
+                'heading'           => $isDaily ? dol_print_date($start, '%A %d %B') : dol_print_date($start, '%B'),
+                'title'             => $isDaily ? dol_print_date($start, 'day') : dol_print_date($start, '%B %Y'),
+                'previousTitle'     => $previousKey === '' ? '' : ($isDaily ? dol_print_date($previousDay, 'day') : dol_print_date($previousDay, '%B %Y')),
                 'current'           => $current,
                 'previous'          => $previous,
-                'currentFormatted'  => $this->formatAmount($current),
-                'previousFormatted' => $this->formatAmount($previous),
-                'evolution'         => $previous != 0 ? ($current >= $previous ? '+' : '') . round(($current - $previous) / abs($previous) * 100) . ' %' : ''
+                'currentFormatted'  => $isFuture ? $langs->transnoentities('HomeRevenueChartFuture') : $this->formatAmount($current),
+                'previousFormatted' => $previousKey === '' ? '' : $this->formatAmount($previous),
+                'evolution'         => !$isFuture && $previous != 0 ? ($current >= $previous ? '+' : '') . round(($current - $previous) / abs($previous) * 100) . ' %' : '',
+                'isFuture'          => $isFuture
             ];
             $max = max($max, $current, $previous);
         }
 
-        $step          = $this->getNiceStep($max / 4);
-        $total         = array_sum(array_column($rows, 'current'));
-        $previousTotal = array_sum(array_column($rows, 'previous'));
-
+        $step  = $this->getNiceStep($max / 4);
         $ticks = [];
         for ($i = 4; $i >= 0; $i--) {
             $ticks[] = $this->formatCompactAmount($step * $i);
         }
 
+        $futureRows = array_filter(array_column($rows, 'isFuture'));
+
         return [
-            'months'    => $rows,
-            'scale'     => $step * 4,
-            'ticks'     => $ticks,
-            'total'     => $this->formatAmount($total),
-            'evolution' => $this->getEvolutionOverYear($total, $previousTotal)
+            'buckets'       => $rows,
+            'isDaily'       => $isDaily,
+            'firstFuture'   => !empty($futureRows) ? (int) array_key_first($futureRows) : -1,
+            'scale'         => $step * 4,
+            'ticks'         => $ticks,
+            'total'         => $revenueKpi['value'],
+            'evolution'     => $revenueKpi['evolution'],
+            'title'         => $this->period === 'year' ? $langs->transnoentities('HomeRevenueChartYear', $this->getFiscalYearLabel()) : $langs->transnoentities('HomeRevenueChart' . ucfirst($this->period)),
+            'currentLabel'  => $this->period === 'year' ? $langs->transnoentities('HomeFiscalYear', $this->getFiscalYearLabel()) : $langs->transnoentities('HomeRevenueChartCurrent' . ucfirst($this->period)),
+            'previousLabel' => $this->period === 'year' ? $langs->transnoentities('HomeFiscalYear', $this->getFiscalYearLabel(1)) : $langs->transnoentities('HomeRevenueChartPrevious' . ucfirst($this->period))
         ];
     }
 
     /**
-     * Get the change of the last twelve months against the twelve before, as a colored badge
+     * Get the revenue billed per day between two dates, with the rules of the revenue tile
      *
-     * The badge of the base class names the comparison period of the filter, which the rolling year ignores.
-     *
-     * @param  float  $value    Revenue of the last twelve months
-     * @param  float  $previous Revenue of the same months one year earlier
-     * @return string           HTML of the change, empty when there is nothing to compare with
+     * @param  int   $start Timestamp the range starts at
+     * @param  int   $end   Timestamp the range ends at
+     * @return float[]      Revenue excluding tax keyed by day, as YYYY-MM-DD
      */
-    protected function getEvolutionOverYear(float $value, float $previous): string
+    protected function getRevenuePerDay(int $start, int $end): array
     {
-        global $langs;
+        [$salesRepJoin, $salesRepSql] = $this->getInvoiceSalesRepSql();
 
-        if ($previous == 0) {
-            return '';
+        $sql  = "SELECT DATE_FORMAT(f.datef, '%Y-%m-%d') AS day, SUM(f.total_ht) AS total";
+        $sql .= ' FROM ' . MAIN_DB_PREFIX . 'facture AS f';
+        $sql .= $salesRepJoin;
+        $sql .= ' WHERE f.entity IN (' . getEntity('invoice') . ')';
+        $sql .= $this->getScopeSql($salesRepSql);
+        $sql .= ' AND f.fk_statut IN (' . Facture::STATUS_VALIDATED . ', ' . Facture::STATUS_CLOSED . ')';
+        $sql .= ' AND f.type IN (' . implode(',', self::REVENUE_INVOICE_TYPES) . ')';
+        $sql .= " AND f.datef >= '" . $this->db->idate($start) . "'";
+        $sql .= " AND f.datef <= '" . $this->db->idate($end) . "'";
+        $sql .= " GROUP BY DATE_FORMAT(f.datef, '%Y-%m-%d')";
+
+        $revenuePerDay = [];
+
+        $resql = $this->db->query($sql);
+        if (!$resql) {
+            dol_syslog(__METHOD__ . ' ' . $this->db->lasterror(), LOG_ERR);
+            return $revenuePerDay;
         }
 
-        $change = round(($value - $previous) / abs($previous) * 100);
-        $state  = $change > 0 ? 'up' : ($change < 0 ? 'down' : 'flat');
+        while ($obj = $this->db->fetch_object($resql)) {
+            $revenuePerDay[$obj->day] = (float) $obj->total;
+        }
+        $this->db->free($resql);
 
-        return '<span class="reedcrm-evolution reedcrm-evolution--' . $state . '" title="' . dol_escape_htmltag($langs->transnoentities('HomeRevenueChartCompared', $this->formatAmount($previous))) . '">' . ($change > 0 ? '+' : '') . $change . '&nbsp;%</span>';
+        return $revenuePerDay;
+    }
+
+    /**
+     * Sum the revenue of the days starting with a key: a whole day, or every day of a month
+     *
+     * @param  float[] $revenuePerDay Revenue keyed by day, as YYYY-MM-DD
+     * @param  string  $key           Day as YYYY-MM-DD, or month as YYYY-MM
+     * @return float                  Revenue excluding tax
+     */
+    protected function sumRevenueOfKey(array $revenuePerDay, string $key): float
+    {
+        $total = 0;
+        foreach ($revenuePerDay as $day => $revenue) {
+            if (strpos($day, $key) === 0) {
+                $total += $revenue;
+            }
+        }
+
+        return $total;
     }
 
     /**
@@ -381,6 +499,9 @@ class ReedcrmHomeDashboard extends ReedcrmDirectionDashboard
     /**
      * Get the open pipeline per stage, with the opportunities won over the period
      *
+     * The whole pipe opens the Pipeline. Each stage opens the opportunity list of ReedCRM, except the opportunities
+     * without a stage: that list cannot filter on an empty stage, the one of Dolibarr can.
+     *
      * @return array Stages in the order of the dictionary, totals of the open pipeline and the won opportunities
      */
     protected function getPipeline(): array
@@ -398,13 +519,13 @@ class ReedcrmHomeDashboard extends ReedcrmDirectionDashboard
                     'nb'       => 0,
                     'amount'   => 0,
                     'weighted' => 0,
-                    'url'      => DOL_URL_ROOT . '/projet/list.php?search_opp_status=' . ((int) $obj->rowid)
+                    'url'      => $this->getOpportunityListUrl(['search_fk_opp_status' => (int) $obj->rowid])
                 ];
             }
             $this->db->free($resql);
         }
 
-        $pipeline = ['stages' => [], 'nb' => 0, 'amount' => 0, 'weighted' => 0, 'max' => 0, 'wonNb' => 0, 'wonAmount' => 0];
+        $pipeline = ['stages' => [], 'nb' => 0, 'amount' => 0, 'weighted' => 0, 'max' => 0, 'wonNb' => 0, 'wonAmount' => 0, 'url' => $this->getPipelineUrl()];
         $noStage  = ['label' => $langs->transnoentities('HomePipelineNoStage'), 'nb' => 0, 'amount' => 0, 'weighted' => 0, 'url' => DOL_URL_ROOT . '/projet/list.php?search_opp_status=none'];
 
         foreach ($this->opportunities as $opportunity) {
@@ -612,10 +733,12 @@ class ReedcrmHomeDashboard extends ReedcrmDirectionDashboard
     /**
      * Get the last sale of each product, and the products in stock nobody bought for months
      *
-     * A sale is a validated order or invoice line, as for the Dolibarr statistics of a product. The dormant products
-     * use the delay set in the product setup of the module.
+     * A sale is a validated order or invoice line, as for the Dolibarr statistics of a product. Everybody reads their
+     * own sales, attributed as the revenue is; the sales of the whole company need the right to read the figures of
+     * the team. The dormant products use the delay set in the product setup of the module.
      *
-     * @return array|null Rows of the last sales, rows and number of the dormant products, null without sales to read
+     * @return array|null Rows of the own and company last sales, rows and number of the dormant products, null without
+     *                    sales to read
      */
     protected function getProductSales(): ?array
     {
@@ -627,27 +750,79 @@ class ReedcrmHomeDashboard extends ReedcrmDirectionDashboard
             return null;
         }
 
+        $products = [
+            'mine'          => $this->getLastSalePerProduct($this->getSaleLinesSql($canReadInvoices, $canReadOrders, (int) $user->id)),
+            'company'       => null,
+            'activeTab'     => 'mine',
+            'dormant'       => [],
+            'nbDormant'     => 0,
+            'dormantMonths' => getDolGlobalInt('REEDCRM_DASHBOARD_PRODUCT_INACTIVE_MONTHS', 6),
+            'hasStock'      => false
+        ];
+
+        $companyUnion = $this->getSaleLinesSql($canReadInvoices, $canReadOrders);
+        if ($this->canReadTeam) {
+            $products['company']   = $this->getLastSalePerProduct($companyUnion);
+            $products['activeTab'] = $this->scope === 'all' ? 'company' : 'mine';
+        }
+
+        if (isModEnabled('stock') && $user->hasRight('stock', 'lire')) {
+            $products['hasStock'] = true;
+            $this->loadDormantProducts($products, $companyUnion);
+        }
+
+        return $products;
+    }
+
+    /**
+     * Get the SQL union of the sale lines: validated invoice and order lines of a product
+     *
+     * @param  bool   $withInvoices True to read the invoice lines
+     * @param  bool   $withOrders   True to read the order lines
+     * @param  int    $userId       Id of the user the sales are restricted to, 0 for the whole company
+     * @return string               SQL union of the lines, each with its product, date, document and third party
+     */
+    protected function getSaleLinesSql(bool $withInvoices, bool $withOrders, int $userId = 0): string
+    {
         $sources = [];
-        if ($canReadInvoices) {
+        if ($withInvoices) {
+            [$salesRepJoin, $salesRepSql] = $this->getInvoiceSalesRepSql();
+
             $sql  = "SELECT d.fk_product, f.datef AS date_sale, 'invoice' AS doc_type, f.rowid AS doc_id, f.ref AS doc_ref, f.fk_soc, d.qty";
             $sql .= ' FROM ' . MAIN_DB_PREFIX . 'facturedet AS d';
             $sql .= ' INNER JOIN ' . MAIN_DB_PREFIX . 'facture AS f ON f.rowid = d.fk_facture';
+            $sql .= $userId > 0 ? $salesRepJoin : '';
             $sql .= ' WHERE d.fk_product > 0 AND f.fk_statut > ' . Facture::STATUS_DRAFT;
             $sql .= ' AND f.type IN (' . Facture::TYPE_STANDARD . ', ' . Facture::TYPE_REPLACEMENT . ', ' . Facture::TYPE_SITUATION . ')';
             $sql .= ' AND f.entity IN (' . getEntity('invoice') . ')';
+            $sql .= $userId > 0 ? ' AND ' . $salesRepSql . ' = ' . $userId : '';
             $sources[] = $sql;
         }
-        if ($canReadOrders) {
+        if ($withOrders) {
+            // An order belongs to the same people as an invoice: its internal sales representative, then the one of
+            // its third party, then its author
             $sql  = "SELECT d.fk_product, c.date_commande AS date_sale, 'order' AS doc_type, c.rowid AS doc_id, c.ref AS doc_ref, c.fk_soc, d.qty";
             $sql .= ' FROM ' . MAIN_DB_PREFIX . 'commandedet AS d';
             $sql .= ' INNER JOIN ' . MAIN_DB_PREFIX . 'commande AS c ON c.rowid = d.fk_commande';
+            $sql .= $userId > 0 ? $this->getSalesRepJoin('commande', 'c.rowid', ['SALESREPINTERNAL']) . $this->getSocietySalesRepJoin('c.fk_soc') : '';
             $sql .= ' WHERE d.fk_product > 0 AND c.fk_statut > ' . Commande::STATUS_DRAFT;
             $sql .= ' AND c.entity IN (' . getEntity('commande') . ')';
+            $sql .= $userId > 0 ? ' AND COALESCE(sr.rep0, sc.fk_user, c.fk_user_author) = ' . $userId : '';
             $sources[] = $sql;
         }
-        $union = '(' . implode(') UNION ALL (', $sources) . ')';
 
-        $products = ['recent' => [], 'dormant' => [], 'nbDormant' => 0, 'dormantMonths' => getDolGlobalInt('REEDCRM_DASHBOARD_PRODUCT_INACTIVE_MONTHS', 6), 'hasStock' => false];
+        return '(' . implode(') UNION ALL (', $sources) . ')';
+    }
+
+    /**
+     * Get the last sale of the products sold last
+     *
+     * @param  string $union SQL union of the sale lines, from getSaleLinesSql()
+     * @return array         Rows of the last sales, keyed by product, the latest first
+     */
+    protected function getLastSalePerProduct(string $union): array
+    {
+        $rows = [];
 
         // The products sold last first, then their last line: a product billed every month would otherwise fill the list
         $sql  = 'SELECT l.fk_product, MAX(l.date_sale) AS last_sale';
@@ -660,13 +835,17 @@ class ReedcrmHomeDashboard extends ReedcrmDirectionDashboard
 
         $productIds = [];
         $resql      = $this->db->query($sql);
-        if ($resql) {
-            while ($obj = $this->db->fetch_object($resql)) {
-                $productIds[] = (int) $obj->fk_product;
-            }
-            $this->db->free($resql);
-        } else {
+        if (!$resql) {
             dol_syslog(__METHOD__ . ' ' . $this->db->lasterror(), LOG_ERR);
+            return $rows;
+        }
+        while ($obj = $this->db->fetch_object($resql)) {
+            $productIds[] = (int) $obj->fk_product;
+        }
+        $this->db->free($resql);
+
+        if (empty($productIds)) {
+            return $rows;
         }
 
         $sql  = 'SELECT l.fk_product, l.date_sale, l.doc_type, l.doc_id, l.doc_ref, l.qty, l.fk_soc, s.nom AS soc_name,';
@@ -674,42 +853,38 @@ class ReedcrmHomeDashboard extends ReedcrmDirectionDashboard
         $sql .= ' FROM (' . $union . ') AS l';
         $sql .= ' INNER JOIN ' . MAIN_DB_PREFIX . 'product AS p ON p.rowid = l.fk_product';
         $sql .= ' LEFT JOIN ' . MAIN_DB_PREFIX . 'societe AS s ON s.rowid = l.fk_soc';
-        $sql .= ' WHERE l.fk_product IN (' . (!empty($productIds) ? implode(',', $productIds) : '0') . ')';
+        $sql .= ' WHERE l.fk_product IN (' . implode(',', $productIds) . ')';
         $sql .= ' ORDER BY l.date_sale DESC, l.doc_id DESC';
 
-        $resql = !empty($productIds) ? $this->db->query($sql) : false;
-        if ($resql) {
-            while ($obj = $this->db->fetch_object($resql)) {
-                if (isset($products['recent'][(int) $obj->fk_product])) {
-                    continue;
-                }
-
-                $document      = $obj->doc_type === 'order' ? new Commande($this->db) : new Facture($this->db);
-                $document->id  = (int) $obj->doc_id;
-                $document->ref = $obj->doc_ref;
-
-                $dateSale = (int) $this->db->jdate($obj->date_sale);
-
-                $products['recent'][(int) $obj->fk_product] = [
-                    'product'    => $this->getProductLink($obj),
-                    'date'       => $dateSale,
-                    'days'       => (int) floor(($this->now - $dateSale) / 86400),
-                    'document'   => $document->getNomUrl(1),
-                    'thirdparty' => $this->getSocietyLink((int) $obj->fk_soc, (string) $obj->soc_name),
-                    'qty'        => (float) $obj->qty
-                ];
-            }
-            $this->db->free($resql);
-        } elseif (!empty($productIds)) {
+        $resql = $this->db->query($sql);
+        if (!$resql) {
             dol_syslog(__METHOD__ . ' ' . $this->db->lasterror(), LOG_ERR);
+            return $rows;
         }
 
-        if (isModEnabled('stock') && $user->hasRight('stock', 'lire')) {
-            $products['hasStock'] = true;
-            $this->loadDormantProducts($products, $union);
-        }
+        while ($obj = $this->db->fetch_object($resql)) {
+            if (isset($rows[(int) $obj->fk_product])) {
+                continue;
+            }
 
-        return $products;
+            $document      = $obj->doc_type === 'order' ? new Commande($this->db) : new Facture($this->db);
+            $document->id  = (int) $obj->doc_id;
+            $document->ref = $obj->doc_ref;
+
+            $dateSale = (int) $this->db->jdate($obj->date_sale);
+
+            $rows[(int) $obj->fk_product] = [
+                'product'    => $this->getProductLink($obj),
+                'date'       => $dateSale,
+                'days'       => (int) floor(($this->now - $dateSale) / 86400),
+                'document'   => $document->getNomUrl(1),
+                'thirdparty' => $this->getSocietyLink((int) $obj->fk_soc, (string) $obj->soc_name),
+                'qty'        => (float) $obj->qty
+            ];
+        }
+        $this->db->free($resql);
+
+        return $rows;
     }
 
     /**

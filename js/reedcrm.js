@@ -1347,6 +1347,10 @@ window.saturne.quickcreation_form.initFormSubmit = function() {
             .then(function(data) {
                 if (typeof data==='object'&&data.success) { window.location.href=data.redirect_url||window.location.href; }
                 else if (typeof data==='string') {
+                    // Empty answer: the server stopped on an error (a PHP fatal error answers an empty page when errors are not
+                    // displayed), possibly once the opportunity was saved. Writing it would leave the App blank until it is
+                    // restarted (#630): reload instead, the page then lists what was saved and shows the messages kept in session
+                    if (!data.trim()) { alert("Une erreur technique s'est produite."); window.location.reload(); return; }
                     var doc=(new DOMParser()).parseFromString(data,'text/html');
                     var errs=doc.querySelectorAll('.error,.theme-error,.jnotify-container,.alert-danger,.warning,.theme-warning');
                     if (errs.length) { document.querySelectorAll('.error,.theme-error,.jnotify-container,.alert-danger,.warning,.theme-warning').forEach(function(n){n.remove();}); var cont=document.getElementById('id-container')||mainForm; errs.forEach(function(n){cont.insertBefore(n,cont.firstChild);}); window.scrollTo({top:0,behavior:'smooth'}); }
@@ -1453,7 +1457,7 @@ window.reedcrm.isValidPhone = function(phone) {
     return /^\d{6,15}$/.test(digits);
 };
 
-window.reedcrm.call_list_widget.submitAdd = function(wrapper, ajaxUrl, callListId, manualPhone, onSuccess) {
+window.reedcrm.call_list_widget.submitAdd = function(wrapper, ajaxUrl, callListId, manualPhone, onSuccess, onDone) {
     var elementType = wrapper.data('element-type');
     var elementId   = wrapper.data('element-id');
     var token       = $('input[name="token"]').val() || '';
@@ -1480,12 +1484,23 @@ window.reedcrm.call_list_widget.submitAdd = function(wrapper, ajaxUrl, callListI
                 $.jnotify(res.message);
             } else if (res.need_phone && !manualPhone) {
                 window.reedcrm.call_list_widget.showPhonePrompt(wrapper, ajaxUrl, callListId, !!res.can_save_on_project, onSuccess);
+            } else if (res.duplicate) {
+                // Already in the list: what was asked for is true, the star lights up all the same
+                if (typeof onSuccess === 'function') {
+                    onSuccess(res);
+                }
+                $.jnotify(res.message);
             } else {
                 $.jnotify(res.message, 'error');
             }
         })
         .catch(function() {
             $.jnotify('Erreur réseau', 'error');
+        })
+        .finally(function() {
+            if (typeof onDone === 'function') {
+                onDone();
+            }
         });
 };
 
@@ -1573,12 +1588,73 @@ window.reedcrm.call_list_widget.handleAdd = function() {
     window.reedcrm.call_list_widget.submitAdd(wrapper, ajaxUrl, callListId, '');
 };
 
+/**
+ * Star of the widget: adds the element to the default call list of the user, or takes it off again when the
+ * star is lit (the line id it keeps goes to the unlink endpoint of the call list card and of the App).
+ */
 window.reedcrm.call_list_widget.handleAddDefault = function() {
     var star    = $(this);
     var wrapper = star.closest('.reedcrm-add-to-call-list-wrapper');
-    var ajaxUrl = wrapper.data('default-ajax-url');
+    var lineId  = parseInt(star.attr('data-line-id'), 10) || 0;
 
-    window.reedcrm.call_list_widget.submitAdd(wrapper, ajaxUrl, 0, '', function() {
-        star.addClass('is-active');
+    // One request at a time: a double click would add then remove at once
+    if (star.hasClass('is-busy')) {
+        return;
+    }
+
+    if (star.hasClass('is-active') && lineId > 0) {
+        window.reedcrm.call_list_widget.removeDefault(star, lineId);
+        return;
+    }
+
+    star.addClass('is-busy');
+    window.reedcrm.call_list_widget.submitAdd(wrapper, wrapper.data('default-ajax-url'), 0, '', function(res) {
+        window.reedcrm.call_list_widget.setDefaultStar(star, res && res.line_id ? res.line_id : 0);
+    }, function() {
+        star.removeClass('is-busy');
     });
+};
+
+/**
+ * Take the element off the default call list of the user.
+ *
+ * @param  {jQuery} star   Lit star of the widget.
+ * @param  {number} lineId Line of the element in the list.
+ * @return {void}
+ */
+window.reedcrm.call_list_widget.removeDefault = function(star, lineId) {
+    var fd = new FormData();
+    fd.append('line_id', lineId);
+    fd.append('token', $('input[name="token"]').val() || '');
+
+    star.addClass('is-busy');
+    fetch(star.data('unlink-url'), { method: 'POST', body: fd })
+        .then(function(r) { return r.json(); })
+        .then(function(res) {
+            if (res.success) {
+                window.reedcrm.call_list_widget.setDefaultStar(star, 0);
+                $.jnotify(star.data('removed-label'));
+            } else {
+                $.jnotify(res.error || star.data('remove-error'), 'error');
+            }
+        })
+        .catch(function() {
+            $.jnotify(star.data('remove-error'), 'error');
+        })
+        .finally(function() {
+            star.removeClass('is-busy');
+        });
+};
+
+/**
+ * Light the star (element in the list, with the id of its line) or put it out (line id 0), its tooltip with it.
+ *
+ * @param  {jQuery} star   Star of the widget.
+ * @param  {number} lineId Line of the element in the default call list, 0 when it is not in it.
+ * @return {void}
+ */
+window.reedcrm.call_list_widget.setDefaultStar = function(star, lineId) {
+    star.toggleClass('is-active', lineId > 0)
+        .attr('data-line-id', lineId)
+        .attr('title', star.data(lineId > 0 ? 'remove-label' : 'add-label') || star.attr('title'));
 };

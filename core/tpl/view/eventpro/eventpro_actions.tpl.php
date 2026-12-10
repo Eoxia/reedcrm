@@ -164,8 +164,16 @@ if (empty($eventProRedirectAfterTicket)) {
     // Action to add commercial relaunch event
     if ($action == 'add_event') {
         $actionComm->socid             = GETPOSTINT('socid');
-        if (GETPOSTINT('contactid') > 0) {
-            $actionComm->socpeopleassigned = [GETPOSTINT('contactid') => GETPOSTINT('contactid')];
+        // Several contacts may take part in the event (contactid[]): the first one is its main contact, as on the
+        // event card of the core. GETPOST also reads a single contactid
+        $eventContactIds = array_values(array_unique(array_filter(array_map('intval', GETPOST('contactid', 'array:int')), static function ($contactId) {
+            return $contactId > 0;
+        })));
+        foreach ($eventContactIds as $eventContactId) {
+            $actionComm->socpeopleassigned[$eventContactId] = $eventContactId;
+        }
+        if (!empty($eventContactIds)) {
+            $actionComm->contact_id = $eventContactIds[0];
         }
         $actionComm->type_code         = GETPOST('actioncode', 'aZ09');
 
@@ -203,10 +211,26 @@ if (empty($eventProRedirectAfterTicket)) {
             setEventMessages($langs->trans('ErrorEventVoiceNotAttached'), null, 'warnings');
         }
 
+        // Relaunches still to do ticked under the note tab (view_eventpro_actioncomm_note.tpl.php): the exchange this
+        // event logs dealt with their subjects, they are closed with it, and their description names it
+        $closedEvents = 0;
+        $closeEventIds = GETPOST('close_event_ids', 'array:int');
+        if ($result > 0 && !empty($closeEventIds)) {
+            require_once __DIR__ . '/../../../../lib/reedcrm_relaunch.lib.php';
+
+            [$closeProjectId, $closeSocid] = reedcrm_get_relaunch_object_scope($object);
+            $closedEvents = reedcrm_close_relaunch_events($db, $user, $closeEventIds, $closeProjectId, $closeSocid, $actionComm);
+        }
+        $eventCreatedMessage = $langs->trans('EventCreated');
+        if ($closedEvents > 0) {
+            $eventCreatedMessage .= '. ' . $langs->trans('RelaunchEventsClosed', $closedEvents);
+        }
+
         // The duration of a done event is time spent on its project, logged on the commercial follow-up task.
-        // An event still to do has not taken any time yet.
+        // An event still to do has not taken any time yet. REEDCRM_EVENT_TIMESPENT_DISABLED turns it off for the
+        // companies not tracking their commercial time: no time spent, and no follow-up task created for it
         $timeSpentError = '';
-        if ($result > 0 && $eventDuration > 0 && $actionComm->percentage == 100 && $actionComm->fk_project > 0) {
+        if ($result > 0 && $eventDuration > 0 && $actionComm->percentage == 100 && $actionComm->fk_project > 0 && !getDolGlobalInt('REEDCRM_EVENT_TIMESPENT_DISABLED')) {
             require_once __DIR__ . '/../../../../lib/reedcrm_timespent.lib.php';
 
             $eventProject = new Project($db);
@@ -233,7 +257,7 @@ if (empty($eventProRedirectAfterTicket)) {
             // $result is deliberately not overwritten: a failed reminder used to be reported to the user
             // as a failed event, and blocked the opportunity update below.
             $reminderUserId = GETPOSTINT('reminder_user_id') ?: $user->id;
-            reedcrm_create_call_reminder($db, $user, $reminderLabel, $dateReminder > 0 ? $dateReminder : dol_now(), $reminderUserId, (int) $actionComm->fk_project, (int) $actionComm->socid, GETPOSTINT('contactid'), $reminderType);
+            reedcrm_create_call_reminder($db, $user, $reminderLabel, $dateReminder > 0 ? $dateReminder : dol_now(), $reminderUserId, (int) $actionComm->fk_project, (int) $actionComm->socid, (int) ($eventContactIds[0] ?? 0), $reminderType);
         }
 
         $newOpportunityPercent = GETPOST('new_opportunity_percent');
@@ -247,10 +271,10 @@ if (empty($eventProRedirectAfterTicket)) {
         if ($result > 0) {
             if ($isModal) {
                 header('Content-Type: application/json');
-                echo json_encode(['success' => true, 'message' => $langs->trans('EventCreated'), 'warning' => $timeSpentError]);
+                echo json_encode(['success' => true, 'message' => $eventCreatedMessage, 'warning' => $timeSpentError]);
                 exit;
             }
-            setEventMessages($langs->trans('EventCreated'), null);
+            setEventMessages($eventCreatedMessage, null);
             if ($timeSpentError !== '') {
                 setEventMessages($timeSpentError, null, 'warnings');
             }

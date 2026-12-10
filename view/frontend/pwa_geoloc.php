@@ -30,9 +30,6 @@ if (file_exists('../reedcrm.main.inc.php')) {
     die('Include of reedcrm main fails');
 }
 
-// Load Saturne librairies
-dol_include_once('/saturne/lib/object.lib.php');
-
 // Load Dolibarr librairies
 require_once DOL_DOCUMENT_ROOT . '/projet/class/project.class.php';
 require_once DOL_DOCUMENT_ROOT . '/contact/class/contact.class.php';
@@ -76,8 +73,11 @@ $project      = new Project($db);
 $contact      = new Contact($db);
 
 // Security check
-$permissiontoread = $user->rights->reedcrm->address->read;
+$permissiontoread = $user->hasRight('reedcrm', 'address', 'read');
 saturne_check_access($permissiontoread);
+
+// The "+" of the popups open the CardPro form in the side modal, which requires the EventPro rights
+$permissiontoaddevent = $user->hasRight('agenda', 'myactions', 'create') && $user->hasRight('reedcrm', 'eventpro', 'write');
 
 /*
  * Build geoJSON data
@@ -127,7 +127,8 @@ if (is_array($contacts) && !empty($contacts)) {
             continue;
         }
 
-        if ($geolocationSingle->latitude > 0 && $geolocationSingle->longitude > 0) {
+        // (0, 0) is an address not geolocated; west of Greenwich (Brittany, Nantes, Bordeaux...) the longitude is negative
+        if ($geolocationSingle->latitude != 0 || $geolocationSingle->longitude != 0) {
             $geolocationSingle->address_name = $contactName;
             $geolocationSingle->tmp_address  = $contactAddress;
             $geolocationSingle->tmp_phone    = $contactPhone ?? '';
@@ -177,7 +178,7 @@ if (is_array($geolocations) && !empty($geolocations)) {
         if (!empty($geoSingle->tmp_email)) {
             $objectLinkedInfo .= '<div style="color:#555;font-size:0.9em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">' . dol_escape_htmltag($geoSingle->tmp_email) . '</div>';
         }
-        if ($user->hasRight('agenda', 'myactions', 'create')) {
+        if ($permissiontoaddevent) {
             $cardProUrl        = dol_buildpath('/reedcrm/view/procard.php', 1) . '?from_id=' . $objectLinked->id . '&from_type=project&modal=1';
             $objectLinkedInfo .= '<div style="margin-top:6px;border-top:1px solid #eee;padding-top:6px;text-align:right">';
             $objectLinkedInfo .= '<span class="fa fa-plus-circle reedcrm-card-modal-open" style="cursor:pointer;color:#1e3a5f;font-size:1.1em;" title="' . dol_escape_htmltag($langs->trans('QuickEventCreation')) . '" data-project-id="' . $objectLinked->id . '" data-modal-url="' . dol_escape_htmltag($cardProUrl) . '">';
@@ -693,8 +694,8 @@ print '<div id="route-toggle-button" class="route-toggle-button">' . $pictoRoute
             }
         });
     </script>
-<?php if ($user->hasRight('agenda', 'myactions', 'create')): ?>
-    <link href="<?php echo reedcrm_asset_full_url('/reedcrm/css/temp-framework.css'); ?>" rel="stylesheet">
+<?php if ($permissiontoaddevent): ?>
+    <link href="<?php echo saturne_asset_full_url('/reedcrm/css/temp-framework.css'); ?>" rel="stylesheet">
     <div class="wpeo-modal modal-eventpro" id="eventproCardModal">
         <div class="modal-container wpeo-modal-event">
             <div class="modal-header">

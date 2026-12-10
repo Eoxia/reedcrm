@@ -148,7 +148,7 @@ print load_fiche_titre($title, $linkback, 'reedcrm_color@reedcrm');
 
 // Configuration header
 $head = reedcrm_admin_prepare_head();
-print dol_get_fiche_head($head, 'propal', $title, -1, 'reedcrm_color@reedcrm');
+print saturne_get_tabs_head($head, 'propal', $title, 'reedcrm_color@reedcrm');
 
 print '<form method="POST" action="'.$_SERVER['PHP_SELF'].'">';
 print '<input type="hidden" name="token" value="'.newToken().'">';

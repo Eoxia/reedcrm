@@ -1,0 +1,285 @@
+/* Quick note of the cards (#638).
+ *
+ * Nothing is added on the card: a plain click on its Notes tab opens this panel right under the tab, with
+ * the public and private notes of the object as two tabs and a text area that adds a dated and signed
+ * line to the note shown. */
+
+// The Notes tab while its panel is open, tinted like the panel's public note
+.tabsElem div.tab.reedcrm-quick-note-tab-open {
+    border-radius: 6px 6px 0 0;
+    background: #fff7e0;
+}
+
+// Placed under the tab by the JS, in page coordinates
+.reedcrm-quick-note-panel {
+    position: absolute;
+    top: 0;
+    left: 0;
+    z-index: 1000;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    box-sizing: border-box;
+    width: 420px;
+    max-width: calc(100vw - 16px);
+    padding: 10px 12px 12px;
+    border: 1px solid #e2e8f0;
+    border-radius: 8px;
+    background: #fff;
+    box-shadow: 0 10px 30px rgba(15, 23, 42, .16);
+    color: #334155;
+    font-size: 13px;
+    line-height: 1.4;
+    text-align: left;
+
+    &[hidden] {
+        display: none;
+    }
+}
+
+.reedcrm-quick-note-panel-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+}
+
+// Public / Private, as a segmented control
+.reedcrm-quick-note-kinds {
+    display: inline-flex;
+    gap: 2px;
+    padding: 2px;
+    border-radius: 7px;
+    background: #f1f5f9;
+}
+
+.reedcrm-quick-note-panel button.reedcrm-quick-note-kind {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    margin: 0;
+    padding: 4px 10px;
+    border: 0;
+    border-radius: 5px;
+    background: transparent;
+    box-shadow: none;
+    color: #64748b;
+    font-size: 12.5px;
+    font-weight: 600;
+    cursor: pointer;
+
+    &:hover {
+        color: #0f172a;
+    }
+
+    &.is-active {
+        background: #fff;
+        box-shadow: 0 1px 2px rgba(15, 23, 42, .12);
+        color: #854d0e;
+    }
+
+    &.is-active[data-kind="private"] {
+        color: #334155;
+    }
+}
+
+.reedcrm-quick-note-count {
+    min-width: 16px;
+    padding: 0 4px;
+    border-radius: 8px;
+    background: #e2e8f0;
+    color: #475569;
+    font-size: 10.5px;
+    line-height: 16px;
+    text-align: center;
+
+    &[hidden] {
+        display: none;
+    }
+
+    .reedcrm-quick-note-kind.is-active[data-kind="public"] & {
+        background: #fde68a;
+        color: #854d0e;
+    }
+}
+
+// Title in place of the switch, for an external user who only has the public note
+.reedcrm-quick-note-title {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-weight: 700;
+
+    i {
+        color: #a16207;
+    }
+}
+
+.reedcrm-quick-note-panel button.reedcrm-quick-note-close {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 24px;
+    height: 24px;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: #f1f5f9;
+    box-shadow: none;
+    color: #64748b;
+    cursor: pointer;
+
+    &:hover {
+        background: #e2e8f0;
+        color: #0f172a;
+    }
+}
+
+.reedcrm-quick-note-view {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+
+    &[hidden] {
+        display: none;
+    }
+}
+
+// The public note of a proposal, an order, an invoice... goes on its PDF: said where the line is typed
+.reedcrm-quick-note-warning {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 5px 8px;
+    border-radius: 6px;
+    background: #fdf0d5;
+    color: #92400e;
+    font-size: 12px;
+}
+
+.reedcrm-quick-note-content {
+    max-height: 220px;
+    overflow-y: auto;
+    padding: 8px 10px;
+    border-radius: 6px;
+    background: #f8fafc;
+    overflow-wrap: anywhere;
+
+    &[hidden] {
+        display: none;
+    }
+
+    p {
+        margin: 0 0 4px;
+    }
+}
+
+// "-- date name --" line heading each entry
+.reedcrm-quick-note-stamp {
+    display: inline-block;
+    margin-top: 4px;
+    color: #64748b;
+    font-size: 11px;
+    font-weight: 600;
+}
+
+.reedcrm-quick-note-nothing {
+    padding: 8px 10px;
+    border-radius: 6px;
+    background: #f8fafc;
+    color: #94a3b8;
+    font-style: italic;
+
+    &[hidden] {
+        display: none;
+    }
+}
+
+.reedcrm-quick-note-form {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    margin: 0;
+}
+
+.reedcrm-quick-note-panel textarea.reedcrm-quick-note-text {
+    box-sizing: border-box;
+    width: 100%;
+    min-height: 64px;
+    padding: 7px 9px;
+    border: 1px solid #cbd5e0;
+    border-radius: 6px;
+    background: #fff;
+    font: inherit;
+    resize: vertical;
+
+    &:focus {
+        border-color: #2563eb;
+        outline: none;
+        box-shadow: 0 0 0 2px rgba(37, 99, 235, .15);
+    }
+}
+
+.reedcrm-quick-note-error {
+    color: #b91c1c;
+    font-size: 12px;
+
+    &[hidden] {
+        display: none;
+    }
+}
+
+.reedcrm-quick-note-actions {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.reedcrm-quick-note-panel a.reedcrm-quick-note-all {
+    margin-right: auto;
+    color: #64748b;
+    font-size: 12px;
+    text-decoration: none;
+
+    &:hover {
+        color: #1d4ed8;
+        text-decoration: underline;
+    }
+}
+
+.reedcrm-quick-note-hint {
+    color: #94a3b8;
+    font-size: 11px;
+
+    &.is-done {
+        color: #15803d;
+        font-weight: 600;
+    }
+}
+
+.reedcrm-quick-note-panel button.reedcrm-quick-note-submit {
+    margin: 0;
+    padding: 6px 14px;
+    border: 0;
+    border-radius: 6px;
+    background: #2563eb;
+    box-shadow: none;
+    color: #fff;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+
+    &:hover:not(:disabled) {
+        background: #1d4ed8;
+    }
+
+    &:disabled {
+        background: #cbd5e0;
+        cursor: default;
+    }
+
+    &.is-saving {
+        opacity: .7;
+    }
+}

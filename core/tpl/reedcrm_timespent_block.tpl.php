@@ -30,6 +30,7 @@ if (empty($conf) || !is_object($conf)) {
 }
 
 require_once __DIR__ . '/../../lib/reedcrm_timespent.lib.php';
+dol_include_once('/saturne/lib/asset.lib.php');
 
 $timeSpentSummary    = reedcrm_timespent_get_summary($db, $object);
 $timeSpentHasProject = $object instanceof Project || $object->fk_project > 0;
@@ -52,7 +53,8 @@ $timeSpentCanLog     = $timeSpentHasProject && reedcrm_timespent_user_can_log($u
         <?php if (!$timeSpentHasProject) { ?>
             <span class="reedcrm-timespent-warning"><i class="fas fa-exclamation-triangle"></i> <?php echo dol_escape_htmltag($langs->trans('PleaseLinkProjectFirst')); ?></span>
         <?php } elseif ($timeSpentCanLog) { ?>
-            <textarea class="reedcrm-timespent-note" rows="1" placeholder="<?php echo dol_escape_htmltag($langs->trans('Note')); ?>"></textarea>
+            <?php // On the project card the entry sits in the time card, wide enough to say what the note is for ?>
+            <textarea class="reedcrm-timespent-note" rows="1" placeholder="<?php echo dol_escape_htmltag($langs->trans($object instanceof Project ? 'ReedCRMTimeSpentNotePlaceholder' : 'Note')); ?>"></textarea>
             <input type="number" class="reedcrm-timespent-minutes" min="1" value="<?php echo getDolGlobalInt('REEDCRM_TICKET_TIME_DEFAULT_MINUTES', 15); ?>">
             <span class="reedcrm-timespent-unit"><?php echo $langs->trans('MinuteShort'); ?></span>
             <button type="button" class="reedcrm-timespent-save" title="<?php echo dol_escape_htmltag($langs->trans('Save')); ?>"><i class="fas fa-save"></i></button>
@@ -64,4 +66,4 @@ $timeSpentCanLog     = $timeSpentHasProject && reedcrm_timespent_user_can_log($u
     } ?>
 </div>
 
-<script type="text/javascript" src="<?php echo dol_escape_htmltag(dol_buildpath('/reedcrm/js/modules/timespent_block.js', 1)); ?>"></script>
+<script type="text/javascript" src="<?php echo dol_escape_htmltag(saturne_asset_full_url('/reedcrm/js/modules/timespent_block.js')); ?>"></script>

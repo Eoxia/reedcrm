@@ -35,7 +35,7 @@ class modReedCRM extends DolibarrModules
     /**
      * @var int[] Minimum version of Saturne required by module, same format as need_dolibarr_version: checked by init() and by the Saturne index page
      */
-    public $need_saturne_version = [23, 10, 0];
+    public $need_saturne_version = [23, 13, 0];
 
     /**
      * Constructor. Define names, constants, directories, boxes, permissions
@@ -86,7 +86,7 @@ class modReedCRM extends DolibarrModules
         //$this->editor_squarred_logo = ''; // Must be image filename into the reedcrm/img directory followed with @reedcrm. Example: 'reedcrm.png@reedcrm'
 
         // Possible values for version are: 'development', 'experimental', 'dolibarr', 'dolibarr_deprecated' or a version string like 'x.y.z'
-        $this->version = '23.4.0';
+        $this->version = '23.5.0';
 
         // Url to the file with your last numberversion of this module
         //$this->url_last_version = 'http://www.example.com/versionmodule.txt';
@@ -179,6 +179,7 @@ class modReedCRM extends DolibarrModules
             $i++ => ['REEDCRM_THIRDPARTY_CLIENT_VISIBLE', 'integer', 1, '', 0, 'current'],
             $i++ => ['REEDCRM_THIRDPARTY_CLIENT_VALUE', 'integer', 2, '', 0, 'current'],
             $i++ => ['REEDCRM_THIRDPARTY_NAME_VISIBLE', 'integer', 1, '', 0, 'current'],
+            $i++ => ['REEDCRM_THIRDPARTY_ADDRESS_VISIBLE', 'integer', 1, '', 0, 'current'],
             $i++ => ['REEDCRM_THIRDPARTY_PHONE_VISIBLE', 'integer', 1, '', 0, 'current'],
             $i++ => ['REEDCRM_THIRDPARTY_EMAIL_VISIBLE', 'integer', 1, '', 0, 'current'],
             $i++ => ['REEDCRM_THIRDPARTY_WEB_VISIBLE', 'integer', 1, '', 0, 'current'],
@@ -231,7 +232,6 @@ class modReedCRM extends DolibarrModules
             $i++ => ['REEDCRM_QUICK_CLOSE_DELAY_UNIT', 'chaine', 'm', '', 0, 'current'],
             $i++ => ['REEDCRM_QUICK_CLOSE_DELAY_VALUE', 'integer', 7, '', 0, 'current'],
             $i++ => ['REEDCRM_QUICK_CLOSE_DELAY_MONTHS', 'integer', 1, '', 0, 'current'],
-            $i++ => ['REEDCRM_QUICK_CLOSE_TYPE_DISPLAY', 'chaine', 'buttons', '', 0, 'current'],
 
             // QUICK CREATION
             $i++ => ['REEDCRM_QUICK_CREATION_REMINDER_OFFSET', 'integer', 30, '', 0, 'current'],
@@ -283,6 +283,12 @@ class modReedCRM extends DolibarrModules
             $i++ => ['REEDCRM_POCKET_LINK_CONTRACT', 'integer', 0, '', 0, 'current'],
             $i++ => ['REEDCRM_POCKET_LINK_TASK', 'integer', 0, '', 0, 'current'],
 
+            // CONST NEWSLETTER
+            $i++ => ['REEDCRM_NEWSLETTER_ADDON', 'chaine', 'mod_newsletter_standard', '', 0, 'current'],
+            $i++ => ['REEDCRM_NEWSLETTER_MAX_PER_RUN', 'integer', 100, '', 0, 'current'],
+            $i++ => ['REEDCRM_NEWSLETTER_UNSUBSCRIBE_LINK', 'integer', 1, '', 0, 'current'],
+            $i++ => ['REEDCRM_NEWSLETTER_AGENDA_EVENT', 'integer', 0, '', 0, 'current'],
+
             // CONST MODULE
             $i++ => ['REEDCRM_VERSION','chaine', $this->version, '', 0, 'current'],
             $i++ => ['REEDCRM_DB_VERSION', 'chaine', $this->version, '', 0, 'current'],
@@ -313,8 +319,9 @@ class modReedCRM extends DolibarrModules
         $this->tabs   = [];
         $this->tabs[] = ['data' => 'project' . ':+address:' . $pictoReedcrm . $langs->transnoentities('Addresses') . ':reedcrm@reedcrm:$user->hasRight(\'reedcrm\', \'address\', \'read\'):/reedcrm/view/address_card.php?from_id=__ID__&from_type=project'];
         $this->tabs[] = ['data' => 'project' . ':+map:' . $pictoReedcrm . $langs->transnoentities('Map') . ':reedcrm@reedcrm:$user->hasRight(\'project\', \'read\'):/reedcrm/view/map.php?from_id=__ID__&from_type=project'];
-        $this->tabs[] = ['data' => 'project' . ':+event:' . $pictoReedcrm . $langs->transnoentities('CardPro') . ':reedcrm@reedcrm:1:/reedcrm/view/procard.php?from_id=__ID__&from_type=project'];
-        $this->tabs[] = ['data' => 'thirdparty' . ':+event:' . $pictoReedcrm . $langs->transnoentities('CardPro') . ':reedcrm@reedcrm:1:/reedcrm/view/procard.php?from_id=__ID__&from_type=societe'];
+        // CardPro: same right as view/procard.php, which refuses the page without it
+        $this->tabs[] = ['data' => 'project' . ':+event:' . $pictoReedcrm . $langs->transnoentities('CardPro') . ':reedcrm@reedcrm:$user->hasRight(\'reedcrm\', \'eventpro\', \'read\'):/reedcrm/view/procard.php?from_id=__ID__&from_type=project'];
+        $this->tabs[] = ['data' => 'thirdparty' . ':+event:' . $pictoReedcrm . $langs->transnoentities('CardPro') . ':reedcrm@reedcrm:$user->hasRight(\'reedcrm\', \'eventpro\', \'read\'):/reedcrm/view/procard.php?from_id=__ID__&from_type=societe'];
         $this->tabs[] = ['data' => 'thirdparty:+keyyo:' . $pictoReedcrm . $langs->transnoentities('KeyyoCalls') . ':reedcrm@reedcrm:$user->hasRight(\'societe\', \'lire\'):/reedcrm/view/thirdparty_calls.php?id=__ID__'];
         $this->tabs[] = ['data' => 'user:+pocket:' . $pictoReedcrm . $langs->transnoentities('Pocket') . ':reedcrm@reedcrm:$user->hasRight(\'reedcrm\', \'pocketrecording\', \'write\'):/reedcrm/view/pocketrecording/pocketrecording_user.php?id=__ID__'];
 
@@ -411,10 +418,12 @@ class modReedCRM extends DolibarrModules
 
         // Cronjobs (List of cron jobs entries to add when module is enabled)
         // unit_frequency must be 60 for minute, 3600 for hour, 86400 for day, 604800 for week
+        // Labels are translation keys ("Key:langfile", translated on display): the core finds a job by its label, a
+        // translated one added a copy of the job at each activation in another language (Saturne#2006)
         /* BEGIN MODULEBUILDER CRON */
         $this->cronjobs = [
             0 => [
-                'label'         => $langs->transnoentities('UpdateNotationObjectContactsJob', $langs->transnoentities('FactureMins')),
+                'label'         => 'UpdateNotationObjectContactsJobInvoice:reedcrm@reedcrm',
                 'jobtype'       => 'method',
                 'class'         => '/reedcrm/class/reedcrmcron.class.php',
                 'objectname'    => 'ReedcrmCron',
@@ -428,7 +437,7 @@ class modReedCRM extends DolibarrModules
                 'priority'      => 50
             ],
             1 => [
-                'label'         => $langs->transnoentities('UpdateNotationObjectContactsJob', $langs->transnoentities('FactureRecMins')),
+                'label'         => 'UpdateNotationObjectContactsJobInvoiceRec:reedcrm@reedcrm',
                 'jobtype'       => 'method',
                 'class'         => '/reedcrm/class/reedcrmcron.class.php',
                 'objectname'    => 'ReedcrmCron',
@@ -442,7 +451,7 @@ class modReedCRM extends DolibarrModules
                 'priority'      => 50
             ],
             2 => [
-                'label'         => $langs->transnoentities('UpdateNotationObjectContactsJob', $langs->transnoentities('ThirdPartyMins')),
+                'label'         => 'UpdateNotationObjectContactsJobThirdParty:reedcrm@reedcrm',
                 'jobtype'       => 'method',
                 'class'         => '/reedcrm/class/reedcrmcron.class.php',
                 'objectname'    => 'ReedcrmCron',
@@ -456,7 +465,7 @@ class modReedCRM extends DolibarrModules
                 'priority'      => 50
             ],
             3 => [
-                'label'         => $langs->transnoentities('FollowupCronGenerateLabel'),
+                'label'         => 'FollowupCronGenerateLabel:reedcrm@reedcrm',
                 'jobtype'       => 'method',
                 'class'         => '/reedcrm/class/recurringinvoicefollowupcron.class.php',
                 'objectname'    => 'RecurringInvoiceFollowupCron',
@@ -470,7 +479,7 @@ class modReedCRM extends DolibarrModules
                 'priority'      => 51
             ],
             4 => [
-                'label'         => $langs->transnoentities('FollowupCronSyncLabel'),
+                'label'         => 'FollowupCronSyncLabel:reedcrm@reedcrm',
                 'jobtype'       => 'method',
                 'class'         => '/reedcrm/class/recurringinvoicefollowupcron.class.php',
                 'objectname'    => 'RecurringInvoiceFollowupCron',
@@ -484,7 +493,7 @@ class modReedCRM extends DolibarrModules
                 'priority'      => 52
             ],
             5 => [
-                'label'         => $langs->transnoentities('FollowupCronRemindersLabel'),
+                'label'         => 'FollowupCronRemindersLabel:reedcrm@reedcrm',
                 'jobtype'       => 'method',
                 'class'         => '/reedcrm/class/recurringinvoicefollowupcron.class.php',
                 'objectname'    => 'RecurringInvoiceFollowupCron',
@@ -498,7 +507,7 @@ class modReedCRM extends DolibarrModules
                 'priority'      => 53
             ],
             6 => [
-                'label'         => $langs->transnoentities('FollowupCronAuditSyncLabel'),
+                'label'         => 'FollowupCronAuditSyncLabel:reedcrm@reedcrm',
                 'jobtype'       => 'method',
                 'class'         => '/reedcrm/class/recurringinvoicefollowupcron.class.php',
                 'objectname'    => 'RecurringInvoiceFollowupCron',
@@ -512,7 +521,7 @@ class modReedCRM extends DolibarrModules
                 'priority'      => 54
             ],
             7 => [
-                'label'         => $langs->transnoentities('TodoPropalRelaunchCronLabel'),
+                'label'         => 'TodoPropalRelaunchCronLabel:reedcrm@reedcrm',
                 'jobtype'       => 'method',
                 'class'         => '/reedcrm/class/reedcrmtodocron.class.php',
                 'objectname'    => 'ReedcrmTodoCron',
@@ -526,7 +535,7 @@ class modReedCRM extends DolibarrModules
                 'priority'      => 55
             ],
             8 => [
-                'label'         => $langs->transnoentities('TodoInvoiceRelaunchCronLabel'),
+                'label'         => 'TodoInvoiceRelaunchCronLabel:reedcrm@reedcrm',
                 'jobtype'       => 'method',
                 'class'         => '/reedcrm/class/reedcrmtodocron.class.php',
                 'objectname'    => 'ReedcrmTodoCron',
@@ -540,7 +549,7 @@ class modReedCRM extends DolibarrModules
                 'priority'      => 56
             ],
             9 => [
-                'label'         => $langs->transnoentities('PocketSyncCronLabel'),
+                'label'         => 'PocketSyncCronLabel:reedcrm@reedcrm',
                 'jobtype'       => 'method',
                 'class'         => '/reedcrm/class/pocketcron.class.php',
                 'objectname'    => 'PocketCron',
@@ -556,7 +565,7 @@ class modReedCRM extends DolibarrModules
                 'priority'      => 57
             ],
             10 => [
-                'label'         => $langs->transnoentities('PropalUnbilledCronLabel'),
+                'label'         => 'PropalUnbilledCronLabel:reedcrm@reedcrm',
                 'jobtype'       => 'method',
                 'class'         => '/reedcrm/class/reedcrmcron.class.php',
                 'objectname'    => 'ReedcrmCron',
@@ -572,7 +581,7 @@ class modReedCRM extends DolibarrModules
                 'priority'      => 58
             ],
             11 => [
-                'label'         => $langs->transnoentities('PocketTidyReminderCronLabel'),
+                'label'         => 'PocketTidyReminderCronLabel:reedcrm@reedcrm',
                 'jobtype'       => 'method',
                 'class'         => '/reedcrm/class/pocketcron.class.php',
                 'objectname'    => 'PocketCron',
@@ -586,6 +595,23 @@ class modReedCRM extends DolibarrModules
                 'status'        => 1,
                 'test'          => 'isModEnabled(\'saturne\') && isModEnabled(\'reedcrm\') && isModEnabled(\'agenda\')',
                 'priority'      => 59
+            ],
+            12 => [
+                'label'         => 'NewsletterCronLabel:reedcrm@reedcrm',
+                'jobtype'       => 'method',
+                'class'         => '/reedcrm/class/reedcrmnewslettercron.class.php',
+                'objectname'    => 'ReedcrmNewsletterCron',
+                'method'        => 'sendScheduledNewsletters',
+                'parameters'    => '',
+                'comment'       => $langs->transnoentities('NewsletterCronComment'),
+                // Every quarter of an hour: a scheduled newsletter leaves at most 15 minutes after its date, and
+                // one too big for a run goes on at the next ones
+                'frequency'     => 15,
+                'unitfrequency' => 60,
+                'datenextrun'   => dol_mktime(0, 0, 0, (int) date('m'), (int) date('d'), (int) date('Y'), 'tzserver'),
+                'status'        => 1,
+                'test'          => 'isModEnabled(\'saturne\') && isModEnabled(\'reedcrm\')',
+                'priority'      => 60
             ]
         ];
         /* END MODULEBUILDER CRON */
@@ -719,6 +745,29 @@ class modReedCRM extends DolibarrModules
         $this->rights[$r][1] = $langs->transnoentities('ReadDirectionDashboard');
         $this->rights[$r][4] = 'dashboard';
         $this->rights[$r][5] = 'direction';
+        $r++;
+
+        /* NEWSLETTER PERMISSIONS */
+        $this->rights[$r][0] = $this->numero . sprintf('%02d', $r + 1);
+        $this->rights[$r][1] = $langs->transnoentities('NewsletterRightRead');
+        $this->rights[$r][4] = 'newsletter';
+        $this->rights[$r][5] = 'read';
+        $r++;
+        $this->rights[$r][0] = $this->numero . sprintf('%02d', $r + 1);
+        $this->rights[$r][1] = $langs->transnoentities('NewsletterRightWrite');
+        $this->rights[$r][4] = 'newsletter';
+        $this->rights[$r][5] = 'write';
+        $r++;
+        $this->rights[$r][0] = $this->numero . sprintf('%02d', $r + 1);
+        $this->rights[$r][1] = $langs->transnoentities('NewsletterRightDelete');
+        $this->rights[$r][4] = 'newsletter';
+        $this->rights[$r][5] = 'delete';
+        $r++;
+        // Preparing is not sending: planning, activating and sending to the whole list need their own right
+        $this->rights[$r][0] = $this->numero . sprintf('%02d', $r + 1);
+        $this->rights[$r][1] = $langs->transnoentities('NewsletterRightSend');
+        $this->rights[$r][4] = 'newsletter';
+        $this->rights[$r][5] = 'send';
 
         /* END MODULEBUILDER PERMISSIONS */
 
@@ -778,7 +827,9 @@ class modReedCRM extends DolibarrModules
             'langs'    => 'reedcrm@reedcrm',
             'position' => 1000 + $r,
             'enabled'  => 'isModEnabled(\'reedcrm\') && isModEnabled(\'agenda\')',
-            'perms'    => '$user->hasRight(\'reedcrm\', \'read\') && $user->hasRight(\'agenda\', \'myactions\', \'read\')',
+            // The right of the Agenda is checked by the board itself, which names it when it is missing (#1383): left
+            // here, it only greyed the entry out, and nothing said which right to give
+            'perms'    => '$user->hasRight(\'reedcrm\', \'read\')',
             'target'   => '',
             'user'     => 0,
         ];
@@ -862,6 +913,23 @@ class modReedCRM extends DolibarrModules
             'position' => 1000 + $r,
             'enabled'  => 'isModEnabled(\'reedcrm\')',
             'perms'    => '$user->hasRight(\'reedcrm\', \'read\')',
+            'target'   => '',
+            'user'     => 0,
+        ];
+
+        // Pipeline of the Commerce section: the opportunities on a board, one column per step of the opportunity status
+        $this->menu[$r++] = [
+            'fk_menu'  => 'fk_mainmenu=reedcrm',
+            'type'     => 'left',
+            'titre'    => 'OppKanban',
+            'prefix'   => '<i class="fas fa-chart-line pictofixedwidth"></i>',
+            'mainmenu' => 'reedcrm',
+            'leftmenu' => 'pipeline',
+            'url'      => '/reedcrm/view/opportunity_kanban.php',
+            'langs'    => 'reedcrm@reedcrm',
+            'position' => 1000 + $r,
+            'enabled'  => 'isModEnabled(\'reedcrm\') && isModEnabled(\'project\')',
+            'perms'    => '$user->hasRight(\'reedcrm\', \'read\') && $user->hasRight(\'projet\', \'lire\')',
             'target'   => '',
             'user'     => 0,
         ];
@@ -1216,6 +1284,38 @@ class modReedCRM extends DolibarrModules
         $this->menu[$r++] = [
             'fk_menu'  => 'fk_mainmenu=reedcrm',
             'type'     => 'left',
+            'titre'    => 'NewslettersMenu',
+            'prefix'   => '<i class="fas fa-envelope-open-text pictofixedwidth"></i>',
+            'mainmenu' => 'reedcrm',
+            'leftmenu' => 'newsletter',
+            'url'      => '/saturne/view/saturne_list.php?object_type=newsletter',
+            'langs'    => 'reedcrm@reedcrm',
+            'position' => 1000 + $r,
+            'enabled'  => 'isModEnabled(\'reedcrm\')',
+            'perms'    => '$user->hasRight(\'reedcrm\', \'newsletter\', \'read\')',
+            'target'   => '',
+            'user'     => 0,
+        ];
+
+        $this->menu[$r++] = [
+            'fk_menu'  => 'fk_mainmenu=reedcrm,fk_leftmenu=newsletter',
+            'type'     => 'left',
+            'titre'    => 'NewNewsletter',
+            'prefix'   => '<i class="fas fa-plus pictofixedwidth"></i>',
+            'mainmenu' => 'reedcrm',
+            'leftmenu' => 'newsletter_new',
+            'url'      => '/reedcrm/view/newsletter/newsletter_card.php?action=create',
+            'langs'    => 'reedcrm@reedcrm',
+            'position' => 1000 + $r,
+            'enabled'  => 'isModEnabled(\'reedcrm\')',
+            'perms'    => '$user->hasRight(\'reedcrm\', \'newsletter\', \'write\')',
+            'target'   => '',
+            'user'     => 0,
+        ];
+
+        $this->menu[$r++] = [
+            'fk_menu'  => 'fk_mainmenu=reedcrm',
+            'type'     => 'left',
             'titre'    => $langs->transnoentities('Map'),
             'prefix'   => '<i class="fas fa-map-marked-alt pictofixedwidth"></i>',
             'leftmenu' => 'map',
@@ -1391,6 +1491,8 @@ class modReedCRM extends DolibarrModules
             // Customer late in paying, ticket handled anyway (#1248) : date it was put under reserve, valid REEDCRM_TICKET_MONEY_RESERVE_DAYS days
             'reedcrm_reserve'      => ['Label' => 'TicketMoneyReserveSince', 'type' => 'datetime',               'elementtype' => ['ticket'], 'position' => $this->numero . 30, 'list' => 4, 'enabled' => 'isModEnabled(\'reedcrm\') && isModEnabled(\'ticket\')', 'alwayseditable' => 1],
 
+            // Origin of the third party (#1352), same dictionary as the opportunity and the proposal, filled by its first proposal holding one
+            'reedcrm_origin'              => ['Label' => 'ThirdPartyOrigin', 'type' => 'sellist', 'elementtype' => ['societe'], 'position' => $this->numero . 20, 'list' => 1, 'enabled' => 'isModEnabled(\'reedcrm\') && isModEnabled(\'societe\')', 'alwayseditable' => 1, 'help' => 'ThirdPartyOriginHelp', 'params' => ['c_input_reason:code:rowid' => null]],
             'notation_societe_contact'    => ['Label' => 'NotationObjectContact', 'type' => 'text', 'elementtype' => ['societe'],     'position' => $this->numero . 10, 'list' => 5, 'enabled' => 'isModEnabled(\'reedcrm\') && isModEnabled(\'societe\')',  'help' => 'NotationObjectContactHelp', 'moreparams' => ['csslist' => 'center']],
             'notation_facture_contact'    => ['Label' => 'NotationObjectContact', 'type' => 'text', 'elementtype' => ['facture'],     'position' => $this->numero . 10, 'list' => 5, 'enabled' => 'isModEnabled(\'reedcrm\') && isModEnabled(\'invoice\')',  'help' => 'NotationObjectContactHelp', 'moreparams' => ['csslist' => 'center']],
             'notation_facturerec_contact' => ['Label' => 'NotationObjectContact', 'type' => 'text', 'elementtype' => ['facture_rec'], 'position' => $this->numero . 10, 'list' => 5, 'enabled' => 'isModEnabled(\'reedcrm\') && isModEnabled(\'invoice\')',  'help' => 'NotationObjectContactHelp', 'moreparams' => ['csslist' => 'center']],
@@ -1548,7 +1650,8 @@ class modReedCRM extends DolibarrModules
             $address     = new ReedcrmAddress($this->db);
             $geolocation = new Geolocation($this->db);
 
-            $addresses = $address->fetchAll('', '', 0, 0, ['customsql' => ' status > 0 AND latitude > 0 AND longitude > 0']);
+            // Geolocated addresses: (0, 0) is the default, and west of Greenwich the longitude is negative
+            $addresses = $address->fetchAll('', '', 0, 0, ['customsql' => ' status > 0 AND (latitude <> 0 OR longitude <> 0)']);
             // Nothing to migrate is done too: otherwise every init reloads the legacy class
             if (is_array($addresses) && empty($addresses)) {
                 dolibarr_set_const($this->db, 'REEDCRM_ADDRESS_BACKWARD_COMPATIBILITY', 1, 'integer', 0, '', $conf->entity);
@@ -1573,7 +1676,7 @@ class modReedCRM extends DolibarrModules
                     $geolocation->longitude    = $address->longitude;
                     $geolocation->fk_element   = $contactID;
                     $geolocation->gis          = 'osm';
-                    if ($address->latitude <= 0 && $address->longitude <= 0) {
+                    if ($address->latitude == 0 && $address->longitude == 0) {
                         $geolocation->status = Geolocation::STATUS_NOTFOUND;
                     } else {
                         $geolocation->status = Geolocation::STATUS_GEOLOCATED;
@@ -1650,6 +1753,18 @@ class modReedCRM extends DolibarrModules
         require_once __DIR__ . '/../../lib/reedcrm_pocketrecording.lib.php';
         reedcrm_pocket_run_linked_object_backward();
 
+        // Jobs stored under a translated label take their key and lose their copies, before insert_cronjobs() looks for
+        // them. A Saturne without the helper keeps the translated labels: the key would add a copy of each job
+        if (function_exists('saturne_migrate_cronjob_labels')) {
+            if (saturne_migrate_cronjob_labels($this) < 0) {
+                return -1;
+            }
+        } else {
+            foreach ($this->cronjobs as $key => $cronjob) {
+                $this->cronjobs[$key]['label'] = $langs->transnoentities(preg_replace('/:.*$/', '', $cronjob['label']));
+            }
+        }
+
         $result = $this->_init([], $options);
 
         reedcrm_pocket_sync_linked_objects();
@@ -1660,7 +1775,92 @@ class modReedCRM extends DolibarrModules
             saturne_recover_prov_directories($this->name);
         }
 
+        // Groups to put the new users in (#489), once _init() stored the rights of the module: created if missing, then
+        // left to the users of the instance. A failure does not refuse the activation, the groups only save some setup
+        if ($result > 0 && function_exists('saturne_create_default_user_groups')) {
+            if (saturne_create_default_user_groups($this, $this->getDefaultUserGroups()) < 0) {
+                dol_syslog(__METHOD__ . ' default user groups not created: ' . $this->error, LOG_ERR);
+            }
+        }
+
         return $result;
+    }
+
+    /**
+     * Default user groups of ReedCRM and their rights, created on activation by saturne_create_default_user_groups()
+     *
+     * Sales: what a sales representative needs on their own records (third parties, contacts, proposals, opportunities,
+     * events, call lists). Sales management: the same, plus the records of the whole team, validating and closing the
+     * proposals, the exports and the team dashboards. The rights of the core are given by id, which never changes while
+     * their names do (an instance migrated from an older Dolibarr keeps propale/cloturer for right 26); those of
+     * ReedCRM by name, written again at each activation. A right of a disabled module does not exist and is skipped
+     *
+     * @return array Groups as saturne_create_default_user_groups() expects them
+     */
+    public function getDefaultUserGroups(): array
+    {
+        $salesRights = [
+            // Third parties: read, create/modify; contacts: read, create/modify
+            121, 122, 281, 282,
+            // Commercial proposals: read, create/modify, send
+            21, 22, 25,
+            // Projects and opportunities the user is a contact of: read, create/modify
+            41, 42,
+            // Own events: read, create/modify, delete
+            2401, 2402, 2403,
+            // Tags: read
+            241,
+            ['reedcrm', 'read'],
+            ['reedcrm', 'address', 'read'],
+            ['reedcrm', 'address', 'write'],
+            ['reedcrm', 'eventpro', 'read'],
+            ['reedcrm', 'eventpro', 'write'],
+            ['reedcrm', 'call_list', 'read'],
+            ['reedcrm', 'call_list', 'write'],
+            ['reedcrm', 'pocketrecording', 'read'],
+            ['reedcrm', 'pocketrecording', 'write'],
+            ['reedcrm', 'dashboard', 'sales']
+        ];
+
+        $salesManagementRights = array_merge($salesRights, [
+            // All third parties, not only those of their sales representatives; export third parties and contacts
+            262, 126, 286,
+            // Commercial proposals: validate, close (signed or not), export
+            24, 26, 28,
+            // All projects and opportunities: read, create/modify; export
+            141, 142, 45,
+            // Events of others: read, create/modify; export
+            2411, 2412, 2414,
+            // Exports module: read, create/modify
+            1201, 1202,
+            ['reedcrm', 'address', 'delete'],
+            ['reedcrm', 'eventpro', 'delete'],
+            ['reedcrm', 'call_list', 'read_subordinates'],
+            ['reedcrm', 'call_list', 'read_all'],
+            ['reedcrm', 'call_list', 'delete'],
+            ['reedcrm', 'pocketrecording', 'delete'],
+            ['reedcrm', 'followup', 'read'],
+            ['reedcrm', 'dashboard', 'sales_all'],
+            ['reedcrm', 'dashboard', 'direction'],
+            ['reedcrm', 'newsletter', 'read'],
+            ['reedcrm', 'newsletter', 'write'],
+            ['reedcrm', 'newsletter', 'send']
+        ]);
+
+        return [
+            [
+                'const'  => 'REEDCRM_USERGROUP_SALES',
+                'label'  => 'ReedCRMUserGroupSales',
+                'note'   => 'ReedCRMUserGroupSalesNote',
+                'rights' => $salesRights
+            ],
+            [
+                'const'  => 'REEDCRM_USERGROUP_SALES_MANAGEMENT',
+                'label'  => 'ReedCRMUserGroupSalesManagement',
+                'note'   => 'ReedCRMUserGroupSalesManagementNote',
+                'rights' => $salesManagementRights
+            ]
+        ];
     }
 
     /**

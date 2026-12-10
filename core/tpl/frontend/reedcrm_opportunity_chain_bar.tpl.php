@@ -41,6 +41,19 @@ if (!empty($enabledPieces)) :
     $projectDocs = (isset($chainBarDocs) && is_array($chainBarDocs)) ? $chainBarDocs : [];
     $chain       = reedcrm_compute_opportunity_chain($projectDocs);
     $iconsOnly   = !empty($conf->global->REEDCRM_PWA_PIECES_ICONS_ONLY);
+
+    // Status label of a document of a step, '' when the status has no label of its own
+    $chainStatusLabel = function (string $key, $status) use ($langs): string {
+        if ($status === null) {
+            return '';
+        }
+        $statusKey   = 'PwaPieceStatus_' . $key . '_' . (int) $status;
+        $statusTrans = $langs->trans($statusKey);
+        return ($statusTrans !== $statusKey) ? $statusTrans : '';
+    };
+    $chainPrice = function ($amount): string {
+        return price($amount, 0, '', 11, -1, -1, 'auto');
+    };
     ?>
     <div class="pwa-doc-bar<?php echo $iconsOnly ? ' icons-only' : ''; ?>">
         <?php foreach ($enabledPieces as $key => $item) :
@@ -49,26 +62,46 @@ if (!empty($enabledPieces)) :
             $issues = $chain[$key]['issues'] ?? [];
             $hasErr = false; $hasWarn = false; $issueMsgs = [];
             foreach ($issues as $iss) { if ($iss['level'] === 'err') { $hasErr = true; } else { $hasWarn = true; } $issueMsgs[] = $iss['msg']; }
-            $label  = $langs->trans('PwaPieceLabel_' . $key);
-            $statusLabel = '';
-            if ($doc && !empty($doc['status'])) {
-                $statusKey   = 'PwaPieceStatus_' . $key . '_' . (int) $doc['status'];
-                $statusTrans = $langs->trans($statusKey);
-                $statusLabel = ($statusTrans !== $statusKey) ? $statusTrans : '';
-            }
-            $valueText = $doc ? ($doc['ref'] . ($doc['amount'] !== null ? ' · ' . price($doc['amount'], 0, '', 11, -1, -1, 'auto') : '')) : 'NA';
-            $tooltip = trim($label . ' · ' . $valueText . ($statusLabel ? ' · ' . $statusLabel : '') . ($issueMsgs ? ' — ' . implode(' ; ', $issueMsgs) : ''));
-            $cls = 'pwa-doc-item is-' . $state . ($doc ? '' : ' na') . ($hasErr ? ' has-err' : ($hasWarn ? ' has-warn' : ''));
+            $label       = $langs->trans('PwaPieceLabel_' . $key);
+            $statusLabel = $doc ? $chainStatusLabel($key, $doc['status']) : '';
+            $stepDocs    = ($doc && !empty($doc['documents'])) ? $doc['documents'] : [];
+            $nbDocs      = count($stepDocs);
+            $stepTotal   = reedcrm_chain_step_total($key, $doc);
+            $stepLabel   = $label . ($nbDocs > 1 ? ' (' . $nbDocs . ')' : '');
+            $valueText = $doc ? ($doc['ref'] . ($doc['amount'] !== null ? ' · ' . $chainPrice($doc['amount']) : '')) : 'NA';
+            $tooltip = trim($stepLabel . ' · ' . $valueText . ($statusLabel ? ' · ' . $statusLabel : '') . ($issueMsgs ? ' — ' . implode(' ; ', $issueMsgs) : ''));
+            $cls = 'pwa-doc-item is-' . $state . ($doc ? '' : ' na') . ($hasErr ? ' has-err' : ($hasWarn ? ' has-warn' : '')) . ($nbDocs ? ' has-docs prevent-edit-click' : '');
             ?>
-            <div class="<?php echo $cls; ?>" title="<?php echo dol_escape_htmltag($tooltip); ?>">
+            <div class="<?php echo $cls; ?>" title="<?php echo dol_escape_htmltag($tooltip); ?>"<?php echo $nbDocs ? ' role="button" tabindex="0" aria-expanded="false"' : ''; ?>>
                 <?php if ($state === 'current') : ?><span class="pwa-doc-curtag"><?php echo $langs->trans('PwaCurrentStep'); ?></span><?php endif; ?>
                 <?php if ($hasErr || $hasWarn) : ?><span class="pwa-doc-badge<?php echo $hasErr ? ' err' : ''; ?>"><?php echo $hasErr ? '!' : '⚠'; ?></span><?php endif; ?>
+                <?php if ($nbDocs > 1) : ?><span class="pwa-doc-count"><?php echo $nbDocs; ?></span><?php endif; ?>
                 <i class="<?php echo $item['icon']; ?>"></i>
                 <span class="pwa-doc-label"><?php echo $label; ?> :</span>
                 <?php if ($doc) : ?>
-                    <a href="<?php echo $doc['url']; ?>" class="prevent-edit-click"><?php echo $doc['ref'] . ($doc['amount'] !== null ? ' - ' . price($doc['amount'], 0, '', 11, -1, -1, 'auto') : ''); ?><?php echo $statusLabel ? ' · ' . $statusLabel : ''; ?></a>
+                    <a href="<?php echo $doc['url']; ?>" class="prevent-edit-click"><?php echo $doc['ref'] . ($doc['amount'] !== null ? ' - ' . $chainPrice($doc['amount']) : ''); ?><?php echo $statusLabel ? ' · ' . $statusLabel : ''; ?></a>
                 <?php else : ?>
                     <span>NA</span>
+                <?php endif; ?>
+                <?php if ($nbDocs) : ?>
+                    <div class="pwa-doc-panel" title="">
+                        <div class="pwa-doc-panel-title"><?php echo dol_escape_htmltag($stepLabel); ?></div>
+                        <?php foreach ($stepDocs as $stepDoc) :
+                            $stepStatusLabel = $chainStatusLabel($key, $stepDoc['status']);
+                            ?>
+                            <div class="pwa-doc-panel-row<?php echo !empty($stepDoc['cancelled']) ? ' is-cancelled' : ''; ?>">
+                                <a href="<?php echo $stepDoc['url']; ?>"><?php echo dol_escape_htmltag($stepDoc['ref']); ?></a>
+                                <?php if ($stepStatusLabel) : ?><span class="pwa-doc-panel-status"><?php echo $stepStatusLabel; ?></span><?php endif; ?>
+                                <?php if ($stepDoc['amount'] !== null) : ?><span class="pwa-doc-panel-amount"><?php echo $chainPrice($stepDoc['amount']); ?></span><?php endif; ?>
+                            </div>
+                        <?php endforeach; ?>
+                        <?php if ($stepTotal['count'] > 1) : ?>
+                            <div class="pwa-doc-panel-total">
+                                <span><?php echo $langs->trans('Total'); ?></span>
+                                <span class="pwa-doc-panel-amount"><?php echo $chainPrice($stepTotal['total']); ?></span>
+                            </div>
+                        <?php endif; ?>
+                    </div>
                 <?php endif; ?>
             </div>
         <?php endforeach; ?>

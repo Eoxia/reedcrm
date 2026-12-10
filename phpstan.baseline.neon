@@ -1735,24 +1735,6 @@ parameters:
 			path: view/thirdparty_calls.php
 
 		-
-			message: '#^Function saturne_footer not found\.$#'
-			identifier: function.notFound
-			count: 1
-			path: view/ticket_reedcrm.php
-
-		-
-			message: '#^Variable \$db might not be defined\.$#'
-			identifier: variable.undefined
-			count: 4
-			path: view/ticket_reedcrm.php
-
-		-
-			message: '#^Variable \$langs might not be defined\.$#'
-			identifier: variable.undefined
-			count: 5
-			path: view/ticket_reedcrm.php
-
-		-
 			message: '#^Function json_encode invoked with 2 parameters, 1 required\.$#'
 			identifier: arguments.count
 			count: 2

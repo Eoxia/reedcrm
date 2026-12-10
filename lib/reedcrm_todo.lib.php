@@ -178,6 +178,7 @@ function reedcrmTodoGetFilters(): array
         'probability' => '',
         'search'      => '',
         'hide_auto'   => 1,
+        'project'     => 0,
     ];
 
     $sessionKey = reedcrmTodoGetFilterSessionKey();
@@ -204,6 +205,8 @@ function reedcrmTodoGetFilters(): array
         'probability' => trim(GETPOST('search_probability', 'alpha')),
         'search'      => GETPOST('search_text', 'alphanohtml'),
         'hide_auto'   => GETPOSTINT('search_hide_auto'),
+        // Set by the button of a card of the Pipeline, shown in the criteria only while set
+        'project'     => GETPOSTINT('search_project'),
     ];
 
     $_SESSION[$sessionKey] = $filters;
@@ -235,7 +238,7 @@ function reedcrmTodoNormalizeFilters(array $filters, array $defaults): array
     // The searched text and the probability test are the only criteria that are not a number
     $normalized['search']      = (string) $normalized['search'];
     $normalized['probability'] = (string) $normalized['probability'];
-    foreach (['user', 'date_start', 'date_end', 'type', 'hide_auto'] as $key) {
+    foreach (['user', 'date_start', 'date_end', 'type', 'hide_auto', 'project'] as $key) {
         $normalized[$key] = (int) $normalized[$key];
     }
 
@@ -676,6 +679,9 @@ function reedcrmTodoBuildEventsFrom(DoliDB $db, array $filters, array $options =
     }
     if (!empty($filters['type'])) {
         $sql .= ' AND a.fk_action = ' . ((int) $filters['type']);
+    }
+    if (!empty($filters['project'])) {
+        $sql .= ' AND a.fk_project = ' . ((int) $filters['project']);
     }
     if (!empty($filters['hide_auto'])) {
         // Events logged by Dolibarr itself are not something anybody has to do. Written on the
@@ -1556,7 +1562,7 @@ function reedcrmTodoGetUserInfos(DoliDB $db, array $userIds): array
  */
 function reedcrmTodoGetSelectableUsers(DoliDB $db, int $alwaysInclude = 0): array
 {
-    $sql  = 'SELECT u.rowid, u.firstname, u.lastname, u.photo FROM ' . MAIN_DB_PREFIX . 'user as u';
+    $sql  = 'SELECT u.rowid, u.firstname, u.lastname, u.photo, u.entity FROM ' . MAIN_DB_PREFIX . 'user as u';
     $sql .= ' WHERE (';
     $sql .= '   (u.statut = 1 AND u.fk_soc IS NULL AND u.entity IN (0, ' . getEntity('user') . '))';
     if ($alwaysInclude > 0) {
@@ -1583,7 +1589,7 @@ function reedcrmTodoGetSelectableUsers(DoliDB $db, int $alwaysInclude = 0): arra
 /**
  * Build the display infos of a user row
  *
- * @param  object $obj Row holding rowid, firstname, lastname and photo
+ * @param  object $obj Row holding rowid, firstname, lastname and photo, entity being optional
  * @return array       Display infos
  */
 function reedcrmTodoBuildUserInfos($obj): array
@@ -1599,10 +1605,14 @@ function reedcrmTodoBuildUserInfos($obj): array
         $initials = strtoupper(mb_substr($fullname, 0, 2));
     }
 
+    // Same thumbnail as Form::showphoto(): the photos sit in <id>/photos/, the only path viewimage.php opens to
+    // any connected user, and a user shared by every entity (0) is read from the current one. noalt keeps the
+    // "no photo" picture of a missing thumbnail away, so the page falls back on the initials
     $photoUrl = '';
     if (!empty($obj->photo)) {
-        $photoUrl  = DOL_URL_ROOT . '/viewimage.php?modulepart=userphoto&entity=' . $conf->entity;
-        $photoUrl .= '&file=' . urlencode((int) $obj->rowid . '/thumbs/' . preg_replace('/(\.\w+)$/', '_mini$1', $obj->photo));
+        $photoEntity = !empty($obj->entity) ? (int) $obj->entity : (int) $conf->entity;
+        $photoUrl    = DOL_URL_ROOT . '/viewimage.php?modulepart=userphoto&noalt=1&entity=' . $photoEntity;
+        $photoUrl   .= '&file=' . urlencode((int) $obj->rowid . '/photos/' . getImageFileNameForSize($obj->photo, '_mini'));
     }
 
     return [
@@ -1611,6 +1621,44 @@ function reedcrmTodoBuildUserInfos($obj): array
         'initials' => $initials,
         'photo'    => $photoUrl,
     ];
+}
+
+/**
+ * Return the project the board is filtered on, for the criteria selector
+ *
+ * Its reference and title are only told to a user who may read the project, the others see its row ID.
+ *
+ * @param  DoliDB $db        Database handler
+ * @param  User   $user      Connected user
+ * @param  int    $projectId Project row ID of the criteria, 0 for none
+ * @return array             ['id' => project row ID, 'label' => reference and title], empty without a project
+ */
+function reedcrmTodoGetProjectChoice(DoliDB $db, User $user, int $projectId): array
+{
+    if ($projectId <= 0) {
+        return [];
+    }
+
+    require_once __DIR__ . '/reedcrm.lib.php';
+
+    $sql  = 'SELECT t.ref, t.title FROM ' . MAIN_DB_PREFIX . 'projet as t';
+    $sql .= ' WHERE t.rowid = ' . $projectId . ' AND t.entity IN (' . getEntity('project') . ')';
+    $readableSql = reedcrm_get_readable_projects_sql($user);
+    if ($readableSql !== '') {
+        $sql .= ' AND ' . $readableSql;
+    }
+
+    $label = '#' . $projectId;
+    $resql = $db->query($sql);
+    if ($resql) {
+        $obj = $db->fetch_object($resql);
+        if ($obj) {
+            $label = $obj->ref . ((string) $obj->title !== '' ? ' - ' . dol_trunc($obj->title, 40) : '');
+        }
+        $db->free($resql);
+    }
+
+    return ['id' => $projectId, 'label' => $label];
 }
 
 /**

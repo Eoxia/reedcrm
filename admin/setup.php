@@ -127,7 +127,6 @@ if ($action == 'set_config_quick_close') {
     $delayUnit   = GETPOST('quick_close_delay_unit', 'aZ09') === 'd' ? 'd' : 'm';
     $delayValue  = GETPOSTINT('quick_close_delay_value');
     $delayMonths = GETPOSTINT('quick_close_delay_months');
-    $typeDisplay = GETPOST('quick_close_type_display', 'aZ09') === 'select' ? 'select' : 'buttons';
 
     if ($delayValue < 1) {
         $delayValue = 1;
@@ -139,7 +138,6 @@ if ($action == 'set_config_quick_close') {
     dolibarr_set_const($db, 'REEDCRM_QUICK_CLOSE_DELAY_UNIT', $delayUnit, 'chaine', 0, '', $conf->entity);
     dolibarr_set_const($db, 'REEDCRM_QUICK_CLOSE_DELAY_VALUE', $delayValue, 'integer', 0, '', $conf->entity);
     dolibarr_set_const($db, 'REEDCRM_QUICK_CLOSE_DELAY_MONTHS', $delayMonths, 'integer', 0, '', $conf->entity);
-    dolibarr_set_const($db, 'REEDCRM_QUICK_CLOSE_TYPE_DISPLAY', $typeDisplay, 'chaine', 0, '', $conf->entity);
 
     setEventMessage('SavedConfig');
     header('Location: ' . $_SERVER['PHP_SELF']);
@@ -201,7 +199,7 @@ print load_fiche_titre($title, $linkback, 'reedcrm_color@reedcrm');
 
 // Configuration header
 $head = reedcrm_admin_prepare_head();
-print dol_get_fiche_head($head, 'settings', $title, -1, 'reedcrm_color@reedcrm');
+print saturne_get_tabs_head($head, 'settings', $title, 'reedcrm_color@reedcrm');
 
 // Optional features, left off on a fresh install until an admin turns them on.
 print load_fiche_titre($langs->trans('OptionalFeatures'), '', '');
@@ -267,6 +265,17 @@ print '</td>';
 print '<td class="center">';
 //print ajax_constantonoff('REEDCRM_THIRDPARTY_NAME_VISIBLE');
 print '</td></td><td></td></tr>';
+
+// Address, zip and town, country
+print '<tr class="oddeven"><td>';
+print $langs->trans('Address');
+print '</td><td>';
+print $langs->trans('QuickCreationThirdPartyAddressDescription');
+print '</td>';
+
+print '<td class="center">';
+print ajax_constantonoff('REEDCRM_THIRDPARTY_ADDRESS_VISIBLE');
+print '</td><td></td></tr>';
 
 // Phone
 print '<tr class="oddeven"><td>';
@@ -566,6 +575,16 @@ if (getDolGlobalInt('REEDCRM_TASK_TIMESPENT_VISIBLE') > 0) {
 }
 print '</tr>';
 
+// Duration of the done events of the event form (procard, App) not logged as time spent: no follow-up task for it
+print '<tr class="oddeven"><td>';
+print $langs->trans('EventTimeSpentDisabled');
+print '</td><td>';
+print $langs->trans('EventTimeSpentDisabledDescription');
+print '</td>';
+print '<td class="center">';
+print ajax_constantonoff('REEDCRM_EVENT_TIMESPENT_DISABLED');
+print '</td><td></td></tr>';
+
 // EVENT
 print '<tr class="oddeven"><td colspan="4" class="center"><div class="titre inline-block">' . $langs->trans('Configs', $langs->transnoentities('QuickEventCreations')) . '</div></td></tr>';
 
@@ -823,20 +842,6 @@ print '</td><td>';
 print $langs->trans('QuickCloseEventDefaultDaysDescription');
 print '</td><td>';
 print '<input type="number" name="quick_close_delay_value" class="minwidth200" value="' . getDolGlobalInt('REEDCRM_QUICK_CLOSE_DELAY_VALUE', 7) . '" min="1" max="3650">';
-print '</td></tr>';
-
-// How the type of the reminder is picked in the quick close modal
-$quickCloseTypeDisplays = [
-    'buttons' => $langs->transnoentities('QuickCloseEventTypeDisplayButtons'),
-    'select'  => $langs->transnoentities('QuickCloseEventTypeDisplaySelect')
-];
-
-print '<tr class="oddeven"><td>';
-print $langs->trans('QuickCloseEventTypeDisplay');
-print '</td><td>';
-print $langs->trans('QuickCloseEventTypeDisplayDescription');
-print '</td><td>';
-print $form->selectarray('quick_close_type_display', $quickCloseTypeDisplays, getDolGlobalString('REEDCRM_QUICK_CLOSE_TYPE_DISPLAY', 'buttons'), 0, 0, 0, '', 0, 0, 0, '', 'maxwidth200 widthcentpercentminusx');
 print '</td></tr>';
 
 print '</table>';

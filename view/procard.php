@@ -165,14 +165,16 @@ if (empty($action)) {
         require_once __DIR__ . '/../lib/reedcrm.lib.php';
         $reedcrmChainDocs = reedcrm_get_pwa_projects_documents([$object->id]);
         $chainBarDocs     = $reedcrmChainDocs[$object->id] ?? [];
-        print reedcrm_chain_bar_styles();
+        print reedcrm_chain_bar_assets();
         include __DIR__ . '/../core/tpl/frontend/reedcrm_opportunity_chain_bar.tpl.php';
     }
 
-    // reedcrm-cardpro scopes the layout of the page: the same form also opens in the side modal of the lists
-    print '<div class="fichecenter reedcrm-cardpro">';
+    // reedcrm-cardpro scopes the layout of the page. The same form also opens in the side modal of the relaunch widget:
+    // both hosts carry ids of the same weight, which scope the rules of the form (pages/_event-pro.scss), so that it
+    // reads the same in both
+    print '<div class="fichecenter reedcrm-cardpro" id="eventproCardPro">';
 
-    print '<div class="fichehalfleft">';
+    print '<div class="fichehalfleft" id="eventproCardPro-content">';
     require_once __DIR__ . '/../core/tpl/view/eventpro/view_eventpro_actioncomm.tpl.php';
     print '</div>';
 

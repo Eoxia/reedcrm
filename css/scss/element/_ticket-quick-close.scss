@@ -1,0 +1,38 @@
+// =============================================================================
+// Quick close of a ticket from the ticket list (#1287)
+// The status badge of an open ticket opens the modal rendered by
+// core/tpl/reedcrm_ticket_quick_close_modal.tpl.php (js/modules/ticket_quick_close.js).
+// The badge and the modal share the look of the quick close of a to-do event
+// (element/_event-quick-close.scss) : only what differs is here.
+// =============================================================================
+
+.wpeo-modal.modal-reedcrm-ticket-quick-close {
+  // Which ticket is on the table : its ref, then its subject
+  .reedcrm-ticket-quick-close-recall {
+    margin-bottom: 14px;
+    padding: 8px 12px;
+    border-radius: 6px;
+    background: #f1f5f9;
+    line-height: 1.4;
+  }
+
+  .reedcrm-ticket-quick-close-ref {
+    margin-right: 6px;
+    font-weight: 700;
+  }
+
+  .reedcrm-ticket-quick-close-subject {
+    color: #475569;
+  }
+
+  // Solved or abandoned, on the pills of the event modal, in the colors of the ticket statuses
+  .reedcrm-ticket-quick-close-solved {
+    > i { color: #2e9e6c; }
+    &:has(input:checked) { border-color: #2e9e6c; background: #f0fdf4; color: #15803d; }
+  }
+
+  .reedcrm-ticket-quick-close-abandoned {
+    > i { color: #8a8f98; }
+    &:has(input:checked) { border-color: #64748b; background: #f1f5f9; color: #334155; }
+  }
+}

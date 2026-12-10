@@ -464,6 +464,37 @@ window.reedcrm.eventpro.event = function () {
     $(this).closest('form').find('#reminder_fields').slideToggle(200);
   });
 
+  // Relaunches to close with the event (eventpro_close_todo_events.tpl.php): folded under one line, which unfolds the
+  // list. A click on a line ticks its box, as a label would (the theme boxes the labels of the form like fields), a
+  // ticked line reads as done, and the box above the list ticks them all
+  $(document).on('click.reedcrmEventProModal', '.eventpro-close-todo__toggle', function () {
+    var $block = $(this).closest('.eventpro-close-todo');
+    var open   = !$block.hasClass('is-open');
+    $block.toggleClass('is-open', open);
+    $block.find('.eventpro-close-todo__body').prop('hidden', !open);
+    $(this).attr('aria-expanded', open ? 'true' : 'false');
+  });
+  $(document).on('click.reedcrmEventProModal', '.eventpro-close-todo__item, .eventpro-close-todo__all', function (e) {
+    if ($(e.target).is('input')) {
+      return;
+    }
+    var $input = $(this).find('input[type="checkbox"]').first();
+    $input.prop('checked', !$input.prop('checked')).trigger('change');
+  });
+  $(document).on('change.reedcrmEventProModal', '.eventpro-close-todo-event', function () {
+    $(this).closest('.eventpro-close-todo__item').toggleClass('is-checked', this.checked);
+    window.reedcrm.eventpro.refreshCloseTodo($(this).closest('.eventpro-close-todo'));
+  });
+  $(document).on('change.reedcrmEventProModal', '.eventpro-close-todo-all', function () {
+    var checked = this.checked;
+    var $block  = $(this).closest('.eventpro-close-todo');
+    $block.find('.eventpro-close-todo-event').each(function () {
+      this.checked = checked;
+      $(this).closest('.eventpro-close-todo__item').toggleClass('is-checked', checked);
+    });
+    window.reedcrm.eventpro.refreshCloseTodo($block);
+  });
+
   // "+" of the note and ticket blocks of the CardPro, and left "+" of the relaunch widget of its banner: when the form
   // already shows the right tab, go to its first field rather than reload the page
   $(document).on('click.reedcrmEventProModal', '.reedcrm-cardpro .cardpro-block-add[data-focus], .reedcrm-cardpro-page .reedcrm-relaunch-add[data-focus]', function (e) {
@@ -494,8 +525,9 @@ window.reedcrm.eventpro.event = function () {
     }
   });
 
-  // #873: date shortcuts of the direct reminder form. selectDate() drives the POST through its
-  // hidden day/month/year inputs, so they are set alongside the visible one.
+  // #873: date shortcuts of the reminder fields (direct reminder, and the reminder of the complete event form).
+  // selectDate() drives the POST through its hidden day/month/year inputs, so they are set alongside the visible
+  // one. Looked for in the form of the button: the CardPro page holds its own reminder beside the one of the modal
   $(document).on('click.reedcrmEventProModal', '.reedcrm-reminder-shortcut', function (e) {
     e.preventDefault();
 
@@ -507,10 +539,11 @@ window.reedcrm.eventpro.event = function () {
     var month = ('0' + (target.getMonth() + 1)).slice(-2);
     var year = target.getFullYear();
 
-    $('#reminder_').val(day + '/' + month + '/' + year);
-    $('#reminder_day').val(day);
-    $('#reminder_month').val(month);
-    $('#reminder_year').val(year);
+    var $form = $(this).closest('form');
+    $form.find('#reminder_').val(day + '/' + month + '/' + year);
+    $form.find('#reminder_day').val(day);
+    $form.find('#reminder_month').val(month);
+    $form.find('#reminder_year').val(year);
 
     $(this).closest('.reedcrm-reminder-shortcuts').find('.reedcrm-reminder-shortcut').removeClass('is-active');
     $(this).addClass('is-active');
@@ -533,6 +566,28 @@ window.reedcrm.eventpro.event = function () {
 };
 
 /**
+ * Counters of the relaunches to close with the event: "N to close" on the line that folds the list, still read once it
+ * is folded again, and the box "tick all", ticked when every line is, half ticked when some are
+ *
+ * @memberof ReedCRM_EventPro
+ *
+ * @param  {jQuery} $block Block of the relaunches to close (.eventpro-close-todo)
+ * @returns {void}
+ */
+window.reedcrm.eventpro.refreshCloseTodo = function ($block) {
+  var total   = $block.find('.eventpro-close-todo-event').length;
+  var checked = $block.find('.eventpro-close-todo-event:checked').length;
+
+  $block.find('.eventpro-close-todo__ticked')
+    .text(String($block.data('ticked-label') || '%s').replace('%s', checked))
+    .prop('hidden', checked === 0);
+
+  $block.find('.eventpro-close-todo-all')
+    .prop('checked', checked === total)
+    .prop('indeterminate', checked > 0 && checked < total);
+};
+
+/**
  * Initialize add contact functionality
  *
  * @memberof ReedCRM_EventPro
@@ -541,20 +596,23 @@ window.reedcrm.eventpro.event = function () {
  * @version 1.0.0
  */
 window.reedcrm.eventpro.initAddContact = function () {
-  $(document).on('click', '.reedcrm-add-contact-btn', function (e) {
+  // Namespaced: call_list.js runs init() a second time on the CardPro, and a second binding created the contact twice
+  $(document).off('.reedcrmAddContact');
+
+  $(document).on('click.reedcrmAddContact', '.reedcrm-add-contact-btn', function (e) {
     e.preventDefault();
     var $form = $(this).closest('.reedcrm-contact-field-wrapper').parent().find('.reedcrm-add-contact-form');
     $form.slideDown();
   });
 
-  $(document).on('click', '.reedcrm-add-contact-cancel', function (e) {
+  $(document).on('click.reedcrmAddContact', '.reedcrm-add-contact-cancel', function (e) {
     e.preventDefault();
     var $form = $(this).closest('.reedcrm-add-contact-form');
     $form.slideUp();
     $form.find('input').val('');
   });
 
-  $(document).on('click', '.reedcrm-add-contact-submit', function (e) {
+  $(document).on('click.reedcrmAddContact', '.reedcrm-add-contact-submit', function (e) {
     e.preventDefault();
     window.reedcrm.eventpro.submitAddContact($(this));
   });
@@ -573,7 +631,8 @@ window.reedcrm.eventpro.initAddContact = function () {
 window.reedcrm.eventpro.submitAddContact = function ($button) {
   var $form = $button.closest('.reedcrm-add-contact-form');
   var $mainForm = $form.closest('form');
-  var $contactSelect = $mainForm.find('select[name="contactid"]');
+  // contactid[] on the event forms, where several contacts may be picked: the new one is added to the selection
+  var $contactSelect = $mainForm.find('select[name="contactid"], select[name="contactid[]"]');
   var socid = $mainForm.find('select[name="socid"]').val();
 
   var lastname = $form.find('#new_contact_lastname').val().trim();
@@ -668,7 +727,10 @@ window.reedcrm.eventpro.submitAddContact = function ($button) {
  * @version 1.2.0
  */
 window.reedcrm.eventpro.initAddProject = function () {
-  $(document).on('click', '.reedcrm-add-project-btn', function (e) {
+  // Namespaced for the same reason as initAddContact: a second binding created the project twice
+  $(document).off('.reedcrmAddProject');
+
+  $(document).on('click.reedcrmAddProject', '.reedcrm-add-project-btn', function (e) {
     e.preventDefault();
     var $form = $(this).closest('.reedcrm-project-field-wrapper').find('.reedcrm-add-project-form');
     $form.slideDown(function () {
@@ -676,20 +738,20 @@ window.reedcrm.eventpro.initAddProject = function () {
     });
   });
 
-  $(document).on('click', '.reedcrm-add-project-cancel', function (e) {
+  $(document).on('click.reedcrmAddProject', '.reedcrm-add-project-cancel', function (e) {
     e.preventDefault();
     var $form = $(this).closest('.reedcrm-add-project-form');
     $form.slideUp();
     $form.find('input').val('');
   });
 
-  $(document).on('click', '.reedcrm-add-project-submit', function (e) {
+  $(document).on('click.reedcrmAddProject', '.reedcrm-add-project-submit', function (e) {
     e.preventDefault();
     window.reedcrm.eventpro.submitAddProject($(this));
   });
 
   // Enter in the inline form must create the project, not submit the eventPro form around it
-  $(document).on('keydown', '.reedcrm-add-project-form input', function (e) {
+  $(document).on('keydown.reedcrmAddProject', '.reedcrm-add-project-form input', function (e) {
     if (e.key === 'Enter') {
       e.preventDefault();
       window.reedcrm.eventpro.submitAddProject($(this).closest('.reedcrm-add-project-form').find('.reedcrm-add-project-submit'));
