@@ -35,12 +35,12 @@ if (!$user->hasRight('societe', 'lire')) {
 llxHeader('', $title, $help_url, '', 0, 0, $moreJS, $moreCSS, '', 'template-pwa pwa-tiers-list');
 
 // Define specific indicators for this page (optional)
-$pwaHeaderCenterHtml = '<div style="background: #e2e8f0; padding: 4px 10px; border-radius: 12px; font-size: 13px; font-weight: bold; color: #475569;"><i class="fas fa-building"></i> 99 Tiers</div>';
+$pwaHeaderCenterHtml = '<div style="background: #dde8e5; padding: 4px 10px; border-radius: 12px; font-size: 13px; font-weight: bold; color: #325054;"><i class="fas fa-building"></i> 99 Tiers</div>';
 require_once __DIR__ . '/../../core/tpl/frontend/reedcrm_pwa_header.tpl.php';
 
 print '<div class="pwa-container" style="padding: 15px;">';
-print '  <h2><i class="fas fa-building" style="color: #64748b;"></i> ' . $langs->trans('ThirdParties') . '</h2>';
-print '  <p style="color: #64748b;">La liste optimisée App sera développée ici lors de la prochaine étape !</p>';
+print '  <h2><i class="fas fa-building" style="color: #4d6468;"></i> ' . $langs->trans('ThirdParties') . '</h2>';
+print '  <p style="color: #4d6468;">La liste optimisée App sera développée ici lors de la prochaine étape !</p>';
 print '</div>';
 
 // Include the Bottom Navigation Bar for App

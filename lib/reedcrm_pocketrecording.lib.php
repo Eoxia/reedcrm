@@ -1611,7 +1611,7 @@ function reedcrm_pocket_render_chart(array $lines, array $attributes = []): stri
     }
 
     // Pocket does not always send a colour, the fallback keeps the bars distinguishable
-    $palette = ['#63acc9', '#f0a500', '#7cb342', '#c0392b', '#8e6fbe', '#26a69a'];
+    $palette = ['#014751', '#dfb32f', '#1f8a5f', '#c0392b', '#7864c4', '#3f8084'];
 
     $html = '<ul class="reedcrm-pocket-chart">';
     foreach ($entries as $index => $entry) {

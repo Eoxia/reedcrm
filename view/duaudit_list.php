@@ -433,34 +433,34 @@ print '<style>
 .rcf-nav{display:flex;align-items:center;gap:12px;margin-bottom:12px;font-size:1.1em}
 .rcf-nav .rcf-month{font-weight:bold;text-transform:capitalize;min-width:150px;text-align:center}
 .rcf-nav a{text-decoration:none;padding:4px 10px;border:1px solid var(--colortopbordertitle1,#ccc);border-radius:7px}
-.rcf-nav a:hover{border-color:#2f6f9f;color:#2f6f9f}
+.rcf-nav a:hover{border-color:#014751;color:#014751}
 .rcf-nav select{padding:5px 9px;border:1px solid var(--colortopbordertitle1,#ccc);border-radius:7px;background:var(--colorbacklinepair2,#fff);font-size:.95em;font-weight:600;color:inherit;cursor:pointer}
-.rcf-nav select:hover{border-color:#2f6f9f}
+.rcf-nav select:hover{border-color:#014751}
 .rcf-datesel{display:inline-flex;gap:6px;align-items:center}
 .rcf-tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(135px,1fr));gap:10px}
 .rcf-tile{border:1px solid var(--colortopbordertitle1,#ddd);border-radius:8px;padding:10px 12px;background:var(--colorbacklinepair2,#fff);position:relative;overflow:hidden}
-.rcf-tile:before{content:"";position:absolute;left:0;top:0;bottom:0;width:3px;background:#2f6f9f}
-.rcf-tile.warn:before{background:#c8871a}.rcf-tile.crit:before{background:#cf4257}.rcf-tile.good:before{background:#2e9e6c}.rcf-tile.rdv:before{background:#0b7285}
-.rcf-tile.rdv .v{color:#0b7285}
+.rcf-tile:before{content:"";position:absolute;left:0;top:0;bottom:0;width:3px;background:#014751}
+.rcf-tile.warn:before{background:#dfb32f}.rcf-tile.crit:before{background:#cf4257}.rcf-tile.good:before{background:#1f8a5f}.rcf-tile.rdv:before{background:#014751}
+.rcf-tile.rdv .v{color:#014751}
 .rcf-tile .k{font-size:.82em;color:#777;font-weight:600}
 .rcf-tile .v{font-size:1.7em;font-weight:800;line-height:1.1}
-.rcf-tile.warn .v{color:#c8871a}.rcf-tile.crit .v{color:#cf4257}.rcf-tile.good .v{color:#2e9e6c}
+.rcf-tile.warn .v{color:#7a5c00}.rcf-tile.crit .v{color:#cf4257}.rcf-tile.good .v{color:#1f8a5f}
 .rcf-charts{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin:8px 0 14px}
 .rcf-chartbox{border:1px solid var(--colortopbordertitle1,#ddd);border-radius:8px;padding:12px 14px;background:var(--colorbacklinepair2,#fff);overflow:hidden}
 .rcf-charttitle{font-weight:600;font-size:.9em;color:#555;margin-bottom:8px}
 .rcf-canvaswrap{position:relative;height:240px;width:100%}
 .rcf-canvaswrap canvas{max-height:240px}
 .rcf-prcheck{display:inline-flex;align-items:center;gap:5px;cursor:pointer}
-.rcf-prcheck input{cursor:pointer;width:16px;height:16px;accent-color:#2e9e6c;vertical-align:middle}
+.rcf-prcheck input{cursor:pointer;width:16px;height:16px;accent-color:#1f8a5f;vertical-align:middle}
 .rcf-assignform{display:inline-flex;align-items:center;gap:3px}
 .rcf-assignsel{min-width:110px}
 .rcf-statedot{display:inline-block;width:9px;height:9px;border-radius:50%;vertical-align:middle;margin-right:5px}
 /* Audit carried out during the browsed month: the line stays in the table, flagged green. */
 .rcf-donerow>td{background:rgba(46,158,108,.12) !important}
-.rcf-donerow>td:first-child{box-shadow:inset 3px 0 0 #2e9e6c}
-.rcf-donetag{color:#2e9e6c;font-weight:700}
+.rcf-donerow>td:first-child{box-shadow:inset 3px 0 0 #1f8a5f}
+.rcf-donetag{color:#1f8a5f;font-weight:700}
 /* Audit done but not billed yet: the one thing left to do on that line. */
-.rcf-tobill{color:#c8871a;font-weight:700}
+.rcf-tobill{color:#7a5c00;font-weight:700}
 /* Done line: the date shows alone, the form to correct it unfolds on click. */
 .rcf-donedetails summary{cursor:pointer;list-style:none;display:inline-block;padding:2px 4px;border-radius:5px}
 .rcf-donedetails summary::-webkit-details-marker{display:none}
@@ -470,15 +470,15 @@ print '<style>
 /* Every date field of the board is drawn the same way: a date input inherits neither the page font
    nor its size, so both have to be stated or two identical fields end up in two typefaces. */
 .rcf-datefield{font-family:inherit !important;font-size:.85em !important;font-style:normal !important;font-weight:400 !important;line-height:1.4;padding:3px 6px;border:1px solid var(--colortopbordertitle1,#ccc);border-radius:6px;background:var(--colorbacklinepair2,#fff);color:inherit;width:118px;max-width:100%;box-sizing:border-box}
-.rcf-datefield:focus{border-color:#2f6f9f;outline:none}
+.rcf-datefield:focus{border-color:#014751;outline:none}
 .rcf-planned .rcf-datefield{color:#777}
 /* Label above the field, and both cells aligned on their bottom edge, so the two date boxes of a
    row sit on exactly the same line whatever sits above them. */
-.rcf-planned-tag{font-size:.7em;text-transform:uppercase;letter-spacing:.04em;color:#8a8a8a;margin:0 0 2px}
+.rcf-planned-tag{font-size:.7em;text-transform:uppercase;letter-spacing:.04em;color:#62797c;margin:0 0 2px}
 td.rcf-planned,td.rcf-rdvcell{vertical-align:bottom}
-.rcf-rdvcell.set input[type=date]{border:1px solid #0b7285;border-radius:5px;color:#0b7285;font-weight:700}
-.rcf-rdvtag{color:#0b7285;font-weight:700}
-.rcf-interlink{display:inline-block;margin-top:3px;font-size:.85em;color:#0b7285}
+.rcf-rdvcell.set input[type=date]{border:1px solid #014751;border-radius:5px;color:#014751;font-weight:700}
+.rcf-rdvtag{color:#014751;font-weight:700}
+.rcf-interlink{display:inline-block;margin-top:3px;font-size:.85em;color:#014751}
 /* Actions: lined up on the right, so the delete button lands in the same place on every row. */
 td.rcf-actions{text-align:right !important}
 .rcf-actions>a,.rcf-actions>form{margin-left:4px;vertical-align:middle}
@@ -487,23 +487,23 @@ td.rcf-actions{text-align:right !important}
 .rcf-actions .button i{margin:0;padding:0}
 /* Engagement type badge: one colour per kind of work followed. */
 .rcf-type{display:inline-block;padding:1px 8px;border-radius:10px;font-size:.78em;font-weight:700;letter-spacing:.02em;border:1px solid}
-.rcf-type-assistance{color:#2f6f9f;border-color:#2f6f9f;background:rgba(47,111,159,.08)}
-.rcf-type-formation{color:#7048c0;border-color:#7048c0;background:rgba(112,72,192,.08)}
-.rcf-type-sprint{color:#c8871a;border-color:#c8871a;background:rgba(200,135,26,.1)}
-.rcf-type-other{color:#6c757d;border-color:#6c757d;background:rgba(108,117,125,.08)}
+.rcf-type-assistance{color:#014751;border-color:#014751;background:rgba(1, 71, 81,.08)}
+.rcf-type-formation{color:#4f3f9a;border-color:#4f3f9a;background:rgba(120, 100, 196,.08)}
+.rcf-type-sprint{color:#7a5c00;border-color:#dfb32f;background:rgba(200,135,26,.1)}
+.rcf-type-other{color:#4a6266;border-color:#4a6266;background:rgba(108,117,125,.08)}
 /* "Link a quote / an invoice" pickers of the add-an-audit line. */
 .rcf-doclink{display:flex;flex-direction:column;gap:6px;min-width:250px}
 .rcf-doclink-row{display:flex;align-items:center;gap:7px;text-align:left}
 .rcf-doclink-row>i{flex:0 0 16px;text-align:center;font-size:.95em;opacity:.8}
-.rcf-doclink-row.pr>i{color:#2f6f9f}
-.rcf-doclink-row.fa>i{color:#2e9e6c}
+.rcf-doclink-row.pr>i{color:#014751}
+.rcf-doclink-row.fa>i{color:#1f8a5f}
 .rcf-doclink-row .select2-container,.rcf-doclink-row select{flex:1 1 auto;min-width:0;max-width:100%}
 /* Same typography whether the browser draws the native select or select2 replaces it. */
 .rcf-doclink-row select,
 .rcf-doclink-row .select2-selection__rendered,
 .rcf-doclink-row .select2-selection__placeholder{font-family:inherit !important;font-size:.9em !important;font-style:normal !important;font-weight:400 !important;line-height:1.6}
 .rcf-doclink-row select{padding:5px 9px;border:1px solid var(--colortopbordertitle1,#ccc);border-radius:7px;background:var(--colorbacklinepair2,#fff);color:inherit}
-.rcf-doclink-row select:focus{border-color:#2f6f9f;outline:none}
+.rcf-doclink-row select:focus{border-color:#014751;outline:none}
 .rcf-doclink-row .select2-selection--single{border-radius:7px !important;height:29px !important}
 .rcf-doclink-row .select2-selection__placeholder{color:inherit;opacity:.65}
 @media (max-width:900px){.rcf-charts{grid-template-columns:1fr}}
@@ -591,11 +591,11 @@ print '</tr><tr class="oddeven"><td class="strong" style="color:#cf4257">' . $la
 foreach (array_values($lostByMonth) as $i => $v) {
     print '<td class="center">' . ($v ? $v . ' <span class="opacitymedium">(' . price(array_values($lostAmtMonth)[$i], 0, $langs, 1, -1, 0, $conf->currency) . ')</span>' : '-') . '</td>';
 }
-print '</tr><tr class="oddeven"><td class="strong" style="color:#c8871a">' . $langs->trans('FollowupChartProposed') . '</td>';
+print '</tr><tr class="oddeven"><td class="strong" style="color:#7a5c00">' . $langs->trans('FollowupChartProposed') . '</td>';
 foreach (array_values($prAmtMonth) as $v) {
     print '<td class="center nowraponall">' . ($v > 0 ? price($v, 0, $langs, 1, -1, 0, $conf->currency) : '-') . '</td>';
 }
-print '</tr><tr class="oddeven"><td class="strong" style="color:#2e9e6c">' . $langs->trans('FollowupChartInvoiced') . '</td>';
+print '</tr><tr class="oddeven"><td class="strong" style="color:#1f8a5f">' . $langs->trans('FollowupChartInvoiced') . '</td>';
 foreach (array_values($doneAmtMonth) as $v) {
     print '<td class="center nowraponall">' . ($v > 0 ? price($v, 0, $langs, 1, -1, 0, $conf->currency) : '-') . '</td>';
 }
@@ -617,7 +617,7 @@ print '<script>
     new Chart(document.getElementById("duChartCount"), {
         type: "bar",
         data: { labels: months, datasets: [
-            { label: "' . dol_escape_js($langs->transnoentities('FollowupChartToDo')) . '", data: todoData, backgroundColor: "#2f6f9f", borderRadius: 4, maxBarThickness: 16 },
+            { label: "' . dol_escape_js($langs->transnoentities('FollowupChartToDo')) . '", data: todoData, backgroundColor: "#014751", borderRadius: 4, maxBarThickness: 16 },
             { label: "' . dol_escape_js($langs->transnoentities('FollowupChartLost')) . '", data: lostData, backgroundColor: "#cf4257", borderRadius: 4, maxBarThickness: 16 }
         ] },
         options: { responsive: true, maintainAspectRatio: false,
@@ -627,8 +627,8 @@ print '<script>
     new Chart(document.getElementById("duChartAmount"), {
         type: "bar",
         data: { labels: months, datasets: [
-            { label: "' . dol_escape_js($langs->transnoentities('FollowupChartProposed')) . '", data: prAmt, backgroundColor: "#c8871a", borderRadius: 4, maxBarThickness: 16 },
-            { label: "' . dol_escape_js($langs->transnoentities('FollowupChartInvoiced')) . '", data: doneAmt, backgroundColor: "#2e9e6c", borderRadius: 4, maxBarThickness: 16 },
+            { label: "' . dol_escape_js($langs->transnoentities('FollowupChartProposed')) . '", data: prAmt, backgroundColor: "#dfb32f", borderRadius: 4, maxBarThickness: 16 },
+            { label: "' . dol_escape_js($langs->transnoentities('FollowupChartInvoiced')) . '", data: doneAmt, backgroundColor: "#1f8a5f", borderRadius: 4, maxBarThickness: 16 },
             { label: "' . dol_escape_js($langs->transnoentities('FollowupChartLost')) . '", data: lostAmt, backgroundColor: "#cf4257", borderRadius: 4, maxBarThickness: 16 }
         ] },
         options: { responsive: true, maintainAspectRatio: false,
@@ -830,25 +830,25 @@ $printAuditRow = function (array $audit, bool $showDaysLate) use (&$thirdpartySt
     if ($doneInMonth) {
         // Audit really carried out this month: this is the state that matters, it wins over the docs.
         // The date itself is already shown once on the line, no need to repeat it here.
-        $stateColor = '#2e9e6c'; $stateLabel = $langs->trans('FollowupAuditDone');
+        $stateColor = '#1f8a5f'; $stateLabel = $langs->trans('FollowupAuditDone');
     } elseif ($isDone) {
-        $stateColor = '#6c757d'; $stateLabel = $langs->trans('FollowupAuditDone');
+        $stateColor = '#4a6266'; $stateLabel = $langs->trans('FollowupAuditDone');
     } elseif (!empty($audit['date_rdv'])) {
         // A date agreed with the client outranks the commercial documents: it is the firm one.
-        $stateColor = '#0b7285'; $stateLabel = $langs->trans('FollowupAuditRdvOn', dol_print_date($audit['date_rdv'], 'day'));
+        $stateColor = '#014751'; $stateLabel = $langs->trans('FollowupAuditRdvOn', dol_print_date($audit['date_rdv'], 'day'));
         $stateTitle = !empty($audit['intervention_id']) ? $langs->trans('FollowupAuditRdvInCalendar') : '';
     } elseif (!$staleDocs && !empty($audit['facture_id']) && !empty($audit['facture_paye'])) {
-        $stateColor = '#2e9e6c'; $stateLabel = $langs->trans('FollowupAuditPaid');       $stateTitle = (string) $audit['facture_ref'];
+        $stateColor = '#1f8a5f'; $stateLabel = $langs->trans('FollowupAuditPaid');       $stateTitle = (string) $audit['facture_ref'];
     } elseif (!$staleDocs && !empty($audit['facture_id'])) {
-        $stateColor = '#17a2b8'; $stateLabel = $langs->trans('FollowupAuditInvoiced');   $stateTitle = (string) $audit['facture_ref'];
+        $stateColor = '#3f8084'; $stateLabel = $langs->trans('FollowupAuditInvoiced');   $stateTitle = (string) $audit['facture_ref'];
     } elseif (!$staleDocs && !empty($audit['propal_id']) && (int) $audit['propal_statut'] === 2) {
-        $stateColor = '#6f42c1'; $stateLabel = $langs->trans('FollowupAuditPrSigned');   $stateTitle = (string) $audit['propal_ref'];
+        $stateColor = '#4f3f9a'; $stateLabel = $langs->trans('FollowupAuditPrSigned');   $stateTitle = (string) $audit['propal_ref'];
     } elseif (!$staleDocs && !empty($audit['propal_id'])) {
-        $stateColor = '#2f6f9f'; $stateLabel = $langs->trans('FollowupProposalSent');    $stateTitle = (string) $audit['propal_ref'];
+        $stateColor = '#7864c4'; $stateLabel = $langs->trans('FollowupProposalSent');    $stateTitle = (string) $audit['propal_ref'];
     } elseif ($audit['effective'] < dol_now()) {
         $stateColor = '#cf4257'; $stateLabel = $langs->trans('FollowupAuditOverdue');
     } else {
-        $stateColor = '#c8871a'; $stateLabel = $langs->trans('FollowupAuditToPrepare');
+        $stateColor = '#dfb32f'; $stateLabel = $langs->trans('FollowupAuditToPrepare');
     }
     print '<span class="rcf-statedot" style="background:' . $stateColor . '"' . ($stateTitle !== '' ? ' title="' . dol_escape_htmltag($stateTitle) . '"' : '') . '></span> ' . $stateLabel;
     // The invoice behind the state is reachable in one click (also true of a hand-linked one). On a
@@ -1094,18 +1094,18 @@ if (empty($trackings)) {
         // State: done > appointment booked > invoice > quote > late > to prepare.
         print '<td class="center nowraponall">';
         if ($trackDone) {
-            $tColor = '#2e9e6c'; $tLabel = $langs->trans('FollowupAuditDone');
+            $tColor = '#1f8a5f'; $tLabel = $langs->trans('FollowupAuditDone');
         } elseif (!empty($track['date_rdv'])) {
-            $tColor = '#0b7285'; $tLabel = $langs->trans('FollowupAuditRdvOn', dol_print_date($track['date_rdv'], 'day'));
+            $tColor = '#014751'; $tLabel = $langs->trans('FollowupAuditRdvOn', dol_print_date($track['date_rdv'], 'day'));
         } elseif (!empty($track['facture_id'])) {
-            $tColor = !empty($track['facture_paye']) ? '#2e9e6c' : '#17a2b8';
+            $tColor = !empty($track['facture_paye']) ? '#1f8a5f' : '#3f8084';
             $tLabel = $langs->trans(!empty($track['facture_paye']) ? 'FollowupAuditPaid' : 'FollowupAuditInvoiced');
         } elseif (!empty($track['propal_id'])) {
-            $tColor = '#2f6f9f'; $tLabel = $langs->trans('FollowupProposalSent');
+            $tColor = '#7864c4'; $tLabel = $langs->trans('FollowupProposalSent');
         } elseif ($track['effective'] < dol_now()) {
             $tColor = '#cf4257'; $tLabel = $langs->trans('FollowupAuditOverdue');
         } else {
-            $tColor = '#c8871a'; $tLabel = $langs->trans('FollowupAuditToPrepare');
+            $tColor = '#dfb32f'; $tLabel = $langs->trans('FollowupAuditToPrepare');
         }
         print '<span class="rcf-statedot" style="background:' . $tColor . '"></span> ' . $tLabel;
         print '</td>';
@@ -1240,7 +1240,7 @@ $signedTot = 0;
 foreach ($signedUnbilled as $sp) {
     $signedTot += (float) $sp['total_ttc'];
 }
-print load_fiche_titre('<i class="fas fa-file-signature paddingright" style="color:#6f42c1"></i>' . $langs->trans('FollowupSignedUnbilled') . ' <span class="badge">' . count($signedUnbilled) . '</span>', '', '');
+print load_fiche_titre('<i class="fas fa-file-signature paddingright" style="color:#4f3f9a"></i>' . $langs->trans('FollowupSignedUnbilled') . ' <span class="badge">' . count($signedUnbilled) . '</span>', '', '');
 print '<div class="div-table-responsive"><table class="tagtable liste">';
 print '<tr class="liste_titre">';
 print '<th>' . $langs->trans('ThirdParty') . '</th><th>' . $langs->trans('FollowupLocation') . '</th>';

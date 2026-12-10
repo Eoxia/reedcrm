@@ -90,7 +90,7 @@ require_once dol_buildpath('/saturne/core/tpl/medias/media_editor_modal.tpl.php'
         width: 100% !important;
     }
     .quickcreation-form-container .select2-container--default .select2-selection--single {
-        border: 1px solid #cbd5e1 !important;
+        border: 1px solid #c3d4d1 !important;
         border-radius: 4px !important;
         height: 38px !important;
         display: flex !important;
@@ -107,7 +107,7 @@ require_once dol_buildpath('/saturne/core/tpl/medias/media_editor_modal.tpl.php'
     .quickcreation-form-container input.ui-autocomplete-input,
     .quickcreation-form-container select {
         padding: 8px !important;
-        border: 1px solid #cbd5e1 !important;
+        border: 1px solid #c3d4d1 !important;
         border-radius: 4px !important;
         background: #fff !important;
         box-sizing: border-box !important;
@@ -118,11 +118,11 @@ require_once dol_buildpath('/saturne/core/tpl/medias/media_editor_modal.tpl.php'
         flex-direction: column;
         text-align: right;
         max-width: 250px;
-        background: #f8fafc;
+        background: #f6faf8;
         padding: 4px 10px;
         border-radius: 6px;
         text-decoration: none;
-        border: 1px solid #e2e8f0;
+        border: 1px solid #dde8e5;
         transition: background 0.2s;
         box-shadow: 0 1px 2px rgba(0,0,0,0.05);
     }
@@ -130,11 +130,11 @@ require_once dol_buildpath('/saturne/core/tpl/medias/media_editor_modal.tpl.php'
         display: flex !important;
     }
     .geoloc-address-link:hover {
-        background: #e2e8f0 !important;
+        background: #dde8e5 !important;
     }
     /* Style custom pour Categories */
     .category-wrapper {
-        border: 1px solid #cbd5e1;
+        border: 1px solid #c3d4d1;
         border-radius: 4px;
         background: #fff;
         padding: 4px 8px;
@@ -150,7 +150,7 @@ require_once dol_buildpath('/saturne/core/tpl/medias/media_editor_modal.tpl.php'
         gap: 8px;
     }
     .category-select-container > span.fa-tag {
-        color: #0f172a;
+        color: #012a30;
         font-size: 16px;
     }
     /* Every multiselect of these rows (tags, sales representatives): left to its content width, the
@@ -187,7 +187,7 @@ require_once dol_buildpath('/saturne/core/tpl/medias/media_editor_modal.tpl.php'
     }
     .category-select-container > a span.fa-plus-circle {
         font-size: 18px;
-        color: #0f172a;
+        color: #012a30;
     }
 </style>
 
@@ -206,12 +206,12 @@ require_once dol_buildpath('/saturne/core/tpl/medias/media_editor_modal.tpl.php'
         <!-- Geoloc Wrapper (Will be moved to PWA header left of avatar via JS) -->
         <div id="geoloc-header-wrapper" style="display: none; align-items: center; gap: 10px; margin-right: 15px;">
             <a id="current-address-block" class="geoloc-address-link" href="javascript:void(0);">
-                <div id="current-address-text" style="font-size: 11px; color: #34495e; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; line-height: 1.2; font-weight: 500;"><?php echo $langs->trans('DetectingLocation'); ?>…</div>
-                <div id="current-address-coords" style="font-size: 9px; color: #94a3b8; line-height: 1.2;"></div>
+                <div id="current-address-text" style="font-size: 11px; color: #244247; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; line-height: 1.2; font-weight: 500;"><?php echo $langs->trans('DetectingLocation'); ?>…</div>
+                <div id="current-address-coords" style="font-size: 9px; color: #8aa0a2; line-height: 1.2;"></div>
             </a>
             <div id="geoloc-top-right-icon" style="cursor: pointer; display: flex; align-items: center; gap: 5px;" title="Cliquez pour afficher/masquer l'adresse" data-action="toggle-geoloc-address">
                 <span id="current-address-ko" style="display: none; color: #e74c3c; font-weight: bold; font-size: 14px;">KO</span>
-                <i id="current-address-icon" class="fas fa-circle-notch fa-spin" style="font-size: 20px; color: #3498db;"></i>
+                <i id="current-address-icon" class="fas fa-circle-notch fa-spin" style="font-size: 20px; color: #014751;"></i>
             </div>
         </div>
 
@@ -284,8 +284,8 @@ require_once dol_buildpath('/saturne/core/tpl/medias/media_editor_modal.tpl.php'
                     }
                     
                     print '<div class="form-group">';
-                    print '<div class="website-input-group url-group-'.$key.'" style="display: flex; border: 1px solid #cbd5e1; border-radius: 4px; overflow: hidden; background: #fff; transition: all 0.2s;">';
-                    print '<select class="url-protocol" style="border: none; background: transparent; padding: 0 0 0 10px; color: #0f172a; outline: none; cursor: pointer; font-size: inherit; width: 85px;">';
+                    print '<div class="website-input-group url-group-'.$key.'" style="display: flex; border: 1px solid #c3d4d1; border-radius: 4px; overflow: hidden; background: #fff; transition: all 0.2s;">';
+                    print '<select class="url-protocol" style="border: none; background: transparent; padding: 0 0 0 10px; color: #012a30; outline: none; cursor: pointer; font-size: inherit; width: 98px;">';
                     print '<option value="https://"'.($protocol=='https://'?' selected':'').'>https://</option>';
                     print '<option value="http://"'.($protocol=='http://'?' selected':'').'>http://</option>';
                     print '</select>';
@@ -399,8 +399,8 @@ require_once dol_buildpath('/saturne/core/tpl/medias/media_editor_modal.tpl.php'
     }
     
     .website-input-group:focus-within {
-        border-color: #3b82f6 !important;
-        box-shadow: 0 0 0 2px rgba(59, 130, 246, 0.2) !important;
+        border-color: #014751 !important;
+        box-shadow: 0 0 0 2px rgba(1, 71, 81, 0.2) !important;
     }
 </style>
 <?php
