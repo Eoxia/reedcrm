@@ -33,11 +33,13 @@ if (!window.reedcrm) {
  * @memberof ReedCRM_CallNotifications
  *
  * @since   1.0.0
- * @version 1.0.0
+ * @version 23.5.0
  *
  * @type {Object}
  */
-window.reedcrm.callnotifications = {};
+// The file is bundled into reedcrm.min.js and loaded again by the footer hook: the second copy keeps the object of the
+// first one, and with it the state of the checks already started
+window.reedcrm.callnotifications = window.reedcrm.callnotifications || {};
 
 /**
  * Call notifications init
@@ -45,13 +47,26 @@ window.reedcrm.callnotifications = {};
  * @memberof ReedCRM_CallNotifications
  *
  * @since   1.0.0
- * @version 1.0.0
+ * @version 23.5.0
  *
  * @returns {void}
  */
 window.reedcrm.callnotifications.init = function() {
-  console.log('ReedCRM Call Notifications initialized');
+  // Called by the ready handler of each copy of the file and by load_list_script() of reedcrm.js: without this guard,
+  // a page started three checks at once
+  if (window.reedcrm.callnotifications.started) {
+    return;
+  }
+
   window.reedcrm.callnotifications.config();
+
+  // No settings block on the page: the notifications are disabled, nothing to start and nothing to report
+  if (!window.reedcrm.callnotifications.checkUrl) {
+    return;
+  }
+
+  window.reedcrm.callnotifications.started = true;
+  console.log('ReedCRM Call Notifications initialized');
   window.reedcrm.callnotifications.start();
 };
 
@@ -108,13 +123,13 @@ window.reedcrm.callnotifications.config = function() {
  * @memberof ReedCRM_CallNotifications
  *
  * @since   1.0.0
- * @version 1.0.0
+ * @version 23.5.0
  *
  * @returns {void}
  */
 window.reedcrm.callnotifications.start = function() {
+  // Without a settings block the notifications are disabled: not an error
   if (!window.reedcrm.callnotifications.checkUrl) {
-    console.error('ReedCRM: No check URL configured for call notifications');
     return;
   }
 

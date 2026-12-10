@@ -184,6 +184,19 @@ class CallListLine extends SaturneObject
      */
     public function existsByElement(int $fkCallList, string $elementType, int $elementId): bool
     {
+        return $this->fetchIdByElement($fkCallList, $elementType, $elementId) > 0;
+    }
+
+    /**
+     * Id of the line of an element in a call list, the lines taken off the list left aside.
+     *
+     * @param  int    $fkCallList  ID of the parent CallList
+     * @param  string $elementType 'propal' or 'project'
+     * @param  int    $elementId   ID of the element
+     * @return int                 Id of the line, 0 when the element is not in the list
+     */
+    public function fetchIdByElement(int $fkCallList, string $elementType, int $elementId): int
+    {
         $sql  = 'SELECT rowid FROM ' . $this->db->prefix() . $this->table_element;
         $sql .= ' WHERE fk_call_list = ' . ((int) $fkCallList);
         $sql .= " AND element_type = '" . $this->db->escape($elementType) . "'";
@@ -194,10 +207,12 @@ class CallListLine extends SaturneObject
 
         $resql = $this->db->query($sql);
         if (!$resql) {
-            return false;
+            return 0;
         }
 
-        return $this->db->num_rows($resql) > 0;
+        $obj = $this->db->fetch_object($resql);
+
+        return $obj ? (int) $obj->rowid : 0;
     }
 
     /**
@@ -378,14 +393,50 @@ class CallListLine extends SaturneObject
 
         // A new call goes to the end of the list, after the ones ordered by hand
         if (empty($this->position) && $this->fk_call_list > 0) {
-            $sql   = 'SELECT MAX(position) AS max_position FROM ' . $this->db->prefix() . $this->table_element;
-            $sql  .= ' WHERE fk_call_list = ' . ((int) $this->fk_call_list);
-            $resql = $this->db->query($sql);
-            if ($resql && ($obj = $this->db->fetch_object($resql))) {
-                $this->position = (int) $obj->max_position + 1;
-            }
+            dol_include_once('/reedcrm/lib/reedcrm_call_list.lib.php');
+            $this->position = reedcrm_call_list_next_position($this->db, (int) $this->fk_call_list);
         }
 
         return parent::create($user, $notrigger);
+    }
+
+    /**
+     * Copy the line to the end of another call list, to be called there: same element, contact and note.
+     *
+     * The phone is not checked again, unlike create(): the line had one when it was added, and moving the same
+     * line to another list checks none either.
+     *
+     * @param  User $user       User that copies
+     * @param  int  $callListId ID of the call list to copy the line to
+     * @return int              Id of the copy if OK, negative if KO
+     */
+    public function copyToCallList(User $user, int $callListId): int
+    {
+        dol_include_once('/reedcrm/lib/reedcrm_call_list.lib.php');
+
+        $copy               = new self($this->db);
+        $copy->fk_call_list = $callListId;
+        $copy->element_type = $this->element_type;
+        $copy->element_id   = $this->element_id;
+        $copy->fk_contact   = $this->fk_contact;
+        $copy->note         = $this->note;
+        $copy->status       = self::STATUS_TO_CALL;
+        $copy->position     = reedcrm_call_list_next_position($this->db, $callListId);
+
+        $result      = $copy->createWithoutPhoneCheck($user);
+        $this->error = $copy->error;
+
+        return $result;
+    }
+
+    /**
+     * Create the line as it is, without the phone check of create().
+     *
+     * @param  User $user User that creates
+     * @return int        Id of created object if OK, negative if KO
+     */
+    private function createWithoutPhoneCheck(User $user): int
+    {
+        return parent::create($user);
     }
 }
