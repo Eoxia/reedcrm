@@ -117,7 +117,7 @@
     align-items: flex-start;
 }
 .template-pwa label:not(:where(.reedcrm-reminder-type-choice)):focus-within {
-    border-color: #000;
+    border-color: #01191e;
 }
 .template-pwa label:not(:where(.reedcrm-reminder-type-choice)) > *:not(input, textarea, select) {
     padding: 0.7em 0.5em;

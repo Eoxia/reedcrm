@@ -1,20 +1,20 @@
 /* Home page of ReedCRM (reedcrmindex.php): period toolbar, key figure tiles and the cards below them. */
 
-/* One accent per figure, and a single blue for the data: the current year in full, the year before in grey. */
-$home-ink:       #1d2433;
-$home-muted:     #6b7486;
-$home-line:      rgba(29, 36, 51, .09);
-$home-surface:   #fff;
-$home-soft:      #f5f7fa;
-$home-data:      #2a78d6;
-$home-data-soft: #c3d7f2;
-$home-previous:  #c7ccd4;
+/* One accent per figure, and a single teal for the data: the current year in full, the year before in grey. */
+$home-ink:       #0c2a2e;
+$home-muted:     #4e6569;
+$home-line:      rgba(1, 42, 48, .09);
+$home-surface:   #ffffff;
+$home-soft:      #f3f8f6;
+$home-data:      #014751;
+$home-data-soft: #94ecbe;
+$home-previous:  #baccc9;
 $home-alert:     #c0392b;
 $home-tones: (
-  revenue:  #2a78d6,
-  signed:   #1baf7a,
-  pipeline: #6250d6,
-  cash:     #eb6834
+  revenue:  #014751,
+  signed:   #1f8a5f,
+  pipeline: #7864c4,
+  cash:     #dfb32f
 );
 
 .reedcrm-home {
@@ -71,7 +71,7 @@ $home-tones: (
     &.is-active {
       color: $home-ink;
       background: $home-surface;
-      box-shadow: 0 1px 2px rgba(29, 36, 51, .12);
+      box-shadow: 0 1px 2px rgba(1, 42, 48, .12);
     }
   }
 }
@@ -111,7 +111,7 @@ $home-tones: (
 
   &:hover {
     border-color: var(--home-tone);
-    box-shadow: 0 2px 10px rgba(29, 36, 51, .08);
+    box-shadow: 0 2px 10px rgba(1, 42, 48, .08);
     text-decoration: none;
   }
 
@@ -399,7 +399,7 @@ $home-tones: (
 
   .reedcrm-home-chart__plot {
     position: relative;
-    border-bottom: 1px solid rgba(29, 36, 51, .25);
+    border-bottom: 1px solid rgba(1, 42, 48, .25);
     background-image: linear-gradient(to bottom, $home-line 1px, transparent 1px);
     background-size: 100% 25%;
   }
@@ -431,7 +431,7 @@ $home-tones: (
     cursor: default;
 
     &.is-hovered {
-      fill: rgba(29, 36, 51, .05);
+      fill: rgba(1, 42, 48, .05);
     }
   }
 
@@ -460,11 +460,11 @@ $home-tones: (
     padding: 8px 10px;
     border-radius: 8px;
     background: $home-ink;
-    color: #fff;
+    color: #ffffff;
     font-size: 12px;
     line-height: 1.5;
     pointer-events: none;
-    box-shadow: 0 4px 14px rgba(29, 36, 51, .2);
+    box-shadow: 0 4px 14px rgba(1, 42, 48, .2);
     transform: translateX(-50%);
 
     strong {

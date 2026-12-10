@@ -1,5 +1,5 @@
 // =============================================================================
-// Third party of an opportunity created from its banner (#634)
+// Third party of an opportunity created from its banner (#4f3f9a)
 // The "+" next to "Assign a third party" (js/modules/contact_inline.js) opens the
 // modal rendered by core/tpl/reedcrm_thirdparty_quick_create_modal.tpl.php
 // (js/modules/thirdparty_quick_create.js). The modal shares the look of the
@@ -11,20 +11,20 @@
   display: inline-flex;
   align-items: center;
   margin-left: 8px;
-  color: #64748b;
+  color: #4d6468;
   font-size: 1.1em;
   transition: color .15s ease;
 
   &:hover,
   &:focus-visible {
-    color: #3b82f6;
+    color: #014751;
   }
 }
 
 .wpeo-modal.modal-reedcrm-thirdparty-quick-create {
   .reedcrm-thirdparty-quick-create-help {
     margin: 0 0 14px;
-    color: #64748b;
+    color: #4d6468;
     font-size: 12px;
   }
 

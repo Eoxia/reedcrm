@@ -36,7 +36,7 @@
         left: -50%;
         height: 2px;
         margin: 0 11px;
-        background: #dfe3e8;
+        background: #d6e2df;
     }
 
     &:first-child::before {
@@ -54,10 +54,10 @@
     box-sizing: border-box;
     width: 18px;
     height: 18px;
-    border: 2px solid #dfe3e8;
+    border: 2px solid #d6e2df;
     border-radius: 50%;
-    background: #fff;
-    color: #a6aeb8;
+    background: #ffffff;
+    color: #96abac;
     font-size: 9px;
     cursor: default;
 
@@ -73,14 +73,14 @@
     display: block;
     overflow: hidden;
     margin-top: 2px;
-    color: #6b7580;
+    color: #4b6367;
     white-space: nowrap;
     text-overflow: ellipsis;
 }
 
 .reedcrm-lifecycle-date {
     display: block;
-    color: #98a1ab;
+    color: #849a9c;
     font-size: 10px;
     white-space: nowrap;
 }
@@ -142,21 +142,21 @@
 // Milestone reached
 .reedcrm-lifecycle-step-done {
     &::before {
-        background: #2c7be5;
+        background: #014751;
     }
 
     .reedcrm-lifecycle-dot {
-        border-color: #2c7be5;
-        background: #2c7be5;
-        color: #fff;
+        border-color: #014751;
+        background: #014751;
+        color: #ffffff;
     }
 
     .reedcrm-lifecycle-label {
-        color: #2f3640;
+        color: #173438;
     }
 
     .reedcrm-lifecycle-date {
-        color: #4a5563;
+        color: #304e53;
         font-weight: 600;
     }
 }
@@ -194,7 +194,7 @@
     .reedcrm-lifecycle-dot {
         border-color: #e2574c;
         background: #e2574c;
-        color: #fff;
+        color: #ffffff;
     }
 
     .reedcrm-lifecycle-label {
@@ -210,7 +210,7 @@
 // Where the object stands right now
 .reedcrm-lifecycle-step-current {
     .reedcrm-lifecycle-dot {
-        box-shadow: 0 0 0 3px rgba(44, 123, 229, 0.18);
+        box-shadow: 0 0 0 3px rgba(1, 71, 81, 0.18);
     }
 
     .reedcrm-lifecycle-label {
@@ -292,12 +292,12 @@
 .reedcrm-lifecycle-caption {
     // Its own row under the dots
     flex: 0 0 100%;
-    color: #98a1ab;
+    color: #849a9c;
     white-space: nowrap;
 }
 
 .reedcrm-lifecycle-caption-label {
-    color: #2f3640;
+    color: #173438;
     font-weight: 600;
 }
 
@@ -321,12 +321,12 @@
     }
 
     th {
-        color: #98a1ab;
+        color: #849a9c;
         font-weight: normal;
     }
 
     td {
-        border-top: 1px solid #eef0f3;
+        border-top: 1px solid #e8f0ed;
     }
 }
 
@@ -341,5 +341,5 @@ td.reedcrm-lifecycle-tooltip-amount {
 
 .reedcrm-lifecycle-tooltip-more {
     margin-top: 4px;
-    color: #98a1ab;
+    color: #849a9c;
 }

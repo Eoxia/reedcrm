@@ -11,8 +11,8 @@
     gap: 10px 14px;
     padding: 10px 16px;
     margin-bottom: 12px;
-    background: #fff;
-    border: 1px solid #e6e9ee;
+    background: #ffffff;
+    border: 1px solid #dfe9e6;
     border-radius: 10px;
     box-shadow: 0 1px 4px rgba(0, 0, 0, 0.05);
 }
@@ -27,7 +27,7 @@
     gap: 4px 7px;
     min-width: 0;
     font-size: 14px;
-    color: #55606e;
+    color: #3a565a;
 }
 
 // A linking word never ends a line without its field, nor a comma starts one
@@ -42,7 +42,7 @@
 }
 
 .tdf-word {
-    color: #7a8695;
+    color: #5f7679;
     cursor: default;
 }
 
@@ -52,7 +52,7 @@ label.tdf-word {
 
 .tdf-word-lead {
     font-weight: 700;
-    color: #263c5c;
+    color: #1d3b40;
 }
 
 // The fields are the words of the sentence that can be changed: underlined, without a box.
@@ -65,22 +65,22 @@ label.tdf-word {
         height: 28px;
         padding: 0 2px;
         border: 0;
-        border-bottom: 1px dashed #b8c0cc;
+        border-bottom: 1px dashed #aec1bf;
         border-radius: 0;
         background: transparent;
         box-shadow: none;
-        color: #263c5c;
+        color: #1d3b40;
         font-size: 14px;
         font-weight: 600;
 
         &:hover,
         &:focus {
             outline: none;
-            border-bottom: 1px solid #63acc9;
+            border-bottom: 1px solid #014751;
         }
 
         &::placeholder {
-            color: #a9b2c0;
+            color: #9db1b2;
             font-weight: 400;
         }
     }
@@ -115,7 +115,7 @@ label.tdf-word {
     .select2-selection--single {
         height: 28px;
         border: 0;
-        border-bottom: 1px dashed #b8c0cc;
+        border-bottom: 1px dashed #aec1bf;
         border-radius: 0;
         background: transparent;
 
@@ -129,7 +129,7 @@ label.tdf-word {
             line-height: 27px;
             font-size: 14px;
             font-weight: 600;
-            color: #263c5c;
+            color: #1d3b40;
         }
 
         .select2-selection__arrow {
@@ -140,13 +140,13 @@ label.tdf-word {
     &:hover .select2-selection--single,
     &.select2-container--focus .select2-selection--single,
     &.select2-container--open .select2-selection--single {
-        border-bottom: 1px solid #63acc9;
+        border-bottom: 1px solid #014751;
     }
 }
 
 .tdf-toggle {
     gap: 6px;
-    color: #7a8695;
+    color: #5f7679;
     cursor: pointer;
 
     input {
@@ -174,8 +174,8 @@ label.tdf-word {
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    background: #e3e7ec;
-    color: #55606e;
+    background: #dbe6e3;
+    color: #3a565a;
     font-size: 9px;
     font-weight: 700;
     line-height: 1;
@@ -194,10 +194,10 @@ label.tdf-word {
     gap: 6px;
     height: 30px;
     padding: 0 12px;
-    border: 1px solid #d0d0d0;
+    border: 1px solid #bdcecc;
     border-radius: 6px;
-    background: #fff;
-    color: #444;
+    background: #ffffff;
+    color: #1f3d42;
     font-size: 13px;
     font-weight: 600;
     line-height: 1;
@@ -205,9 +205,9 @@ label.tdf-word {
     cursor: pointer;
 
     &:hover {
-        background: #f5f5f5;
-        border-color: #b0b0b0;
-        color: #1a1a1a;
+        background: #eff6f3;
+        border-color: #97acad;
+        color: #01292f;
         text-decoration: none;
     }
 }
@@ -242,14 +242,14 @@ label.tdf-word {
 
 .tdf-btn-search,
 .tdf-btn-create {
-    background: #63acc9;
-    border-color: #63acc9;
-    color: #fff;
+    background: #014751;
+    border-color: #014751;
+    color: #ffffff;
 
     &:hover {
-        background: #4f97b4;
-        border-color: #4f97b4;
-        color: #fff;
+        background: #012a30;
+        border-color: #012a30;
+        color: #ffffff;
     }
 }
 
@@ -263,15 +263,15 @@ label.tdf-word {
 .todo-settings-btn {
     width: 30px;
     height: 30px;
-    border: 1px solid #d4d9e0;
+    border: 1px solid #c8d8d5;
     border-radius: 6px;
-    background: #fff;
-    color: #7a8695;
+    background: #ffffff;
+    color: #5f7679;
     cursor: pointer;
 
     &:hover {
-        background: #f5f5f5;
-        color: #1a1a1a;
+        background: #eff6f3;
+        color: #01292f;
     }
 }
 
@@ -283,8 +283,8 @@ label.tdf-word {
     z-index: 60;
     min-width: 280px;
     padding: 12px;
-    background: #fff;
-    border: 1px solid #e6e9ee;
+    background: #ffffff;
+    border: 1px solid #dfe9e6;
     border-radius: 10px;
     box-shadow: 0 6px 20px rgba(0, 0, 0, 0.15);
 
@@ -302,7 +302,7 @@ label.tdf-word {
     label {
         flex: 0 0 110px;
         font-size: 12px;
-        color: #55606e;
+        color: #3a565a;
     }
 
     input[type="range"] {
@@ -314,7 +314,7 @@ label.tdf-word {
     flex: 0 0 46px;
     font-size: 11px;
     font-weight: 700;
-    color: #7a8695;
+    color: #5f7679;
     text-align: right;
 }
 
@@ -340,7 +340,7 @@ label.tdf-word {
     align-items: center;
     gap: 6px;
     font-size: 12px;
-    color: #55606e;
+    color: #3a565a;
     cursor: pointer;
 
     input[type="checkbox"] {
@@ -376,7 +376,7 @@ label.tdf-word {
 
 .todo-board-scrollbar {
     scrollbar-width: auto;
-    scrollbar-color: #b4bcc8 #eef1f5;
+    scrollbar-color: #a9bdbc #e9f1ee;
 
     &::-webkit-scrollbar {
         height: 12px;
@@ -384,15 +384,15 @@ label.tdf-word {
 
     &::-webkit-scrollbar-track {
         border-radius: 6px;
-        background: #eef1f5;
+        background: #e9f1ee;
     }
 
     &::-webkit-scrollbar-thumb {
         border-radius: 6px;
-        background: #b4bcc8;
+        background: #a9bdbc;
 
         &:hover {
-            background: #97a1b0;
+            background: #879d9f;
         }
     }
 }
@@ -406,8 +406,8 @@ label.tdf-word {
     overflow-x: scroll;
     overflow-y: hidden;
     padding-top: 4px;
-    background: #fff;
-    border-top: 1px solid #e6e9ee;
+    background: #ffffff;
+    border-top: 1px solid #dfe9e6;
     // Same as the board: its inner part is set to the scroll width of the board and would widen the page again
     contain: inline-size;
 
@@ -425,7 +425,7 @@ label.tdf-word {
     flex: 1;
     min-width: 300px;
     max-width: 350px;
-    background: #f8f9fa;
+    background: #f5f9f7;
     border-radius: 10px;
     display: flex;
     flex-direction: column;
@@ -438,7 +438,7 @@ label.tdf-word {
 
     // While a card is dragged: the columns that would keep it, and those that would send it back
     &.todo-column-drop-allowed {
-        box-shadow: 0 0 0 2px rgba(99, 172, 201, 0.9);
+        box-shadow: 0 0 0 2px rgba(1, 71, 81, 0.9);
     }
 
     &.todo-column-drop-refused {
@@ -451,7 +451,7 @@ label.tdf-word {
     align-items: center;
     gap: 8px;
     padding: 12px 16px;
-    background: #fff;
+    background: #ffffff;
     border-radius: 10px 10px 0 0;
     font-size: 14px;
     font-weight: 600;
@@ -474,14 +474,14 @@ label.tdf-word {
     cursor: pointer;
 
     &:hover .todo-column-sort-icon i {
-        color: #97a1b0;
+        color: #879d9f;
     }
 
     // Both arrows stay up, the one in force is the only one darkened: the pair keeps telling
     // the column can be sorted the other way round
     &[data-direction="asc"] .todo-column-sort-icon .fa-sort-up,
     &[data-direction="desc"] .todo-column-sort-icon .fa-sort-down {
-        color: #2c3e50;
+        color: #1b393d;
     }
 
     // A column sorted on the probability of its opportunities says so next to its arrows
@@ -492,7 +492,7 @@ label.tdf-word {
 
 .todo-column-sort-key {
     display: none;
-    color: #2c3e50;
+    color: #1b393d;
     font-size: 10px;
 }
 
@@ -501,14 +501,14 @@ label.tdf-word {
     padding: 0 2px;
     border: 0;
     background: none;
-    color: #b4bcc8;
+    color: #a9bdbc;
     font-size: 14px;
     line-height: 1;
     cursor: pointer;
     transition: color 0.2s ease;
 
     &:hover {
-        color: #2c3e50;
+        color: #1b393d;
     }
 }
 
@@ -537,7 +537,7 @@ label.tdf-word {
         position: absolute;
         top: 0;
         left: 0;
-        color: #ccd2db;
+        color: #c0d1cf;
         transition: color 0.2s ease;
     }
 }
@@ -547,7 +547,7 @@ label.tdf-word {
     padding: 2px 10px;
     border-radius: 12px;
     background: rgba(0, 0, 0, 0.08);
-    color: #555;
+    color: #2f4d51;
     font-size: 12px;
     font-weight: 700;
 }
@@ -560,7 +560,7 @@ label.tdf-word {
 
 .todo-empty {
     padding: 24px 12px;
-    color: #aaa;
+    color: #8fa5a6;
     font-size: 13px;
     font-style: italic;
     text-align: center;
@@ -571,10 +571,10 @@ label.tdf-word {
     width: 100%;
     margin-top: 4px;
     padding: 8px 12px;
-    border: 1px dashed #c4c4c4;
+    border: 1px dashed #b0c3c1;
     border-radius: 8px;
-    background: #fafafa;
-    color: #555;
+    background: #f6faf8;
+    color: #2f4d51;
     font-size: 13px;
     font-weight: 600;
     cursor: pointer;
@@ -585,8 +585,8 @@ label.tdf-word {
     }
 
     &:hover {
-        background: #f0f0f0;
-        border-color: #999;
+        background: #e7f0ed;
+        border-color: #778d90;
     }
 
     &.todo-load-more-loading {
@@ -600,7 +600,7 @@ label.tdf-word {
     position: relative;
     padding: 12px;
     margin-bottom: 8px;
-    background: #fff;
+    background: #ffffff;
     border-radius: 8px;
     box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
     cursor: grab;
@@ -622,16 +622,16 @@ label.tdf-word {
     }
 
     &.todo-card-upcoming {
-        border-left: 3px solid #63acc9;
+        border-left: 3px solid #014751;
     }
 
     &.todo-card-saving {
         opacity: 0.7;
-        outline: 2px solid #e9ad4f;
+        outline: 2px solid #dfb32f;
     }
 
     &.todo-card-saved {
-        outline: 2px solid #47e58e;
+        outline: 2px solid #94ecbe;
         box-shadow: 0 0 0 4px rgba(71, 229, 142, 0.2);
     }
 
@@ -648,9 +648,9 @@ label.tdf-word {
 .todo-card-placeholder {
     min-height: 60px;
     margin-bottom: 8px;
-    border: 2px dashed #63acc9;
+    border: 2px dashed #014751;
     border-radius: 8px;
-    background: rgba(99, 172, 201, 0.1);
+    background: rgba(1, 71, 81, 0.1);
 }
 
 /* Header: type of event, reference, late or upcoming flag */
@@ -669,8 +669,8 @@ label.tdf-word {
     max-width: 60%;
     padding: 2px 8px;
     border-radius: 4px;
-    background: #eef2f6;
-    color: #44515f;
+    background: #eaf2ef;
+    color: #2c4a4e;
     font-size: 10px;
     font-weight: 600;
 }
@@ -682,7 +682,7 @@ label.tdf-word {
 }
 
 .todo-card-ref {
-    color: #63acc9;
+    color: #014751;
     font-size: 12px;
     font-weight: 700;
     text-decoration: none;
@@ -711,8 +711,8 @@ label.tdf-word {
 }
 
 .todo-card-upcoming-badge {
-    background: #ecf5f9;
-    color: #3d8daf;
+    background: #eaf2ef;
+    color: #012a30;
 }
 
 /* Label */
@@ -720,7 +720,7 @@ label.tdf-word {
     margin: -2px -4px 8px;
     padding: 2px 4px;
     border-radius: 4px;
-    color: #333;
+    color: #143034;
     font-size: 13px;
     line-height: 1.4;
     transition: background 0.2s ease, outline 0.2s ease;
@@ -730,8 +730,8 @@ label.tdf-word {
     cursor: text;
 
     &:hover {
-        background: #f0f4ff;
-        outline: 1px dashed #b0c4de;
+        background: #f1f9f5;
+        outline: 1px dashed #b5dccb;
     }
 }
 
@@ -739,11 +739,11 @@ label.tdf-word {
     width: 100%;
     min-height: 50px;
     padding: 4px 6px;
-    border: 1px solid #63acc9;
+    border: 1px solid #014751;
     border-radius: 4px;
-    background: #fff;
-    box-shadow: 0 0 0 3px rgba(99, 172, 201, 0.2);
-    color: #333;
+    background: #ffffff;
+    box-shadow: 0 0 0 3px rgba(1, 71, 81, 0.2);
+    color: #143034;
     font-family: inherit;
     font-size: 13px;
     line-height: 1.4;
@@ -767,8 +767,8 @@ label.tdf-word {
     max-width: 100%;
     padding: 2px 8px;
     border-radius: 12px;
-    background: #eef4f8;
-    color: #44515f;
+    background: #ebf3f0;
+    color: #2c4a4e;
     font-size: 11px;
     font-weight: 600;
     text-decoration: none;
@@ -777,25 +777,25 @@ label.tdf-word {
     white-space: nowrap;
 
     &:hover {
-        background: #dbe8f1;
-        color: #1a1a1a;
+        background: #d9e5e2;
+        color: #01292f;
         text-decoration: none;
     }
 }
 
 .todo-link-project {
-    background: #f1eef8;
+    background: #f3efff;
 
     &:hover {
-        background: #e3ddf2;
+        background: #f3efff;
     }
 }
 
 .todo-link-contact {
-    background: #eef8f1;
+    background: #e6f9ef;
 
     &:hover {
-        background: #dcefe2;
+        background: #e6f9ef;
     }
 }
 
@@ -807,17 +807,17 @@ label.tdf-word {
     width: 24px;
     height: 20px;
     padding: 0;
-    border: 1px dashed #c0c6cf;
+    border: 1px dashed #b4c6c4;
     border-radius: 12px;
-    background: #fff;
-    color: #8a93a0;
+    background: #ffffff;
+    color: #71878a;
     font-size: 10px;
     cursor: pointer;
     transition: all 0.15s ease;
 
     &:hover {
-        border-color: #63acc9;
-        color: #63acc9;
+        border-color: #014751;
+        color: #014751;
     }
 }
 
@@ -832,8 +832,8 @@ label.tdf-word {
     flex-direction: column;
     gap: 6px;
     padding: 8px;
-    background: #fff;
-    border: 1px solid #d4d9e0;
+    background: #ffffff;
+    border: 1px solid #c8d8d5;
     border-radius: 8px;
     box-shadow: 0 6px 20px rgba(0, 0, 0, 0.18);
     cursor: default;
@@ -855,7 +855,7 @@ label.tdf-word {
 
     > i {
         width: 14px;
-        color: #8a93a0;
+        color: #71878a;
         text-align: center;
     }
 
@@ -874,13 +874,13 @@ label.tdf-word {
 }
 
 .todo-link-origin {
-    background: #fdf1e3;
-    color: #a05a1a;
+    background: #fff8df;
+    color: #7a5c00;
     font-weight: 700;
 
     &:hover {
-        background: #f8e2c8;
-        color: #7a4310;
+        background: #ffeeb4;
+        color: #7a5c00;
     }
 }
 
@@ -900,8 +900,8 @@ label.tdf-word {
     padding: 2px 8px;
     border-left: 1px solid rgba(160, 90, 26, 0.25);
     border-radius: 0 12px 12px 0;
-    background: #fdf1e3;
-    color: #a05a1a;
+    background: #fff8df;
+    color: #7a5c00;
     font-size: 11px;
     font-weight: 800;
     white-space: nowrap;
@@ -916,8 +916,8 @@ label.tdf-word {
     padding: 2px 8px;
     border-left: 1px solid rgba(160, 90, 26, 0.25);
     border-radius: 0 12px 12px 0;
-    background: #fdf1e3;
-    color: #a05a1a;
+    background: #fff8df;
+    color: #7a5c00;
     font-size: 11px;
     font-weight: 800;
     white-space: nowrap;
@@ -934,9 +934,9 @@ label.tdf-word {
 .todo-project-wrapper {
     .todo-origin-amount,
     .todo-relaunch-count {
-        border-left-color: rgba(94, 74, 150, 0.25);
-        background: #f1eef8;
-        color: #5e4a96;
+        border-left-color: rgba(120, 100, 196, 0.25);
+        background: #f3efff;
+        color: #4f3f9a;
     }
 }
 
@@ -951,11 +951,11 @@ label.tdf-word {
     right: 0;
     z-index: 50;
     padding: 10px 14px;
-    border: 1px solid #e0e0e0;
+    border: 1px solid #d1dedb;
     border-radius: 8px;
-    background: #fff;
+    background: #ffffff;
     box-shadow: 0 8px 28px rgba(0, 0, 0, 0.18);
-    color: #333;
+    color: #143034;
     font-size: 11px;
     font-weight: 400;
     white-space: normal;
@@ -970,7 +970,7 @@ label.tdf-word {
 /* Infos of the project, in the colours of its badge */
 .todo-project-tooltip {
     .todo-origin-tooltip-header i {
-        color: #5e4a96;
+        color: #4f3f9a;
     }
 
     .todo-origin-tooltip-total .badge {
@@ -996,10 +996,10 @@ label.tdf-word {
     flex-wrap: wrap;
     gap: 4px 6px;
     padding-bottom: 6px;
-    border-bottom: 1px solid #f0f0f0;
+    border-bottom: 1px solid #e7f0ed;
 
     i {
-        color: #a05a1a;
+        color: #7a5c00;
     }
 }
 
@@ -1017,7 +1017,7 @@ label.tdf-word {
     line-height: 1.35;
 
     & + & {
-        border-top: 1px dashed #eee;
+        border-top: 1px dashed #e4edea;
     }
 }
 
@@ -1036,8 +1036,8 @@ label.tdf-word {
 .todo-origin-tooltip-more {
     display: block;
     padding-top: 4px;
-    border-top: 1px solid #f0f0f0;
-    color: #888;
+    border-top: 1px solid #e7f0ed;
+    color: #60767a;
     font-style: italic;
 }
 
@@ -1049,8 +1049,8 @@ label.tdf-word {
     gap: 6px;
     margin-bottom: 8px;
     padding: 6px 0;
-    border-top: 1px solid #f0f0f0;
-    border-bottom: 1px solid #f0f0f0;
+    border-top: 1px solid #e7f0ed;
+    border-bottom: 1px solid #e7f0ed;
 }
 
 .todo-owner-wrapper {
@@ -1068,7 +1068,7 @@ label.tdf-word {
     width: 26px;
     height: 26px;
     border-radius: 50%;
-    color: #fff;
+    color: #ffffff;
     font-size: 10px;
     font-weight: 700;
     flex-shrink: 0;
@@ -1080,17 +1080,17 @@ label.tdf-word {
 
     &:hover {
         transform: scale(1.15);
-        box-shadow: 0 0 0 3px rgba(99, 172, 201, 0.3);
+        box-shadow: 0 0 0 3px rgba(1, 71, 81, 0.3);
     }
 
     &.todo-initial-empty {
-        background: #d0d5dd !important;
-        color: #888;
+        background: #c3d4d1 !important;
+        color: #60767a;
     }
 }
 
 .todo-initial-assigned {
-    background: #c8ccd2;
+    background: #b9cbc9;
 }
 
 .todo-initial-wrapper {
@@ -1112,7 +1112,7 @@ label.tdf-word {
     height: 14px;
     border-radius: 50%;
     background: #e05353;
-    color: #fff;
+    color: #ffffff;
     font-size: 10px;
     line-height: 14px;
     text-align: center;
@@ -1127,7 +1127,7 @@ label.tdf-word {
 }
 
 .todo-separator {
-    color: #d0d5dd;
+    color: #c3d4d1;
     font-size: 12px;
 }
 
@@ -1139,17 +1139,17 @@ label.tdf-word {
 .todo-add-assigned-btn {
     width: 26px;
     height: 26px;
-    border: 1px dashed #c0c6cf;
+    border: 1px dashed #b4c6c4;
     border-radius: 50%;
-    background: #fff;
-    color: #8a93a0;
+    background: #ffffff;
+    color: #71878a;
     font-size: 10px;
     cursor: pointer;
     transition: all 0.15s ease;
 
     &:hover {
-        border-color: #63acc9;
-        color: #63acc9;
+        border-color: #014751;
+        color: #014751;
     }
 }
 
@@ -1163,8 +1163,8 @@ label.tdf-word {
     z-index: 70;
     width: 230px;
     padding: 6px;
-    background: #fff;
-    border: 1px solid #d4d9e0;
+    background: #ffffff;
+    border: 1px solid #c8d8d5;
     border-radius: 8px;
     box-shadow: 0 6px 20px rgba(0, 0, 0, 0.18);
 
@@ -1179,7 +1179,7 @@ label.tdf-word {
     height: 26px;
     margin-bottom: 4px;
     padding: 2px 6px;
-    border: 1px solid #d4d9e0;
+    border: 1px solid #c8d8d5;
     border-radius: 4px;
     font-size: 12px;
 }
@@ -1203,11 +1203,11 @@ label.tdf-word {
     cursor: pointer;
 
     &:hover {
-        background: #f0f4ff;
+        background: #f1f9f5;
     }
 
     &.assigned {
-        color: #8a93a0;
+        color: #71878a;
         cursor: default;
     }
 
@@ -1218,7 +1218,7 @@ label.tdf-word {
 
 .todo-option-check {
     margin-left: auto;
-    color: #28a745;
+    color: #1f8a5f;
     font-size: 9px;
 }
 
@@ -1236,8 +1236,8 @@ label.tdf-word {
     gap: 4px;
     padding: 2px 6px;
     border-radius: 4px;
-    background: #f6f8fa;
-    color: #55606e;
+    background: #f3f9f6;
+    color: #3a565a;
     font-size: 11px;
     font-weight: 600;
 
@@ -1250,14 +1250,14 @@ label.tdf-word {
     cursor: pointer;
 
     &:hover {
-        background: #f0f4ff;
-        outline: 1px dashed #b0c4de;
+        background: #f1f9f5;
+        outline: 1px dashed #b5dccb;
     }
 }
 
 /* Date of the object a dateless relaunch was raised on, standing in for its own */
 .todo-date-origin {
-    color: #8a94a0;
+    color: #71878a;
     font-style: italic;
     font-weight: 500;
 }
@@ -1265,7 +1265,7 @@ label.tdf-word {
 .todo-date-input {
     width: 160px;
     padding: 1px 4px;
-    border: 1px solid #63acc9;
+    border: 1px solid #014751;
     border-radius: 4px;
     font-size: 11px;
 }
@@ -1281,7 +1281,7 @@ label.tdf-word {
     flex: 1;
     height: 8px;
     border-radius: 4px;
-    background: #eceff3;
+    background: #e6efec;
     overflow: hidden;
 }
 
@@ -1289,7 +1289,7 @@ label.tdf-word {
     cursor: ew-resize;
 
     &.todo-bar-dragging {
-        box-shadow: 0 0 0 3px rgba(99, 172, 201, 0.25);
+        box-shadow: 0 0 0 3px rgba(1, 71, 81, 0.25);
     }
 }
 
@@ -1302,7 +1302,7 @@ label.tdf-word {
 .todo-progress-text {
     flex: 0 0 auto;
     min-width: 34px;
-    color: #55606e;
+    color: #3a565a;
     font-size: 11px;
     font-weight: 700;
     text-align: right;
@@ -1318,7 +1318,7 @@ label.tdf-word {
     &:hover {
         transform: none;
         box-shadow: none;
-        background: rgba(1, 71, 81, 0.08);
+        background: rgba(1, 42, 48, 0.08);
         color: #014751;
     }
 
@@ -1334,8 +1334,8 @@ label.tdf-word {
     gap: 2px;
     margin-top: 8px;
     padding-top: 6px;
-    border-top: 1px solid #f0f0f0;
-    color: #8a93a0;
+    border-top: 1px solid #e7f0ed;
+    color: #71878a;
     font-size: 11px;
 
     i {

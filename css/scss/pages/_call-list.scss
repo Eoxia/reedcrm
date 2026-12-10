@@ -35,12 +35,12 @@
     }
 
     .call-list-order-reset {
-        color: #94a3b8;
+        color: #8aa0a2;
         cursor: pointer;
 
         &.is-active,
         &:hover {
-            color: #0284c7;
+            color: #014751;
         }
     }
 
@@ -48,13 +48,13 @@
         display: inline-flex;
         align-items: center;
         justify-content: center;
-        color: #94a3b8;
+        color: #8aa0a2;
         cursor: grab;
         margin-right: 4px;
         padding: 2px 3px;
 
         &:hover {
-            color: #0284c7;
+            color: #014751;
         }
 
         &:active {
@@ -64,9 +64,9 @@
 
     tr.call-list-sort-placeholder td {
         height: 44px;
-        background: #e0f2fe !important;
-        border-top: 2px dashed #0284c7;
-        border-bottom: 2px dashed #0284c7;
+        background: #daf3e7 !important;
+        border-top: 2px dashed #014751;
+        border-bottom: 2px dashed #014751;
     }
 
     .call-list-status-select {
@@ -77,15 +77,15 @@
     }
 
     .call-list-status-0 {
-        background-color: #f8fafc;
-        border-color: #cbd5e1;
-        color: #475569;
+        background-color: #f6faf8;
+        border-color: #c3d4d1;
+        color: #325054;
     }
 
     .call-list-status-1 {
-        background-color: #f0fdf4;
-        border-color: #86efac;
-        color: #15803d;
+        background-color: #e6f9ef;
+        border-color: #94ecbe;
+        color: #0f6b4c;
     }
 
     .call-list-status-2 {
@@ -95,13 +95,13 @@
     }
 
     .call-list-status-3 {
-        background-color: #fffbeb;
-        border-color: #fcd34d;
-        color: #a16207;
+        background-color: #fff8df;
+        border-color: #dfb32f;
+        color: #7a5c00;
     }
 
     .reedcrm-call-link {
-        color: #0284c7;
+        color: #014751;
         font-weight: 500;
         text-decoration: none;
 
@@ -115,7 +115,7 @@
         display: inline-block;
         min-width: 28px;
         min-height: 18px;
-        border-bottom: 1px dashed #cbd5e1;
+        border-bottom: 1px dashed #c3d4d1;
     }
 }
 
@@ -129,7 +129,7 @@
     &:link,
     &:visited,
     &:hover {
-        color: #fff;
+        color: #ffffff;
     }
 
     i {
@@ -151,9 +151,9 @@
     gap: 8px;
     margin-bottom: 10px;
     padding: 10px 12px;
-    border: 1px solid #cbd5e1;
+    border: 1px solid #c3d4d1;
     border-radius: 6px;
-    background: #f8fafc;
+    background: #f6faf8;
 
     .call-list-transfer-label {
         font-weight: 600;
@@ -198,9 +198,9 @@
         align-items: center;
         gap: 6px;
         padding: 4px 10px;
-        border: 1px solid #cbd5e1;
+        border: 1px solid #c3d4d1;
         border-radius: 6px;
-        background: #f8fafc;
+        background: #f6faf8;
         cursor: pointer;
         font-size: 13px;
         transition: border-color 0.15s ease, background-color 0.15s ease;
@@ -212,16 +212,16 @@
 
         .call-list-phone-choice-title {
             font-weight: 600;
-            color: #1e293b;
+            color: #102b2f;
         }
 
         .call-list-phone-choice-num {
-            color: #334155;
+            color: #1f3d42;
         }
 
         &.is-selected {
-            border-color: #0284c7;
-            background: #f0f9ff;
+            border-color: #014751;
+            background: #f1f9f5;
         }
 
         &--opp {
@@ -287,7 +287,7 @@ tr.call-list-line-row {
 // Held during the slide and a little after, then faded out
 @keyframes reedcrm-call-list-line-flash {
     0%,
-    40%  { background-color: rgba(1, 71, 81, .18); }
+    40%  { background-color: rgba(1, 42, 48, .18); }
     100% { background-color: transparent; }
 }
 
@@ -301,8 +301,8 @@ tr.call-list-line-row {
     display: inline-flex;
     align-items: center;
     gap: 6px;
-    background: #f8fbff;
-    border: 1px solid #e2e8f0;
+    background: #f1f9f5;
+    border: 1px solid #dde8e5;
     border-radius: 6px;
     padding: 4px 8px 4px 6px;
     vertical-align: middle;
@@ -313,23 +313,23 @@ tr.call-list-line-row {
         height: 18px;
         width: 18px;
         object-fit: contain;
-        border-right: 1px solid #cbd5e0;
+        border-right: 1px solid #c2d3d0;
         padding-right: 8px;
         margin-right: 2px;
     }
 
     .reedcrm-call-list-default-btn {
-        color: #64748b;
+        color: #4d6468;
         cursor: pointer;
         font-size: 14px;
         transition: color 0.2s;
 
         &:hover {
-            color: #eab308;
+            color: #dfb32f;
         }
 
         &.is-active {
-            color: #eab308;
+            color: #dfb32f;
         }
     }
 
@@ -338,9 +338,9 @@ tr.call-list-line-row {
     }
 
     .reedcrm-call-list-add-btn {
-        background: #f8f9fa;
-        border: 2px solid #ced4da;
-        color: #adb5bd;
+        background: #f5f9f7;
+        border: 2px solid #c1d2cf;
+        color: #9eb2b2;
         border-radius: 4px;
         padding: 2px 8px;
         font-size: 14px;
@@ -349,14 +349,14 @@ tr.call-list-line-row {
         white-space: nowrap;
 
         &:not([disabled]) {
-            background: #fff;
-            border-color: #28a745;
-            color: #28a745;
+            background: #ffffff;
+            border-color: #1f8a5f;
+            color: #1f8a5f;
             cursor: pointer;
 
             &:hover {
-                background: #28a745;
-                color: #fff;
+                background: #1f8a5f;
+                color: #ffffff;
             }
         }
     }
@@ -377,10 +377,10 @@ tr.call-list-line-row {
         .reedcrm-call-list-phone-input {
             width: 185px;
             padding: 3px 6px;
-            border: 1px solid #3b82f6;
+            border: 1px solid #014751;
             border-radius: 4px;
             font-size: 13px;
-            background: #fff;
+            background: #ffffff;
 
             &.is-invalid-phone {
                 border-color: #dc2626;
@@ -389,18 +389,18 @@ tr.call-list-line-row {
         }
 
         .reedcrm-call-list-phone-save {
-            background: #28a745;
-            border: 1px solid #28a745;
-            color: #fff;
+            background: #1f8a5f;
+            border: 1px solid #1f8a5f;
+            color: #ffffff;
             border-radius: 4px;
             padding: 3px 7px;
             cursor: pointer;
         }
 
         .reedcrm-call-list-phone-cancel {
-            background: #fff;
-            border: 1px solid #cbd5e0;
-            color: #64748b;
+            background: #ffffff;
+            border: 1px solid #c2d3d0;
+            color: #4d6468;
             border-radius: 4px;
             padding: 2px 7px;
             cursor: pointer;
@@ -427,8 +427,8 @@ tr.call-list-line-row {
         max-width: 180px;
         padding: 2px 9px;
         border-radius: 999px;
-        background: #eef2ff;
-        color: #3730a3;
+        background: #f1f9f5;
+        color: #014751;
         font-size: 0.85em;
         line-height: 1.5;
         white-space: nowrap;
@@ -437,7 +437,7 @@ tr.call-list-line-row {
         text-decoration: none;
 
         &:hover {
-            background: #e0e7ff;
+            background: #daf3e7;
         }
 
         .fas {
@@ -447,14 +447,14 @@ tr.call-list-line-row {
     }
 
     .reedcrm-call-list-pill-archived {
-        background: #f1f5f9;
-        color: #64748b;
+        background: #eff6f3;
+        color: #4d6468;
     }
 
     .reedcrm-call-lists-edit {
-        border: 1px dashed #cbd5e1;
+        border: 1px dashed #c3d4d1;
         background: transparent;
-        color: #94a3b8;
+        color: #8aa0a2;
         border-radius: 999px;
         width: 24px;
         height: 22px;
@@ -464,8 +464,8 @@ tr.call-list-line-row {
 
         &:hover {
             border-style: solid;
-            border-color: #6366f1;
-            color: #4f46e5;
+            border-color: #3f8084;
+            color: #014751;
         }
     }
 }
@@ -476,15 +476,15 @@ tr.call-list-line-row {
     min-width: 270px;
     max-width: 320px;
     padding: 8px;
-    background: #fff;
-    border: 1px solid #e2e8f0;
+    background: #ffffff;
+    border: 1px solid #dde8e5;
     border-radius: 8px;
-    box-shadow: 0 8px 24px rgba(15, 23, 42, 0.15);
+    box-shadow: 0 8px 24px rgba(1, 42, 48, 0.15);
     font-size: 0.9em;
 
     .reedcrm-call-lists-popover-title {
         padding: 2px 6px 6px;
-        color: #64748b;
+        color: #4d6468;
         font-size: 0.8em;
         font-weight: 600;
         text-transform: uppercase;
@@ -511,7 +511,7 @@ tr.call-list-line-row {
         cursor: pointer;
 
         &:hover {
-            background: #f1f5f9;
+            background: #eff6f3;
         }
 
         input {
@@ -526,7 +526,7 @@ tr.call-list-line-row {
     .reedcrm-call-list-phone-prompt {
         margin-top: 6px;
         padding-top: 8px;
-        border-top: 1px solid #e2e8f0;
+        border-top: 1px solid #dde8e5;
 
         .reedcrm-call-list-phone-prompt-row {
             display: flex;
@@ -537,7 +537,7 @@ tr.call-list-line-row {
             flex: 1;
             min-width: 0;
             padding: 3px 6px;
-            border: 1px solid #3b82f6;
+            border: 1px solid #014751;
             border-radius: 4px;
 
             &.is-invalid-phone {
@@ -546,18 +546,18 @@ tr.call-list-line-row {
         }
 
         .reedcrm-call-list-phone-save {
-            background: #28a745;
-            border: 1px solid #28a745;
-            color: #fff;
+            background: #1f8a5f;
+            border: 1px solid #1f8a5f;
+            color: #ffffff;
             border-radius: 4px;
             padding: 3px 7px;
             cursor: pointer;
         }
 
         .reedcrm-call-list-phone-cancel {
-            background: #fff;
-            border: 1px solid #cbd5e0;
-            color: #64748b;
+            background: #ffffff;
+            border: 1px solid #c2d3d0;
+            color: #4d6468;
             border-radius: 4px;
             padding: 2px 7px;
             cursor: pointer;

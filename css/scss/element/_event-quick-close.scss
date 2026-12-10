@@ -15,7 +15,7 @@
   transition: box-shadow .15s ease, transform .15s ease;
 
   &:hover {
-    box-shadow: 0 0 0 2px rgba(1, 71, 81, .35);
+    box-shadow: 0 0 0 2px rgba(1, 42, 48, .35);
     transform: translateY(-1px);
   }
 
@@ -35,7 +35,7 @@ tr.reedcrm-quick-close-flash > td {
 }
 
 @keyframes reedcrm-quick-close-flash {
-  0%   { background-color: rgba(1, 71, 81, .18); }
+  0%   { background-color: rgba(1, 42, 48, .18); }
   100% { background-color: transparent; }
 }
 
@@ -106,7 +106,7 @@ tr.reedcrm-quick-close-flash > td {
   .reedcrm-quick-close-percentage-help {
     display: block;
     margin: 2px 0 12px;
-    color: #64748b;
+    color: #4d6468;
     font-size: 11px;
   }
 
@@ -137,10 +137,10 @@ tr.reedcrm-quick-close-flash > td {
     gap: 7px;
     margin: 0;
     padding: 7px 12px;
-    border: 1px solid #cbd5e1;
+    border: 1px solid #c3d4d1;
     border-radius: 20px;
-    background: #fff;
-    color: #475569;
+    background: #ffffff;
+    color: #325054;
     font-size: 13px;
     font-weight: 600;
     line-height: 1;
@@ -156,12 +156,12 @@ tr.reedcrm-quick-close-flash > td {
     }
 
     &:hover {
-      border-color: #94a3b8;
+      border-color: #8aa0a2;
     }
 
     // Keyboard users need the focused pill to show, the radio itself being invisible
     input[type="radio"]:focus-visible + i {
-      outline: 2px solid #94a3b8;
+      outline: 2px solid #8aa0a2;
       outline-offset: 3px;
     }
   }

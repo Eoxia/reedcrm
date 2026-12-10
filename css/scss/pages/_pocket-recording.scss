@@ -2,8 +2,8 @@
 
 .reedcrm-pocket-summary {
     padding: 12px 16px;
-    background: #f7f9fc;
-    border: 1px solid #e3e6ea;
+    background: #f5faf8;
+    border: 1px solid #dae5e2;
     border-radius: 4px;
 
     h1,
@@ -54,7 +54,7 @@
     list-style: none;
     text-align: left;
     background: #ffffff;
-    border: 1px solid #e3e6ea;
+    border: 1px solid #dae5e2;
     border-radius: 4px;
     box-shadow: 0 2px 8px rgba(0, 0, 0, 0.12);
 
@@ -64,7 +64,7 @@
         white-space: nowrap;
 
         &:hover {
-            background: #f0f4f8;
+            background: #edf5f2;
         }
     }
 
@@ -85,7 +85,7 @@
         cursor: text;
 
         &:hover {
-            border-color: #63acc9;
+            border-color: #014751;
         }
 
         &.error {
@@ -98,7 +98,7 @@
 .reedcrm-pocket-summary-edit {
     width: 100%;
     padding: 12px 16px;
-    border: 1px solid #63acc9;
+    border: 1px solid #014751;
     border-radius: 4px;
     font-family: monospace;
     font-size: 12px;
@@ -109,7 +109,7 @@
 .reedcrm-pocket-transcript {
     padding: 12px 16px;
     background: #ffffff;
-    border: 1px solid #e3e6ea;
+    border: 1px solid #dae5e2;
     border-radius: 4px;
     max-height: 70vh;
     overflow-y: auto;
@@ -136,7 +136,7 @@
     align-items: center;
     gap: 8px;
     padding: 6px 14px;
-    background: #63acc9;
+    background: #014751;
     color: #ffffff;
     border-radius: 4px;
     cursor: pointer;
@@ -186,7 +186,7 @@
         // applies everywhere and lands lighter than the three fields of the row. Aligned here
         // only, so the selects of the other pages keep the colour they share.
         .select2-container--default .select2-selection--single {
-            border: 1px solid #b4bcc5;
+            border: 1px solid #a7bbba;
         }
     }
 
@@ -216,7 +216,7 @@
         display: inline-block;
         width: 46px;
         height: 6px;
-        background: #e3e6ea;
+        background: #dae5e2;
         border-radius: 3px;
         overflow: hidden;
     }
@@ -224,7 +224,7 @@
     .pocket-action-progress-fill {
         display: block;
         height: 100%;
-        background: #63acc9;
+        background: #014751;
     }
 
     .pocket-action-progress-text {
@@ -271,16 +271,16 @@
 .pocket-action-row td.pocket-action-col-date .pocket-action-due-date {
     padding: 3px 6px;
     background: #ffffff;
-    border: 1px solid #b4bcc5;
+    border: 1px solid #a7bbba;
     border-radius: 4px;
     font-size: 12px;
 
     &:hover {
-        border-color: #8e99a4;
+        border-color: #778d90;
     }
 
     &:focus {
-        border-color: #63acc9;
+        border-color: #014751;
     }
 
     &.error {
@@ -301,14 +301,14 @@
     justify-content: center;
     width: 26px;
     height: 26px;
-    color: #63acc9;
-    border: 1px solid #63acc9;
+    color: #014751;
+    border: 1px solid #014751;
     border-radius: 50%;
     cursor: pointer;
     transition: background 0.15s ease, color 0.15s ease;
 
     &:hover {
-        background: #63acc9;
+        background: #014751;
         color: #ffffff;
     }
 
@@ -332,7 +332,7 @@
 // are the fields the card is read from, and nothing said they could be written on until the mouse
 // went over them.
 //
-// The colour is darker than the #e3e6ea the rest of the card uses for its separators, which is
+// The colour is darker than the #dae5e2 the rest of the card uses for its separators, which is
 // lighter still than the border colour of the theme and did not read as a frame on white. The
 // frame then darkens on hover and takes the colour of the focus, in that order.
 .pocket-action-row td.pocket-action-text {
@@ -344,17 +344,17 @@
         // the label by its padding and its border. Invisible while the frames were, precisely.
         box-sizing: border-box;
         background: transparent;
-        border: 1px solid #b4bcc5;
+        border: 1px solid #a7bbba;
         border-radius: 4px;
         padding: 2px 4px;
 
         &:hover {
-            border-color: #8e99a4;
+            border-color: #778d90;
         }
 
         &:focus {
             background: #ffffff;
-            border-color: #63acc9;
+            border-color: #014751;
         }
 
         &.error {
@@ -367,7 +367,7 @@
         margin-top: 2px;
         min-height: 54px;
         font-size: 12px;
-        color: #666666;
+        color: #3e595d;
         line-height: 1.5;
         resize: vertical;
     }
@@ -400,7 +400,7 @@
     overflow-y: auto;
     list-style: none;
     background: #ffffff;
-    border: 1px solid #e3e6ea;
+    border: 1px solid #dae5e2;
     border-radius: 4px;
     box-shadow: 0 2px 8px rgba(0, 0, 0, 0.12);
 
@@ -417,7 +417,7 @@
             cursor: pointer;
 
             &:hover {
-                background: #f0f4f8;
+                background: #edf5f2;
             }
         }
     }
@@ -429,8 +429,8 @@
     margin: 12px 0;
     padding: 10px 14px;
     background: #ffffff;
-    border: 1px solid #e3e6ea;
-    border-left: 3px solid #63acc9;
+    border: 1px solid #dae5e2;
+    border-left: 3px solid #014751;
     border-radius: 4px;
 }
 
@@ -467,7 +467,7 @@
 .reedcrm-pocket-chart-track {
     flex: 1 1 auto;
     height: 10px;
-    background: #eef1f5;
+    background: #e9f1ee;
     border-radius: 5px;
     overflow: hidden;
 }
@@ -476,13 +476,13 @@
     display: block;
     height: 100%;
     width: var(--pocket-share, 0%);
-    background: var(--pocket-color, #63acc9);
+    background: var(--pocket-color, #014751);
     border-radius: 5px;
 }
 
 .reedcrm-pocket-chart-value {
     flex: 0 0 auto;
-    color: #888888;
+    color: #60767a;
     font-size: 11px;
     white-space: nowrap;
 }
@@ -504,8 +504,8 @@
 
 .reedcrm-pocket-flow-node {
     padding: 3px 8px;
-    background: #f0f4f8;
-    border: 1px solid #dbe2ea;
+    background: #edf5f2;
+    border: 1px solid #d4e1de;
     border-radius: 12px;
 }
 
@@ -518,7 +518,7 @@
         content: "\2192";
         position: absolute;
         left: -16px;
-        color: #63acc9;
+        color: #014751;
     }
 }
 
@@ -547,7 +547,7 @@
             line-height: 18px;
             text-align: center;
             border-radius: 50%;
-            background: #63acc9;
+            background: #014751;
             color: #ffffff;
             font-size: 10px;
         }
@@ -560,7 +560,7 @@
 
 .reedcrm-pocket-timeline-detail {
     flex: 1 1 240px;
-    color: #666666;
+    color: #3e595d;
 }
 
 // Decision tree: a node, its context, then the branches leaving it
@@ -581,7 +581,7 @@
 
 .reedcrm-pocket-tree-text {
     display: block;
-    color: #666666;
+    color: #3e595d;
 }
 
 .reedcrm-pocket-tree-branches {
@@ -599,8 +599,8 @@
 
 .reedcrm-pocket-tree-answer {
     padding: 1px 8px;
-    background: #f0f4f8;
-    border: 1px solid #dbe2ea;
+    background: #edf5f2;
+    border: 1px solid #d4e1de;
     border-radius: 12px;
     font-size: 11px;
 }
@@ -613,7 +613,7 @@
         content: "\2192";
         position: absolute;
         left: -22px;
-        color: #63acc9;
+        color: #014751;
     }
 }
 
@@ -629,7 +629,7 @@ a.reedcrm-pocket-hangup-button {
     padding: 2px 11px;
     vertical-align: middle;
     color: var(--textbutaction, #ffffff);
-    background: var(--butactionbg, #63acc9);
+    background: var(--butactionbg, #014751);
     border-radius: 12px;
     font-size: 12px;
     font-weight: 500;

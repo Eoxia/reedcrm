@@ -21,8 +21,8 @@
     min-width: 0;
     padding: 4px 12px 4px 4px;
     border-radius: 22px;
-    background: #e2e8f0;
-    color: #475569 !important;
+    background: #dde8e5;
+    color: #325054 !important;
     font-size: 13px;
     font-weight: bold;
     line-height: 1.25;
@@ -37,8 +37,8 @@
     width: 36px;
     height: 36px;
     border-radius: 50%;
-    background: #fff;
-    color: #1e293b;
+    background: #ffffff;
+    color: #102b2f;
     font-size: 18px;
     box-shadow: 0 1px 3px rgba(0, 0, 0, 0.15);
 }
@@ -54,7 +54,7 @@
 /* ------------------------------------------------------------------ Head */
 
 .pwa-opp-head {
-    background: #fff;
+    background: #ffffff;
     border-radius: 12px;
     box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
     padding: 16px;
@@ -103,7 +103,7 @@
 }
 
 .pwa-call-phone--empty {
-    color: #94a3b8;
+    color: #8aa0a2;
     font-size: 20px;
 }
 
@@ -121,7 +121,7 @@
         bottom: 8px;
         left: 15px;
         width: 2px;
-        background: #e2e8f0;
+        background: #dde8e5;
     }
 }
 
@@ -132,8 +132,8 @@
     margin: 4px 0 12px -34px;
     padding: 4px 10px;
     border-radius: 6px;
-    background: #3b82f6;
-    color: #fff;
+    background: #014751;
+    color: #ffffff;
     font-size: 14px;
     font-weight: bold;
 }
@@ -150,14 +150,14 @@
     width: 32px;
     height: 32px;
     border-radius: 50%;
-    background: #f1f5f9;
-    border: 2px solid #fff;
-    box-shadow: 0 0 0 2px #e2e8f0;
+    background: #eff6f3;
+    border: 2px solid #ffffff;
+    box-shadow: 0 0 0 2px #dde8e5;
     display: flex;
     align-items: center;
     justify-content: center;
     overflow: hidden;
-    color: #94a3b8;
+    color: #8aa0a2;
 
     img {
         width: 100%;
@@ -170,8 +170,8 @@
 
 .pwa-opp-event-card {
     position: relative;
-    background: #fff;
-    border: 1px solid #e2e8f0;
+    background: #ffffff;
+    border: 1px solid #dde8e5;
     border-radius: 10px;
     padding: 10px 12px;
 }
@@ -183,21 +183,21 @@
     flex-wrap: wrap;
     gap: 8px;
     font-size: 13px;
-    color: #64748b;
+    color: #4d6468;
     padding-bottom: 8px;
-    border-bottom: 1px solid #f1f5f9;
+    border-bottom: 1px solid #eff6f3;
 }
 
 .pwa-opp-event-user {
     font-weight: bold;
-    color: #1e293b;
+    color: #102b2f;
 }
 
 .pwa-opp-event-percent {
     padding: 1px 8px;
     border-radius: 10px;
-    background: #f1f5f9;
-    color: #475569;
+    background: #eff6f3;
+    color: #325054;
     font-weight: bold;
 }
 
@@ -220,19 +220,19 @@
     position: absolute;
     top: 8px;
     right: 8px;
-    color: #94a3b8 !important;
+    color: #8aa0a2 !important;
     padding: 4px;
 }
 
 .pwa-opp-event-label {
     margin-top: 8px;
     font-weight: 600;
-    color: #1e293b;
+    color: #102b2f;
 }
 
 .pwa-opp-event-note {
     margin-top: 4px;
-    color: #475569;
+    color: #325054;
     font-size: 14px;
     word-break: break-word;
 }
@@ -246,8 +246,8 @@
     bottom: 0;
     z-index: 998;
     padding: 10px 15px calc(10px + env(safe-area-inset-bottom));
-    background: #fff;
-    border-top: 1px solid #e2e8f0;
+    background: #ffffff;
+    border-top: 1px solid #dde8e5;
     box-shadow: 0 -4px 6px -1px rgba(0, 0, 0, 0.1);
 
     /* The two buttons inside the bar are laid out with the widget, in _relaunch-widget.scss */
@@ -256,7 +256,7 @@
 /* --------------------------------------------------------- Relaunch form */
 
 .pwa-relaunch-form {
-    background: #fff;
+    background: #ffffff;
     border-radius: 12px;
     box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
     padding: 16px;
@@ -278,7 +278,7 @@
     textarea,
     select {
         padding: 10px 12px;
-        border: 1px solid #cbd5e1;
+        border: 1px solid #c3d4d1;
         border-radius: 8px;
         font-size: 16px; /* < 16px makes iOS Safari zoom on focus */
     }
@@ -297,7 +297,7 @@
     }
 
     .select2-container .select2-selection--single {
-        border: 1px solid #cbd5e1;
+        border: 1px solid #c3d4d1;
         border-radius: 8px;
 
         .select2-selection__rendered {
@@ -315,7 +315,7 @@
     .select2-container .select2-selection--multiple {
         box-sizing: border-box;
         min-height: 42px;
-        border: 1px solid #cbd5e1;
+        border: 1px solid #c3d4d1;
         border-radius: 8px;
     }
 
@@ -353,9 +353,9 @@
         gap: 4px;
         margin: 4px 0 16px;
         padding: 4px;
-        border: 1px solid #e2e8f0;
+        border: 1px solid #dde8e5;
         border-radius: 8px;
-        background: #f8fafc;
+        background: #f6faf8;
         overflow-x: auto;
 
         .tabsElem {
@@ -375,11 +375,11 @@
         div.tab.tabactive {
             margin: 0 !important;
             border-bottom: none !important;
-            background: #fff;
-            box-shadow: 0 1px 2px rgba(15, 23, 42, .1);
+            background: #ffffff;
+            box-shadow: 0 1px 2px rgba(1, 42, 48, .1);
 
             a.tab {
-                color: #2563eb;
+                color: #014751;
                 font-weight: 600;
             }
         }
@@ -439,7 +439,7 @@
         td.titlefield,
         td.tdtop {
             padding-bottom: 6px !important;
-            color: #475569;
+            color: #325054;
             font-size: 12px;
             font-weight: 700;
             letter-spacing: .02em;
@@ -495,8 +495,8 @@
     height: 42px;
     border: none;
     border-radius: 8px;
-    background: #3b82f6;
-    color: #fff;
+    background: #014751;
+    color: #ffffff;
     font-size: 16px;
     cursor: pointer;
 }
@@ -515,14 +515,14 @@
 .pwa-relaunch-form .reedcrm-add-contact-form {
     margin-bottom: 12px;
     padding: 12px;
-    border: 1px dashed #cbd5e1;
+    border: 1px dashed #c3d4d1;
     border-radius: 8px;
-    background: #f8fafc;
+    background: #f6faf8;
 
     label {
         margin-top: 8px;
         font-size: 13px;
-        color: #475569;
+        color: #325054;
     }
 }
 
@@ -540,12 +540,12 @@
     gap: 8px;
     padding: 10px 12px;
     border-radius: 6px;
-    background: #f5f8f9;
+    background: #f2f8f5;
 
     input,
     select {
         width: auto !important;
-        background: #fff;
+        background: #ffffff;
     }
 }
 
@@ -568,16 +568,16 @@
     width: 100%;
     box-sizing: border-box;
     padding: 10px 12px;
-    border: 1px solid #e2e8f0;
+    border: 1px solid #dde8e5;
     border-radius: 6px;
-    background: #fff;
-    color: #334155;
+    background: #ffffff;
+    color: #1f3d42;
 }
 
 /* The fields of the direct reminder form (eventpro_reminder_fields.tpl.php), titled, in a grey panel */
 .pwa-relaunch-form .reminder-fields {
     border-radius: 6px;
-    background: #f5f8f9;
+    background: #f2f8f5;
 
     .reedcrm-reminder-field {
         margin-bottom: 12px;

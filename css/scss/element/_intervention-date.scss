@@ -10,17 +10,17 @@
   align-items: center;
   gap: 6px;
   padding: 2px 8px;
-  border: 1px solid #d5dde5;
+  border: 1px solid #cddbd8;
   border-radius: 12px;
-  background: #f7fafc;
-  color: #4a5568;
+  background: #f5faf8;
+  color: #335155;
   font-size: 0.85em;
   cursor: pointer;
   transition: background 0.2s ease, border-color 0.2s ease;
 
   &:hover {
-    background: #edf3f8;
-    border-color: #63acc9;
+    background: #eaf2ef;
+    border-color: #014751;
   }
 
   .reedcrm-intervention-count {
@@ -28,9 +28,9 @@
   }
 
   &.reedcrm-intervention-trigger-complete {
-    background: #eaf7ef;
-    border-color: #7fb77e;
-    color: #38663a;
+    background: #e6f9ef;
+    border-color: #94ecbe;
+    color: #0f6b4c;
   }
 
   &.reedcrm-intervention-trigger-flash {
@@ -49,7 +49,7 @@
 }
 
 @keyframes reedcrm-intervention-flash {
-  0%   { box-shadow: 0 0 0 2px #7fb77e; }
+  0%   { box-shadow: 0 0 0 2px #94ecbe; }
   100% { box-shadow: none; }
 }
 
@@ -62,7 +62,7 @@
   .reedcrm-intervention-date-line {
     margin: 0 0 12px;
     font-weight: 600;
-    color: #2d3748;
+    color: #19363a;
   }
 }
 
@@ -80,12 +80,12 @@
   align-items: flex-end;
   gap: 10px;
   padding: 8px 10px;
-  border: 1px solid #e2e8f0;
+  border: 1px solid #dde8e5;
   border-radius: 6px;
-  background: #fdfdfe;
+  background: #f1f9f5;
 
   &.reedcrm-intervention-row-planned {
-    background: #f6fbf7;
+    background: #e6f9ef;
   }
 }
 
@@ -96,7 +96,7 @@
   width: 24px;
   height: 24px;
   border-radius: 50%;
-  color: #fff;
+  color: #ffffff;
   font-weight: 600;
   font-size: 0.8em;
 }
@@ -110,13 +110,13 @@
     font-size: 0.75em;
     text-transform: uppercase;
     letter-spacing: 0.03em;
-    color: #718096;
+    color: #5b7175;
   }
 
   input,
   select {
     padding: 3px 6px;
-    border: 1px solid #cbd5e0;
+    border: 1px solid #c2d3d0;
     border-radius: 4px;
   }
 }
@@ -128,7 +128,7 @@
 
   .select2-container--default .select2-selection--single {
     height: 26px;
-    border-color: #cbd5e0;
+    border-color: #c2d3d0;
 
     .select2-selection__rendered {
       line-height: 24px;
@@ -153,24 +153,24 @@
   align-items: center;
   gap: 4px;
   font-size: 0.85em;
-  color: #4a5568;
+  color: #335155;
 }
 
 .reedcrm-intervention-event {
-  color: #63acc9;
+  color: #014751;
 }
 
 .reedcrm-intervention-help,
 .reedcrm-intervention-empty {
   margin: 10px 0 0;
   font-size: 0.85em;
-  color: #718096;
+  color: #5b7175;
 }
 
 .reedcrm-intervention-loading {
   padding: 24px;
   text-align: center;
-  color: #63acc9;
+  color: #014751;
 }
 
 .reedcrm-intervention-field-location {

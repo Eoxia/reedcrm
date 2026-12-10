@@ -2,7 +2,7 @@
 
 .rbg-intro {
   margin: 0 0 14px;
-  color: #777;
+  color: #4c6367;
 }
 
 .rbg-tiles {
@@ -16,9 +16,9 @@
   position: relative;
   overflow: hidden;
   padding: 12px 14px;
-  border: 1px solid var(--colortopbordertitle1, #ddd);
+  border: 1px solid var(--colortopbordertitle1, #cddbd8);
   border-radius: 8px;
-  background: var(--colorbacklinepair2, #fff);
+  background: var(--colorbacklinepair2, #ffffff);
 
   &:before {
     content: "";
@@ -31,20 +31,20 @@
   }
 
   &.warn:before {
-    background: #c8871a;
+    background: #dfb32f;
   }
 
   &.info:before {
-    background: #2f6f9f;
+    background: #014751;
   }
 
   &.viol:before {
-    background: #6f42c1;
+    background: #4f3f9a;
   }
 
   .k {
     font-size: .82em;
-    color: #777;
+    color: #4c6367;
     font-weight: 600;
   }
 
@@ -56,7 +56,7 @@
 
   .a {
     font-size: .9em;
-    color: #555;
+    color: #2f4d51;
     font-weight: 600;
   }
 }

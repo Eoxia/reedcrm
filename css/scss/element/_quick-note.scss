@@ -1,4 +1,4 @@
-/* Quick note of the cards (#638).
+/* Quick note of the cards (#4f3f9a).
  *
  * Nothing is added on the card: a plain click on its Notes tab opens this panel right under the tab, with
  * the public and private notes of the object as two tabs and a text area that adds a dated and signed
@@ -7,7 +7,7 @@
 // The Notes tab while its panel is open, tinted like the panel's public note
 .tabsElem div.tab.reedcrm-quick-note-tab-open {
     border-radius: 6px 6px 0 0;
-    background: #fff7e0;
+    background: #fff8df;
 }
 
 // Placed under the tab by the JS, in page coordinates
@@ -23,11 +23,11 @@
     width: 420px;
     max-width: calc(100vw - 16px);
     padding: 10px 12px 12px;
-    border: 1px solid #e2e8f0;
+    border: 1px solid #dde8e5;
     border-radius: 8px;
-    background: #fff;
-    box-shadow: 0 10px 30px rgba(15, 23, 42, .16);
-    color: #334155;
+    background: #ffffff;
+    box-shadow: 0 10px 30px rgba(1, 42, 48, .16);
+    color: #1f3d42;
     font-size: 13px;
     line-height: 1.4;
     text-align: left;
@@ -50,7 +50,7 @@
     gap: 2px;
     padding: 2px;
     border-radius: 7px;
-    background: #f1f5f9;
+    background: #eff6f3;
 }
 
 .reedcrm-quick-note-panel button.reedcrm-quick-note-kind {
@@ -63,23 +63,23 @@
     border-radius: 5px;
     background: transparent;
     box-shadow: none;
-    color: #64748b;
+    color: #4d6468;
     font-size: 12.5px;
     font-weight: 600;
     cursor: pointer;
 
     &:hover {
-        color: #0f172a;
+        color: #012a30;
     }
 
     &.is-active {
-        background: #fff;
-        box-shadow: 0 1px 2px rgba(15, 23, 42, .12);
-        color: #854d0e;
+        background: #ffffff;
+        box-shadow: 0 1px 2px rgba(1, 42, 48, .12);
+        color: #7a5c00;
     }
 
     &.is-active[data-kind="private"] {
-        color: #334155;
+        color: #1f3d42;
     }
 }
 
@@ -87,8 +87,8 @@
     min-width: 16px;
     padding: 0 4px;
     border-radius: 8px;
-    background: #e2e8f0;
-    color: #475569;
+    background: #dde8e5;
+    color: #325054;
     font-size: 10.5px;
     line-height: 16px;
     text-align: center;
@@ -98,8 +98,8 @@
     }
 
     .reedcrm-quick-note-kind.is-active[data-kind="public"] & {
-        background: #fde68a;
-        color: #854d0e;
+        background: #ffeeb4;
+        color: #7a5c00;
     }
 }
 
@@ -111,7 +111,7 @@
     font-weight: 700;
 
     i {
-        color: #a16207;
+        color: #7a5c00;
     }
 }
 
@@ -125,14 +125,14 @@
     padding: 0;
     border: 0;
     border-radius: 50%;
-    background: #f1f5f9;
+    background: #eff6f3;
     box-shadow: none;
-    color: #64748b;
+    color: #4d6468;
     cursor: pointer;
 
     &:hover {
-        background: #e2e8f0;
-        color: #0f172a;
+        background: #dde8e5;
+        color: #012a30;
     }
 }
 
@@ -153,8 +153,8 @@
     gap: 6px;
     padding: 5px 8px;
     border-radius: 6px;
-    background: #fdf0d5;
-    color: #92400e;
+    background: #fff8df;
+    color: #7a5c00;
     font-size: 12px;
 }
 
@@ -163,7 +163,7 @@
     overflow-y: auto;
     padding: 8px 10px;
     border-radius: 6px;
-    background: #f8fafc;
+    background: #f6faf8;
     overflow-wrap: anywhere;
 
     &[hidden] {
@@ -179,7 +179,7 @@
 .reedcrm-quick-note-stamp {
     display: inline-block;
     margin-top: 4px;
-    color: #64748b;
+    color: #4d6468;
     font-size: 11px;
     font-weight: 600;
 }
@@ -187,8 +187,8 @@
 .reedcrm-quick-note-nothing {
     padding: 8px 10px;
     border-radius: 6px;
-    background: #f8fafc;
-    color: #94a3b8;
+    background: #f6faf8;
+    color: #8aa0a2;
     font-style: italic;
 
     &[hidden] {
@@ -208,16 +208,16 @@
     width: 100%;
     min-height: 64px;
     padding: 7px 9px;
-    border: 1px solid #cbd5e0;
+    border: 1px solid #c2d3d0;
     border-radius: 6px;
-    background: #fff;
+    background: #ffffff;
     font: inherit;
     resize: vertical;
 
     &:focus {
-        border-color: #2563eb;
+        border-color: #014751;
         outline: none;
-        box-shadow: 0 0 0 2px rgba(37, 99, 235, .15);
+        box-shadow: 0 0 0 2px rgba(1, 71, 81, .15);
     }
 }
 
@@ -238,22 +238,22 @@
 
 .reedcrm-quick-note-panel a.reedcrm-quick-note-all {
     margin-right: auto;
-    color: #64748b;
+    color: #4d6468;
     font-size: 12px;
     text-decoration: none;
 
     &:hover {
-        color: #1d4ed8;
+        color: #014751;
         text-decoration: underline;
     }
 }
 
 .reedcrm-quick-note-hint {
-    color: #94a3b8;
+    color: #8aa0a2;
     font-size: 11px;
 
     &.is-done {
-        color: #15803d;
+        color: #0f6b4c;
         font-weight: 600;
     }
 }
@@ -263,19 +263,19 @@
     padding: 6px 14px;
     border: 0;
     border-radius: 6px;
-    background: #2563eb;
+    background: #014751;
     box-shadow: none;
-    color: #fff;
+    color: #ffffff;
     font-size: 13px;
     font-weight: 600;
     cursor: pointer;
 
     &:hover:not(:disabled) {
-        background: #1d4ed8;
+        background: #014751;
     }
 
     &:disabled {
-        background: #cbd5e0;
+        background: #c2d3d0;
         cursor: default;
     }
 

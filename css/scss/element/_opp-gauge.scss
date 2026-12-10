@@ -5,9 +5,9 @@
 // empties the track), the parts inside share their classes.
 
 // Tint and colour of the fill from each level, track, faces and question of a loss
-$gauge-levels: (0 #fca5a5 #ef4444, 20 #fdba74 #f97316, 40 #fcd34d #f59e0b, 60 #93c5fd #3b82f6, 80 #5eead4 #14b8a6, 100 #86efac #22c55e);
-$gauge-track: #e9eef5;
-$gauge-knob: #94a3b8;
+$gauge-levels: (0 #dce7e4 #8aa0a2, 20 #ffeeb4 #f3d466, 40 #f3d466 #dfb32f, 60 #c9f6df #94ecbe, 80 #94ecbe #1f8a5f, 100 #1f8a5f #014751);
+$gauge-track: #e6eeeb;
+$gauge-knob: #8aa0a2;
 $gauge-lost: #ef4444;
 $gauge-lost-pale: #fee2e2;
 $gauge-lost-ring: #fca5a5;
@@ -15,9 +15,9 @@ $gauge-lost-soft: #fef2f2;
 $gauge-lost-line: #fecaca;
 $gauge-lost-chip: #fecaca;
 $gauge-lost-text: #dc2626;
-$gauge-won-pale: #dcfce7;
-$gauge-won-ring: #86efac;
-$gauge-won-text: #16a34a;
+$gauge-won-pale: #e6f9ef;
+$gauge-won-ring: #94ecbe;
+$gauge-won-text: #1f8a5f;
 
 // The gauge under a root: $root is the selector of the element carrying data-level and data-state, its "-asking"
 // and "-busy" classes being the ones of the question of a loss and of a save. Without $level-colours, the fill takes
@@ -82,7 +82,7 @@ $gauge-won-text: #16a34a;
         margin: 0 5px;
         background: $gauge-track;
         border-radius: 999px;
-        box-shadow: inset 0 1px 2px rgba(15, 23, 42, 0.1);
+        box-shadow: inset 0 1px 2px rgba(1, 42, 48, 0.1);
     }
 
     // Fill, with a knob at its end
@@ -104,10 +104,10 @@ $gauge-won-text: #16a34a;
             box-sizing: border-box;
             width: 12px;
             height: 12px;
-            background: #fff;
+            background: #ffffff;
             border: 2px solid $gauge-knob;
             border-radius: 50%;
-            box-shadow: 0 1px 3px rgba(15, 23, 42, 0.25);
+            box-shadow: 0 1px 3px rgba(1, 42, 48, 0.25);
             transform: translateY(-50%);
             transition: border-color 0.3s;
         }
