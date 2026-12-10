@@ -669,6 +669,8 @@ function reedcrm_timespent_render_recap(array $summary, CommonObject $object): s
     $out  = '<div class="reedcrm-timespent-recap classfortooltip" title="' . dol_escape_htmltag(reedcrm_timespent_render_recap_tooltip($summary), 1, 1, 'br,b') . '">';
     $out .= '<i class="far fa-clock"></i>';
     $out .= '<span class="reedcrm-timespent-recap-label">' . $langs->trans($object instanceof Project ? 'ReedCRMTimeSpentTotalProject' : 'ReedCRMTimeSpentTotalTicket') . '</span>';
+    // Short wording, shown instead of the label where the block shares a line with other actions
+    $out .= '<span class="reedcrm-timespent-recap-short">' . $langs->trans('Total') . '</span>';
     $out .= '<span class="reedcrm-timespent-recap-total">' . reedcrm_timespent_format_hours($summary['total']) . '</span>';
     $out .= '<span class="reedcrm-timespent-recap-planned"' . ($summary['planned'] > 0 ? '' : ' hidden') . '>' . ($summary['planned'] > 0 ? reedcrm_timespent_format_hours($summary['planned']) : '') . '</span>';
     $out .= '</div>';

@@ -30,7 +30,7 @@
 
 // Colour of the column the event sits in, shared by the owner chip and the progress bar
 $cardColumn = reedcrmTodoGetColumnForEvent($todoColumns, $t);
-$cardColor  = !empty($cardColumn) ? $cardColumn['color'] : '#999999';
+$cardColor  = !empty($cardColumn) ? $cardColumn['color'] : '#778d90';
 
 // An event carrying no percentage has no progress to show
 $hasPercent  = ((int) $t['percent'] >= 0);
@@ -85,7 +85,7 @@ $startFromOrigin = empty($t['date_start_fmt']) && !empty($t['origin']['date_fmt'
         <div class="todo-owner-wrapper" data-event-id="<?php echo $t['id']; ?>" data-current-user="<?php echo $ownerId; ?>">
             <span class="todo-initial todo-initial-owner <?php echo empty($ownerInitials) ? 'todo-initial-empty' : ''; ?>"
                   title="<?php echo dol_escape_htmltag($ownerFullname ?: $langs->trans('TodoUnassigned')); ?>"
-                  style="background: <?php echo dol_escape_htmltag($cardColor); ?>">
+                  style="background: <?php echo dol_escape_htmltag($cardColor); ?>; color: <?php echo colorIsLight($cardColor) ? '#014751' : '#ffffff'; ?>">
                 <?php echo dol_escape_htmltag($ownerInitials ?: '?'); ?>
             </span>
             <?php // The list of users is rendered once for the whole board, the JS module fills the dropdown on opening ?>

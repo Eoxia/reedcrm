@@ -1,0 +1,48 @@
+// =============================================================================
+// Third party of an opportunity created from its banner (#4f3f9a)
+// The "+" next to "Assign a third party" (js/modules/contact_inline.js) opens the
+// modal rendered by core/tpl/reedcrm_thirdparty_quick_create_modal.tpl.php
+// (js/modules/thirdparty_quick_create.js). The modal shares the look of the
+// quick close of a to-do event (element/_event-quick-close.scss) : only what
+// differs is here.
+// =============================================================================
+
+.reedcrm-thirdparty-quick-create-open {
+  display: inline-flex;
+  align-items: center;
+  margin-left: 8px;
+  color: #4d6468;
+  font-size: 1.1em;
+  transition: color .15s ease;
+
+  &:hover,
+  &:focus-visible {
+    color: #014751;
+  }
+}
+
+.wpeo-modal.modal-reedcrm-thirdparty-quick-create {
+  .reedcrm-thirdparty-quick-create-help {
+    margin: 0 0 14px;
+    color: #4d6468;
+    font-size: 12px;
+  }
+
+  .reedcrm-thirdparty-quick-create-field {
+    width: 100%;
+    box-sizing: border-box;
+    margin-bottom: 12px;
+  }
+
+  // A ring rather than the border, which eldy forces to grey with !important while typing
+  .reedcrm-thirdparty-quick-create-invalid {
+    box-shadow: 0 0 0 1px #dc2626;
+  }
+
+  .reedcrm-thirdparty-quick-create-error {
+    padding: 8px 12px;
+    border-radius: 6px;
+    background: #fef2f2;
+    color: #b91c1c;
+  }
+}

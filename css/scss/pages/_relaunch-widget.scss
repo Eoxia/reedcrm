@@ -1,4 +1,4 @@
-/* Two-button relaunch widget (#873).
+/* Two-button relaunch widget (#7a5c00).
  *
  * Replaces the row of four per-type pills: the left segment holds the past and raises the overdue
  * warning, the right one holds what is still to be done. Each segment is a pale pill on two
@@ -18,9 +18,9 @@
     align-items: center;
     gap: 8px;
     padding: 4px 8px 4px 6px;
-    border: 1px solid #e2e8f0;
+    border: 1px solid #dde8e5;
     border-radius: 6px;
-    background: #f8fbff;
+    background: #f1f9f5;
 }
 
 .reedcrm-relaunch-logo {
@@ -28,7 +28,7 @@
     width: 18px;
     height: 18px;
     padding-right: 8px;
-    border-right: 1px solid #cbd5e0;
+    border-right: 1px solid #c2d3d0;
     object-fit: contain;
 }
 
@@ -47,9 +47,9 @@
         padding: 0;
         overflow: hidden;
         border-radius: 6px;
-        background: #eef2f6;
+        background: #eaf2ef;
         box-shadow: none;
-        color: #334155;
+        color: #1f3d42;
         cursor: pointer;
         line-height: 1;
     }
@@ -66,7 +66,7 @@
         line-height: 1;
 
         &:hover {
-            background: rgba(15, 23, 42, .05);
+            background: rgba(1, 42, 48, .05);
         }
     }
 
@@ -121,9 +121,9 @@
         height: 16px;
         padding: 0 5px;
         border-radius: 8px;
-        background: #b45309;
+        background: #7a5c00;
         box-shadow: none;
-        color: #fff;
+        color: #ffffff;
         font-size: 10.5px;
         font-weight: 700;
         line-height: 1;
@@ -146,9 +146,9 @@
         margin: 0;
         padding: 0;
         border: 0;
-        border-left: 1px solid rgba(15, 23, 42, .07);
+        border-left: 1px solid rgba(1, 42, 48, .07);
         border-radius: 0;
-        background: rgba(15, 23, 42, .05);
+        background: rgba(1, 42, 48, .05);
         box-shadow: none;
         color: inherit;
         font-size: 10px;
@@ -157,7 +157,7 @@
         transform: none;
 
         &:hover {
-            background: rgba(15, 23, 42, .12);
+            background: rgba(1, 42, 48, .12);
             box-shadow: none;
             opacity: 1;
             transform: none;
@@ -169,28 +169,28 @@
         }
     }
 
-    // Right: what is still to do, in the blue the product already uses for the next step
+    // Right: what is still to do, in the teal the product already uses for the next step
     .reedcrm-relaunch-seg.reedcrm-relaunch-seg-upcoming {
-        background: #e6efff;
-        color: #1d4ed8;
+        background: #f1f9f5;
+        color: #014751;
     }
 
     // An empty side goes grey, so the eye stops on the coloured ones while scanning a list. The "+"
-    // of an empty "to do" side stays blue: it is the button to press.
+    // of an empty "to do" side stays teal: it is the button to press.
     .reedcrm-relaunch-seg.is-empty {
-        background: #f6f7f9;
-        color: #94a3b8;
+        background: #f3f8f6;
+        color: #8aa0a2;
     }
 
     .reedcrm-relaunch-seg-upcoming.is-empty .reedcrm-relaunch-add {
-        color: #2563eb;
+        color: #014751;
         opacity: 1;
     }
 
     // Two alert levels: amber the day something slips, red once it passes the agenda threshold
     .reedcrm-relaunch-seg.reedcrm-relaunch-seg-past.is-overdue {
-        background: #fdf0d5;
-        color: #92400e;
+        background: #fff8df;
+        color: #7a5c00;
     }
 
     .reedcrm-relaunch-seg.reedcrm-relaunch-seg-past.is-late {
@@ -351,7 +351,7 @@ table.liste td[class*="tdoverflowmax"] {
 .reedcrm-header-relaunch-master {
     vertical-align: middle;
     margin-bottom: 2px;
-    color: #4a5568;
+    color: #335155;
     font-size: .9em;
     font-weight: 500;
 }
@@ -396,7 +396,7 @@ table.liste td[class*="tdoverflowmax"] {
 
     .reedcrm-relaunch-panel-empty {
         padding: 18px 12px;
-        color: #94a3b8;
+        color: #8aa0a2;
         text-align: center;
     }
 
@@ -418,7 +418,7 @@ table.liste td[class*="tdoverflowmax"] {
         &:focus-visible,
         &.is-open {
             outline: none;
-            box-shadow: 0 0 0 2px #fff, 0 0 0 4px #94a3b8;
+            box-shadow: 0 0 0 2px #ffffff, 0 0 0 4px #8aa0a2;
         }
 
         &.is-busy {
@@ -434,10 +434,10 @@ table.liste td[class*="tdoverflowmax"] {
         z-index: 10001;
         min-width: 150px;
         padding: 4px;
-        background: #fff;
-        border: 1px solid #e2e8f0;
+        background: #ffffff;
+        border: 1px solid #dde8e5;
         border-radius: 6px;
-        box-shadow: 0 8px 24px rgba(15, 23, 42, .16);
+        box-shadow: 0 8px 24px rgba(1, 42, 48, .16);
 
         &.is-open {
             display: flex;
@@ -457,12 +457,12 @@ table.liste td[class*="tdoverflowmax"] {
         &:hover,
         &:focus {
             outline: none;
-            background: #f1f5f9;
+            background: #eff6f3;
         }
 
         .fa-check {
             visibility: hidden;
-            color: #16a34a;
+            color: #1f8a5f;
             font-size: 11px;
         }
 
@@ -480,10 +480,10 @@ table.liste td[class*="tdoverflowmax"] {
     }
 }
 
-/* "Running" relaunch: blue, like the "En cours" column of the Todo. badge-status3 read as "to do". */
+/* "Running" relaunch: teal, like the "En cours" column of the Todo. badge-status3 read as "to do". */
 .badge.reedcrm-relaunch-badge-running {
-    background-color: #3085d6;
-    color: #fff;
+    background-color: #014751;
+    color: #ffffff;
 }
 
 /* The type dimension the four pills used to carry moves onto the panel line and the reminder form. */
@@ -491,19 +491,19 @@ table.liste td[class*="tdoverflowmax"] {
     font-size: 13px;
 
     &.reedcrm-relaunch-type-call {
-        color: #4a90e2;
+        color: #014751;
     }
 
     &.reedcrm-relaunch-type-email {
-        color: #3ea85e;
+        color: #1f8a5f;
     }
 
     &.reedcrm-relaunch-type-rdv {
-        color: #e6732e;
+        color: #7a5c00;
     }
 
     &.reedcrm-relaunch-type-other {
-        color: #7d5fa3;
+        color: #4f3f9a;
     }
 }
 
@@ -520,10 +520,10 @@ table.liste td[class*="tdoverflowmax"] {
         gap: 7px;
         margin: 0;
         padding: 8px 12px;
-        border: 1px solid #cbd5e1;
+        border: 1px solid #c3d4d1;
         border-radius: 20px;
-        background: #fff;
-        color: #475569;
+        background: #ffffff;
+        color: #325054;
         cursor: pointer;
         font-size: 13px;
         font-weight: 600;
@@ -551,8 +551,8 @@ table.liste td[class*="tdoverflowmax"] {
         }
 
         &:hover {
-            border-color: #94a3b8;
-            background: #f8fafc;
+            border-color: #8aa0a2;
+            background: #f6faf8;
         }
 
         &:has(input:checked) {
@@ -561,23 +561,23 @@ table.liste td[class*="tdoverflowmax"] {
         }
 
         &.reedcrm-reminder-type-call {
-            > i { color: #4a90e2; }
-            &:has(input:checked) { border-color: #4a90e2; background: #eff6ff; color: #1d4ed8; }
+            > i { color: #014751; }
+            &:has(input:checked) { border-color: #014751; background: #f1f9f5; color: #014751; }
         }
 
         &.reedcrm-reminder-type-email {
-            > i { color: #3ea85e; }
-            &:has(input:checked) { border-color: #3ea85e; background: #f0fdf4; color: #15803d; }
+            > i { color: #1f8a5f; }
+            &:has(input:checked) { border-color: #1f8a5f; background: #e6f9ef; color: #0f6b4c; }
         }
 
         &.reedcrm-reminder-type-rdv {
-            > i { color: #e6732e; }
-            &:has(input:checked) { border-color: #e6732e; background: #fff7ed; color: #c2410c; }
+            > i { color: #dfb32f; }
+            &:has(input:checked) { border-color: #dfb32f; background: #fff8df; color: #7a5c00; }
         }
 
         &.reedcrm-reminder-type-other {
-            > i { color: #7d5fa3; }
-            &:has(input:checked) { border-color: #7d5fa3; background: #faf5ff; color: #6b21a8; }
+            > i { color: #4f3f9a; }
+            &:has(input:checked) { border-color: #4f3f9a; background: #f3efff; color: #4f3f9a; }
         }
     }
 }
@@ -606,151 +606,6 @@ table.liste td[class*="tdoverflowmax"] {
     #reedcrm-modal-title-data {
         display: none;
     }
-}
-
-/* Its titled sections, taken up by the complete event form of the App (reedcrm_pwa_relaunch_form.tpl.php):
- * the two forms open from the two buttons of the same widget. */
-.reedcrm-reminder-form,
-.pwa-relaunch-form {
-    .reedcrm-reminder-field {
-        margin-bottom: 16px;
-    }
-
-    // The titles of the shared note tab (eventpro-field-title, and the status one) are spans, shown so in the App only
-    .reedcrm-reminder-field > label,
-    .eventpro-field-title,
-    .event-status-row__label {
-        display: flex;
-        align-items: center;
-        gap: 6px;
-        margin: 0 0 6px;
-        color: #475569;
-        font-size: 12px;
-        font-weight: 700;
-        letter-spacing: .02em;
-        text-transform: uppercase;
-    }
-
-    .reedcrm-reminder-label-picto {
-        width: 14px;
-        color: #94a3b8;
-        font-size: 13px;
-        text-align: center;
-    }
-}
-
-.reedcrm-reminder-form {
-    input[type="text"]#reminder_title {
-        width: 100%;
-        padding: 9px 11px;
-        border: 1px solid #cbd5e1;
-        border-radius: 6px;
-        font-size: 14px;
-
-        &:focus {
-            border-color: #2563eb;
-            box-shadow: 0 0 0 3px rgba(37, 99, 235, .12);
-            outline: none;
-        }
-    }
-
-    /* Date shortcuts: plain chips, deliberately not Dolibarr's .button */
-    .reedcrm-reminder-shortcuts {
-        display: flex;
-        flex-wrap: wrap;
-        gap: 8px;
-        margin-bottom: 10px;
-    }
-
-    .reedcrm-reminder-shortcut {
-        display: inline-flex;
-        align-items: center;
-        gap: 6px;
-        margin: 0;
-        padding: 7px 12px;
-        border: 1px solid #cbd5e1;
-        border-radius: 20px;
-        background: #fff;
-        color: #475569;
-        cursor: pointer;
-        font-family: inherit;
-        font-size: 13px;
-        font-weight: 600;
-        line-height: 1;
-        text-transform: none;
-        transition: border-color .15s ease, background .15s ease, color .15s ease;
-
-        i {
-            color: #94a3b8;
-            font-size: 12px;
-        }
-
-        &:hover {
-            border-color: #2563eb;
-            background: #eff6ff;
-            color: #1d4ed8;
-
-            i {
-                color: #2563eb;
-            }
-        }
-
-        &.is-active {
-            border-color: #2563eb;
-            background: #eff6ff;
-            color: #1d4ed8;
-
-            i {
-                color: #2563eb;
-            }
-        }
-    }
-
-    /* jQuery UI drops its calendar button inside .divfordateinput, right after the input, which
-     * pushes it under the field in this narrow column. Keep the whole row on one line. */
-    .reminder-date-row {
-        display: flex;
-        flex-wrap: wrap;
-        align-items: center;
-        gap: 6px;
-
-        .divfordateinput {
-            display: inline-flex;
-            align-items: center;
-            gap: 6px;
-        }
-
-        input.maxwidth75,
-        input[name="reminder_"] {
-            padding: 8px 10px;
-            border: 1px solid #cbd5e1;
-            border-radius: 6px;
-        }
-
-        .ui-datepicker-trigger {
-            margin: 0;
-            border: 0;
-            background: transparent;
-            color: #64748b;
-            cursor: pointer;
-            font-size: 15px;
-            line-height: 1;
-            vertical-align: middle;
-        }
-
-        span.nowraponall {
-            display: inline-flex;
-            align-items: center;
-            gap: 4px;
-        }
-    }
-
-    .reminder-user-row {
-        .select2-container,
-        select {
-            max-width: 100%;
-        }
-    }
 
     .reedcrm-reminder-submit {
         margin-top: 20px;
@@ -762,5 +617,298 @@ table.liste td[class*="tdoverflowmax"] {
             gap: 8px;
             margin: 0;
         }
+    }
+}
+
+/* Fields of a reminder (eventpro_reminder_fields.tpl.php), in the direct reminder form and under the complete event
+ * form: one box per field with its picto inside, like the boxes of the event form. The App titles them instead,
+ * see below. */
+.reedcrm-reminder-field {
+    margin-bottom: 10px;
+
+    // Before .pwa-relaunch-form label, which makes every label of the App form a block
+    .reedcrm-reminder-box {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        box-sizing: border-box;
+        width: 100%;
+        min-height: 38px;
+        margin: 0;
+        padding: 0 10px;
+        border: 1px solid #c3d4d1;
+        border-radius: 6px;
+        background: #ffffff;
+        transition: border-color .15s ease, box-shadow .15s ease;
+
+        &:focus-within {
+            border-color: #014751;
+            box-shadow: 0 0 0 3px rgba(1, 71, 81, .12);
+        }
+
+        // !important: the label boxes of css/temp.css and the inputs of eldy pad and frame them
+        > input[type="text"] {
+            flex: 1 1 auto;
+            min-width: 0;
+            margin: 0 !important;
+            padding: 8px 0 !important;
+            border: 0 !important;
+            background: transparent !important;
+            box-shadow: none !important;
+            outline: none;
+            font-size: 14px;
+        }
+
+        .select2-container {
+            flex: 1 1 auto;
+            min-width: 0;
+        }
+
+        // The chain of classes: eldy frames a focused select2 with a more specific selector
+        .select2-container span.selection span.select2-selection {
+            border: 0 !important;
+            background: transparent !important;
+            box-shadow: none !important;
+        }
+    }
+
+    .reedcrm-reminder-box-picto {
+        flex: 0 0 16px;
+        width: 16px;
+        padding: 0 !important;
+        color: #8aa0a2;
+        font-size: 14px;
+        text-align: center;
+    }
+
+    /* The date: jQuery UI drops its calendar button inside .divfordateinput, eventpro.js moves it before the hour */
+    .reedcrm-reminder-date {
+        flex-wrap: nowrap;
+
+        .divfordateinput {
+            display: inline-flex;
+            align-items: center;
+        }
+
+        .divfordateinput input {
+            padding: 8px 0 !important;
+            border: 0 !important;
+            background: transparent !important;
+            box-shadow: none !important;
+            font-size: 14px;
+            text-align: left;
+        }
+
+        // The calendar button goes to the right, against the hour
+        .ui-datepicker-trigger {
+            margin: 0 0 0 auto;
+            cursor: pointer;
+            opacity: .75;
+        }
+
+        span.nowraponall {
+            display: inline-flex;
+            align-items: center;
+            gap: 3px;
+        }
+
+        // !important: the theme of the CardPro page pads the selects for its 44px boxes, which cut the hour
+        select {
+            height: 30px;
+            padding: 0 4px !important;
+            border: 1px solid #dde8e5;
+            border-radius: 4px;
+            background: #ffffff;
+        }
+
+        // The duration after a thin line, as in the box of the date of the event form. By the ids: the modal, its page
+        // and the App size and frame every input of their forms
+        .reedcrm-event-duration {
+            flex-shrink: 0;
+            align-self: stretch;
+            padding-left: 10px;
+            border-left: 1px solid #dde8e5;
+        }
+
+        #reminder_duration,
+        #quick_close_duration {
+            width: 40px !important;
+            margin: 0 !important;
+            padding: 8px 0 !important;
+            border: 0 !important;
+            border-radius: 0 !important;
+            background: transparent !important;
+            box-shadow: none !important;
+        }
+    }
+}
+
+/* Characters of the subject out of the most the event keeps, red past it (quick close modal of an event) */
+.reedcrm-reminder-title-counter {
+    display: block;
+    margin-top: 3px;
+    color: #4d6468;
+    font-size: 11px;
+    text-align: right;
+
+    &.reedcrm-reminder-title-counter-invalid {
+        color: #dc2626;
+        font-weight: 600;
+    }
+}
+
+.reedcrm-reminder-field .reedcrm-reminder-box.reedcrm-reminder-box-invalid {
+    border-color: #dc2626;
+}
+
+/* Date shortcuts: plain chips, deliberately not Dolibarr's .button */
+.reedcrm-reminder-shortcuts {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 8px;
+}
+
+.reedcrm-reminder-shortcut {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    margin: 0;
+    padding: 7px 12px;
+    border: 1px solid #c3d4d1;
+    border-radius: 20px;
+    background: #ffffff;
+    color: #325054;
+    cursor: pointer;
+    font-family: inherit;
+    font-size: 13px;
+    font-weight: 600;
+    line-height: 1;
+    white-space: nowrap;
+    text-transform: none;
+    transition: border-color .15s ease, background .15s ease, color .15s ease;
+
+    i {
+        color: #8aa0a2;
+        font-size: 12px;
+    }
+
+    &:hover,
+    &.is-active {
+        border-color: #014751;
+        background: #f1f9f5;
+        color: #014751;
+
+        i {
+            color: #014751;
+        }
+    }
+}
+
+/* Status of the event (note tab of the complete event form): chips like the types, a dot of its colour, across the
+ * whole line */
+.eventpro-status-choices {
+    flex-wrap: nowrap;
+
+    .reedcrm-reminder-type-choice {
+        flex: 1 1 0;
+        justify-content: center;
+        min-width: 0;
+    }
+
+    .eventpro-status-dot {
+        flex: 0 0 8px;
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        background: #8aa0a2;
+    }
+
+    .eventpro-status-running .eventpro-status-dot {
+        background: #dfb32f;
+    }
+
+    .eventpro-status-done .eventpro-status-dot {
+        background: #1f8a5f;
+    }
+
+    .reedcrm-reminder-type-choice.eventpro-status-todo:has(input:checked) {
+        border-color: #4d6468;
+        background: #f6faf8;
+        color: #1f3d42;
+    }
+
+    .reedcrm-reminder-type-choice.eventpro-status-running:has(input:checked) {
+        border-color: #dfb32f;
+        background: #fff8df;
+        color: #7a5c00;
+    }
+
+    .reedcrm-reminder-type-choice.eventpro-status-done:has(input:checked) {
+        border-color: #1f8a5f;
+        background: #e6f9ef;
+        color: #0f6b4c;
+    }
+}
+
+/* The App titles every field of its forms (the direct reminder, and the complete event form of
+ * reedcrm_pwa_relaunch_form.tpl.php with its shared note tab), where the desktop puts a picto in the box. The
+ * opportunity is already in the head of its page. */
+.pwa-relaunch-container {
+    .reedcrm-reminder-field {
+        margin-bottom: 16px;
+    }
+
+    .reedcrm-reminder-field > label:not(.reedcrm-reminder-box),
+    .eventpro-field-title {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        margin: 0 0 6px;
+        color: #325054;
+        font-size: 12px;
+        font-weight: 700;
+        letter-spacing: .02em;
+        text-transform: uppercase;
+    }
+
+    .reedcrm-reminder-label-picto {
+        width: 14px;
+        color: #8aa0a2;
+        font-size: 13px;
+        text-align: center;
+    }
+
+    .reedcrm-reminder-field .reedcrm-reminder-box {
+        min-height: 42px;
+        border-radius: 8px;
+
+        > input[type="text"] {
+            font-size: 16px;
+        }
+    }
+
+    // The date, its hour and the duration do not hold on one line of a phone: the duration goes under them
+    .reedcrm-reminder-field .reedcrm-reminder-date {
+        flex-wrap: wrap;
+        row-gap: 4px;
+        padding-top: 4px;
+
+        .reedcrm-event-duration {
+            flex: 0 0 100%;
+            padding-left: 0;
+            border-top: 1px solid #dde8e5;
+            border-left: 0;
+        }
+
+        #reminder_duration {
+            text-align: left;
+        }
+    }
+
+    .reedcrm-reminder-box-picto,
+    .eventpro-opp-context {
+        display: none;
     }
 }

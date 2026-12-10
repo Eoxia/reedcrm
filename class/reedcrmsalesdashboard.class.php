@@ -345,7 +345,7 @@ class ReedcrmSalesDashboard extends ReedcrmSalesIndicators
         $array['title']      = $langs->transnoentities('SalesToday') . $this->getScopeSuffix();
         $array['widgetName'] = $array['title'];
         $array['picto']      = 'fas fa-phone-alt';
-        $array['pictoColor'] = '#0D8AFF';
+        $array['pictoColor'] = '#014751';
 
         // Widget labels parameters
         $array['label'] = [
@@ -413,7 +413,7 @@ class ReedcrmSalesDashboard extends ReedcrmSalesIndicators
         $array['title']      = $langs->transnoentities('SalesGoalsOfPeriod', dol_strtolower($this->getPeriodValues()[$this->period])) . $this->getScopeSuffix();
         $array['widgetName'] = $array['title'];
         $array['picto']      = 'fas fa-bullseye';
-        $array['pictoColor'] = '#E9A00D';
+        $array['pictoColor'] = '#dfb32f';
 
         $array['label']       = [
             $langs->transnoentities('SalesCallsMade'),
@@ -494,7 +494,7 @@ class ReedcrmSalesDashboard extends ReedcrmSalesIndicators
         $array['title']      = $langs->transnoentities('SalesPipeline') . $this->getScopeSuffix();
         $array['widgetName'] = $array['title'];
         $array['picto']      = 'fas fa-funnel-dollar';
-        $array['pictoColor'] = '#32E592';
+        $array['pictoColor'] = '#1f8a5f';
 
         $array['label']       = [
             $langs->transnoentities('SalesOpenOpportunities'),
@@ -571,7 +571,7 @@ class ReedcrmSalesDashboard extends ReedcrmSalesIndicators
         $array['title']      = $langs->transnoentities('SalesConversion') . $this->getScopeSuffix();
         $array['widgetName'] = $array['title'];
         $array['picto']      = 'fas fa-exchange-alt';
-        $array['pictoColor'] = '#A1467E';
+        $array['pictoColor'] = '#4f3f9a';
 
         $array['label']   = [
             $form->textwithpicto($langs->transnoentities('SalesCallsPerOpportunity'), $langs->transnoentities('SalesCallsPerOpportunityDescription')),
@@ -615,7 +615,7 @@ class ReedcrmSalesDashboard extends ReedcrmSalesIndicators
         // Graph title parameters
         $array['title'] = $langs->transnoentities('SalesCallsPerDay') . $this->getScopeSuffix();
         $array['name']  = 'SalesCallsPerDay';
-        $array['picto'] = 'fontawesome_fa-phone-alt_fas_#3bbfa8';
+        $array['picto'] = 'fontawesome_fa-phone-alt_fas_#1f8a5f';
 
         // Graph parameters
         $array['width']      = '100%';
@@ -624,9 +624,9 @@ class ReedcrmSalesDashboard extends ReedcrmSalesIndicators
         $array['showlegend'] = 1;
         $array['dataset']    = $goals['calls_per_day'] > 0 ? 3 : 2;
 
-        $array['labels'] = [['label' => $langs->transnoentities('SalesCallsMade'), 'color' => '#0D8AFF']];
+        $array['labels'] = [['label' => $langs->transnoentities('SalesCallsMade'), 'color' => '#014751']];
         if ($goals['calls_per_day'] > 0) {
-            $array['labels'][] = ['label' => $langs->transnoentities('SalesGoal'), 'color' => '#E9A00D'];
+            $array['labels'][] = ['label' => $langs->transnoentities('SalesGoal'), 'color' => '#dfb32f'];
         }
 
         foreach ($this->getWorkingDays() as $day) {
@@ -654,7 +654,7 @@ class ReedcrmSalesDashboard extends ReedcrmSalesIndicators
         // Graph title parameters
         $array['title'] = $langs->transnoentities('SalesCallsPerWeek') . $this->getScopeSuffix();
         $array['name']  = 'SalesCallsPerWeek';
-        $array['picto'] = 'fontawesome_fa-calendar-week_fas_#3bbfa8';
+        $array['picto'] = 'fontawesome_fa-calendar-week_fas_#1f8a5f';
 
         // Graph parameters
         $array['width']      = '100%';
@@ -663,9 +663,9 @@ class ReedcrmSalesDashboard extends ReedcrmSalesIndicators
         $array['showlegend'] = 1;
         $array['dataset']    = $goals['calls_per_day'] > 0 ? 3 : 2;
 
-        $array['labels'] = [['label' => $langs->transnoentities('SalesCallsMade'), 'color' => '#0D8AFF']];
+        $array['labels'] = [['label' => $langs->transnoentities('SalesCallsMade'), 'color' => '#014751']];
         if ($goals['calls_per_day'] > 0) {
-            $array['labels'][] = ['label' => $langs->transnoentities('SalesGoal'), 'color' => '#E9A00D'];
+            $array['labels'][] = ['label' => $langs->transnoentities('SalesGoal'), 'color' => '#dfb32f'];
         }
 
         $currentWeekStart = $this->getWeekStart($this->now);
@@ -697,7 +697,7 @@ class ReedcrmSalesDashboard extends ReedcrmSalesIndicators
         // Graph title parameters
         $array['title'] = $langs->transnoentities('SalesSignaturesPerMonth') . $this->getScopeSuffix();
         $array['name']  = 'SalesSignaturesPerMonth';
-        $array['picto'] = 'fontawesome_fa-file-signature_fas_#3bbfa8';
+        $array['picto'] = 'fontawesome_fa-file-signature_fas_#1f8a5f';
 
         // Graph parameters
         $array['width']      = '100%';
@@ -707,9 +707,9 @@ class ReedcrmSalesDashboard extends ReedcrmSalesIndicators
         $array['dataset']    = 4;
 
         $array['labels'] = [
-            ['label' => $langs->transnoentities('SalesProposalsSigned'), 'color' => '#32E592'],
-            ['label' => $langs->transnoentities('SalesGoal'), 'color' => '#E9A00D'],
-            ['label' => $langs->transnoentities('SalesSignedAmount'), 'color' => '#A1467E']
+            ['label' => $langs->transnoentities('SalesProposalsSigned'), 'color' => '#1f8a5f'],
+            ['label' => $langs->transnoentities('SalesGoal'), 'color' => '#dfb32f'],
+            ['label' => $langs->transnoentities('SalesSignedAmount'), 'color' => '#4f3f9a']
         ];
 
         $links = [];
@@ -738,7 +738,7 @@ class ReedcrmSalesDashboard extends ReedcrmSalesIndicators
         // Graph title parameters
         $array['title'] = $langs->transnoentities('SalesFunnel') . $this->getScopeSuffix();
         $array['name']  = 'SalesFunnel';
-        $array['picto'] = 'fontawesome_fa-filter_fas_#3bbfa8';
+        $array['picto'] = 'fontawesome_fa-filter_fas_#1f8a5f';
 
         // Graph parameters
         $array['width']      = '100%';
@@ -747,7 +747,7 @@ class ReedcrmSalesDashboard extends ReedcrmSalesIndicators
         $array['showlegend'] = 0;
         $array['dataset']    = 2;
 
-        $array['labels'] = [['label' => $langs->transnoentities('Number'), 'color' => '#0D8AFF']];
+        $array['labels'] = [['label' => $langs->transnoentities('Number'), 'color' => '#014751']];
 
         $issued = array_filter($this->proposals, function ($proposal) {
             return $this->isInScope($proposal->fk_user) && $this->isInPeriod($proposal->date_valid);
@@ -775,7 +775,7 @@ class ReedcrmSalesDashboard extends ReedcrmSalesIndicators
         // Graph title parameters
         $array['title'] = $langs->transnoentities('SalesOpenOpportunitiesStatus') . $this->getScopeSuffix();
         $array['name']  = 'SalesOpenOpportunitiesStatus';
-        $array['picto'] = 'fontawesome_fa-project-diagram_fas_#3bbfa8';
+        $array['picto'] = 'fontawesome_fa-project-diagram_fas_#1f8a5f';
 
         // Graph parameters
         $array['width']      = '100%';
@@ -785,8 +785,8 @@ class ReedcrmSalesDashboard extends ReedcrmSalesIndicators
         $array['dataset']    = 3;
 
         $array['labels'] = [
-            ['label' => $langs->transnoentities('NbOfOpportunities'), 'color' => '#0D8AFF'],
-            ['label' => $langs->transnoentities('SalesWeightedPipeline'), 'color' => '#32E592']
+            ['label' => $langs->transnoentities('NbOfOpportunities'), 'color' => '#014751'],
+            ['label' => $langs->transnoentities('SalesWeightedPipeline'), 'color' => '#1f8a5f']
         ];
 
         $perStatus = [];
@@ -827,7 +827,7 @@ class ReedcrmSalesDashboard extends ReedcrmSalesIndicators
         // List title parameters
         $array['title'] = $langs->transnoentities('SalesTeamBoard');
         $array['name']  = 'SalesTeamBoard';
-        $array['picto'] = 'fontawesome_fa-users_fas_#3bbfa8';
+        $array['picto'] = 'fontawesome_fa-users_fas_#1f8a5f';
 
         // List parameters
         $array['type']   = 'list';
@@ -923,7 +923,7 @@ class ReedcrmSalesDashboard extends ReedcrmSalesIndicators
         // List title parameters
         $array['title'] = $langs->transnoentities('SalesTodoList') . $this->getScopeSuffix();
         $array['name']  = 'SalesTodoList';
-        $array['picto'] = 'fontawesome_fa-tasks_fas_#3bbfa8';
+        $array['picto'] = 'fontawesome_fa-tasks_fas_#1f8a5f';
 
         // List parameters
         $array['type']   = 'list';
@@ -990,7 +990,7 @@ class ReedcrmSalesDashboard extends ReedcrmSalesIndicators
         // List title parameters
         $array['title'] = $langs->transnoentities('SalesOpportunitiesToFollowUp') . $this->getScopeSuffix();
         $array['name']  = 'SalesOpportunitiesToFollowUp';
-        $array['picto'] = 'fontawesome_fa-bell_fas_#3bbfa8';
+        $array['picto'] = 'fontawesome_fa-bell_fas_#1f8a5f';
 
         // List parameters
         $array['type']   = 'list';
@@ -1040,7 +1040,7 @@ class ReedcrmSalesDashboard extends ReedcrmSalesIndicators
         // List title parameters
         $array['title'] = $langs->transnoentities('SalesPendingProposals') . $this->getScopeSuffix();
         $array['name']  = 'SalesPendingProposals';
-        $array['picto'] = 'fontawesome_fa-file-contract_fas_#3bbfa8';
+        $array['picto'] = 'fontawesome_fa-file-contract_fas_#1f8a5f';
 
         // List parameters
         $array['type']   = 'list';

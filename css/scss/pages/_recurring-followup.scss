@@ -22,27 +22,27 @@
   a {
     text-decoration: none;
     padding: 4px 10px;
-    border: 1px solid var(--colortopbordertitle1, #ccc);
+    border: 1px solid var(--colortopbordertitle1, #b8cac8);
     border-radius: 7px;
 
     &:hover {
-      border-color: #2f6f9f;
-      color: #2f6f9f;
+      border-color: #014751;
+      color: #014751;
     }
   }
 
   select {
     padding: 5px 9px;
-    border: 1px solid var(--colortopbordertitle1, #ccc);
+    border: 1px solid var(--colortopbordertitle1, #b8cac8);
     border-radius: 7px;
-    background: var(--colorbacklinepair2, #fff);
+    background: var(--colorbacklinepair2, #ffffff);
     font-size: .95em;
     font-weight: 600;
     color: inherit;
     cursor: pointer;
 
     &:hover {
-      border-color: #2f6f9f;
+      border-color: #014751;
     }
   }
 }
@@ -63,9 +63,9 @@
   position: relative;
   overflow: hidden;
   padding: 10px 12px;
-  border: 1px solid var(--colortopbordertitle1, #ddd);
+  border: 1px solid var(--colortopbordertitle1, #cddbd8);
   border-radius: 8px;
-  background: var(--colorbacklinepair2, #fff);
+  background: var(--colorbacklinepair2, #ffffff);
 
   &:before {
     content: "";
@@ -74,11 +74,11 @@
     top: 0;
     bottom: 0;
     width: 3px;
-    background: #2f6f9f;
+    background: #014751;
   }
 
   &.warn:before {
-    background: #c8871a;
+    background: #dfb32f;
   }
 
   &.crit:before {
@@ -86,12 +86,12 @@
   }
 
   &.good:before {
-    background: #2e9e6c;
+    background: #1f8a5f;
   }
 
   .k {
     font-size: .82em;
-    color: #777;
+    color: #4c6367;
     font-weight: 600;
   }
 
@@ -102,7 +102,7 @@
   }
 
   &.warn .v {
-    color: #c8871a;
+    color: #7a5c00;
   }
 
   &.crit .v {
@@ -110,7 +110,7 @@
   }
 
   &.good .v {
-    color: #2e9e6c;
+    color: #1f8a5f;
   }
 }
 
@@ -118,16 +118,16 @@
   overflow: hidden;
   margin: 8px 0 14px;
   padding: 12px 14px;
-  border: 1px solid var(--colortopbordertitle1, #ddd);
+  border: 1px solid var(--colortopbordertitle1, #cddbd8);
   border-radius: 8px;
-  background: var(--colorbacklinepair2, #fff);
+  background: var(--colorbacklinepair2, #ffffff);
 }
 
 .rcf-charttitle {
   margin-bottom: 8px;
   font-weight: 600;
   font-size: .9em;
-  color: #555;
+  color: #2f4d51;
 }
 
 .rcf-canvaswrap {
@@ -152,15 +152,15 @@
   white-space: nowrap;
 
   &.done {
-    background: #e6f5ee;
-    color: #1b7048;
-    border-color: #a9dcc5;
+    background: #e6f9ef;
+    color: #0f6b4c;
+    border-color: #94ecbe;
   }
 
   &.todo {
-    background: #fdf3e0;
-    color: #8f5c0d;
-    border-color: #f0d3a0;
+    background: #fff8df;
+    color: #7a5c00;
+    border-color: #ffeeb4;
   }
 
   &.late {
@@ -176,12 +176,12 @@
   color: inherit;
 
   &:hover {
-    border-color: #2f6f9f;
+    border-color: #014751;
   }
 }
 
 .rcf-tileon {
-  box-shadow: 0 0 0 2px #2f6f9f inset;
+  box-shadow: 0 0 0 2px #014751 inset;
 }
 
 .rcf-mvt {
@@ -193,12 +193,12 @@
 
 .rcf-mvtbox {
   overflow: hidden;
-  border: 1px solid var(--colortopbordertitle1, #ddd);
+  border: 1px solid var(--colortopbordertitle1, #cddbd8);
   border-radius: 8px;
-  background: var(--colorbacklinepair2, #fff);
+  background: var(--colorbacklinepair2, #ffffff);
 
   &.in .rcf-mvthead {
-    color: #2e9e6c;
+    color: #1f8a5f;
   }
 
   &.out .rcf-mvthead {
@@ -212,7 +212,7 @@
 
   td {
     padding: 5px 12px;
-    border-top: 1px solid var(--colortopbordertitle1, #f0f0f0);
+    border-top: 1px solid var(--colortopbordertitle1, #e7f0ed);
     font-size: .92em;
 
     &.a {
@@ -229,7 +229,7 @@
   align-items: center;
   gap: 10px;
   padding: 9px 12px;
-  border-bottom: 1px solid var(--colortopbordertitle1, #eee);
+  border-bottom: 1px solid var(--colortopbordertitle1, #e4edea);
   font-weight: 600;
 
   .amt {

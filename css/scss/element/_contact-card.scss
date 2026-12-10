@@ -1,0 +1,346 @@
+// Opportunity list (saturne_list.php, object_type project): the Coordonnées column as a business card with its
+// Email / Call / SMS actions, the Map column (thumbnail of the map centred on the opportunity), the Description
+// column and the voice note. Text of at least 12px, everywhere in these cells
+
+$bizcard-accent:       #014751;
+$bizcard-accent-hover: #012a30;
+$bizcard-text:       #102b2f;
+$bizcard-soft:       #325054;
+$bizcard-faint:      #8aa0a2;
+$bizcard-border:     #dde8e5;
+// Hover of a value edited in place: the teal of the fields of the project card (_project-banner-card.scss)
+$bizcard-edit-hover: #014751;
+
+// Initials on a pale tint, in the dark shade of the same colour, like the pills of the relaunch widget
+$bizcard-avatar-colors: (
+    (#f1f9f5, #014751),
+    (#e6f9ef, #0f6b4c),
+    (#f3efff, #4f3f9a),
+    (#e4f1f2, #2c6a6e),
+    (#fff8df, #7a5c00),
+    (#fdeceb, #a8322a),
+    (#eaf2ef, #1f3d42),
+    (#fbeef6, #8f3f74)
+);
+
+// Frame of the relaunch widget of the column next door (.reedcrm-relaunch-wrapper): the two read as one family
+.reedcrm-bizcard {
+    display: inline-flex;
+    align-items: center;
+    gap: 9px;
+    width: 330px;
+    max-width: 100%;
+    padding: 4px 4px 4px 6px;
+    border: 1px solid $bizcard-border;
+    border-radius: 6px;
+    background: #f1f9f5;
+    font-size: 12px;
+    text-align: left;
+    vertical-align: middle;
+}
+
+.reedcrm-bizcard-avatar {
+    flex-shrink: 0;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 34px;
+    height: 34px;
+    overflow: hidden;
+    border-radius: 6px;
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: 0.3px;
+    user-select: none;
+
+    @for $index from 1 through length($bizcard-avatar-colors) {
+        $pair: nth($bizcard-avatar-colors, $index);
+        &.reedcrm-bizcard-avatar-c#{$index - 1} {
+            background: nth($pair, 1);
+            color: nth($pair, 2);
+        }
+    }
+
+    &.reedcrm-bizcard-avatar-logo {
+        border: 1px solid $bizcard-border;
+        background: #ffffff;
+
+        img {
+            width: 100%;
+            height: 100%;
+            object-fit: contain;
+        }
+    }
+}
+
+.reedcrm-bizcard-body {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 1px;
+    min-width: 0;
+    line-height: 16px;
+}
+
+.reedcrm-bizcard-name {
+    overflow: hidden;
+    color: $bizcard-text;
+    font-size: 13px;
+    font-weight: 600;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.reedcrm-bizcard-line {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+    color: $bizcard-soft;
+    font-size: 12px;
+    white-space: nowrap;
+}
+
+.reedcrm-bizcard-item {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    min-width: 0;
+
+    > i {
+        flex-shrink: 0;
+        color: #afc2c1;
+        font-size: 10px;
+    }
+
+    &.reedcrm-bizcard-phone {
+        flex-shrink: 0;
+    }
+
+    &.reedcrm-bizcard-email,
+    &.reedcrm-bizcard-website {
+        flex: 1;
+    }
+
+    // An empty website takes no room: its span stays for the inline editor, which posts the five values together
+    &.reedcrm-bizcard-website.is-empty {
+        display: none;
+    }
+}
+
+// Editable in place: no underline at rest, the text turns teal when hovered, as on the project card (a grey
+// background read as a disabled value)
+.reedcrm-bizcard-value {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+
+    &.inline-edit-contact {
+        margin: 0 -3px;
+        padding: 0 3px;
+        border-radius: 3px;
+        cursor: text;
+        transition: color .15s;
+
+        &:hover,
+        &:hover .reedcrm-bizcard-placeholder {
+            color: $bizcard-edit-hover;
+        }
+    }
+}
+
+.reedcrm-bizcard-placeholder {
+    color: $bizcard-faint;
+    font-style: italic;
+    font-weight: normal;
+}
+
+// Actions: one pale pill split in three, like a segment of the relaunch widget with its "+"
+.reedcrm-bizcard-actions {
+    flex-shrink: 0;
+    display: inline-flex;
+    align-self: stretch;
+    overflow: hidden;
+    border-radius: 6px;
+    background: #eaf2ef;
+}
+
+// a.: eldy colours every a:link, a class alone would lose
+.reedcrm-bizcard a.reedcrm-bizcard-action {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 28px;
+    min-height: 30px;
+    font-size: 13px;
+    text-decoration: none;
+    transition: background-color 0.15s ease;
+
+    & + .reedcrm-bizcard-action {
+        border-left: 1px solid rgba(1, 42, 48, .07);
+    }
+
+    &:hover,
+    &:focus-visible {
+        background: rgba(1, 42, 48, .08);
+        text-decoration: none;
+    }
+
+    &:focus-visible {
+        outline: 2px solid #014751;
+        outline-offset: -2px;
+    }
+
+    // Colours of the types of the relaunch widget and of the CardPro: call teal, email green, other lavender
+    &.reedcrm-bizcard-action-email {
+        color: #0f6b4c;
+    }
+
+    &.reedcrm-bizcard-action-call {
+        color: #014751;
+    }
+
+    &.reedcrm-bizcard-action-sms {
+        color: #7864c4;
+    }
+
+    // No value: grey, the click opens the inline editor of the missing field
+    &.is-empty {
+        color: #baccc9;
+    }
+}
+
+// Map column: a 96 x 66 window on a 3 x 3 grid of 256 px tiles. The grid is shifted so that the point falls in the
+// middle of the window: --map-sx / --map-sy are the position of the point in its tile, in steps of 16 px, and
+// --map-dx / --map-dy the slot of the tile around the one that holds the point (reedcrm_map_thumbnail_tiles())
+.reedcrm-plist-map {
+    position: relative;
+    display: block;
+    width: 96px;
+    height: 66px;
+    margin: 0 auto;
+    overflow: hidden;
+    border: 1px solid $bizcard-border;
+    border-radius: 6px;
+    background: #e3edea;
+    text-decoration: none;
+    transition: box-shadow 0.15s ease;
+
+    &:hover {
+        box-shadow: 0 0 0 2px $bizcard-accent-hover;
+        text-decoration: none;
+    }
+
+    @for $step from 0 through 15 {
+        &.reedcrm-plist-map-sx#{$step} {
+            --map-sx: #{$step};
+        }
+        &.reedcrm-plist-map-sy#{$step} {
+            --map-sy: #{$step};
+        }
+    }
+}
+
+.reedcrm-plist-map-tile {
+    position: absolute;
+    left: calc(40px - var(--map-sx, 0) * 16px + var(--map-dx, 0) * 256px);
+    top: calc(25px - var(--map-sy, 0) * 16px + var(--map-dy, 0) * 256px);
+    width: 256px;
+    height: 256px;
+    max-width: none;
+    pointer-events: none;
+
+    @for $column from 0 through 2 {
+        @for $row from 0 through 2 {
+            &.reedcrm-plist-map-tile-c#{$column}r#{$row} {
+                --map-dx: #{$column - 1};
+                --map-dy: #{$row - 1};
+            }
+        }
+    }
+}
+
+// The tip of the marker on the point
+.reedcrm-plist-map-pin {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    transform: translate(-50%, -100%);
+    color: #e11d48;
+    font-size: 22px;
+    filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.45));
+    pointer-events: none;
+}
+
+.reedcrm-plist-map-label {
+    position: absolute;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    padding: 1px 4px;
+    overflow: hidden;
+    background: rgba(1, 42, 48, 0.68);
+    color: #ffffff;
+    font-size: 12px;
+    line-height: 16px;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.reedcrm-plist-map-empty {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    border-style: dashed;
+    border-color: #c2d3d0;
+    background: #f6faf8;
+    color: $bizcard-faint;
+
+    &:hover {
+        box-shadow: none;
+    }
+
+    i {
+        font-size: 16px;
+    }
+
+    .reedcrm-plist-map-label {
+        position: static;
+        padding: 0 4px;
+        background: none;
+        color: $bizcard-soft;
+        line-height: 1.2;
+        text-align: center;
+        white-space: normal;
+    }
+}
+
+// Description column: three lines, the whole text in the tooltip
+.reedcrm-plist-description {
+    display: -webkit-box;
+    max-width: 300px;
+    overflow: hidden;
+    color: $bizcard-text;
+    font-size: 12px;
+    line-height: 1.4;
+    white-space: normal;
+    word-break: break-word;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 3;
+}
+
+// Voice note of the list: teal play button, like the actions of the business card
+.reedcrm-vocal-cell .reedcrm-vocal-player.reedcrm-vocal-player-purple {
+    background-color: $bizcard-accent;
+
+    &:hover {
+        background-color: $bizcard-accent-hover;
+    }
+
+    .reedcrm-vocal-time {
+        font-size: 12px;
+    }
+}

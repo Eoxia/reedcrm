@@ -1,5 +1,5 @@
 .quickcreation-frontend {
-    background: #f8fafc; /* Very soft background */
+    background: #f6faf8; /* Very soft background */
     min-height: 100vh;
     padding: 40px 15px;
 
@@ -8,12 +8,17 @@
         margin: 0 auto !important;
     }
 
+    /* "Install the application" banner of Saturne, above the form */
+    .saturne-pwa-install {
+        margin-bottom: 15px;
+    }
+
     .quickcreation-form-container {
         background: #ffffff;
         padding: 30px;
         border-radius: 8px;
         box-shadow: 0 4px 20px rgba(0,0,0,0.05);
-        border: 1px solid #e2e8f0;
+        border: 1px solid #dde8e5;
 
         @keyframes recordingPulse {
             0% { transform: scale(1); box-shadow: 0 0 0 0 rgba(231, 76, 60, 0.7); background-color: #e74c3c; }
@@ -33,7 +38,7 @@
 
         .button-add {
             width: 100%;
-            background-color: #3498db;
+            background-color: #014751;
             color: white;
             border: none;
             padding: 15px;
@@ -44,7 +49,7 @@
             transition: background-color 0.3s;
             
             &:hover {
-                background-color: #2980b9;
+                background-color: #014751;
             }
         }
     }
@@ -62,7 +67,7 @@
             margin-bottom: 5px;
             font-weight: 600;
             font-size: 13px;
-            color: #34495e;
+            color: #244247;
         }
 
         input[type="text"],
@@ -74,7 +79,7 @@
         select {
             width: 100%;
             padding: 10px;
-            border: 1px solid #ccc;
+            border: 1px solid #b8cac8;
             border-radius: 4px;
             box-sizing: border-box;
             font-size: 13px;
@@ -83,7 +88,7 @@
             transition: border-color 0.2s;
             
             &:focus {
-                border-color: #3498db;
+                border-color: #014751;
                 outline: none;
             }
         }
@@ -108,7 +113,7 @@
                 position: absolute;
                 left: 10px;
                 font-weight: bold;
-                color: #333;
+                color: #143034;
                 pointer-events: none;
             }
 
@@ -134,7 +139,7 @@
                     margin-bottom: 5px;
                     font-size: 13px;
                     font-weight: 600;
-                    color: #333;
+                    color: #143034;
                     text-align: left;
                 }
 
@@ -150,14 +155,14 @@
             }
 
             .btn-orange {
-                background-color: #f39c12;
+                background-color: #dfb32f;
                 color: white;
                 border: none;
                 cursor: pointer;
                 transition: background-color 0.2s;
 
                 &:hover {
-                    background-color: #e67e22;
+                    background-color: #c79d22;
                 }
 
                 img, svg, i, span.fas {
@@ -167,30 +172,30 @@
             }
 
             .btn-secondary {
-                background-color: #6C6AA8; 
+                background-color: #014751; 
                 color: white;
                 border: none;
                 cursor: pointer;
                 transition: background-color 0.2s;
 
                 &:hover {
-                    background-color: #55538e;
+                    background-color: #014751;
                 }
             }
 
             .file-paste-zone {
-                border: 2px dashed #bdc3c7;
-                background-color: #f8f9fc;
+                border: 2px dashed #aec1bf;
+                background-color: #f6faf8;
                 transition: all 0.3s;
 
                 &:hover {
-                    border-color: #3498db;
-                    background-color: #e8f4f8;
+                    border-color: #014751;
+                    background-color: #e7f0ed;
                 }
             }
 
             .btn-submit-purple {
-                background-color: #9b59b6;
+                background-color: #014751;
                 color: white;
                 border: none;
                 cursor: pointer;
@@ -199,7 +204,7 @@
                 transition: background-color 0.3s;
 
                 &:hover {
-                    background-color: #8e44ad;
+                    background-color: #012a30;
                 }
             }
 

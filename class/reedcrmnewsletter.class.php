@@ -96,6 +96,27 @@ class ReedcrmNewsletter extends SaturneObject
     public const THIRDPARTY_PROSPECT = 'prospect';
 
     /**
+     * Sources of the recipients added by hand (tab "Recipients"), as the selectors of the emailings of Dolibarr
+     */
+    public const SOURCE_CONTACT    = 'contact';
+    public const SOURCE_THIRDPARTY = 'thirdparty';
+    // The name, first name and email typed on the ReedCRM projects (opportunities), not their contacts
+    public const SOURCE_PROJECT    = 'project';
+    public const SOURCE_CALLLIST   = 'calllist';
+    public const SOURCE_MANUAL     = 'manual';
+    public const SOURCE_FILE       = 'file';
+
+    /**
+     * Most recipients added at once: beyond, the page would run out of time
+     */
+    public const MAX_ADDED_AT_ONCE = 20000;
+
+    /**
+     * Largest file of addresses read, in megabytes
+     */
+    public const MAX_FILE_MB = 5;
+
+    /**
      * Where a recipient stands on a newsletter sent after the creation, see getRecipientState()
      */
     public const RECIPIENT_SENT     = 'sent';
@@ -448,7 +469,12 @@ class ReedcrmNewsletter extends SaturneObject
         $this->ref    = '';
         $this->status = self::STATUS_DRAFT;
 
-        return $this->create($user);
+        $result = $this->create($user);
+        if ($result > 0) {
+            $source->copyListedRecipients($this->id);
+        }
+
+        return $result;
     }
 
     /**
@@ -674,6 +700,8 @@ class ReedcrmNewsletter extends SaturneObject
             $this->errors = $next->errors;
             return -1;
         }
+        // The list of the month goes on with the next one
+        $this->copyListedRecipients((int) $next->id);
         $created = true;
 
         return (int) $next->id;
@@ -1190,26 +1218,31 @@ class ReedcrmNewsletter extends SaturneObject
 
     /**
      * Recipients of the newsletter: the contacts carrying one of its tags, or the contacts of the projects carrying
-     * one of its tags. Unsubscribed addresses are left out, and an address gets one mail (a reminder on projects
-     * one per project, as its text speaks of the project)
+     * one of its tags, then the recipients added by hand on its tab "Recipients". Unsubscribed addresses are left
+     * out, and an address gets one mail (a reminder on projects one per project, as its text speaks of the project)
      *
      * @param  int   $limit 0 = all, else the number of recipients wanted
      * @return array        List of [email, firstname, lastname, civility, fk_contact, fk_soc, thirdparty_name, fk_project, project_ref, project_title, date_creation, dedupe_key]
-     *                      date_creation: creation of the contact, or of the project for the projects
+     *                      date_creation: creation of the contact, or of the project for the projects; for a recipient
+     *                      added by hand (listed = 1), the date it was added
      */
     public function getRecipients(int $limit = 0): array
     {
         $this->excluded = ['unsubscribed' => 0, 'noemail' => 0];
 
-        $tagIds = $this->getTagIdsWithDescendants();
-        if (empty($tagIds)) {
-            return [];
+        $recipients = [];
+        $tagIds     = $this->getTagIdsWithDescendants();
+        if (!empty($tagIds)) {
+            if ($this->target_type === self::TARGET_PROJECT) {
+                $recipients = $this->fetchProjectRecipients($tagIds);
+            } else {
+                $recipients = $this->fetchContactRecipients($tagIds);
+            }
         }
-
-        if ($this->target_type === self::TARGET_PROJECT) {
-            $recipients = $this->fetchProjectRecipients($tagIds);
-        } else {
-            $recipients = $this->fetchContactRecipients($tagIds);
+        // The narrower targeting is for the tags: a recipient added by hand was chosen one by one
+        $recipients = array_merge($recipients, $this->fetchListRecipients());
+        if (empty($recipients)) {
+            return [];
         }
 
         $unsubscribed = $this->fetchUnsubscribedEmails(array_column($recipients, 'email'));
@@ -1474,6 +1507,320 @@ class ReedcrmNewsletter extends SaturneObject
         }
 
         return $recipients;
+    }
+
+    /**
+     * Recipients added by hand, in the format of getRecipients(). The third party and the civility are read from
+     * their cards; the address and the name are the ones added, as in the emailings of Dolibarr
+     *
+     * @return array Recipients
+     */
+    protected function fetchListRecipients(): array
+    {
+        if ($this->id <= 0) {
+            return [];
+        }
+
+        $sql  = 'SELECT t.email, t.firstname, t.lastname, t.fk_contact, t.fk_soc, t.fk_project, t.date_creation,';
+        $sql .= ' sp.civility, s.nom as thirdparty_name, p.ref as project_ref, p.title as project_title, p.dateo, p.datee';
+        $sql .= ' FROM ' . MAIN_DB_PREFIX . 'reedcrm_newsletter_target as t';
+        $sql .= ' LEFT JOIN ' . MAIN_DB_PREFIX . 'socpeople as sp ON sp.rowid = t.fk_contact';
+        $sql .= ' LEFT JOIN ' . MAIN_DB_PREFIX . 'societe as s ON s.rowid = t.fk_soc';
+        $sql .= ' LEFT JOIN ' . MAIN_DB_PREFIX . 'projet as p ON p.rowid = t.fk_project';
+        $sql .= ' WHERE t.fk_newsletter = ' . ((int) $this->id);
+        $sql .= ' ORDER BY t.lastname, t.firstname, t.rowid';
+
+        $resql = $this->db->query($sql);
+        if (!$resql) {
+            $this->error = $this->db->lasterror();
+            return [];
+        }
+
+        $recipients = [];
+        while ($obj = $this->db->fetch_object($resql)) {
+            $recipient = [
+                'email'           => (string) $obj->email,
+                'firstname'       => (string) $obj->firstname,
+                'lastname'        => (string) $obj->lastname,
+                'civility'        => (string) $obj->civility,
+                'fk_contact'      => (int) $obj->fk_contact,
+                'fk_soc'          => (int) $obj->fk_soc,
+                'thirdparty_name' => (string) $obj->thirdparty_name,
+                'fk_project'      => !empty($obj->project_ref) ? (int) $obj->fk_project : 0,
+                'project_ref'     => (string) $obj->project_ref,
+                'project_title'   => (string) $obj->project_title,
+                // After the creation, a recipient added by hand counts from the day he was added
+                'date_creation'   => (int) $this->db->jdate($obj->date_creation),
+                'listed'          => 1,
+            ];
+            if (!empty($obj->project_ref)) {
+                $recipient['project_date_start'] = (int) $this->db->jdate($obj->dateo);
+                $recipient['project_date_end']   = (int) $this->db->jdate($obj->datee);
+            }
+            $recipients[] = $recipient;
+        }
+        $this->db->free($resql);
+
+        return $recipients;
+    }
+
+    /**
+     * SQL of the recipients added by hand of the tab, with a search on the address and the names
+     *
+     * @param  string    $search Text searched, '' = all
+     * @param  User|null $user   Only the lines this user may see, see getPerimeterSql(); null = all
+     * @return string            SQL from FROM
+     */
+    protected function getListedRecipientsSql(string $search, ?User $user): string
+    {
+        $sql  = ' FROM ' . MAIN_DB_PREFIX . 'reedcrm_newsletter_target as t';
+        $sql .= ' LEFT JOIN ' . MAIN_DB_PREFIX . 'societe as s ON s.rowid = t.fk_soc';
+        $sql .= ' LEFT JOIN ' . MAIN_DB_PREFIX . 'projet as pj ON pj.rowid = t.fk_project';
+        $sql .= ' WHERE t.fk_newsletter = ' . ((int) $this->id);
+        if ($search !== '') {
+            $sql .= natural_search(['t.email', 't.lastname', 't.firstname', 's.nom', 'pj.ref', 'pj.title'], $search);
+        }
+        $sql .= $user !== null ? self::getPerimeterSql($user, 't.fk_soc') : '';
+
+        return $sql;
+    }
+
+    /**
+     * Number of recipients added by hand
+     *
+     * @param  string    $search Text searched, '' = all
+     * @param  User|null $user   Only the lines this user may see; null = all
+     * @return int
+     */
+    public function countListedRecipients(string $search = '', ?User $user = null): int
+    {
+        if ($this->id <= 0) {
+            return 0;
+        }
+
+        $resql = $this->db->query('SELECT COUNT(t.rowid) as nb' . $this->getListedRecipientsSql($search, $user));
+        if (!$resql) {
+            return 0;
+        }
+        $obj = $this->db->fetch_object($resql);
+        $this->db->free($resql);
+
+        return $obj ? (int) $obj->nb : 0;
+    }
+
+    /**
+     * Recipients added by hand, as the tab lists them: by name, with where they come from
+     *
+     * @param  string    $search Text searched, '' = all
+     * @param  int       $limit  Number of lines, 0 = all
+     * @param  int       $offset First line
+     * @param  User|null $user   Only the lines this user may see; null = all
+     * @return array             [rowid, email, firstname, lastname, fk_contact, fk_soc, thirdparty_name, fk_project, project_ref, source_type, source_id, date_creation, fk_user_creat]
+     */
+    public function fetchListedRecipients(string $search = '', int $limit = 0, int $offset = 0, ?User $user = null): array
+    {
+        if ($this->id <= 0) {
+            return [];
+        }
+
+        $sql  = 'SELECT t.rowid, t.email, t.firstname, t.lastname, t.fk_contact, t.fk_soc, t.fk_project, t.source_type, t.source_id, t.date_creation, t.fk_user_creat, s.nom as thirdparty_name, pj.ref as project_ref';
+        $sql .= $this->getListedRecipientsSql($search, $user);
+        $sql .= ' ORDER BY t.lastname, t.firstname, t.email, t.rowid';
+        $sql .= $limit > 0 ? $this->db->plimit($limit, $offset) : '';
+
+        $lines = [];
+        $resql = $this->db->query($sql);
+        if ($resql) {
+            while ($obj = $this->db->fetch_object($resql)) {
+                $lines[] = [
+                    'rowid'           => (int) $obj->rowid,
+                    'email'           => (string) $obj->email,
+                    'firstname'       => (string) $obj->firstname,
+                    'lastname'        => (string) $obj->lastname,
+                    'fk_contact'      => (int) $obj->fk_contact,
+                    'fk_soc'          => (int) $obj->fk_soc,
+                    'thirdparty_name' => (string) $obj->thirdparty_name,
+                    'fk_project'      => (int) $obj->fk_project,
+                    'project_ref'     => (string) $obj->project_ref,
+                    'source_type'     => (string) $obj->source_type,
+                    'source_id'       => (int) $obj->source_id,
+                    'date_creation'   => (int) $this->db->jdate($obj->date_creation),
+                    'fk_user_creat'   => (int) $obj->fk_user_creat,
+                ];
+            }
+            $this->db->free($resql);
+        }
+
+        return $lines;
+    }
+
+    /**
+     * Where each recipient added by hand stands, on a newsletter sent after the creation. The recipient read is the one
+     * the sending mails: an address the tags give too counts from the creation of its contact (or of its project), not
+     * from the day it was added
+     *
+     * @param  array $lines      Lines of the tab, see fetchListedRecipients()
+     * @param  array $recipients Recipients of the sending, see getRecipients()
+     * @param  int   $now        Current date
+     * @return array             [line id => state of getRecipientState() + by_tags (1 when the tags give the address)];
+     *                           none for an address that gets no mail (unsubscribed, not valid)
+     */
+    public function getListedRecipientStates(array $lines, array $recipients, int $now): array
+    {
+        if (empty($lines) || empty($recipients)) {
+            return [];
+        }
+
+        $byKey     = array_column($recipients, null, 'dedupe_key');
+        $sendLines = $this->fetchSendLines();
+        $states    = [];
+        foreach ($lines as $line) {
+            // As fetchListRecipients(): the project of a line counts only while it exists
+            $key = $this->getDedupeKey(['email' => $line['email'], 'fk_project' => $line['project_ref'] !== '' ? $line['fk_project'] : 0]);
+            if (!isset($byKey[$key])) {
+                continue;
+            }
+            $states[$line['rowid']] = $this->getRecipientState($byKey[$key], $now, $sendLines) + ['by_tags' => empty($byKey[$key]['listed']) ? 1 : 0];
+        }
+
+        return $states;
+    }
+
+    /**
+     * Add recipients by hand. An address already in the list, unsubscribed or not valid is not added
+     *
+     * @param  array  $rows       Rows of a source: [email, firstname, lastname, fk_contact, fk_soc, fk_project]
+     * @param  User   $user       User adding
+     * @param  string $sourceType SOURCE_*
+     * @param  int    $sourceId   The call list for SOURCE_CALLLIST
+     * @return array              [added, already, unsubscribed, invalid], or [error] when the list cannot be written
+     */
+    public function addListedRecipients(array $rows, User $user, string $sourceType, int $sourceId = 0): array
+    {
+        $result = ['added' => 0, 'already' => 0, 'unsubscribed' => 0, 'invalid' => 0];
+        if ($this->id <= 0 || empty($rows)) {
+            return $result;
+        }
+
+        // The addresses already listed, whatever their case
+        $existing = [];
+        $resql    = $this->db->query('SELECT LOWER(email) as email FROM ' . MAIN_DB_PREFIX . 'reedcrm_newsletter_target WHERE fk_newsletter = ' . ((int) $this->id));
+        if ($resql) {
+            while ($obj = $this->db->fetch_object($resql)) {
+                $existing[$obj->email] = true;
+            }
+            $this->db->free($resql);
+        }
+        $unsubscribed = $this->fetchUnsubscribedEmails(array_column($rows, 'email'));
+
+        $now = $this->db->idate(dol_now());
+        $this->db->begin();
+        foreach ($rows as $row) {
+            $email = trim((string) ($row['email'] ?? ''));
+            $key   = dol_strtolower($email);
+            if (!isValidEmail($email) || dol_strlen($email) > 255) {
+                $result['invalid']++;
+                continue;
+            }
+            if (isset($existing[$key])) {
+                $result['already']++;
+                continue;
+            }
+            if (isset($unsubscribed[$key])) {
+                $result['unsubscribed']++;
+                continue;
+            }
+
+            $sql  = 'INSERT INTO ' . MAIN_DB_PREFIX . 'reedcrm_newsletter_target';
+            $sql .= ' (entity, fk_newsletter, email, lastname, firstname, fk_contact, fk_soc, fk_project, source_type, source_id, date_creation, fk_user_creat)';
+            $sql .= ' VALUES (' . ((int) $this->entity) . ', ' . ((int) $this->id);
+            $sql .= ", '" . $this->db->escape($email) . "'";
+            $sql .= ", '" . $this->db->escape(dol_trunc((string) ($row['lastname'] ?? ''), 255, 'right', 'UTF-8', 1)) . "'";
+            $sql .= ", '" . $this->db->escape(dol_trunc((string) ($row['firstname'] ?? ''), 255, 'right', 'UTF-8', 1)) . "'";
+            $sql .= ', ' . (!empty($row['fk_contact']) ? (int) $row['fk_contact'] : 'NULL');
+            $sql .= ', ' . (!empty($row['fk_soc']) ? (int) $row['fk_soc'] : 'NULL');
+            $sql .= ', ' . (!empty($row['fk_project']) ? (int) $row['fk_project'] : 'NULL');
+            $sql .= ", '" . $this->db->escape($sourceType) . "'";
+            $sql .= ', ' . ($sourceId > 0 ? $sourceId : 'NULL');
+            $sql .= ", '" . $now . "', " . ((int) $user->id) . ')';
+            if (!$this->db->query($sql)) {
+                $this->error = $this->db->lasterror();
+                $this->db->rollback();
+                return ['error' => $this->error];
+            }
+            $existing[$key] = true;
+            $result['added']++;
+        }
+        $this->db->commit();
+
+        return $result;
+    }
+
+    /**
+     * Remove a recipient added by hand, when the user may see it
+     *
+     * @param  int  $lineId Line of the list
+     * @param  User $user   User removing
+     * @return int          1 if removed, 0 if not found, < 0 if KO
+     */
+    public function removeListedRecipient(int $lineId, User $user): int
+    {
+        $sql  = 'DELETE FROM ' . MAIN_DB_PREFIX . 'reedcrm_newsletter_target';
+        $sql .= ' WHERE rowid = ' . $lineId . ' AND fk_newsletter = ' . ((int) $this->id);
+        $sql .= self::getPerimeterSql($user, 'fk_soc');
+        $resql = $this->db->query($sql);
+        if (!$resql) {
+            $this->error = $this->db->lasterror();
+            return -1;
+        }
+
+        return $this->db->affected_rows($resql) > 0 ? 1 : 0;
+    }
+
+    /**
+     * Empty the list of the recipients added by hand: the lines the user may see, the others stay
+     *
+     * @param  User $user User emptying
+     * @return int        Number of lines removed, < 0 if KO
+     */
+    public function clearListedRecipients(User $user): int
+    {
+        $sql  = 'DELETE FROM ' . MAIN_DB_PREFIX . 'reedcrm_newsletter_target';
+        $sql .= ' WHERE fk_newsletter = ' . ((int) $this->id);
+        $sql .= self::getPerimeterSql($user, 'fk_soc');
+        $resql = $this->db->query($sql);
+        if (!$resql) {
+            $this->error = $this->db->lasterror();
+            return -1;
+        }
+
+        return (int) $this->db->affected_rows($resql);
+    }
+
+    /**
+     * The recipients added by hand go with a clone and with the next edition, with the date they were added
+     *
+     * @param  int $toId Newsletter receiving the list
+     * @return int       Number of lines copied, < 0 if KO
+     */
+    public function copyListedRecipients(int $toId): int
+    {
+        if ($this->id <= 0 || $toId <= 0) {
+            return 0;
+        }
+
+        $sql  = 'INSERT INTO ' . MAIN_DB_PREFIX . 'reedcrm_newsletter_target';
+        $sql .= ' (entity, fk_newsletter, email, lastname, firstname, fk_contact, fk_soc, fk_project, source_type, source_id, date_creation, fk_user_creat)';
+        $sql .= ' SELECT entity, ' . $toId . ', email, lastname, firstname, fk_contact, fk_soc, fk_project, source_type, source_id, date_creation, fk_user_creat';
+        $sql .= ' FROM ' . MAIN_DB_PREFIX . 'reedcrm_newsletter_target WHERE fk_newsletter = ' . ((int) $this->id);
+        $resql = $this->db->query($sql);
+        if (!$resql) {
+            $this->error = $this->db->lasterror();
+            dol_syslog(__METHOD__ . ' ' . $this->error, LOG_ERR);
+            return -1;
+        }
+
+        return (int) $this->db->affected_rows($resql);
     }
 
     /**

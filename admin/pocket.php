@@ -146,7 +146,7 @@ print load_fiche_titre($title, $linkback, 'reedcrm_color@reedcrm');
 
 // Configuration header
 $head = reedcrm_admin_prepare_head();
-print dol_get_fiche_head($head, 'pocket', $title, -1, 'reedcrm_color@reedcrm');
+print saturne_get_tabs_head($head, 'pocket', $title, 'reedcrm_color@reedcrm');
 
 $pocketFormUrl = $_SERVER['PHP_SELF'];
 require_once __DIR__ . '/../core/tpl/reedcrm_pocket_account_setup.tpl.php';

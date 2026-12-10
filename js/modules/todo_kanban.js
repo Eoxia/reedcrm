@@ -125,11 +125,66 @@ window.reedcrm.todoKanban.initUserSelect = function () {
     return;
   }
 
+  // Sized on the chosen name, as the other words of the criteria sentence
   $select.select2({
-    width: '220px',
+    width: 'auto',
     minimumResultsForSearch: 0,
-    dropdownAutoWidth: true
+    dropdownAutoWidth: true,
+    templateResult: window.reedcrm.todoKanban.renderUserChoice,
+    templateSelection: window.reedcrm.todoKanban.renderUserChoice
   });
+};
+
+/**
+ * Show a user of the criteria selector with his face: his photo, or his initials when he has none.
+ *
+ * Built from text nodes: select2 does not escape what a template hands back as an element.
+ *
+ * @param   {Object} choice Entry of select2, its element being the <option>
+ * @returns {jQuery|string}  Face and name, or the bare text of a row that is not an option
+ */
+window.reedcrm.todoKanban.renderUserChoice = function (choice) {
+  if (!choice.element) {
+    return choice.text;
+  }
+
+  var $option   = $(choice.element);
+  var photo     = $option.attr('data-photo');
+  var initials  = $option.attr('data-initials');
+  var $avatar;
+
+  if (photo) {
+    $avatar = $('<img class="tdf-user-avatar" alt="" loading="lazy">').attr('src', photo);
+    // A photo whose thumbnail was never generated falls back on the initials
+    $avatar.on('error', function () {
+      $(this).replaceWith(window.reedcrm.todoKanban.buildUserInitials(initials));
+    });
+  } else {
+    $avatar = window.reedcrm.todoKanban.buildUserInitials(initials);
+  }
+
+  return $('<span class="tdf-user"></span>').append(
+    $avatar,
+    $('<span class="tdf-user-name"></span>').text($.trim(choice.text))
+  );
+};
+
+/**
+ * Round badge with the initials of a user, or a group icon for "everybody".
+ *
+ * @param   {string} initials Initials of the user, empty for "everybody"
+ * @returns {jQuery}           Badge
+ */
+window.reedcrm.todoKanban.buildUserInitials = function (initials) {
+  var $badge = $('<span class="tdf-user-avatar tdf-user-initials"></span>');
+
+  if (initials) {
+    $badge.text(initials);
+  } else {
+    $badge.append('<i class="fas fa-users"></i>');
+  }
+
+  return $badge;
 };
 
 /**
@@ -580,6 +635,51 @@ window.reedcrm.todoKanban.moveToColumn = function ($card, percent) {
   }
 
   window.reedcrm.todoKanban.updateCounts();
+};
+
+/**
+ * Show the events the quick event form has just created, and the ones it closed in their new column.
+ *
+ * They go on top of their column, whatever its order: on its date a new event could sit pages below.
+ *
+ * @param  {number[]} eventIds Events to show, the one created first
+ * @param  {string}   message  What the form answered
+ * @returns {void}
+ */
+window.reedcrm.todoKanban.showEvents = function (eventIds, message) {
+  $.ajax({
+    url: document.URL + window.saturne.toolbox.getQuerySeparator(document.URL) + $.param({
+      action: 'loadCards',
+      event_ids: eventIds,
+      token: window.saturne.toolbox.getToken()
+    }),
+    type: 'POST',
+    dataType: 'json',
+    success: function (response) {
+      var created = false;
+
+      // From the last one, so that the event created ends up on top
+      response.cards.reverse().forEach(function (card) {
+        var $card = $($.parseHTML(card.html)).filter('.todo-card');
+        var $body = $('.todo-column-body[data-column="' + card.column + '"]');
+
+        created = created || card.id === eventIds[0];
+        $('.todo-card[data-event-id="' + card.id + '"]').remove();
+        $body.children('.todo-empty').remove();
+        $body.prepend($card);
+        window.reedcrm.todoKanban.flag($card, 'todo-card-saved', 2000);
+        $card[0].scrollIntoView({behavior: 'smooth', block: 'nearest', inline: 'nearest'});
+      });
+
+      $('.todo-sortable').sortable('refresh');
+      window.reedcrm.todoKanban.updateCounts();
+      if (created) {
+        $.jnotify(message, 3000, false, {remove: function () {}});
+      } else {
+        $.jnotify(String($('.todo-board').data('task-hidden-label')), 'warning', false, {remove: function () {}});
+      }
+    }
+  });
 };
 
 /**
@@ -1173,6 +1273,11 @@ window.reedcrm.todoKanban.loadMore = function (columnKey, replace) {
         $body.children('.todo-card').remove();
       }
       $body.children('.todo-empty').remove();
+
+      // An event just created sits on top of its column, wherever its page stands on the server
+      $($.parseHTML(response.html || '')).filter('.todo-card').each(function () {
+        $body.children('.todo-card[data-event-id="' + $(this).data('event-id') + '"]').remove();
+      });
 
       if ($button.length) {
         $button.before(response.html);

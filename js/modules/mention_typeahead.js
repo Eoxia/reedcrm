@@ -237,46 +237,29 @@ window.reedcrm.mentionTypeahead.loadPeople = function($form) {
 };
 
 /**
- * Event types a "/" offers in a field: the type of the reminder in its title when the form has one, otherwise the type
- * chips of the form
+ * Event types a "/" offers in a field: the chips of the reminder in its title when the form has some, otherwise the ones
+ * of the event
  *
  * @memberof ReedCRM_MentionTypeahead
  *
  * @since   23.4.0
- * @version 23.4.0
+ * @version 23.5.0
  *
  * @param  {HTMLElement} field Field typed in
  * @return {Array}             Items {kind: 'type', value, label, detail, icon, input}: the short name of the chip and
  *                             the full name of the type, both found by the query
  */
 window.reedcrm.mentionTypeahead.getTypes = function(field) {
-  var $form   = $(field).closest('form');
-  var $chips  = $form.find('.reedcrm-reminder-type-choice');
-  var $select = field.id === 'reminder_title' ? $form.find('select[name="reminder_actioncode"]') : $();
-  var types   = [];
+  var $inputs   = $(field).closest('form').find('.reedcrm-reminder-type-choice input');
+  var $reminder = field.id === 'reminder_title' ? $inputs.filter('[name="reminder_actioncode"]') : $();
 
-  var chipOf = function(value) {
-    return $chips.has('input[value="' + value + '"]');
-  };
-  var add = function(value, label, detail, icon, input) {
-    types.push({kind: 'type', value: value, label: label, detail: detail !== label ? detail : '', icon: icon || 'fas fa-tag', input: input});
-  };
+  return ($reminder.length ? $reminder : $inputs.filter('[name="actioncode"]')).map(function() {
+    var $chip  = $(this).closest('.reedcrm-reminder-type-choice');
+    var label  = $chip.find('span').text().trim();
+    var detail = String($chip.data('keywords') || '');
 
-  if ($select.length) {
-    $select.find('option').each(function() {
-      if (this.value) {
-        var $chip = chipOf(this.value);
-        add(this.value, $(this).text().trim(), $chip.find('span').text().trim(), $chip.find('i').attr('class'), $select[0]);
-      }
-    });
-  } else {
-    $chips.each(function() {
-      var $input = $(this).find('input[name="actioncode"]');
-      add($input.val(), $(this).find('span').text().trim(), String($(this).data('keywords') || ''), $(this).find('i').attr('class'), $input[0]);
-    });
-  }
-
-  return types;
+    return {kind: 'type', value: this.value, label: label, detail: detail !== label ? detail : '', icon: $chip.find('i').attr('class') || 'fas fa-tag', input: this};
+  }).get();
 };
 
 /**
@@ -598,13 +581,8 @@ window.reedcrm.mentionTypeahead.select = function(index) {
   }
 
   var $input = $(item.input);
-  if ($input.is('select')) {
-    $input.val(item.value).trigger('change');
-    typeahead.flash($input.next('.select2').length ? $input.next('.select2') : $input);
-  } else {
-    $input.prop('checked', true).trigger('change');
-    typeahead.flash($input.closest('label'));
-  }
+  $input.prop('checked', true).trigger('change');
+  typeahead.flash($input.closest('label'));
 };
 
 /**

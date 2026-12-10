@@ -199,7 +199,7 @@ window.saturne.contact_inline.copyToClipboard = function(e) {
     
     if (navigator.clipboard) {
         navigator.clipboard.writeText(textToCopy).then(() => {
-            icon.attr('class', 'fas fa-check').css('color', '#38a169');
+            icon.attr('class', 'fas fa-check').css('color', '#1f8a5f');
             setTimeout(() => { icon.attr('class', originalClass).css('color', originalColor); }, 1500);
         }).catch(err => console.error('Erreur Copie:', err));
     }
@@ -229,24 +229,24 @@ window.saturne.contact_inline.mountCardUi = function() {
             if (firstNode.length > 0) {
                 let originalTitle = $.trim(firstNode.text());
                 
-                let wrapperHtml = '<div class="reedcrm-header-title-wrapper" style="display: inline-flex; align-items: center; background: #f8fbff; border: 1px solid #e2e8f0; border-radius: 6px; padding: 4px 8px 4px 6px; vertical-align: middle; font-weight: 600; font-size: 0.95em; margin-bottom: 2px;">' +
-                    '<img src="' + logoPath + '" style="height: 18px; width: 18px; object-fit: contain; margin-right: 8px; border-right: 1px solid #cbd5e0; padding-right: 8px;" alt="ReedCRM" title="Géré par ReedCRM" />' +
+                let wrapperHtml = '<div class="reedcrm-header-title-wrapper" style="display: inline-flex; align-items: center; background: #f1f9f5; border: 1px solid #dde8e5; border-radius: 6px; padding: 4px 8px 4px 6px; vertical-align: middle; font-weight: 600; font-size: 0.95em; margin-bottom: 2px;">' +
+                    '<img src="' + logoPath + '" style="height: 18px; width: 18px; object-fit: contain; margin-right: 8px; border-right: 1px solid #c2d3d0; padding-right: 8px;" alt="ReedCRM" title="Géré par ReedCRM" />' +
                     '</div>';
                 
                 let wrapper = $(wrapperHtml);
                 firstNode.replaceWith(wrapper);
                 
-                let prefixSpan = $('<span class="dynamic-libelle-prefix" style="color: #4a5568; cursor: pointer; font-weight: bold; margin-right: 6px; padding-bottom: 1px;" title="Modifier le titre">Libellé :</span>');
-                let editableSpan = $('<span class="inline-edit-proj-title" data-project-id="' + projId + '" data-val="" style="color: #0f172a; cursor: pointer; border-bottom: 1px dashed #cbd5e0; line-height: 1; padding-bottom: 1px; transition: color 0.3s; display: inline-flex; min-width: 100px;" title="Modifier le titre"></span>');
+                let prefixSpan = $('<span class="dynamic-libelle-prefix" style="color: #335155; cursor: pointer; font-weight: bold; margin-right: 6px; padding-bottom: 1px;" title="Modifier le titre">Libellé :</span>');
+                let editableSpan = $('<span class="inline-edit-proj-title" data-project-id="' + projId + '" data-val="" style="color: #012a30; cursor: pointer; border-bottom: 1px dashed #c2d3d0; line-height: 1; padding-bottom: 1px; transition: color 0.3s; display: inline-flex; min-width: 100px;" title="Modifier le titre"></span>');
                 editableSpan.text(originalTitle).attr('data-val', originalTitle);
                 
                 wrapper.append(prefixSpan).append(editableSpan);
                 prefixSpan.on('click', function(e) { e.stopPropagation(); editableSpan.click(); });
             }
         } else {
-             let wrapperHtml = '<div class="reedcrm-header-title-wrapper" style="display: inline-flex; align-items: center; background: #f8fbff; border: 1px solid #e2e8f0; border-radius: 6px; padding: 4px 8px 4px 6px; vertical-align: middle; font-weight: 600; font-size: 0.95em; margin-bottom: 2px; margin-right: 6px;">' +
-                 '<img src="' + logoPath + '" style="height: 18px; width: 18px; object-fit: contain; margin-right: 8px; border-right: 1px solid #cbd5e0; padding-right: 8px;" alt="ReedCRM" title="Géré par ReedCRM" />' +
-                 '<span style="color: #4a5568; font-weight: bold; margin-right: 4px;">Libellé :</span>' +
+             let wrapperHtml = '<div class="reedcrm-header-title-wrapper" style="display: inline-flex; align-items: center; background: #f1f9f5; border: 1px solid #dde8e5; border-radius: 6px; padding: 4px 8px 4px 6px; vertical-align: middle; font-weight: 600; font-size: 0.95em; margin-bottom: 2px; margin-right: 6px;">' +
+                 '<img src="' + logoPath + '" style="height: 18px; width: 18px; object-fit: contain; margin-right: 8px; border-right: 1px solid #c2d3d0; padding-right: 8px;" alt="ReedCRM" title="Géré par ReedCRM" />' +
+                 '<span style="color: #335155; font-weight: bold; margin-right: 4px;">Libellé :</span>' +
                  '</div>';
              $(wrapperHtml).insertBefore(editval);
         }
@@ -256,11 +256,11 @@ window.saturne.contact_inline.mountCardUi = function() {
     let statusRef = $('.statusref');
     let titleBlock = $('.arearef > div').first();
     if ($('.reedcrm-header-stats').length === 0) {
-        let statsHtml = '<div class="reedcrm-header-stats" style="' + (statusRef.length > 0 ? '' : 'float: right; ') + 'display: inline-flex; align-items: center; background: #f8fbff; border: 1px solid #e2e8f0; border-radius: 6px; padding: 4px 8px 4px 6px; margin-right: 15px; vertical-align: middle; font-weight: 600; font-size: 0.95em;">' +
-            '<img src="' + logoPath + '" style="height: 18px; width: 18px; object-fit: contain; margin-right: 8px; border-right: 1px solid #cbd5e0; padding-right: 8px;" alt="ReedCRM" title="Géré par ReedCRM" />' +
-            '<span class="inline-edit-proj-percent" data-project-id="'+projId+'" data-val="'+percentVal+'" style="color: #0f172a; cursor: pointer; border-bottom: 1px dashed #cbd5e0; padding-bottom: 1px; transition: color 0.3s; display: inline-flex; align-items: center; white-space: nowrap; line-height: 1;" title="Modifier la probabilité">' + percentStr + '</span>' +
-            '<span style="color: #cbd5e0; margin: 0 6px;">-</span>' +
-            '<span class="inline-edit-proj-amount" data-project-id="'+projId+'" data-val="'+rawAmount+'" style="color: #3b82f6; cursor: pointer; border-bottom: 1px dashed #cbd5e0; padding-bottom: 1px; transition: color 0.3s; display: inline-flex; align-items: center; white-space: nowrap; line-height: 1;" title="Modifier le montant">' + amountStr + '</span>' +
+        let statsHtml = '<div class="reedcrm-header-stats" style="' + (statusRef.length > 0 ? '' : 'float: right; ') + 'display: inline-flex; align-items: center; background: #f1f9f5; border: 1px solid #dde8e5; border-radius: 6px; padding: 4px 8px 4px 6px; margin-right: 15px; vertical-align: middle; font-weight: 600; font-size: 0.95em;">' +
+            '<img src="' + logoPath + '" style="height: 18px; width: 18px; object-fit: contain; margin-right: 8px; border-right: 1px solid #c2d3d0; padding-right: 8px;" alt="ReedCRM" title="Géré par ReedCRM" />' +
+            '<span class="inline-edit-proj-percent" data-project-id="'+projId+'" data-val="'+percentVal+'" style="color: #012a30; cursor: pointer; border-bottom: 1px dashed #c2d3d0; padding-bottom: 1px; transition: color 0.3s; display: inline-flex; align-items: center; white-space: nowrap; line-height: 1;" title="Modifier la probabilité">' + percentStr + '</span>' +
+            '<span style="color: #c2d3d0; margin: 0 6px;">-</span>' +
+            '<span class="inline-edit-proj-amount" data-project-id="'+projId+'" data-val="'+rawAmount+'" style="color: #014751; cursor: pointer; border-bottom: 1px dashed #c2d3d0; padding-bottom: 1px; transition: color 0.3s; display: inline-flex; align-items: center; white-space: nowrap; line-height: 1;" title="Modifier le montant">' + amountStr + '</span>' +
             '</div>';
             
         if (statusRef.length > 0) {
@@ -307,19 +307,19 @@ window.saturne.contact_inline.mountCardUi = function() {
         
         // Wrap it with our standard UI badge styling if not already done
         if (!companyBadge.parent().hasClass('reedcrm-header-company-wrapper')) {
-            let compWrapperHtml = '<div class="reedcrm-header-company-wrapper" style="display: inline-flex; align-items: center; background: #f8fbff; border: 1px solid #e2e8f0; border-radius: 6px; padding: 4px 8px 4px 6px; vertical-align: middle; font-weight: 500; font-size: 0.9em; margin-bottom: 2px; color: #4a5568;"></div>';
+            let compWrapperHtml = '<div class="reedcrm-header-company-wrapper" style="display: inline-flex; align-items: center; background: #f1f9f5; border: 1px solid #dde8e5; border-radius: 6px; padding: 4px 8px 4px 6px; vertical-align: middle; font-weight: 500; font-size: 0.9em; margin-bottom: 2px; color: #335155;"></div>';
             companyBadge.wrap(compWrapperHtml);
-            companyBadge.before('<img src="' + logoPath + '" style="height: 18px; width: 18px; object-fit: contain; margin-right: 8px; border-right: 1px solid #cbd5e0; padding-right: 8px;" alt="ReedCRM" />');
+            companyBadge.before('<img src="' + logoPath + '" style="height: 18px; width: 18px; object-fit: contain; margin-right: 8px; border-right: 1px solid #c2d3d0; padding-right: 8px;" alt="ReedCRM" />');
             
             // Inject the dedicated _blank hyperlink using the building icon
-            companyBadge.before('<a href="' + compHref + '" target="_blank" style="color: #64748b; margin-right: 6px; display: inline-flex; align-items: center;" title="Ouvrir la fiche tiers"><i class="fas fa-building"></i></a>');
+            companyBadge.before('<a href="' + compHref + '" target="_blank" style="color: #4d6468; margin-right: 6px; display: inline-flex; align-items: center;" title="Ouvrir la fiche tiers"><i class="fas fa-building"></i></a>');
         }
         
         // Ensure the text looks like editable fields
         companyBadge.addClass('inline-edit-company-badge').css({
             'cursor': 'pointer',
             'transition': 'color 0.3s',
-            'color': '#0f172a'
+            'color': '#012a30'
         }).attr('title', 'Modifier l\'entreprise rattachée');
         
         // Force the wrapper into the align flexbox if it exists
@@ -335,9 +335,9 @@ window.saturne.contact_inline.mountCardUi = function() {
         let alignWrapper = $('.reedcrm-card-header-blocks');
         
         if (titleWrapper.length > 0) {
-             let placeholderHtml = '<div class="reedcrm-header-company-wrapper" style="display: inline-flex; align-items: center; background: #f8fbff; border: 1px solid #e2e8f0; border-radius: 6px; padding: 4px 8px 4px 6px; vertical-align: middle; font-weight: 500; font-size: 0.9em; margin-bottom: 2px; color: #4a5568;">' +
-                 '<img src="' + logoPath + '" style="height: 18px; width: 18px; object-fit: contain; margin-right: 8px; border-right: 1px solid #cbd5e0; padding-right: 8px;" alt="ReedCRM" />' +
-                 '<a href="#" class="inline-edit-company-badge" style="cursor: pointer; transition: color 0.3s; color: #0f172a; border-bottom: 1px dashed #cbd5e0; line-height: 1; padding-bottom: 1px;" title="Affecter une entreprise"><i class="fas fa-building" style="margin-right:5px; color:#64748b;"></i>Affecter un tiers</a>' +
+             let placeholderHtml = '<div class="reedcrm-header-company-wrapper" style="display: inline-flex; align-items: center; background: #f1f9f5; border: 1px solid #dde8e5; border-radius: 6px; padding: 4px 8px 4px 6px; vertical-align: middle; font-weight: 500; font-size: 0.9em; margin-bottom: 2px; color: #335155;">' +
+                 '<img src="' + logoPath + '" style="height: 18px; width: 18px; object-fit: contain; margin-right: 8px; border-right: 1px solid #c2d3d0; padding-right: 8px;" alt="ReedCRM" />' +
+                 '<a href="#" class="inline-edit-company-badge" style="cursor: pointer; transition: color 0.3s; color: #012a30; border-bottom: 1px dashed #c2d3d0; line-height: 1; padding-bottom: 1px;" title="Affecter une entreprise"><i class="fas fa-building" style="margin-right:5px; color:#4d6468;"></i>Affecter un tiers</a>' +
                  '</div>';
              
              let newWrapper = $(placeholderHtml);
@@ -398,7 +398,7 @@ window.saturne.contact_inline.startCompanyEdit = function(e) {
         
         let ajaxUrl = window.reedcrm.moduleUrl('/view/frontend/quickcreation.php?action=updateoppsocid&token=') + token;
         
-        aTag.html('<i class="fas fa-spinner fa-spin" style="color: #9b59b6;"></i> Enregistrement...');
+        aTag.html('<i class="fas fa-spinner fa-spin" style="color: #014751;"></i> Enregistrement...');
         hiddenSelectorWrap.hide();
         aTag.show();
         
@@ -493,7 +493,7 @@ window.saturne.contact_inline.startOriginEdit = function(e) {
         
         let ajaxUrl = window.reedcrm.moduleUrl('/view/frontend/quickcreation.php?action=updateopporigin');
         
-        aTag.html('<i class="fas fa-spinner fa-spin" style="color: #9b59b6;"></i> Enregistrement...');
+        aTag.html('<i class="fas fa-spinner fa-spin" style="color: #014751;"></i> Enregistrement...');
         hiddenSelectorWrap.hide();
         aTag.show();
         
@@ -505,7 +505,7 @@ window.saturne.contact_inline.startOriginEdit = function(e) {
             success: function(res) {
                 if (res.success) {
                     aTag.text(newOriginText);
-                    aTag.css('color', '#2ecc71');
+                    aTag.css('color', '#1f8a5f');
                     setTimeout(() => aTag.css('color', ''), 1500);
                 } else {
                     alert("Erreur: " + (res.error || "Inconnue"));
@@ -549,7 +549,7 @@ window.saturne.contact_inline.startInlineEdit = function(e) {
     
     // Pour le téléphone avec le widget intlTelInput, forcer un padding à gauche pour éviter la superposition du drapeau
     let extraPadding = isPhone ? 'padding-left: 52px !important; ' : '';
-    let input = $('<input type="' + inputType + '" style="width: ' + inputWidth + '; border: 1px solid #3b82f6; border-radius: 4px; padding: 2px 6px; ' + extraPadding + 'font-weight: inherit; font-size: inherit; color: #0f172a; outline: none; box-sizing: border-box; background: white; margin: 0; display: inline-block; line-height: normal; box-shadow: 0 0 0 2px rgba(59, 130, 246, 0.2);" value="">');
+    let input = $('<input type="' + inputType + '" style="width: ' + inputWidth + '; border: 1px solid #014751; border-radius: 4px; padding: 2px 6px; ' + extraPadding + 'font-weight: inherit; font-size: inherit; color: #012a30; outline: none; box-sizing: border-box; background: white; margin: 0; display: inline-block; line-height: normal; box-shadow: 0 0 0 2px rgba(1, 71, 81, 0.2);" value="">');
     input.val(currentVal);
     
     if (isWebsite) {
@@ -573,7 +573,7 @@ window.saturne.contact_inline.startInlineEdit = function(e) {
             if (val !== '' && val !== 'https://' && val !== 'http://' && !materialUrlRegex.test(val)) {
                 $(this).css({ 'border-color': '#e53935', 'color': '#e53935', 'box-shadow': '0 0 0 2px rgba(229, 57, 53, 0.2)' });
             } else {
-                $(this).css({ 'border-color': '#3b82f6', 'color': '#0f172a', 'box-shadow': '0 0 0 2px rgba(59, 130, 246, 0.2)' });
+                $(this).css({ 'border-color': '#014751', 'color': '#012a30', 'box-shadow': '0 0 0 2px rgba(1, 71, 81, 0.2)' });
             }
         });
     }
@@ -634,7 +634,7 @@ window.saturne.contact_inline.submitTitleDetail = function(span, input, original
     
     span.data('val', newVal);
     var originalWidth = span.width();
-    span.html('<i class="fas fa-spinner fa-spin" style="color: #9b59b6;"></i>').css('min-width', originalWidth + 'px');
+    span.html('<i class="fas fa-spinner fa-spin" style="color: #014751;"></i>').css('min-width', originalWidth + 'px');
     let projectId = span.data('project-id');
     let token = $('input[name="token"]').val() || '';
     
@@ -646,8 +646,8 @@ window.saturne.contact_inline.submitTitleDetail = function(span, input, original
         type: 'POST',
         data: { token: token, projectid: projectId, title: newVal },
         success: function(res) {
-            span.css({color: '#2ecc71', 'min-width': ''});
-            span.html(newVal ? newVal : '<span style="color:#cbd5e0; font-style:italic;">Sans titre</span>');
+            span.css({color: '#1f8a5f', 'min-width': ''});
+            span.html(newVal ? newVal : '<span style="color:#c2d3d0; font-style:italic;">Sans titre</span>');
             setTimeout(function() { span.css({color: ''}); }, 1500);
             if (isTabbing) {
                 focusNextSpan();
@@ -720,7 +720,7 @@ window.saturne.contact_inline.submitContactDetail = function(span, input, origin
     
     span.data('val', newVal);
     var originalWidth = span.width();
-    span.html('<i class="fas fa-spinner fa-spin" style="color: #9b59b6;"></i>').css('min-width', originalWidth + 'px');
+    span.html('<i class="fas fa-spinner fa-spin" style="color: #014751;"></i>').css('min-width', originalWidth + 'px');
     
     let contactProjectId = contactWrapper.data('project-id');
     
@@ -748,14 +748,14 @@ window.saturne.contact_inline.submitContactDetail = function(span, input, origin
             website: bWeb
         },
         success: function(res) {
-            span.css({color: '#2ecc71', 'min-width': ''});
+            span.css({color: '#1f8a5f', 'min-width': ''});
             var pText = '';
             if (field === 'firstname') pText = 'Prénom';
             if (field === 'lastname') pText = 'Nom';
             if (field === 'phone') pText = 'Téléphone';
             if (field === 'email') pText = 'Email';
             if (field === 'website') pText = 'Site Web';
-            span.html(newVal ? newVal : '<span style="color:#cbd5e0; font-style:italic;">' + pText + '</span>');
+            span.html(newVal ? newVal : '<span style="color:#c2d3d0; font-style:italic;">' + pText + '</span>');
             setTimeout(function() { span.css({color: ''}); }, 1500);
             
             if (isTabbing) {
@@ -785,7 +785,7 @@ window.saturne.contact_inline.editPercent = function(e) {
     let currentVal = parseInt(span.data('val'));
     let originalText = span.text();
     
-    let input = $('<input type="number" min="0" max="100" class="percent-input" style="width: 35px; text-align: center; border: 1px solid #cbd5e1; border-radius: 4px; padding: 0; font-weight: 600; font-size: 1em; color: #0f172a; outline: none; box-sizing: border-box; background: transparent; margin: 0; display: inline-block; vertical-align: middle; line-height: normal; -moz-appearance: textfield;" value="'+currentVal+'">');
+    let input = $('<input type="number" min="0" max="100" class="percent-input" style="width: 35px; text-align: center; border: 1px solid #c3d4d1; border-radius: 4px; padding: 0; font-weight: 600; font-size: 1em; color: #012a30; outline: none; box-sizing: border-box; background: transparent; margin: 0; display: inline-block; vertical-align: middle; line-height: normal; -moz-appearance: textfield;" value="'+currentVal+'">');
     
     if ($('#css-no-spinners').length === 0) {
         $('head').append('<style id="css-no-spinners">input[type="number"].percent-input::-webkit-outer-spin-button, input[type="number"].percent-input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }</style>');
@@ -804,7 +804,7 @@ window.saturne.contact_inline.editPercent = function(e) {
             return;
         }
         
-        span.html('<i class="fas fa-spinner fa-spin" style="color: #9b59b6; line-height: 22px;"></i>');
+        span.html('<i class="fas fa-spinner fa-spin" style="color: #014751; line-height: 22px;"></i>');
         let token = $('input[name="token"]').val() || '';
         
         let targetUrl = window.reedcrm.moduleUrl('/view/frontend/quickcreation.php?action=updateopppercent');
@@ -818,11 +818,11 @@ window.saturne.contact_inline.editPercent = function(e) {
                 if(res && res.success) {
                     span.data('val', newVal);
                     span.html(newVal + ' %');
-                    span.css({color: '#2ecc71'});
-                    setTimeout(() => span.css({color: '#0f172a'}), 1500);
+                    span.css({color: '#1f8a5f'});
+                    setTimeout(() => span.css({color: '#012a30'}), 1500);
                 } else {
                     span.html(originalText).css({color: '#e74c3c'});
-                    setTimeout(() => span.css({color: '#0f172a'}), 1500);
+                    setTimeout(() => span.css({color: '#012a30'}), 1500);
                 }
             },
             error: function(jqXHR) {
@@ -859,7 +859,7 @@ window.saturne.contact_inline.editAmount = function(e) {
     let originalText = span.text();
     
     let inputWidth = originalText.length > 8 ? '80px' : '65px';
-    let input = $('<input type="text" class="amount-input" style="width: '+inputWidth+'; text-align: center; border: 1px solid #cbd5e1; border-radius: 4px; padding: 0 2px; font-weight: 600; font-size: 1em; color: #3b82f6; outline: none; box-sizing: border-box; background: transparent; margin: 0; display: inline-block; vertical-align: middle; line-height: normal; -moz-appearance: textfield;" value="'+currentVal+'">');
+    let input = $('<input type="text" class="amount-input" style="width: '+inputWidth+'; text-align: center; border: 1px solid #c3d4d1; border-radius: 4px; padding: 0 2px; font-weight: 600; font-size: 1em; color: #014751; outline: none; box-sizing: border-box; background: transparent; margin: 0; display: inline-block; vertical-align: middle; line-height: normal; -moz-appearance: textfield;" value="'+currentVal+'">');
     
     span.html('').append(input).append('<span style="font-weight:normal; margin-left: 4px;">€</span>');
     input.focus();
@@ -874,7 +874,7 @@ window.saturne.contact_inline.editAmount = function(e) {
             return;
         }
         
-        span.html('<i class="fas fa-spinner fa-spin" style="color: #9b59b6; line-height: 22px;"></i>');
+        span.html('<i class="fas fa-spinner fa-spin" style="color: #014751; line-height: 22px;"></i>');
         let token = $('input[name="token"]').val() || '';
         
         let targetUrl = window.reedcrm.moduleUrl('/view/frontend/quickcreation.php?action=updateoppamount');
@@ -888,17 +888,17 @@ window.saturne.contact_inline.editAmount = function(e) {
                 if(res && res.success) {
                     span.data('val', newVal);
                     span.html(res.formatted_amount);
-                    span.css({color: '#2ecc71'});
-                    setTimeout(() => span.css({color: '#3b82f6'}), 1500);
+                    span.css({color: '#1f8a5f'});
+                    setTimeout(() => span.css({color: '#014751'}), 1500);
                 } else {
                     span.html(originalText).css({color: '#e74c3c'});
-                    setTimeout(() => span.css({color: '#3b82f6'}), 1500);
+                    setTimeout(() => span.css({color: '#014751'}), 1500);
                 }
             },
             error: function(jqXHR) {
                 alert("Erreur XHR Percent: " + jqXHR.status + "\n" + (jqXHR.responseText ? jqXHR.responseText.substring(0, 300) : 'Aucune reponse'));
                 span.html(originalText).css({color: '#e74c3c'});
-                setTimeout(() => span.css({color: '#3b82f6'}), 1500);
+                setTimeout(() => span.css({color: '#014751'}), 1500);
             }
         });
     };
@@ -937,7 +937,7 @@ $(document).ready(function() {
 
     // --- CSS hover for .reedcrm-hover-bg (replaces inline onmouseover/onmouseout) ---
     $(document).on('mouseenter', '.reedcrm-hover-bg', function() {
-        $(this).css({ 'background': '#f1f5f9', 'border-color': '#e2e8f0' });
+        $(this).css({ 'background': '#eff6f3', 'border-color': '#dde8e5' });
     }).on('mouseleave', '.reedcrm-hover-bg', function() {
         $(this).css({ 'background': 'transparent', 'border-color': 'transparent' });
     });
@@ -1012,14 +1012,14 @@ window.saturne.pwa_selectors.event = function() {
                 wrap.hide();
                 var $btn       = $('.pwa-client-selector[data-project-id="' + projectId + '"]');
                 var origHtml   = $btn.html();
-                $btn.html('<i class="fas fa-spinner fa-spin" style="color:#9b59b6;"></i>');
+                $btn.html('<i class="fas fa-spinner fa-spin" style="color:#014751;"></i>');
                 $.post(baseUrl + '?action=updateoppsocid&token=' + token, { projectid: projectId, socid: newSocid }, function(res) {
                     if (res && res.success) {
-                        var badge = (res.new_company_badge && res.new_company_badge.trim()) ? res.new_company_badge + ' ' : '<i class="far fa-building" style="color:#64748b;"></i> ';
+                        var badge = (res.new_company_badge && res.new_company_badge.trim()) ? res.new_company_badge + ' ' : '<i class="far fa-building" style="color:#4d6468;"></i> ';
                         $btn.html(
                             badge +
                             '<span style="font-weight:500;">' + $('<span>').text(newSocName).html() + '</span>' +
-                            '<i class="fas fa-chevron-down" style="color:#94a3b8;font-size:0.8em;"></i>'
+                            '<i class="fas fa-chevron-down" style="color:#8aa0a2;font-size:0.8em;"></i>'
                         );
                         $btn.removeClass('empty').attr('title', 'Changer le tiers');
 
@@ -1035,7 +1035,7 @@ window.saturne.pwa_selectors.event = function() {
                                 // Project had no client before → inject the icon link before the button
                                 $btn.before(
                                     '<a href="' + cardUrl + '" class="prevent-edit-click" title="Voir la fiche client" ' +
-                                    'style="display:inline-flex;align-items:center;color:#64748b;font-size:1.15em;flex-shrink:0;">' +
+                                    'style="display:inline-flex;align-items:center;color:#4d6468;font-size:1.15em;flex-shrink:0;">' +
                                     '<i class="fas fa-building"></i></a>'
                                 );
                             }
@@ -1099,7 +1099,7 @@ window.saturne.pwa_selectors.event = function() {
 
         // No company → warn
         if (tiersId <= 0) {
-            $panel.html('<div class="pwa-contact-loading-inline"><i class="fas fa-exclamation-triangle" style="color:#d97706;"></i> Associez d\'abord un client</div>');
+            $panel.html('<div class="pwa-contact-loading-inline"><i class="fas fa-exclamation-triangle" style="color:#dfb32f;"></i> Associez d\'abord un client</div>');
             return;
         }
 
@@ -1207,7 +1207,7 @@ window.saturne.pwa_selectors.event = function() {
         $.post(baseUrl + '?action=removeoppcontact&token=' + token, { link_id: linkId }, function(res) {
             if (res && res.success) {
                 // Green flash confirmation before fade-out
-                $chip.css({ outline: '2px solid #38a169', transition: 'outline 0.2s' });
+                $chip.css({ outline: '2px solid #1f8a5f', transition: 'outline 0.2s' });
                 setTimeout(function() {
                     $chip.fadeOut(250, function() {
                         $(this).remove();
@@ -1347,6 +1347,10 @@ window.saturne.quickcreation_form.initFormSubmit = function() {
             .then(function(data) {
                 if (typeof data==='object'&&data.success) { window.location.href=data.redirect_url||window.location.href; }
                 else if (typeof data==='string') {
+                    // Empty answer: the server stopped on an error (a PHP fatal error answers an empty page when errors are not
+                    // displayed), possibly once the opportunity was saved. Writing it would leave the App blank until it is
+                    // restarted (#630): reload instead, the page then lists what was saved and shows the messages kept in session
+                    if (!data.trim()) { alert("Une erreur technique s'est produite."); window.location.reload(); return; }
                     var doc=(new DOMParser()).parseFromString(data,'text/html');
                     var errs=doc.querySelectorAll('.error,.theme-error,.jnotify-container,.alert-danger,.warning,.theme-warning');
                     if (errs.length) { document.querySelectorAll('.error,.theme-error,.jnotify-container,.alert-danger,.warning,.theme-warning').forEach(function(n){n.remove();}); var cont=document.getElementById('id-container')||mainForm; errs.forEach(function(n){cont.insertBefore(n,cont.firstChild);}); window.scrollTo({top:0,behavior:'smooth'}); }
@@ -1421,6 +1425,24 @@ window.reedcrm.call_list_widget.onSelectChange = function() {
     btn.prop('disabled', !$(this).val());
 };
 
+/**
+ * Phone number to show on a screen, as reedcrm_format_phone() on the server: by pairs for a French number
+ *
+ * @param  {String} phone Phone number as typed
+ * @return {String}       Phone number to show
+ */
+window.reedcrm.formatPhone = function(phone) {
+    var digits = String(phone || '').replace(/[^0-9+]/g, '');
+    var international = digits.match(/^\+33([1-9])([0-9]{8})$/);
+    if (/^0[1-9][0-9]{8}$/.test(digits)) {
+        return digits.match(/../g).join(' ');
+    }
+    if (international) {
+        return '+33 ' + international[1] + ' ' + international[2].match(/../g).join(' ');
+    }
+    return String(phone || '');
+};
+
 window.reedcrm.isValidPhone = function(phone) {
     var trimmed = $.trim(phone || '');
     if (!trimmed) {
@@ -1453,7 +1475,7 @@ window.reedcrm.isValidPhone = function(phone) {
     return /^\d{6,15}$/.test(digits);
 };
 
-window.reedcrm.call_list_widget.submitAdd = function(wrapper, ajaxUrl, callListId, manualPhone, onSuccess) {
+window.reedcrm.call_list_widget.submitAdd = function(wrapper, ajaxUrl, callListId, manualPhone, onSuccess, onDone) {
     var elementType = wrapper.data('element-type');
     var elementId   = wrapper.data('element-id');
     var token       = $('input[name="token"]').val() || '';
@@ -1480,12 +1502,23 @@ window.reedcrm.call_list_widget.submitAdd = function(wrapper, ajaxUrl, callListI
                 $.jnotify(res.message);
             } else if (res.need_phone && !manualPhone) {
                 window.reedcrm.call_list_widget.showPhonePrompt(wrapper, ajaxUrl, callListId, !!res.can_save_on_project, onSuccess);
+            } else if (res.duplicate) {
+                // Already in the list: what was asked for is true, the star lights up all the same
+                if (typeof onSuccess === 'function') {
+                    onSuccess(res);
+                }
+                $.jnotify(res.message);
             } else {
                 $.jnotify(res.message, 'error');
             }
         })
         .catch(function() {
             $.jnotify('Erreur réseau', 'error');
+        })
+        .finally(function() {
+            if (typeof onDone === 'function') {
+                onDone();
+            }
         });
 };
 
@@ -1573,12 +1606,73 @@ window.reedcrm.call_list_widget.handleAdd = function() {
     window.reedcrm.call_list_widget.submitAdd(wrapper, ajaxUrl, callListId, '');
 };
 
+/**
+ * Star of the widget: adds the element to the default call list of the user, or takes it off again when the
+ * star is lit (the line id it keeps goes to the unlink endpoint of the call list card and of the App).
+ */
 window.reedcrm.call_list_widget.handleAddDefault = function() {
     var star    = $(this);
     var wrapper = star.closest('.reedcrm-add-to-call-list-wrapper');
-    var ajaxUrl = wrapper.data('default-ajax-url');
+    var lineId  = parseInt(star.attr('data-line-id'), 10) || 0;
 
-    window.reedcrm.call_list_widget.submitAdd(wrapper, ajaxUrl, 0, '', function() {
-        star.addClass('is-active');
+    // One request at a time: a double click would add then remove at once
+    if (star.hasClass('is-busy')) {
+        return;
+    }
+
+    if (star.hasClass('is-active') && lineId > 0) {
+        window.reedcrm.call_list_widget.removeDefault(star, lineId);
+        return;
+    }
+
+    star.addClass('is-busy');
+    window.reedcrm.call_list_widget.submitAdd(wrapper, wrapper.data('default-ajax-url'), 0, '', function(res) {
+        window.reedcrm.call_list_widget.setDefaultStar(star, res && res.line_id ? res.line_id : 0);
+    }, function() {
+        star.removeClass('is-busy');
     });
+};
+
+/**
+ * Take the element off the default call list of the user.
+ *
+ * @param  {jQuery} star   Lit star of the widget.
+ * @param  {number} lineId Line of the element in the list.
+ * @return {void}
+ */
+window.reedcrm.call_list_widget.removeDefault = function(star, lineId) {
+    var fd = new FormData();
+    fd.append('line_id', lineId);
+    fd.append('token', $('input[name="token"]').val() || '');
+
+    star.addClass('is-busy');
+    fetch(star.data('unlink-url'), { method: 'POST', body: fd })
+        .then(function(r) { return r.json(); })
+        .then(function(res) {
+            if (res.success) {
+                window.reedcrm.call_list_widget.setDefaultStar(star, 0);
+                $.jnotify(star.data('removed-label'));
+            } else {
+                $.jnotify(res.error || star.data('remove-error'), 'error');
+            }
+        })
+        .catch(function() {
+            $.jnotify(star.data('remove-error'), 'error');
+        })
+        .finally(function() {
+            star.removeClass('is-busy');
+        });
+};
+
+/**
+ * Light the star (element in the list, with the id of its line) or put it out (line id 0), its tooltip with it.
+ *
+ * @param  {jQuery} star   Star of the widget.
+ * @param  {number} lineId Line of the element in the default call list, 0 when it is not in it.
+ * @return {void}
+ */
+window.reedcrm.call_list_widget.setDefaultStar = function(star, lineId) {
+    star.toggleClass('is-active', lineId > 0)
+        .attr('data-line-id', lineId)
+        .attr('title', star.data(lineId > 0 ? 'remove-label' : 'add-label') || star.attr('title'));
 };

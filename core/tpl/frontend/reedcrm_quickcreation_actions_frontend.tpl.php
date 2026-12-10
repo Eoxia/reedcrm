@@ -36,6 +36,7 @@ if (empty($permissionToAddProject)) {
 
 require_once DOL_DOCUMENT_ROOT . '/core/lib/files.lib.php';
 require_once __DIR__ . '/../../../lib/reedcrm_function.lib.php';
+require_once __DIR__ . '/../../../lib/reedcrm_project_contact.lib.php';
 dol_include_once('/saturne/lib/medias.lib.php');
 
 // --- Début des actions de la brique média Saturne ---
@@ -167,6 +168,36 @@ if ($action == 'add_audio' && !empty($saturneModule) && !empty($_FILES['audio'][
 }
 // --- Fin des actions de la brique média Saturne ---
 
+// Edits of an existing project from its card: same rule as the project card of Dolibarr, the user must be allowed to
+// edit that project (without "Create/modify all projects", a public project or one the user is a contact of)
+$projectEditActions = ['updateopppercent', 'updateopporigin', 'updateoppsalesrep', 'updateopptitle', 'addoppcontact', 'removeoppcontact', 'updateoppsocid', 'updateoppamount', 'updateoppcontact', 'updateoppdates', 'getoppcontacts', 'pickoppcontact'];
+if (in_array($action, $projectEditActions)) {
+    $editedProjectId = GETPOSTINT('projectid');
+    $editAllowed     = true;
+    if ($action == 'removeoppcontact') {
+        // The chip only sends its link, which must be a contact of a project (a link already removed is left to the action)
+        $editedProjectId = 0;
+        $resqlLink       = $db->query('SELECT ec.element_id, ctc.element FROM ' . MAIN_DB_PREFIX . 'element_contact as ec LEFT JOIN ' . MAIN_DB_PREFIX . 'c_type_contact as ctc ON ctc.rowid = ec.fk_c_type_contact WHERE ec.rowid = ' . GETPOSTINT('link_id'));
+        if ($resqlLink && ($objLink = $db->fetch_object($resqlLink))) {
+            $editedProjectId = (int) $objLink->element_id;
+            $editAllowed     = ($objLink->element == 'project');
+        }
+    }
+
+    if ($editAllowed && $editedProjectId > 0) {
+        $editedProject = new Project($db);
+        if ($editedProject->fetch($editedProjectId) > 0) {
+            $editAllowed = ($editedProject->restrictedProjectArea($user, 'write') > 0);
+        }
+    }
+
+    if (!$editAllowed) {
+        header('Content-Type: application/json');
+        echo json_encode(['success' => false, 'error' => $langs->transnoentities('NotEnoughPermissions')]);
+        exit;
+    }
+}
+
 if ($action == 'updateopppercent') {
     $projectId = GETPOST('projectid', 'int');
     $newPercent = GETPOST('percent', 'int');
@@ -177,23 +208,40 @@ if ($action == 'updateopppercent') {
         if ($proj->fetch($projectId) > 0) {
             $oldPercent = $proj->opp_percent;
             $proj->opp_percent = $newPercent;
-            switch (true) {
-                case $newPercent < 20: $proj->opp_status = 1; break;
-                case $newPercent < 40: $proj->opp_status = 2; break;
-                case $newPercent < 60: $proj->opp_status = 3; break;
-                case $newPercent < 100: $proj->opp_status = 4; break;
-                case $newPercent == 100: $proj->opp_status = 5; break;
+            // Status of the dictionary matching the probability: won and lost are left to the closing of the
+            // opportunity (the gauge of the project card), the row IDs of the dictionary differ from one instance to the other
+            $proj->opp_status = reedcrm_get_opp_status_for_percent((int) $newPercent);
+            // A card of the opportunity board dropped on a step names it: two steps may share a probability
+            $wantedStatusId = GETPOSTINT('oppstatus');
+            if ($wantedStatusId > 0) {
+                $wantedStatusCode = (string) getDictionaryValue('c_lead_status', 'code', $wantedStatusId);
+                if ($wantedStatusCode !== '' && $wantedStatusCode !== 'WON' && $wantedStatusCode !== 'LOST') {
+                    $proj->opp_status = $wantedStatusId;
+                }
             }
+
+            // Last event of the project before the update: the one the update adds comes after it
+            $lastEventId = 0;
+            $resqlLast   = $db->query('SELECT MAX(id) as id FROM ' . MAIN_DB_PREFIX . 'actioncomm WHERE fk_project = ' . ((int) $proj->id));
+            if ($resqlLast && ($objLast = $db->fetch_object($resqlLast))) {
+                $lastEventId = (int) $objLast->id;
+            }
+
             // Update the project
             if ($proj->update($user) > 0) {
                 $res['success'] = true;
+                // The step the probability led to: the opportunity board moves the card to its column
+                $res['opp_status'] = (int) $proj->opp_status;
 
-                // Intercept the auto-generated "Projet modifié" Agenda event and overwrite its label
+                // Intercept the auto-generated "Projet modifié" Agenda event and overwrite its label. Only the one
+                // this update added: another event of the same second (the project validated again by the gauge
+                // of the project card, just before) keeps its label
                 require_once DOL_DOCUMENT_ROOT . '/comm/action/class/actioncomm.class.php';
-                
-                $sqlFindEvent = "SELECT id FROM " . MAIN_DB_PREFIX . "actioncomm 
-                                 WHERE fk_project = " . (int)$proj->id . " 
-                                 ORDER BY datec DESC LIMIT 1";
+
+                $sqlFindEvent = "SELECT id FROM " . MAIN_DB_PREFIX . "actioncomm
+                                 WHERE fk_project = " . (int)$proj->id . " AND id > " . $lastEventId . "
+                                 AND code = 'AC_PROJECT_MODIFY'
+                                 ORDER BY id DESC LIMIT 1";
                 $resqlFound = $db->query($sqlFindEvent);
                 if ($resqlFound && $db->num_rows($resqlFound) > 0) {
                     $objEvent = $db->fetch_object($resqlFound);
@@ -416,9 +464,28 @@ if ($action == 'addoppcontact') {
         if ($proj->fetch($projectId) > 0) {
             // Add contact as PROJECTCONTRIBUTOR (Option A: fixed role)
             $resAdd = $proj->add_contact($contactId, 'PROJECTCONTRIBUTOR', 'external');
+
+            // add_contact() returns 1, not the id of the link, which the chip sends back to be removed: look it up
+            // (also when the contact was already linked, add_contact() then returns 0 or -4)
+            $linkId = 0;
+            if ($resAdd >= 0 || $resAdd == -4) {
+                $sqlLinkId = "SELECT ec.rowid FROM " . MAIN_DB_PREFIX . "element_contact ec
+                              JOIN " . MAIN_DB_PREFIX . "c_type_contact ctc ON ctc.rowid = ec.fk_c_type_contact
+                             WHERE ec.element_id = " . (int)$projectId . "
+                               AND ec.fk_socpeople = " . (int)$contactId . "
+                               AND ctc.element = 'project'
+                               AND ctc.source = 'external'
+                               AND ctc.code = 'PROJECTCONTRIBUTOR'
+                             ORDER BY ec.rowid DESC
+                             LIMIT 1";
+                $rLinkId = $db->query($sqlLinkId);
+                $oLinkId = $rLinkId ? $db->fetch_object($rLinkId) : null;
+                $linkId  = $oLinkId ? (int)$oLinkId->rowid : 0;
+            }
+
             if ($resAdd > 0) {
                 $res['success']  = true;
-                $res['link_id']  = (int)$resAdd;
+                $res['link_id']  = $linkId;
                 $res['contact_url'] = DOL_URL_ROOT . '/contact/card.php?id=' . $contactId;
 
                 // Update project extrafields with latest contact (optional — keeps row2 in sync)
@@ -448,18 +515,10 @@ if ($action == 'addoppcontact') {
                 $autoEvent->note_private = "Le contact ID $contactId a été ajouté au projet depuis l'application ReedCRM.";
                 $autoEvent->userownerid  = $user->id;
                 $autoEvent->create($user);
-            } elseif ($resAdd == -4) {
+            } elseif ($linkId > 0) {
                 // Already linked — return the existing link_id
-                $sqlLinkId = "SELECT ec.rowid FROM " . MAIN_DB_PREFIX . "element_contact ec
-                              JOIN " . MAIN_DB_PREFIX . "c_type_contact ctc ON ctc.rowid = ec.fk_c_type_contact
-                             WHERE ec.element_id = " . (int)$projectId . "
-                               AND ec.fk_socpeople = " . (int)$contactId . "
-                               AND ctc.code = 'PROJECTCONTRIBUTOR'
-                             LIMIT 1";
-                $rLinkId = $db->query($sqlLinkId);
-                $oLinkId = $rLinkId ? $db->fetch_object($rLinkId) : null;
                 $res['success']     = true;
-                $res['link_id']     = $oLinkId ? (int)$oLinkId->rowid : 0;
+                $res['link_id']     = $linkId;
                 $res['contact_url'] = DOL_URL_ROOT . '/contact/card.php?id=' . $contactId;
             } else {
                 $res['error'] = $proj->error . ' (code: ' . $resAdd . ')';
@@ -505,51 +564,9 @@ if ($action == 'updateoppsocid') {
     if ($projectId > 0) {
         $proj = new Project($db);
         if ($proj->fetch($projectId) > 0) {
-            $oldSocid = $proj->socid;
-            $oldCompanyName = '';
-            if ($oldSocid > 0) {
-                $oldSoc = new Societe($db);
-                if ($oldSoc->fetch($oldSocid) > 0) {
-                    $oldCompanyName = $oldSoc->name;
-                }
-            }
-
-            $proj->socid = $newSocid;
-            if ($proj->update($user) > 0) {
-                $res['success'] = true;
-                
-                $newSoc = new Societe($db);
-                $newCompanyName = '';
-                $newCompanyUrl = '';
-                if ($newSocid > 0 && $newSoc->fetch($newSocid) > 0) {
-                    $newCompanyName = $newSoc->name;
-                    $newCompanyUrl = $newSoc->getNomUrl(1); // Standard dolibarr company HTML Link
-                }
-                
-                $res['new_socid']           = $newSocid;
-                $res['new_company_name']     = $newCompanyName;
-                $res['new_company_url']      = $newCompanyUrl;
-                $res['new_company_badge']    = ($newSocid > 0 && method_exists($newSoc, 'getLibStatut')) ? $newSoc->getLibStatut(3) : '';
-                $res['new_company_card_url'] = ($newSocid > 0) ? DOL_URL_ROOT . '/societe/card.php?socid=' . (int)$newSocid : '';
-                
-                require_once DOL_DOCUMENT_ROOT . '/comm/action/class/actioncomm.class.php';
-                $autoEvent = new ActionComm($db);
-                $autoEvent->type_code = 'AC_OTH'; 
-                $autoEvent->label = "Modification de l'entreprise rattachée";
-                $autoEvent->datep = dol_now();
-                $autoEvent->datef = dol_now();
-                $autoEvent->percentage = 100;
-                $autoEvent->userownerid = $user->id;
-                $autoEvent->fk_project = $proj->id;
-                $autoEvent->socid = $newSocid;
-                
-                $oldNameStr = empty($oldCompanyName) ? '(Aucune)' : $oldCompanyName;
-                $newNameStr = empty($newCompanyName) ? '(Aucune)' : $newCompanyName;
-                $autoEvent->note_private = "Mise à jour par ".$user->login." :\n- Tiers : " . $oldNameStr . " -> " . $newNameStr;
-                $autoEvent->create($user);
-            } else {
-                $res['error'] = !empty($proj->errors) ? $proj->errors : $proj->error;
-            }
+            // Shared with the third party created from the banner (#634)
+            require_once __DIR__ . '/../../../lib/reedcrm_project_thirdparty.lib.php';
+            $res = reedcrm_project_set_thirdparty($db, $proj, (int) $newSocid, $user);
         } else {
             $res['error'] = 'Project not found';
         }
@@ -573,6 +590,8 @@ if ($action == 'updateoppamount') {
             if ($proj->update($user) > 0) {
                 $res['success'] = true;
                 $res['formatted_amount'] = price($newAmount, 1, $langs, 1, -1, -1, $conf->currency);
+                // The amount as read, for the totals of the opportunity board
+                $res['amount'] = (float) $newAmount;
 
                 // Intercept the auto-generated "Projet modifié" Agenda event and overwrite its label
                 require_once DOL_DOCUMENT_ROOT . '/comm/action/class/actioncomm.class.php';
@@ -601,75 +620,86 @@ if ($action == 'updateoppamount') {
     exit;
 }
 
-if ($action == 'updateoppcontact') {
-    $projectId = GETPOST('projectid', 'int');
-    $firstname = trim(GETPOST('firstname'));
-    $lastname  = trim(GETPOST('lastname'));
-    $phone     = trim(GETPOST('phone'));
-    $email     = trim(GETPOST('email'));
-    $website   = trim(GETPOST('website'));
-    
-    $res = array('success' => false);
-    if ($projectId > 0) {
-        $proj = new Project($db);
-        if ($proj->fetch($projectId) > 0) {
-            $proj->fetch_optionals();
-            
-            // Record old values for the history
-            $oldFirstname = $proj->array_options['options_reedcrm_firstname'] ?? '';
-            $oldLastname  = $proj->array_options['options_reedcrm_lastname'] ?? '';
-            $oldPhone     = $proj->array_options['options_projectphone'] ?? '';
-            $oldEmail     = $proj->array_options['options_reedcrm_email'] ?? '';
-            $oldWebsite   = $proj->array_options['options_reedcrm_website'] ?? '';
-
-            // Assign new values
-            $proj->array_options['options_reedcrm_firstname'] = $firstname;
-            $proj->array_options['options_reedcrm_lastname']  = $lastname;
-            $proj->array_options['options_projectphone']      = $phone;
-            $proj->array_options['options_reedcrm_email']     = $email;
-            $proj->array_options['options_reedcrm_website']   = $website;
-            
-            // Update in DB
-            $proj->updateExtraField('reedcrm_firstname');
-            $proj->updateExtraField('reedcrm_lastname');
-            $proj->updateExtraField('projectphone');
-            $proj->updateExtraField('reedcrm_website');
-            $resUpdateEmail = $proj->updateExtraField('reedcrm_email');
-            
-            dol_syslog('reedcrm quickcreation: contact extrafields updated, last result ' . $resUpdateEmail, LOG_DEBUG);
-            
-            $res['success']      = true;
-            $res['firstname']    = dol_escape_htmltag($firstname);
-            $res['lastname']     = dol_escape_htmltag($lastname);
-            $res['contactName']  = dol_escape_htmltag(trim($firstname . ' ' . $lastname));
-            $res['contactPhone'] = dol_escape_htmltag($phone);
-            $res['contactEmail'] = dol_escape_htmltag($email);
-
-            // ActionComm Event (Create new trace)
-            $noteChanges = array();
-            if (trim($oldFirstname) !== $firstname) $noteChanges[] = "- Prénom : " . (empty($oldFirstname) ? '(vide)' : $oldFirstname) . " -> " . (empty($firstname) ? '(vide)' : $firstname);
-            if (trim($oldLastname) !== $lastname)   $noteChanges[] = "- Nom : " . (empty($oldLastname) ? '(vide)' : $oldLastname) . " -> " . (empty($lastname) ? '(vide)' : $lastname);
-            if (trim($oldPhone) !== $phone)         $noteChanges[] = "- Téléphone : " . (empty($oldPhone) ? '(vide)' : $oldPhone) . " -> " . (empty($phone) ? '(vide)' : $phone);
-            if (trim($oldEmail) !== $email)         $noteChanges[] = "- Email : " . (empty($oldEmail) ? '(vide)' : $oldEmail) . " -> " . (empty($email) ? '(vide)' : $email);
-            if (trim($oldWebsite) !== $website)     $noteChanges[] = "- Site Web : " . (empty($oldWebsite) ? '(vide)' : $oldWebsite) . " -> " . (empty($website) ? '(vide)' : $website);
-            
-            if (!empty($noteChanges)) {
-                require_once DOL_DOCUMENT_ROOT . '/comm/action/class/actioncomm.class.php';
-                $autoEvent = new ActionComm($db);
-                $autoEvent->type_code = 'AC_OTH'; 
-                $autoEvent->label = "Modification des contacts de l'opportunité";
-                $autoEvent->datep = dol_now();
-                $autoEvent->datef = dol_now();
-                $autoEvent->percentage = 100;
-                $autoEvent->userownerid = $user->id;
-                $autoEvent->fk_project = $proj->id;
-                $autoEvent->socid = $proj->socid;
-                $autoEvent->note_private = "Mise à jour par ".$user->login." :\n" . implode("\n", $noteChanges);
-                $autoEvent->create($user);
-            }
-        } else {
-            $res['error'] = 'Project not found';
+// Start and end dates of the project, from the Deal column of the banner card (YYYY-MM-DD, empty to clear)
+if ($action == 'updateoppdates') {
+    $res   = ['success' => false];
+    $dates = [];
+    foreach (['start', 'end'] as $bound) {
+        $dates[$bound] = '';
+        if (preg_match('/^(\d{4})-(\d{2})-(\d{2})$/', GETPOST('date_' . $bound, 'alpha'), $parts)) {
+            // Midnight, like the date selectors of the project card
+            $dates[$bound] = dol_mktime(0, 0, 0, (int) $parts[2], (int) $parts[3], (int) $parts[1]);
         }
+    }
+    $proj = new Project($db);
+
+    if (GETPOSTINT('projectid') > 0 && $proj->fetch(GETPOSTINT('projectid')) > 0) {
+        $proj->date_start = $dates['start'];
+        $proj->date_end   = $dates['end'];
+        if ($dates['start'] !== '' && $dates['end'] !== '' && $dates['end'] < $dates['start']) {
+            // The key Project::update() uses for this check has no translation
+            $langs->load('errors');
+            $res['error'] = $langs->transnoentities('ErrorStartDateGreaterEnd');
+        } elseif ($proj->update($user) > 0) {
+            $res['success']         = true;
+            $res['start']           = $dates['start'] !== '' ? dol_print_date($dates['start'], '%Y-%m-%d') : '';
+            $res['end']             = $dates['end'] !== '' ? dol_print_date($dates['end'], '%Y-%m-%d') : '';
+            $res['start_formatted'] = $dates['start'] !== '' ? dol_print_date($dates['start'], 'day') : '?';
+            $res['end_formatted']   = $dates['end'] !== '' ? dol_print_date($dates['end'], 'day') : '?';
+        } else {
+            $res['error'] = $proj->error;
+        }
+    }
+
+    header('Content-Type: application/json');
+    echo json_encode($res);
+    exit;
+}
+
+if ($action == 'updateoppcontact') {
+    $res  = ['success' => false];
+    $proj = new Project($db);
+    if (GETPOSTINT('projectid') > 0 && $proj->fetch(GETPOSTINT('projectid')) > 0) {
+        $contactValues = [
+            'firstname' => GETPOST('firstname'),
+            'lastname'  => GETPOST('lastname'),
+            'phone'     => GETPOST('phone'),
+            'email'     => GETPOST('email'),
+            'website'   => GETPOST('website'),
+        ];
+        $proj->fetch_optionals();
+        $contactError = reedcrm_project_check_contact_fields($db, $proj, $contactValues);
+        if ($contactError !== '') {
+            $res['error'] = $contactError;
+        } else {
+            $res = reedcrm_project_set_contact_fields($db, $proj, $contactValues, $user);
+        }
+    } elseif (GETPOSTINT('projectid') > 0) {
+        $res['error'] = 'Project not found';
+    }
+    header('Content-Type: application/json');
+    echo json_encode($res);
+    exit;
+}
+
+// Existing contacts offered by the "+ Contact" link of the banner card: those of the project, then those of its third party
+if ($action == 'getoppcontacts') {
+    $res  = ['success' => false];
+    $proj = new Project($db);
+    if (GETPOSTINT('projectid') > 0 && $proj->fetch(GETPOSTINT('projectid')) > 0) {
+        $res = ['success' => true] + reedcrm_project_contact_choices($db, $proj, $user);
+    }
+    header('Content-Type: application/json');
+    echo json_encode($res);
+    exit;
+}
+
+// One of them taken as the contact of the opportunity
+if ($action == 'pickoppcontact') {
+    $res  = ['success' => false];
+    $proj = new Project($db);
+    if (GETPOSTINT('projectid') > 0 && $proj->fetch(GETPOSTINT('projectid')) > 0) {
+        $res = reedcrm_project_pick_contact($db, $proj, GETPOSTINT('contactid'), $user);
     }
     header('Content-Type: application/json');
     echo json_encode($res);

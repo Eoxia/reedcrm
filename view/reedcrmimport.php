@@ -373,10 +373,11 @@ if ($action == 'confirm_import_projects') {
                             $proj->date_start = dol_now();
                             $proj->public = 1;
 
+                            // Every row is an opportunity, the note only sets its probability: without a usable one it starts at the first status
+                            $proj->usage_opportunity = 1;
+                            $proj->opp_status        = reedcrm_get_opp_status_for_percent($oppPercent ?? 0);
                             if ($oppPercent !== null) {
-                                $proj->usage_opportunity = 1;
-                                $proj->opp_percent       = (float) $oppPercent;
-                                $proj->opp_status        = reedcrm_get_opp_status_for_percent($oppPercent);
+                                $proj->opp_percent = (float) $oppPercent;
                             } elseif ($noteValue !== '') {
                                 $notesInvalid++;
                             }

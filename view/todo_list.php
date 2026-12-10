@@ -51,6 +51,12 @@ $object = null;
 $hookmanager->initHooks(['reedcrmtodolist', 'globalcard']);
 
 // Security check
+// The board shows agenda events: a ReedCRM user without the right of the core to read their own events is told which
+// one is missing, the permissions of ReedCRM alone not opening it (#1383)
+if ($user->hasRight('reedcrm', 'read') && isModEnabled('agenda') && !$user->hasRight('agenda', 'myactions', 'read')) {
+    $langs->load('admin');
+    accessforbidden($langs->trans('TodoBoardNeedsAgendaRight', $langs->transnoentitiesnoconv('Permission2401')));
+}
 $permissionToRead  = $user->hasRight('reedcrm', 'read') && $user->hasRight('agenda', 'myactions', 'read');
 $permissionToWrite = $user->hasRight('agenda', 'myactions', 'create') || $user->hasRight('agenda', 'allactions', 'create');
 saturne_check_access($permissionToRead);
@@ -147,6 +153,30 @@ if ($action == 'loadColumn') {
         'remaining' => max(0, $total - $offset - count($todoEvents)),
         'total'     => $total,
     ]);
+}
+
+// Cards of the events the quick event form has just created or closed. The ones the criteria of the board leave out -
+// for somebody else, out of the period - do not come back
+if ($action == 'loadCards') {
+    header('Content-Type: application/json');
+
+    $todoFilters = reedcrmTodoGetFilters();
+    $todoColumns = reedcrmTodoGetKanbanColumns();
+
+    $cards = [];
+    foreach (GETPOST('event_ids', 'array:int') as $eventId) {
+        $t      = reedcrmTodoGetEventCard($db, (int) $eventId, $todoFilters);
+        $column = !empty($t) ? reedcrmTodoGetColumnForEvent($todoColumns, $t) : [];
+        if (empty($column)) {
+            continue;
+        }
+
+        ob_start();
+        require __DIR__ . '/../core/tpl/todo/todo_kanban_card.tpl.php';
+        $cards[] = ['id' => (int) $t['id'], 'column' => $column['key'], 'html' => ob_get_clean()];
+    }
+
+    reedcrmTodoAjaxAnswer($db, ['success' => 1, 'cards' => $cards]);
 }
 
 // Third parties, contacts or projects the links panel of a card offers as the user types
@@ -369,29 +399,37 @@ $todoPage    = reedcrmTodoGetColumnPages($db, $todoFilters, $todoColumns, $todoC
 // The user being filtered on travels with the list, so the selector never shows a criteria
 // other than the one the board applied
 $todoUsers   = reedcrmTodoGetSelectableUsers($db, (int) $todoFilters['user']);
+$todoProject = reedcrmTodoGetProjectChoice($db, $user, (int) $todoFilters['project']);
 $todoTypes   = reedcrmTodoGetEventTypes($db);
+// A new task: the quick event form, refused without the EventPro rights. To do, and for the user and the project the
+// board is filtered on
+$todoCreateUrl = '';
+if ($permissionToWrite && $user->hasRight('reedcrm', 'eventpro', 'read') && $user->hasRight('reedcrm', 'eventpro', 'write')) {
+    $todoCreateUrl = dol_buildpath('/reedcrm/view/procard.php', 1) . '?' . http_build_query([
+        'from_type'        => 'project',
+        'from_id'          => (int) $todoFilters['project'],
+        'task'             => 1,
+        'actioncode'       => 'AC_OTH',
+        'event_percentage' => 0,
+        'event_user_id'    => (int) $todoFilters['user'] > 0 ? (int) $todoFilters['user'] : (int) $user->id,
+    ]);
+}
 
-// The board scrolls sideways: #id-right is a table cell, only classforhorizontalscrolloftabs bounds it
-saturne_header(0, '', $title, $helpUrl, '', 0, 0, [], [], '', 'classforhorizontalscrolloftabs');
+// The board scrolls sideways inside the page: _todo-kanban.scss bounds it with contain: inline-size. The body class
+// classforhorizontalscrolloftabs did it before, but it keeps the width of the open left menu aside even once minimized
+saturne_header(0, '', $title, $helpUrl);
 
-$head       = [];
-$head[0][0] = $_SERVER['PHP_SELF'];
-// The picto of dol_get_fiche_head() already sits in the first tab: an icon in the label would show twice
-$head[0][1] = $langs->trans('TodoBoard');
-$head[0][2] = 'todo';
-
-print dol_get_fiche_head($head, 'todo', $title, -1, 'fontawesome_fa-clipboard-check_fas_#63ACC9');
-
-// New event button, pulled up onto the tab row: nothing may be printed between the tabs and it
-require __DIR__ . '/../core/tpl/todo/todo_toolbar.tpl.php';
-
+// No tab row: its single "Todo" tab repeated the menu
 // User, period, type of event and text criteria
 require __DIR__ . '/../core/tpl/todo/todo_filters.tpl.php';
 
 // The board itself, one column per event status
 require __DIR__ . '/../core/tpl/todo/todo_list_kanban.tpl.php';
 
-print dol_get_fiche_end();
+// Side modal the button of a new task opens
+if (!empty($todoCreateUrl)) {
+    require __DIR__ . '/../core/tpl/view/eventpro/eventpro_modal.tpl.php';
+}
 
 // End of page
 llxFooter();

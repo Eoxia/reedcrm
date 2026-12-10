@@ -24,9 +24,9 @@
     padding: 4px 8px 4px 6px;
     font-size: 0.9em;
     font-weight: 500;
-    color: #4a5568;
-    background: #f8fbff;
-    border: 1px solid #e2e8f0;
+    color: #335155;
+    background: #f1f9f5;
+    border: 1px solid #dde8e5;
     border-radius: 6px;
 
     // Printed in the page footer, only revealed once the JS has moved it up into the card header
@@ -36,9 +36,9 @@
 
     // Ticket linked to no project: nowhere to log the time
     &.reedcrm-timespent-block-warning {
-        color: #c05621;
-        background: #fffaf0;
-        border-color: #feebc8;
+        color: #7a5c00;
+        background: #fff8df;
+        border-color: #ffeeb4;
     }
 }
 
@@ -54,14 +54,14 @@
     height: 18px;
     padding-right: 8px;
     object-fit: contain;
-    border-right: 1px solid #cbd5e0;
+    border-right: 1px solid #c2d3d0;
 }
 
 .reedcrm-timespent-entries-wrap {
     display: inline-flex;
     align-items: center;
     padding: 0 8px 0 3px;
-    border-right: 1px solid #cbd5e0;
+    border-right: 1px solid #c2d3d0;
 }
 
 .reedcrm-timespent-entries {
@@ -72,8 +72,8 @@
     width: 26px;
     height: 26px;
     font-size: 0.9em;
-    color: #2b6cb0;
-    background: #edf2f7;
+    color: #014751;
+    background: #eaf2ef;
     border-radius: 50%;
     cursor: pointer;
 }
@@ -86,9 +86,9 @@
     font-size: 0.65em;
     font-weight: bold;
     line-height: 1;
-    color: #fff;
+    color: #ffffff;
     background: #e53e3e;
-    border: 1px solid #fff;
+    border: 1px solid #ffffff;
     border-radius: 10px;
     transition: transform 0.2s;
 
@@ -105,8 +105,8 @@
 .reedcrm-timespent-minutes {
     padding: 2px 6px;
     font-size: 0.95em;
-    background: #fff;
-    border: 1px solid #cbd5e0;
+    background: #ffffff;
+    border: 1px solid #c2d3d0;
     border-radius: 4px;
 }
 
@@ -133,9 +133,9 @@
     padding: 0;
     margin: 0;
     font-size: 0.9em;
-    color: #4a5568;
-    background: #f8f9fa;
-    border: 1px solid #cbd5e0;
+    color: #335155;
+    background: #f5f9f7;
+    border: 1px solid #c2d3d0;
     border-radius: 4px;
     opacity: 0.6;
     cursor: pointer;
@@ -144,14 +144,14 @@
     // A note is typed: the time is ready to be saved
     &.reedcrm-timespent-save-ready,
     &.reedcrm-timespent-save-done {
-        color: #fff;
-        background: #48bb78;
-        border-color: #48bb78;
+        color: #ffffff;
+        background: #1f8a5f;
+        border-color: #1f8a5f;
         opacity: 1;
     }
 
     &.reedcrm-timespent-save-done {
-        box-shadow: 0 0 0 2px #48bb78;
+        box-shadow: 0 0 0 2px #1f8a5f;
     }
 }
 
@@ -165,12 +165,12 @@
     overflow: hidden;
     font-size: 0.85em;
     font-weight: normal;
-    color: #718096;
+    color: #5b7175;
 }
 
 .reedcrm-timespent-last-date {
     margin-right: 4px;
-    color: #a0aec0;
+    color: #97acad;
     white-space: nowrap;
 }
 
@@ -188,7 +188,7 @@
 }
 
 // Initial of the user, colored from his login
-$reedcrm-timespent-avatar-colors: #3182ce, #38a169, #d69e2e, #e53e3e, #805ad5, #319795, #d53f8c, #dd6b20;
+$reedcrm-timespent-avatar-colors: #014751, #1f8a5f, #a67c00, #e53e3e, #7864c4, #3f8084, #4f3f9a, #5e7477;
 
 .reedcrm-timespent-avatar {
     display: inline-flex;
@@ -200,7 +200,7 @@ $reedcrm-timespent-avatar-colors: #3182ce, #38a169, #d69e2e, #e53e3e, #805ad5, #
     margin: 0 4px;
     font-size: 0.7em;
     font-weight: bold;
-    color: #fff;
+    color: #ffffff;
     border-radius: 50%;
 
     @for $i from 1 through length($reedcrm-timespent-avatar-colors) {
@@ -218,22 +218,27 @@ $reedcrm-timespent-avatar-colors: #3182ce, #38a169, #d69e2e, #e53e3e, #805ad5, #
     width: 100%;
     padding: 3px 0 0 4px;
     font-size: 0.85em;
-    color: #4a5568;
-    border-top: 1px dashed #e2e8f0;
+    color: #335155;
+    border-top: 1px dashed #dde8e5;
     cursor: default;
 
     .fa-clock {
-        color: #64748b;
+        color: #4d6468;
     }
 }
 
 .reedcrm-timespent-recap-total {
     font-weight: 700;
-    color: #2b6cb0;
+    color: #014751;
+}
+
+// Short wording of the recap, only used by the one card banner of the project
+.reedcrm-timespent-recap-short {
+    display: none;
 }
 
 .reedcrm-timespent-recap-planned {
-    color: #a0aec0;
+    color: #97acad;
 
     &::before {
         content: "/ ";
@@ -245,13 +250,13 @@ $reedcrm-timespent-avatar-colors: #3182ce, #38a169, #d69e2e, #e53e3e, #805ad5, #
 }
 
 // Card of the time planned and spent on a project, at the top right of the card: the totals of the year beside the
-// title, one bar per month underneath (planned in light blue, spent over it in blue, beyond the planned time in red)
-$reedcrm-project-time-planned: #cfe3ff;
-$reedcrm-project-time-spent: #1a7ff0;
+// title, one bar per month underneath (planned in pale green, spent over it in teal, beyond the planned time in red)
+$reedcrm-project-time-planned: #daf3e7;
+$reedcrm-project-time-spent: #014751;
 $reedcrm-project-time-over: #e5484d;
-$reedcrm-project-time-ink: #0f172a;
-$reedcrm-project-time-muted: #64748b;
-$reedcrm-project-time-border: #e2e8f0;
+$reedcrm-project-time-ink: #012a30;
+$reedcrm-project-time-muted: #4d6468;
+$reedcrm-project-time-border: #dde8e5;
 
 // At the bottom of the status column of the banner, right aligned like the blocks above it
 .reedcrm-project-time {
@@ -263,11 +268,11 @@ $reedcrm-project-time-border: #e2e8f0;
     font-size: 12px;
     line-height: 1.3;
     text-align: left;
-    color: #334155;
+    color: #1f3d42;
     background: #ffffff;
     border: 1px solid $reedcrm-project-time-border;
     border-radius: 8px;
-    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+    box-shadow: 0 1px 2px rgba(1, 42, 48, 0.04);
 
     &[hidden],
     [hidden] {
@@ -332,7 +337,7 @@ $reedcrm-project-time-border: #e2e8f0;
 
     &:hover:not(:disabled) {
         color: $reedcrm-project-time-ink;
-        background: #f1f5f9;
+        background: #eff6f3;
     }
 
     &:disabled {
@@ -389,7 +394,7 @@ $reedcrm-project-time-border: #e2e8f0;
 
 .reedcrm-project-time-kpi-planned::before {
     background: $reedcrm-project-time-planned;
-    box-shadow: inset 0 0 0 1px #a9cdfb;
+    box-shadow: inset 0 0 0 1px #94ecbe;
 }
 
 .reedcrm-project-time-kpi-spent::before {
@@ -426,7 +431,7 @@ $reedcrm-project-time-border: #e2e8f0;
 .reedcrm-project-time-track {
     position: relative;
     height: 40px;
-    border-bottom: 1px solid #cbd5e1;
+    border-bottom: 1px solid #c3d4d1;
 }
 
 // The three parts of the bar share its width: the planned time behind, the time spent over it, the excess on top
@@ -458,7 +463,7 @@ $reedcrm-project-time-border: #e2e8f0;
     background: $reedcrm-project-time-over;
 }
 
-// Under the red part, the blue one keeps square corners
+// Under the red part, the teal one keeps square corners
 .reedcrm-project-time-month-over .reedcrm-project-time-bar-spent {
     border-radius: 0;
 }
@@ -472,7 +477,7 @@ $reedcrm-project-time-border: #e2e8f0;
     font-weight: 600;
     line-height: 1;
     white-space: nowrap;
-    color: #334155;
+    color: #1f3d42;
     transform: translateX(-50%);
 }
 
@@ -503,4 +508,94 @@ $reedcrm-project-time-border: #e2e8f0;
 .reedcrm-project-time-current .reedcrm-project-time-label {
     font-weight: 700;
     color: $reedcrm-project-time-ink;
+}
+
+// Time entry of the project, at the bottom of its time card: one line under the bars it feeds, without its own
+// frame. The year totals of the card header stand for its recap, the latest entry stays in the tooltip of the list
+.reedcrm-project-time .reedcrm-timespent-in-time-card {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    gap: 8px;
+    width: auto;
+    max-width: none;
+    margin: 8px 0 0;
+    padding: 8px 0 3px;
+    font-size: 13px;
+    background: none;
+    border: 0;
+    border-top: 1px dashed #d4e1de;
+    border-radius: 0;
+
+    .reedcrm-timespent-logo,
+    .reedcrm-timespent-last,
+    .reedcrm-timespent-recap {
+        display: none;
+    }
+
+    .reedcrm-timespent-row {
+        flex: 1 1 auto;
+        gap: 6px;
+        min-width: 0;
+        white-space: nowrap;
+    }
+
+    .reedcrm-timespent-entries-wrap {
+        padding: 0;
+        border-right: 0;
+    }
+
+    .reedcrm-timespent-entries {
+        width: 28px;
+        height: 28px;
+        color: #4d6468;
+        background: #eff6f3;
+        border-radius: 6px;
+    }
+
+    .reedcrm-timespent-note,
+    .reedcrm-timespent-minutes {
+        box-sizing: border-box;
+        height: 28px;
+        padding: 4px 8px;
+        font-size: 13px;
+        line-height: 18px;
+        color: #012a30;
+        border: 1px solid #dde8e5;
+        border-radius: 6px;
+    }
+
+    .reedcrm-timespent-note {
+        flex: 1 1 auto;
+        width: auto;
+        min-width: 90px;
+        resize: none;
+    }
+
+    .reedcrm-timespent-minutes {
+        flex: none;
+        width: 56px;
+    }
+
+    .reedcrm-timespent-unit {
+        font-size: 12.5px;
+        color: #4d6468;
+    }
+
+    .reedcrm-timespent-save {
+        flex: none;
+        width: 28px;
+        height: 28px;
+        color: #014751;
+        background: #f1f9f5;
+        border: 0;
+        border-radius: 6px;
+        opacity: 1;
+
+        &.reedcrm-timespent-save-ready,
+        &.reedcrm-timespent-save-done {
+            color: #ffffff;
+            background: #1f8a5f;
+        }
+    }
 }

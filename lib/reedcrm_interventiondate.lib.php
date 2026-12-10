@@ -25,8 +25,8 @@
  * Colors handed out to the intervenants, so the same user keeps the same color across the calendar.
  */
 const REEDCRM_INTERVENTION_USER_COLORS = [
-    '#63ACC9', '#E9AD4F', '#7FB77E', '#D96C6C', '#9B8ACB', '#4A9D9C',
-    '#C97BA5', '#8FA8C8', '#B5843F', '#5F9E5F', '#C25E5E', '#7D7DB5'
+    '#014751', '#a67c00', '#1f8a5f', '#d96c6c', '#7864c4', '#3f8084',
+    '#4f3f9a', '#91a7a8', '#dfb32f', '#5e9e7c', '#c25e5e', '#0f6b4c'
 ];
 
 /**
@@ -130,7 +130,7 @@ function reedcrmInterventionProductHasTag(int $productID): bool
 function reedcrmInterventionUserColor(int $userID): string
 {
     if ($userID <= 0) {
-        return '#B0B8C1';
+        return '#a2b6b6';
     }
 
     return REEDCRM_INTERVENTION_USER_COLORS[$userID % count(REEDCRM_INTERVENTION_USER_COLORS)];

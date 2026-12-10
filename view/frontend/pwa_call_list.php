@@ -100,7 +100,7 @@ $conf->dol_hide_leftmenu = 1;
 
 llxHeader('', $title, $helpUrl, '', 0, 0, $moreJS, $moreCSS, '', 'template-pwa pwa-call-list');
 
-$pwaHeaderCenterHtml = '<div style="background:#e2e8f0;padding:4px 10px;border-radius:12px;font-size:13px;font-weight:bold;color:#475569;">'
+$pwaHeaderCenterHtml = '<div style="background:#dde8e5;padding:4px 10px;border-radius:12px;font-size:13px;font-weight:bold;color:#325054;">'
     . '<i class="fas fa-phone"></i> ' . dol_escape_htmltag($object->label)
     . ' — <span class="pwa-call-list-to-call-count">' . $toCallCount . '</span>/<span class="pwa-call-list-total-count">' . count($lines) . '</span> à appeler'
     . '</div>';
@@ -303,9 +303,9 @@ if (empty($lines)) {
         // Ligne 1 : Nom + prochain événement en retard ou à venir, comme sur la todo
         print '<div class="pwa-call-card-header">';
         if ($lastname || $firstname) {
-            print '<span class="pwa-call-name"><i class="fas fa-user" style="color:#94a3b8;"></i> ' . $lastname . ' ' . $firstname . '</span>';
+            print '<span class="pwa-call-name"><i class="fas fa-user" style="color:#8aa0a2;"></i> ' . $lastname . ' ' . $firstname . '</span>';
         } else {
-            print '<span class="pwa-call-name pwa-call-name--empty"><i class="fas fa-user-slash" style="color:#cbd5e1;"></i> Contact non renseigné</span>';
+            print '<span class="pwa-call-name pwa-call-name--empty"><i class="fas fa-user-slash" style="color:#c3d4d1;"></i> Contact non renseigné</span>';
         }
         if (!empty($indicators['late'])) {
             print '<span class="todo-card-late-badge" title="' . dol_escape_htmltag($indicators['next_event_title']) . '"><i class="fas fa-exclamation-circle"></i> ' . $langs->trans('TodoLateEvent') . '</span>';
@@ -327,11 +327,11 @@ if (empty($lines)) {
         // Ligne 2 : Gros bouton d'appel vert + bouton copier le numéro
         if ($phone) {
             print '<div class="pwa-call-phone-row">';
-            print '<a class="pwa-call-btn-call" href="tel:' . dol_escape_htmltag($phone) . '"><i class="fas fa-phone"></i> ' . $phone . '</a>';
+            print '<a class="pwa-call-btn-call" href="tel:' . dol_escape_htmltag($phone) . '"><i class="fas fa-phone"></i> ' . reedcrm_format_phone($phone) . '</a>';
             print '<button type="button" class="pwa-call-btn-copy" data-action="copy-phone" data-phone="' . dol_escape_htmltag($phone) . '" title="Copier le numéro" aria-label="Copier le numéro"><i class="fas fa-copy"></i></button>';
             print '</div>';
         } else {
-            print '<div><span class="pwa-call-phone" style="color:#94a3b8;"><i class="fas fa-phone-slash" style="color:#94a3b8;"></i> Pas de téléphone</span></div>';
+            print '<div><span class="pwa-call-phone" style="color:#8aa0a2;"><i class="fas fa-phone-slash" style="color:#8aa0a2;"></i> Pas de téléphone</span></div>';
         }
 
         // Ligne 3 : puces des cartes de la todo (objet + montant HT arrondi + relances, tiers) puis % opp

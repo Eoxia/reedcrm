@@ -33,7 +33,7 @@
     flex-direction: column;
     align-items: center;
     justify-content: center;
-    color: #1e293b;
+    color: #102b2f;
     text-decoration: none !important;
     font-size: 10px;
     font-weight: 600;
@@ -52,7 +52,7 @@
 
     &:hover,
     &:focus {
-        color: #3b82f6;
+        color: #014751;
     }
 
     &.active {
@@ -62,13 +62,13 @@
             color: #ffffff;
         }
 
-        /* Dark blue block around the active tab */
+        /* Dark block around the active tab */
         &::before {
             content: "";
             position: absolute;
             width: 110%;
             height: 120%;
-            background: #1e293b;
+            background: #102b2f;
             border-radius: 4px;
             z-index: -1;
             top: -10%;
@@ -98,7 +98,7 @@
 
     /* Ring blends into the dark block of the active item */
     .active > & {
-        border-color: #1e293b;
+        border-color: #102b2f;
     }
 
     .pwa-nav-drawer-link > & {
@@ -107,7 +107,7 @@
     }
 
     .active .pwa-nav-drawer-link > & {
-        border-color: #1e293b;
+        border-color: #102b2f;
     }
 }
 
@@ -118,7 +118,7 @@
     left: 0;
     right: 0;
     bottom: 0;
-    background: rgba(15, 23, 42, 0.5);
+    background: rgba(1, 42, 48, 0.5);
     opacity: 0;
     visibility: hidden;
     transition: opacity 0.25s ease, visibility 0.25s ease;
@@ -159,16 +159,16 @@
     .pwa-nav-drawer-title {
         font-size: 16px;
         font-weight: 700;
-        color: #1e293b;
+        color: #102b2f;
     }
 
     .pwa-nav-drawer-hint {
         font-size: 11px;
-        color: #64748b;
+        color: #4d6468;
         transition: color 0.2s ease;
 
         i {
-            color: #f59e0b;
+            color: #dfb32f;
         }
 
         &.limit-reached {
@@ -186,13 +186,13 @@
 
 .pwa-nav-drawer-item {
     position: relative;
-    border: 1px solid #e2e8f0;
+    border: 1px solid #dde8e5;
     border-radius: 10px;
-    background: #f8fafc;
+    background: #f6faf8;
 
     &.active {
-        border-color: #1e293b;
-        background: #1e293b;
+        border-color: #102b2f;
+        background: #102b2f;
 
         .pwa-nav-drawer-link {
             color: #ffffff;
@@ -207,7 +207,7 @@
     justify-content: center;
     gap: 6px;
     padding: 14px 6px 10px 6px;
-    color: #1e293b;
+    color: #102b2f;
     text-decoration: none !important;
     font-size: 11px;
     font-weight: 600;
@@ -230,12 +230,12 @@
 
     i {
         font-size: 13px;
-        color: #cbd5e1;
+        color: #c3d4d1;
         transition: color 0.2s ease;
     }
 
     &.is-favorite i {
-        color: #f59e0b;
+        color: #dfb32f;
     }
 
     &.shake {
@@ -246,7 +246,7 @@
 .pwa-nav-drawer-footer {
     margin-top: 15px;
     padding-top: 12px;
-    border-top: 1px solid #e2e8f0;
+    border-top: 1px solid #dde8e5;
 }
 
 .pwa-nav-drawer-exit {
@@ -256,8 +256,8 @@
     gap: 8px;
     padding: 12px;
     border-radius: 10px;
-    background: #f8fafc;
-    color: #64748b;
+    background: #f6faf8;
+    color: #4d6468;
     text-decoration: none !important;
     font-size: 13px;
     font-weight: 600;
@@ -269,8 +269,8 @@
 
     &:hover,
     &:focus {
-        background: #e2e8f0;
-        color: #1e293b;
+        background: #dde8e5;
+        color: #102b2f;
     }
 }
 

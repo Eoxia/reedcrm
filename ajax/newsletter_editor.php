@@ -25,7 +25,8 @@
  * - images: images of the picker (the media library of ReedCRM), the most recent first;
  * - thumb (name): small image of the picker, read with the newsletter right rather than the one of the ECM;
  * - upload (POST userfile): an image joins the media library. It is made public when the newsletter is saved;
- * - count (POST targeting): number of recipients of the tags and filters being chosen.
+ * - count (POST targeting): number of recipients of the tags and filters being chosen;
+ * - source_count (POST source, criteria): number of emails a source of the tab "Recipients" would add.
  *
  * Every call needs the right to write newsletters, and the token of the page.
  */
@@ -128,7 +129,14 @@ if ($action === 'count') {
     $thirdpartyType               = GETPOST('thirdparty_type', 'aZ09');
     $newsletter->thirdparty_type  = in_array($thirdpartyType, [ReedcrmNewsletter::THIRDPARTY_CUSTOMER, ReedcrmNewsletter::THIRDPARTY_PROSPECT], true) ? $thirdpartyType : '';
     $newsletter->fk_sales_rep     = GETPOSTINT('fk_sales_rep') > 0 ? GETPOSTINT('fk_sales_rep') : null;
-    if (empty($newsletter->getTagIds())) {
+    // A newsletter edited counts its recipients added by hand too
+    if (GETPOSTINT('id') > 0) {
+        $existing = new ReedcrmNewsletter($db);
+        if ($existing->fetch(GETPOSTINT('id')) > 0) {
+            $newsletter->id = $existing->id;
+        }
+    }
+    if (empty($newsletter->getTagIds()) && $newsletter->countListedRecipients() === 0) {
         $respond(['count' => 0, 'text' => '']);
     }
 
@@ -147,6 +155,17 @@ if ($action === 'count') {
     }
     $text = $langs->transnoentitiesnoconv('NewsletterLiveCount', $count) . (!empty($parts) ? ' · ' . $langs->transnoentitiesnoconv('NewsletterExcluded', implode(', ', $parts)) : '');
     $respond(['count' => $count, 'text' => $text]);
+}
+
+if ($action === 'source_count') {
+    // Emails of the criteria of a source of the tab "Recipients", before "Add"
+    require_once __DIR__ . '/../lib/reedcrm_newsletter_target.lib.php';
+
+    $source = GETPOST('source', 'aZ09');
+    if (!in_array($source, [ReedcrmNewsletter::SOURCE_CONTACT, ReedcrmNewsletter::SOURCE_THIRDPARTY, ReedcrmNewsletter::SOURCE_PROJECT], true)) {
+        $respond(['error' => 'Unknown source'], 400);
+    }
+    $respond(['count' => reedcrm_newsletter_target_count($db, $user, $source, reedcrm_newsletter_target_filters_from_post($source))]);
 }
 
 if ($action === 'images') {

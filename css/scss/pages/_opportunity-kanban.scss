@@ -1,0 +1,719 @@
+@use "sass:color";
+@use "../element/opp-gauge" as gauge;
+
+/* =============================================
+ * OPPORTUNITY BOARD — the opportunities on a Kanban
+ * whose columns are the steps of the opportunity status.
+ * Columns and cards are the ones of the todo board
+ * (_todo-kanban.scss): only what they lack is here.
+ * ============================================= */
+
+// One tone per column: the open steps from the coldest to the hottest, then won and lost
+$opk-tones: (
+    'none': #c3d4d1,
+    'step-0': #8aa0a2,
+    'step-1': #d2c4fb,
+    'step-2': #f3d466,
+    'step-3': #94ecbe,
+    'step-4': #3f8084,
+    'step-5': #4f3f9a,
+    'won': #014751,
+    'lost': #ef4444,
+);
+
+/* ---- Totals under the title ---- */
+.opk-summary {
+    margin: -6px 0 12px;
+    color: var(--saturne-muted, #5f7679);
+    font-size: 14px;
+
+    span {
+        color: var(--saturne-text, #1d3b40);
+        font-weight: 700;
+        font-variant-numeric: tabular-nums;
+    }
+}
+
+/* ---- Tags of the criteria, drawn as a tree ---- */
+.opk-tag {
+    display: inline-flex;
+    align-items: center;
+    vertical-align: middle;
+
+    // The lines take the whole height of a row, so that those of two rows meet
+    .opk-dropdown & {
+        display: flex;
+        min-height: 34px;
+    }
+}
+
+.opk-tag-root .opk-tag-label {
+    font-weight: 600;
+}
+
+.opk-tag-dot {
+    flex-shrink: 0;
+    width: 9px;
+    height: 9px;
+    margin-right: 8px;
+    border-radius: 50%;
+    // Tag without colour, nor any on its parents
+    background: var(--saturne-border-strong, #c3d4d1);
+}
+
+.opk-tag-all {
+    margin-right: 7px;
+    color: var(--saturne-faint, #8aa0a2);
+    font-size: 12px;
+}
+
+.opk-tag-parents {
+    margin-right: 6px;
+    opacity: 0.6;
+}
+
+.opk-tag-guide,
+.opk-tag-branch {
+    position: relative;
+    flex: 0 0 18px;
+    align-self: stretch;
+
+    &::before,
+    &::after {
+        position: absolute;
+        left: 4px;
+        border-color: var(--saturne-border-strong, #c3d4d1);
+    }
+}
+
+.opk-tag-guide-line::before {
+    top: 0;
+    bottom: 0;
+    border-left: 1px solid var(--saturne-border-strong, #c3d4d1);
+    content: '';
+}
+
+.opk-tag-branch::before {
+    top: 0;
+    width: 9px;
+    height: 50%;
+    border: 0 solid var(--saturne-border-strong, #c3d4d1);
+    border-width: 0 0 1px 1px;
+    border-bottom-left-radius: 5px;
+    content: '';
+}
+
+.opk-tag-branch-mid::after {
+    top: 0;
+    bottom: 0;
+    border-left: 1px solid var(--saturne-border-strong, #c3d4d1);
+    content: '';
+}
+
+/* ---- Criteria taking several values ---- */
+
+// Several values in the field: the sales representatives by their faces alone, the tags by their short labels
+.tdf-part .select2-container .opk-several {
+    gap: 5px;
+
+    .tdf-user-name {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+        white-space: nowrap;
+    }
+
+    .opk-tag + .opk-tag {
+        margin-left: 6px;
+    }
+
+    .opk-tag-dot {
+        margin-right: 6px;
+    }
+
+    .opk-tag-label {
+        max-width: 130px;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+
+    // On a phone, two tags would run under the search button
+    @media (max-width: 480px) {
+        .opk-tag-label {
+            max-width: 60px;
+        }
+    }
+}
+
+.opk-more {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 22px;
+    height: 22px;
+    padding: 0 5px;
+    box-sizing: border-box;
+    border-radius: 11px;
+    background: var(--saturne-primary-soft, #dbe6e3);
+    color: var(--saturne-primary-strong, #3a565a);
+    font-size: 11px;
+    font-weight: 700;
+    line-height: 1;
+}
+
+// A box to tick before each value of the list
+.opk-dropdown-multi .select2-results__option[aria-selected] {
+    display: flex;
+    align-items: center;
+
+    &::before {
+        flex-shrink: 0;
+        box-sizing: border-box;
+        width: 16px;
+        height: 16px;
+        margin-right: 10px;
+        border: 1px solid var(--saturne-border-strong, #aec1bf);
+        border-radius: 4px;
+        background: #ffffff;
+        color: #ffffff;
+        content: '';
+        font: 900 9px/14px 'Font Awesome 5 Free';
+        text-align: center;
+    }
+
+    &[aria-selected='true']::before {
+        border-color: var(--saturne-primary, #014751);
+        background: var(--saturne-primary, #014751);
+        content: '\f00c';
+    }
+}
+
+/* ---- Board, as the todo board ---- */
+.opk-board {
+    display: flex;
+    gap: 20px;
+    padding: 4px 0 16px;
+    overflow-x: auto;
+    min-height: 400px;
+    align-items: stretch;
+    // #id-right is a table cell, as wide as what it holds: the board scrolls instead of widening the page
+    contain: inline-size;
+    scrollbar-width: none;
+
+    &::-webkit-scrollbar {
+        display: none;
+    }
+}
+
+.opk-column {
+    flex: 1 0 270px;
+    min-width: 270px;
+    max-width: 330px;
+}
+
+/* The coloured top rule of each column is its identity, as on the todo board */
+.todo-column-header.opk-column-header {
+    gap: 6px;
+    border-top: 3px solid transparent;
+}
+
+@each $tone, $color in $opk-tones {
+    .opk-tone-#{$tone} {
+        .opk-column-header {
+            border-top-color: $color;
+        }
+
+        .opk-column-percent {
+            background: color.change($color, $alpha: 0.4);
+            color: #014751;
+        }
+
+        .opk-initial {
+            background: $color;
+            color: if(color.channel($color, 'lightness', $space: hsl) > 55%, #014751, #ffffff);
+        }
+
+        // The gauge of the cards in the colour of their column, as their initials, from pale to full
+        .opk-gauge .reedcrm-opp-gauge-fill {
+            background: linear-gradient(90deg, color.mix($color, #ffffff, 45%), $color);
+
+            &::after {
+                border-color: $color;
+            }
+        }
+    }
+}
+
+.opk-column-percent {
+    padding: 1px 7px;
+    border-radius: 999px;
+    font-size: 11.5px;
+    font-weight: 700;
+    white-space: nowrap;
+}
+
+/* Round phone of the header: a call list of all the opportunities of the column */
+.opk-column-calllist {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex: 0 0 auto;
+    width: 28px;
+    height: 28px;
+    margin: 0;
+    padding: 0;
+    border: 1px solid var(--saturne-primary, #014751);
+    border-radius: 50%;
+    background: var(--saturne-primary-soft, #eaf2ef);
+    color: var(--saturne-primary-strong, #012a30);
+    font-size: 12px;
+    cursor: pointer;
+    transition: color 0.15s ease, background 0.15s ease;
+
+    &:hover,
+    &:focus-visible,
+    &.opk-column-calllist-open {
+        background: var(--saturne-primary, #014751);
+        color: #ffffff;
+    }
+
+    &:disabled {
+        opacity: 0.4;
+        cursor: default;
+        pointer-events: none;
+    }
+}
+
+/* Phone with a "+" in its hollow: Font Awesome 5 Free has no such icon */
+.opk-phone-plus {
+    position: relative;
+    display: inline-block;
+    width: 15px;
+    height: 15px;
+
+    i {
+        position: absolute;
+    }
+
+    .fa-phone-alt {
+        right: 0;
+        bottom: 0;
+        font-size: 13px;
+    }
+
+    .fa-plus {
+        top: 0;
+        left: 0;
+        font-size: 8px;
+    }
+}
+
+.opk-column-amounts {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0 5px;
+    padding: 7px 14px;
+    border-bottom: 1px solid var(--saturne-border, #dfe9e6);
+    background: var(--saturne-surface, #ffffff);
+    color: var(--saturne-muted, #5f7679);
+    font-size: 12px;
+    font-variant-numeric: tabular-nums;
+}
+
+.opk-column-amount {
+    color: var(--saturne-text, #1d3b40);
+    font-weight: 700;
+}
+
+.opk-column-weighted {
+    color: var(--saturne-text-soft, #3a565a);
+    font-weight: 600;
+}
+
+/* ---- Cards ---- */
+.todo-card-label.opk-card-title {
+    font-weight: 600;
+}
+
+// Round as the call list button of the columns, smaller: the todo board of the project, at the right of the header
+.opk-card-todo {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex: 0 0 auto;
+    width: 24px;
+    height: 24px;
+    margin-left: auto;
+    border: 1px solid var(--saturne-primary, #014751);
+    border-radius: 50%;
+    background: var(--saturne-primary-soft, #eaf2ef);
+    color: var(--saturne-primary-strong, #012a30);
+    font-size: 11px;
+    text-decoration: none;
+    transition: color 0.15s ease, background 0.15s ease;
+
+    i {
+        color: inherit;
+    }
+
+    &:hover,
+    &:focus-visible {
+        background: var(--saturne-primary, #014751);
+        color: #ffffff;
+    }
+}
+
+// The late flag already goes to the right: the button stays beside it
+.todo-card-late-badge + .opk-card-todo {
+    margin-left: 0;
+}
+
+// The gauge of the project card, as wide as the card: its track takes the room between the faces
+.opk-card {
+    @include gauge.opp-gauge('.opk-gauge', $level-colours: false);
+    @include gauge.opp-gauge-busy('.opk-gauge');
+
+    .opk-gauge {
+        display: flex;
+        margin: 0 0 8px;
+
+        .reedcrm-opp-gauge-bar {
+            flex: 1 1 auto;
+            width: auto;
+        }
+
+        .reedcrm-opp-gauge-face:disabled,
+        .reedcrm-opp-gauge-steps button:disabled {
+            cursor: default;
+            pointer-events: none;
+        }
+    }
+}
+
+// Documents of the project: one chip per type it holds, its picto in the colour of the theme and its number
+.opk-card-elements {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+    margin-bottom: 8px;
+}
+
+.opk-card-element {
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+    padding: 1px 6px;
+    border-radius: 4px;
+    background: #f3f9f6;
+    color: #3a565a;
+    font-size: 11px;
+    font-weight: 600;
+    text-decoration: none;
+
+    &:hover {
+        background: var(--saturne-primary-soft, #eaf2ef);
+        color: var(--saturne-primary-strong, #012a30);
+    }
+}
+
+// One line, as on the cards of the todo board: the name of the sales representative gives way, the faces never
+.opk-card .todo-card-people {
+    flex-wrap: nowrap;
+    min-width: 0;
+
+    .opk-salesrep {
+        flex-shrink: 1;
+    }
+}
+
+.opk-person {
+    cursor: default;
+}
+
+// The photo covers the initials, which stay under it when it cannot load
+.opk-initial {
+    position: relative;
+    overflow: hidden;
+}
+
+.opk-photo {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    border-radius: 50%;
+    background: #ffffff;
+}
+
+.opk-card-salesrep {
+    min-width: 0;
+    overflow: hidden;
+    color: var(--saturne-text-soft, #3a565a);
+    font-size: 12px;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.opk-card-salesrep-empty {
+    color: var(--saturne-faint, #879d9f);
+    font-style: italic;
+}
+
+.todo-initial.opk-initial-empty {
+    background: #c3d4d1 !important;
+    color: #5f7679;
+}
+
+.opk-card-footer {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px 8px;
+    font-variant-numeric: tabular-nums;
+}
+
+// Start and end: both fit beside each other, the field of the one being changed included
+.opk-card-dates {
+    flex-wrap: wrap;
+    gap: 6px;
+    font-variant-numeric: tabular-nums;
+
+    .todo-date-input {
+        width: 130px;
+    }
+}
+
+/* ---- Changed in place, as on the cards of the todo board ---- */
+.opk-editable {
+    padding: 1px 4px;
+    border-radius: 4px;
+    cursor: pointer;
+    transition: background 0.15s ease, outline 0.15s ease;
+
+    &:hover {
+        background: var(--saturne-primary-soft, #f1f9f5);
+        outline: 1px dashed rgba(1, 71, 81, 0.6);
+    }
+
+    &.opk-editing {
+        padding: 0;
+        background: none;
+        outline: none;
+    }
+}
+
+// The field of an amount or of a probability: one line, as wide as its value
+textarea.todo-inline-edit,
+input.todo-inline-edit.opk-inline-input {
+    box-sizing: border-box;
+}
+
+input.todo-inline-edit.opk-inline-input {
+    width: 96px;
+    min-height: 0;
+    height: 26px;
+    padding: 2px 6px;
+    font-size: 13px;
+    text-align: right;
+
+    &.opk-inline-percent {
+        width: 62px;
+    }
+}
+
+/* Contact of the opportunity: phone and e-mail open the dialer and the mail client */
+.opk-card .todo-card-links i {
+    // The theme gives .fa-phone a colour of its own (#014751)
+    color: inherit;
+}
+
+.opk-link-phone {
+    font-variant-numeric: tabular-nums;
+}
+
+.opk-salesrep {
+    min-width: 0;
+}
+
+.opk-edit-salesrep {
+    > .opk-initial,
+    > .opk-card-salesrep {
+        cursor: pointer;
+    }
+
+    &:hover > .opk-initial {
+        box-shadow: 0 0 0 3px rgba(1, 71, 81, 0.3);
+    }
+
+    &:hover > .opk-card-salesrep {
+        color: var(--saturne-primary-strong, #012a30);
+        text-decoration: underline dotted;
+    }
+}
+
+.opk-card-amount {
+    margin-left: auto;
+    color: var(--saturne-text, #1d3b40);
+    font-size: 14px;
+    font-weight: 700;
+    white-space: nowrap;
+}
+
+.opk-card-percent {
+    color: var(--saturne-muted, #5f7679);
+    font-size: 12px;
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+/* ---- Popovers: the call list of a column, the reason of a loss ---- */
+.opk-popover {
+    position: absolute;
+    z-index: 1000;
+    box-sizing: border-box;
+    width: 320px;
+    padding: 12px;
+    border: 1px solid var(--saturne-border, #dfe9e6);
+    border-radius: 10px;
+    background: var(--saturne-surface, #ffffff);
+    box-shadow: 0 6px 20px rgba(0, 0, 0, 0.15);
+    font-size: 13px;
+
+    &[hidden] {
+        display: none;
+    }
+
+    &.opk-popover-busy {
+        opacity: 0.6;
+        pointer-events: none;
+    }
+}
+
+.opk-popover-form {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    margin: 0;
+}
+
+.opk-popover-title {
+    margin-bottom: 4px;
+    color: var(--saturne-text, #1d3b40);
+    font-weight: 700;
+
+    i {
+        margin-right: 4px;
+        color: var(--saturne-primary, #014751);
+    }
+
+    .opk-phone-plus {
+        margin-right: 4px;
+        vertical-align: -2px;
+
+        i {
+            margin-right: 0;
+        }
+    }
+}
+
+.opk-popover-label {
+    color: var(--saturne-muted, #5f7679);
+    font-size: 12px;
+}
+
+input.opk-popover-input {
+    box-sizing: border-box;
+    width: 100%;
+    margin: 0;
+    padding: 6px 8px;
+    border: 1px solid var(--saturne-border-strong, #b8cac8);
+    border-radius: 6px;
+    font-size: 13px;
+}
+
+.opk-popover-help {
+    color: var(--saturne-muted, #5f7679);
+    font-size: 12px;
+    line-height: 1.4;
+}
+
+.opk-popover-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 6px;
+    margin-top: 4px;
+}
+
+.opk-popover-cancel,
+.opk-popover-submit {
+    margin: 0;
+    padding: 6px 12px;
+    border: 1px solid var(--saturne-border-strong, #b8cac8);
+    border-radius: 6px;
+    background: var(--saturne-surface, #ffffff);
+    color: var(--saturne-text-soft, #3a565a);
+    font-size: 12.5px;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.opk-popover-submit {
+    border-color: var(--saturne-primary, #014751);
+    background: var(--saturne-primary, #014751);
+    color: #ffffff;
+
+    &:disabled {
+        opacity: 0.6;
+        cursor: progress;
+    }
+}
+
+/* Why the opportunity is lost: the reasons of the probability gauge of the project card */
+.opk-popover-lost {
+    border-color: #fecaca;
+    background: #fef2f2;
+
+    .opk-popover-title {
+        color: #dc2626;
+    }
+}
+
+.opk-reasons {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+    margin-bottom: 8px;
+}
+
+.opk-reason {
+    margin: 0;
+    padding: 3px 9px;
+    border: 1px solid #fecaca;
+    border-radius: 999px;
+    background: #ffffff;
+    color: #dc2626;
+    font-size: 12px;
+    line-height: 1.4;
+    cursor: pointer;
+
+    &:hover,
+    &:focus-visible {
+        border-color: #ef4444;
+        background: #ef4444;
+        color: #ffffff;
+    }
+}
+
+.opk-popover-details {
+    display: flex;
+    gap: 6px;
+
+    input.opk-popover-input {
+        flex: 1;
+        min-width: 0;
+    }
+}

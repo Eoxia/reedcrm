@@ -137,7 +137,7 @@ if (empty($reshook)) {
         if ($contactID > 0) {
             $contact->fetch($contactID);
             $contact->lastname = $contactName;
-            $contact->address  = $contactAddress;
+            Geolocation::setTypedAddress($contact, (string) $contactAddress);
             $contact->update($contactID, $user);
 
             $geolocation->fetch(0, '', ' AND fk_element = ' . $contactID);

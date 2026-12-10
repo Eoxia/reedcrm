@@ -166,12 +166,12 @@ if (is_array($geolocations) && !empty($geolocations)) {
         $objectLinkedInfo .= '</div>';
         $objectLinkedInfo .= '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px">';
         $objectLinkedInfo .=   '<span style="color:#333">' . dol_escape_htmltag($objectLinked->title) . '</span>';
-        $objectLinkedInfo .=   '<a href="' . dol_buildpath('/projet/card.php', 1) . '?id=' . $objectLinked->id . '" target="_blank" style="margin-left:8px">' . img_picto('', 'fontawesome_external-link-alt_fas_#28a745') . '</a>';
+        $objectLinkedInfo .=   '<a href="' . dol_buildpath('/projet/card.php', 1) . '?id=' . $objectLinked->id . '" target="_blank" style="margin-left:8px">' . img_picto('', 'fontawesome_external-link-alt_fas_#1f8a5f') . '</a>';
         $objectLinkedInfo .= '</div>';
         if (!empty($geoSingle->address_name) || !empty($geoSingle->tmp_phone)) {
             $contactLine = dol_escape_htmltag(trim($geoSingle->address_name));
             if (!empty($geoSingle->tmp_phone)) {
-                $contactLine .= ' - ' . dol_escape_htmltag($geoSingle->tmp_phone);
+                $contactLine .= ' - ' . dol_escape_htmltag(reedcrm_format_phone($geoSingle->tmp_phone));
             }
             $objectLinkedInfo .= '<div style="color:#555;font-size:0.9em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">' . $contactLine . '</div>';
         }
@@ -181,7 +181,7 @@ if (is_array($geolocations) && !empty($geolocations)) {
         if ($permissiontoaddevent) {
             $cardProUrl        = dol_buildpath('/reedcrm/view/procard.php', 1) . '?from_id=' . $objectLinked->id . '&from_type=project&modal=1';
             $objectLinkedInfo .= '<div style="margin-top:6px;border-top:1px solid #eee;padding-top:6px;text-align:right">';
-            $objectLinkedInfo .= '<span class="fa fa-plus-circle reedcrm-card-modal-open" style="cursor:pointer;color:#1e3a5f;font-size:1.1em;" title="' . dol_escape_htmltag($langs->trans('QuickEventCreation')) . '" data-project-id="' . $objectLinked->id . '" data-modal-url="' . dol_escape_htmltag($cardProUrl) . '">';
+            $objectLinkedInfo .= '<span class="fa fa-plus-circle reedcrm-card-modal-open" style="cursor:pointer;color:#014751;font-size:1.1em;" title="' . dol_escape_htmltag($langs->trans('QuickEventCreation')) . '" data-project-id="' . $objectLinked->id . '" data-modal-url="' . dol_escape_htmltag($cardProUrl) . '">';
             $objectLinkedInfo .= '<input type="hidden" class="modal-options" data-modal-to-open="eventproCardModal">';
             $objectLinkedInfo .= '</span>';
             $objectLinkedInfo .= '</div>';
@@ -190,15 +190,15 @@ if (is_array($geolocations) && !empty($geolocations)) {
 
         $num++;
         if ($objectLinked->opp_percent == 0) {
-            $objectList[$num]['color'] = '#95a5a6';
+            $objectList[$num]['color'] = '#7e9496';
         } elseif ($objectLinked->opp_percent == 100) {
-            $objectList[$num]['color'] = '#27ae60';
+            $objectList[$num]['color'] = '#014751';
         } elseif ($objectLinked->opp_percent >= 60) {
-            $objectList[$num]['color'] = '#2ecc71';
+            $objectList[$num]['color'] = '#1f8a5f';
         } elseif ($objectLinked->opp_percent >= 40) {
-            $objectList[$num]['color'] = '#f39c12';
+            $objectList[$num]['color'] = '#dfb32f';
         } elseif ($objectLinked->opp_percent >= 20) {
-            $objectList[$num]['color'] = '#e67e22';
+            $objectList[$num]['color'] = '#f3d466';
         } else {
             $objectList[$num]['color'] = '#e74c3c';
         }
@@ -232,7 +232,7 @@ $conf->global->MAIN_FAVICON_URL = dol_buildpath('/reedcrm/img/reedcrm_color_512.
 
 llxHeader('', $title, '', '', 0, 0, $moreJS, $moreCSS, '', 'template-pwa pwa-geoloc');
 
-$pwaHeaderCenterHtml = '<div style="background: #e2e8f0; padding: 4px 10px; border-radius: 12px; font-size: 13px; font-weight: bold; color: #475569;"><i class="fas fa-map-marked-alt"></i> ' . $num . ' ' . $langs->trans('Opportunities') . '</div>';
+$pwaHeaderCenterHtml = '<div style="background: #dde8e5; padding: 4px 10px; border-radius: 12px; font-size: 13px; font-weight: bold; color: #325054;"><i class="fas fa-map-marked-alt"></i> ' . $num . ' ' . $langs->trans('Opportunities') . '</div>';
 require_once __DIR__ . '/../../core/tpl/frontend/reedcrm_pwa_header.tpl.php';
 
 // Filter bar
@@ -244,8 +244,8 @@ print '<a href="' . $selfUrl . '&amp;preset=month"  class="pwa-filter-btn' . ($p
 print '<a href="' . $selfUrl . '" class="pwa-filter-btn pwa-filter-clear' . (empty($preset) ? ' active' : '') . '"><i class="fas fa-times"></i></a>';
 print '</div>';
 
-$picto      = img_picto($langs->trans('MyPosition'), 'fontawesome_search-location_fas_#007BFF');
-$pictoRoute = img_picto($langs->trans('ShowRoute'), 'fontawesome_route_fas_#007BFF');
+$picto      = img_picto($langs->trans('MyPosition'), 'fontawesome_search-location_fas_#014751');
+$pictoRoute = img_picto($langs->trans('ShowRoute'), 'fontawesome_route_fas_#014751');
 print '<div id="geolocate-button" class="geolocate-button">' . $picto . '</div>';
 print '<div id="route-toggle-button" class="route-toggle-button">' . $pictoRoute . '</div>';
 ?>
@@ -548,7 +548,7 @@ print '<div id="route-toggle-button" class="route-toggle-button">' . $pictoRoute
             routeSource.clear();
             var line = new ol.Feature({ geometry: new ol.geom.LineString(coords3857) });
             line.setStyle(new ol.style.Style({
-                stroke: new ol.style.Stroke({ color: '#3498db', width: 3, lineDash: [8, 6] })
+                stroke: new ol.style.Stroke({ color: '#014751', width: 3, lineDash: [8, 6] })
             }));
             routeSource.addFeature(line);
         }
@@ -581,7 +581,7 @@ print '<div id="route-toggle-button" class="route-toggle-button">' . $pictoRoute
                         { dataProjection: 'EPSG:4326', featureProjection: 'EPSG:3857' }
                     );
                     routeFeature.setStyle(new ol.style.Style({
-                        stroke: new ol.style.Stroke({ color: '#3498db', width: 3 })
+                        stroke: new ol.style.Stroke({ color: '#014751', width: 3 })
                     }));
                     routeSource.clear();
                     routeSource.addFeature(routeFeature);
@@ -626,13 +626,13 @@ print '<div id="route-toggle-button" class="route-toggle-button">' . $pictoRoute
         });
 
         radiusFeature.setStyle(new ol.style.Style({
-            stroke: new ol.style.Stroke({ color: 'rgba(0, 0, 255, 0.5)', width: 2 })
+            stroke: new ol.style.Stroke({ color: 'rgba(1, 71, 81, 0.5)', width: 2 })
         }));
 
         positionFeature.setStyle(new ol.style.Style({
             image: new ol.style.Circle({
                 radius: 6,
-                fill: new ol.style.Fill({ color: '#3399CC' }),
+                fill: new ol.style.Fill({ color: '#014751' }),
                 stroke: new ol.style.Stroke({ color: '#fff', width: 2 })
             })
         }));

@@ -21,6 +21,8 @@
  * \brief   Library files with common functions for the todo board (agenda events Kanban)
  */
 
+require_once __DIR__ . '/reedcrm_function.lib.php';
+
 // Codes carried by the events the relaunch cron jobs create. They sit on the AC_OTH type
 // of the dictionary, the same way Dolibarr flags its own events with AC_OTH_AUTO.
 const REEDCRM_TODO_CODE_PROPAL_RELAUNCH  = 'AC_REEDCRM_PROPAL_RELAUNCH';
@@ -43,12 +45,12 @@ function reedcrmTodoGetKanbanColumns(): array
     global $langs;
 
     return [
-        ['key' => 'relaunch_propal',  'label' => $langs->trans('TodoColumnPropalRelaunch'),  'icon' => 'fa-file-signature',      'color' => '#9b59b6', 'min' => null, 'max' => null, 'code' => REEDCRM_TODO_CODE_PROPAL_RELAUNCH],
-        ['key' => 'relaunch_invoice', 'label' => $langs->trans('TodoColumnInvoiceRelaunch'), 'icon' => 'fa-file-invoice-dollar', 'color' => '#e67e22', 'min' => null, 'max' => null, 'code' => REEDCRM_TODO_CODE_INVOICE_RELAUNCH],
-        ['key' => 'todo',             'label' => $langs->trans('StatusActionToDo'),          'icon' => 'fa-hourglass-start',     'color' => '#e9ad4f', 'min' => 0,    'max' => 0,    'code' => ''],
-        ['key' => 'progress',         'label' => $langs->trans('StatusActionInProcess'),     'icon' => 'fa-play',                'color' => '#3085d6', 'min' => 1,    'max' => 99,   'code' => ''],
-        ['key' => 'done',             'label' => $langs->trans('StatusActionDone'),          'icon' => 'fa-check',               'color' => '#47e58e', 'min' => 100,  'max' => 100,  'code' => ''],
-        ['key' => 'na',               'label' => $langs->trans('StatusNotApplicable'),       'icon' => 'fa-ban',                 'color' => '#8c9ba5', 'min' => -1,   'max' => -1,   'code' => ''],
+        ['key' => 'relaunch_propal',  'label' => $langs->trans('TodoColumnPropalRelaunch'),  'icon' => 'fa-file-signature',      'color' => '#d2c4fb', 'min' => null, 'max' => null, 'code' => REEDCRM_TODO_CODE_PROPAL_RELAUNCH],
+        ['key' => 'relaunch_invoice', 'label' => $langs->trans('TodoColumnInvoiceRelaunch'), 'icon' => 'fa-file-invoice-dollar', 'color' => '#f3d466', 'min' => null, 'max' => null, 'code' => REEDCRM_TODO_CODE_INVOICE_RELAUNCH],
+        ['key' => 'todo',             'label' => $langs->trans('StatusActionToDo'),          'icon' => 'fa-hourglass-start',     'color' => '#94ecbe', 'min' => 0,    'max' => 0,    'code' => ''],
+        ['key' => 'progress',         'label' => $langs->trans('StatusActionInProcess'),     'icon' => 'fa-play',                'color' => '#014751', 'min' => 1,    'max' => 99,   'code' => ''],
+        ['key' => 'done',             'label' => $langs->trans('StatusActionDone'),          'icon' => 'fa-check',               'color' => '#1f8a5f', 'min' => 100,  'max' => 100,  'code' => ''],
+        ['key' => 'na',               'label' => $langs->trans('StatusNotApplicable'),       'icon' => 'fa-ban',                 'color' => '#768c8f', 'min' => -1,   'max' => -1,   'code' => ''],
     ];
 }
 
@@ -178,6 +180,7 @@ function reedcrmTodoGetFilters(): array
         'probability' => '',
         'search'      => '',
         'hide_auto'   => 1,
+        'project'     => 0,
     ];
 
     $sessionKey = reedcrmTodoGetFilterSessionKey();
@@ -204,6 +207,8 @@ function reedcrmTodoGetFilters(): array
         'probability' => trim(GETPOST('search_probability', 'alpha')),
         'search'      => GETPOST('search_text', 'alphanohtml'),
         'hide_auto'   => GETPOSTINT('search_hide_auto'),
+        // Set by the button of a card of the Pipeline, shown in the criteria only while set
+        'project'     => GETPOSTINT('search_project'),
     ];
 
     $_SESSION[$sessionKey] = $filters;
@@ -235,7 +240,7 @@ function reedcrmTodoNormalizeFilters(array $filters, array $defaults): array
     // The searched text and the probability test are the only criteria that are not a number
     $normalized['search']      = (string) $normalized['search'];
     $normalized['probability'] = (string) $normalized['probability'];
-    foreach (['user', 'date_start', 'date_end', 'type', 'hide_auto'] as $key) {
+    foreach (['user', 'date_start', 'date_end', 'type', 'hide_auto', 'project'] as $key) {
         $normalized[$key] = (int) $normalized[$key];
     }
 
@@ -389,12 +394,13 @@ function reedcrmTodoGetSelectFields(): string
  *
  * @param  DoliDB $db      Database handler
  * @param  int    $eventId Event row ID
+ * @param  array  $filters Criteria of the board the event has to meet, none by default
  * @return array           Enriched event, empty when it is not on the board of the user
  */
-function reedcrmTodoGetEventCard(DoliDB $db, int $eventId): array
+function reedcrmTodoGetEventCard(DoliDB $db, int $eventId, array $filters = []): array
 {
     $sql  = 'SELECT ' . reedcrmTodoGetSelectFields();
-    $sql .= reedcrmTodoBuildEventsFrom($db, [], ['origin' => false]);
+    $sql .= reedcrmTodoBuildEventsFrom($db, $filters, ['origin' => false]);
     $sql .= ' AND a.id = ' . $eventId;
 
     $resql = $db->query($sql);
@@ -676,6 +682,9 @@ function reedcrmTodoBuildEventsFrom(DoliDB $db, array $filters, array $options =
     }
     if (!empty($filters['type'])) {
         $sql .= ' AND a.fk_action = ' . ((int) $filters['type']);
+    }
+    if (!empty($filters['project'])) {
+        $sql .= ' AND a.fk_project = ' . ((int) $filters['project']);
     }
     if (!empty($filters['hide_auto'])) {
         // Events logged by Dolibarr itself are not something anybody has to do. Written on the
@@ -1340,7 +1349,7 @@ function reedcrmTodoGetProjectInfos(DoliDB $db, array $events): array
             $details[] = ['label' => $langs->transnoentities('TodoProjectContact'), 'value' => $contactName];
         }
         if (!empty($obj->projectphone)) {
-            $details[] = ['label' => $langs->transnoentities('TodoProjectPhone'), 'value' => $obj->projectphone];
+            $details[] = ['label' => $langs->transnoentities('TodoProjectPhone'), 'value' => reedcrm_format_phone($obj->projectphone)];
         }
         if (!empty($obj->reedcrm_email)) {
             $details[] = ['label' => $langs->transnoentities('TodoProjectEmail'), 'value' => $obj->reedcrm_email];
@@ -1489,7 +1498,7 @@ function reedcrmTodoGetAssignedUsers(DoliDB $db, array $eventIds): array
         return [];
     }
 
-    $sql  = 'SELECT r.fk_actioncomm, u.rowid, u.firstname, u.lastname, u.photo';
+    $sql  = 'SELECT r.fk_actioncomm, u.rowid, u.firstname, u.lastname, u.photo, u.email, u.entity';
     $sql .= ' FROM ' . MAIN_DB_PREFIX . 'actioncomm_resources as r';
     $sql .= ' INNER JOIN ' . MAIN_DB_PREFIX . 'user as u ON u.rowid = r.fk_element';
     $sql .= " WHERE r.element_type = 'user'";
@@ -1524,7 +1533,7 @@ function reedcrmTodoGetUserInfos(DoliDB $db, array $userIds): array
         return [];
     }
 
-    $sql  = 'SELECT u.rowid, u.firstname, u.lastname, u.photo FROM ' . MAIN_DB_PREFIX . 'user as u';
+    $sql  = 'SELECT u.rowid, u.firstname, u.lastname, u.photo, u.email, u.entity FROM ' . MAIN_DB_PREFIX . 'user as u';
     $sql .= ' WHERE u.rowid IN (' . implode(',', $userIds) . ')';
 
     $resql = $db->query($sql);
@@ -1550,17 +1559,21 @@ function reedcrmTodoGetUserInfos(DoliDB $db, array $userIds): array
  * selectors, hence out of reach of the board.
  *
  * @param  DoliDB $db            Database handler
- * @param  int    $alwaysInclude User to return whatever the criteria, so that the selector
+ * @param  int|int[] $alwaysInclude User or users to return whatever the criteria, so that the selector
  *                               always holds an option for the one it is filtering on
  * @return array                 User infos, ordered by name
  */
-function reedcrmTodoGetSelectableUsers(DoliDB $db, int $alwaysInclude = 0): array
+function reedcrmTodoGetSelectableUsers(DoliDB $db, $alwaysInclude = 0): array
 {
-    $sql  = 'SELECT u.rowid, u.firstname, u.lastname, u.photo FROM ' . MAIN_DB_PREFIX . 'user as u';
+    $alwaysInclude = array_filter(array_map('intval', (array) $alwaysInclude), static function (int $userId): bool {
+        return $userId > 0;
+    });
+
+    $sql  = 'SELECT u.rowid, u.firstname, u.lastname, u.photo, u.email, u.entity FROM ' . MAIN_DB_PREFIX . 'user as u';
     $sql .= ' WHERE (';
     $sql .= '   (u.statut = 1 AND u.fk_soc IS NULL AND u.entity IN (0, ' . getEntity('user') . '))';
-    if ($alwaysInclude > 0) {
-        $sql .= ' OR u.rowid = ' . $alwaysInclude;
+    if (!empty($alwaysInclude)) {
+        $sql .= ' OR u.rowid IN (' . implode(',', $alwaysInclude) . ')';
     }
     $sql .= ' )';
     $sql .= ' ORDER BY u.lastname, u.firstname';
@@ -1583,13 +1596,11 @@ function reedcrmTodoGetSelectableUsers(DoliDB $db, int $alwaysInclude = 0): arra
 /**
  * Build the display infos of a user row
  *
- * @param  object $obj Row holding rowid, firstname, lastname and photo
+ * @param  object $obj Row holding rowid, firstname, lastname, photo, email and entity
  * @return array       Display infos
  */
 function reedcrmTodoBuildUserInfos($obj): array
 {
-    global $conf;
-
     $firstname = (string) $obj->firstname;
     $lastname  = (string) $obj->lastname;
 
@@ -1599,18 +1610,92 @@ function reedcrmTodoBuildUserInfos($obj): array
         $initials = strtoupper(mb_substr($fullname, 0, 2));
     }
 
-    $photoUrl = '';
-    if (!empty($obj->photo)) {
-        $photoUrl  = DOL_URL_ROOT . '/viewimage.php?modulepart=userphoto&entity=' . $conf->entity;
-        $photoUrl .= '&file=' . urlencode((int) $obj->rowid . '/thumbs/' . preg_replace('/(\.\w+)$/', '_mini$1', $obj->photo));
-    }
-
     return [
         'id'       => (int) $obj->rowid,
         'fullname' => $fullname,
         'initials' => $initials,
-        'photo'    => $photoUrl,
+        'photo'    => reedcrmTodoGetUserPhotoUrl($obj),
     ];
+}
+
+/**
+ * Photo of a user as Dolibarr shows it everywhere: the one of his card, else the one of Gravatar when that module is on
+ *
+ * @param  object $obj Row holding rowid, photo, email and entity of the user
+ * @return string      URL of the photo, empty for a user to show by his initials
+ */
+function reedcrmTodoGetUserPhotoUrl($obj): string
+{
+    global $db;
+
+    // A board shows the same few people over and over
+    static $photoUrls = [];
+
+    $userId = (int) $obj->rowid;
+    if (isset($photoUrls[$userId])) {
+        return $photoUrls[$userId];
+    }
+
+    require_once DOL_DOCUMENT_ROOT . '/core/class/html.form.class.php';
+    require_once DOL_DOCUMENT_ROOT . '/user/class/user.class.php';
+
+    $userTmp         = new User($db);
+    $userTmp->id     = $userId;
+    $userTmp->photo  = (string) $obj->photo;
+    $userTmp->email  = (string) $obj->email;
+    $userTmp->entity = (int) $obj->entity;
+
+    $photoUrl = '';
+    if (preg_match('/\ssrc="([^"]+)"/', Form::showphoto('userphoto', $userTmp, 64, 0, 0, '', 'mini', 0, 1), $matches)) {
+        $photoUrl = html_entity_decode($matches[1]);
+    }
+
+    // The initials tell who the user is, the anonymous figure of Dolibarr does not, nor does the pattern Gravatar draws
+    // for an e-mail it does not know: asked for an error instead, the page falls back on the initials
+    if (strpos($photoUrl, '/public/theme/common/') !== false) {
+        $photoUrl = '';
+    }
+    $photoUrls[$userId] = str_replace('&d=identicon', '&d=404', $photoUrl);
+
+    return $photoUrls[$userId];
+}
+
+/**
+ * Return the project the board is filtered on, for the criteria selector
+ *
+ * Its reference and title are only told to a user who may read the project, the others see its row ID.
+ *
+ * @param  DoliDB $db        Database handler
+ * @param  User   $user      Connected user
+ * @param  int    $projectId Project row ID of the criteria, 0 for none
+ * @return array             ['id' => project row ID, 'label' => reference and title], empty without a project
+ */
+function reedcrmTodoGetProjectChoice(DoliDB $db, User $user, int $projectId): array
+{
+    if ($projectId <= 0) {
+        return [];
+    }
+
+    require_once __DIR__ . '/reedcrm.lib.php';
+
+    $sql  = 'SELECT t.ref, t.title FROM ' . MAIN_DB_PREFIX . 'projet as t';
+    $sql .= ' WHERE t.rowid = ' . $projectId . ' AND t.entity IN (' . getEntity('project') . ')';
+    $readableSql = reedcrm_get_readable_projects_sql($user);
+    if ($readableSql !== '') {
+        $sql .= ' AND ' . $readableSql;
+    }
+
+    $label = '#' . $projectId;
+    $resql = $db->query($sql);
+    if ($resql) {
+        $obj = $db->fetch_object($resql);
+        if ($obj) {
+            $label = $obj->ref . ((string) $obj->title !== '' ? ' - ' . dol_trunc($obj->title, 40) : '');
+        }
+        $db->free($resql);
+    }
+
+    return ['id' => $projectId, 'label' => $label];
 }
 
 /**

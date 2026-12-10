@@ -72,7 +72,8 @@ if ($id <= 0 || $project->fetch($id) <= 0) {
 }
 $project->fetch_optionals();
 
-if (!$user->hasRight('projet', 'lire')) {
+// Same rule as the project card: without "Read all projects", only the public projects and those the user is a contact of
+if (!$user->hasRight('projet', 'lire') || $project->restrictedProjectArea($user) <= 0) {
     accessforbidden($langs->trans('NotEnoughPermissions'));
     exit;
 }

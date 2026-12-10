@@ -760,7 +760,7 @@ class ReedcrmTicketDashboard
         $array['title']      = $langs->transnoentities('TicketFlow');
         $array['widgetName'] = 'TicketFlow';
         $array['picto']      = 'fas fa-ticket-alt';
-        $array['pictoColor'] = '#0D8AFF';
+        $array['pictoColor'] = '#014751';
 
         // Widget labels parameters, the closed tickets and the balance they weigh on are dropped when left out
         $array['label'] = [$langs->transnoentities('TicketsCreatedOverPeriod')];
@@ -832,7 +832,7 @@ class ReedcrmTicketDashboard
         $array['title']      = $langs->transnoentities('TicketDelays');
         $array['widgetName'] = 'TicketDelays';
         $array['picto']      = 'fas fa-stopwatch';
-        $array['pictoColor'] = '#E9A00D';
+        $array['pictoColor'] = '#dfb32f';
 
         // Widget labels parameters, a resolution time is only measured on a closed ticket
         $array['label'] = [
@@ -917,7 +917,7 @@ class ReedcrmTicketDashboard
         $array['title']      = $langs->transnoentities('TicketTimeSpent');
         $array['widgetName'] = 'TicketTimeSpent';
         $array['picto']      = 'fas fa-hourglass-half';
-        $array['pictoColor'] = '#32E592';
+        $array['pictoColor'] = '#1f8a5f';
 
         // Widget labels parameters
         $array['label'] = [
@@ -973,7 +973,7 @@ class ReedcrmTicketDashboard
         $array['title']      = $langs->transnoentities('TicketPeople');
         $array['widgetName'] = 'TicketPeople';
         $array['picto']      = 'fas fa-users';
-        $array['pictoColor'] = '#A1467E';
+        $array['pictoColor'] = '#4f3f9a';
 
         // Widget labels parameters
         $array['label'] = [
@@ -1049,7 +1049,7 @@ class ReedcrmTicketDashboard
         // Graph title parameters
         $array['title'] = $langs->transnoentities('TicketRepartitionPerUser');
         $array['name']  = 'TicketRepartitionPerUser';
-        $array['picto'] = 'fontawesome_fa-user-clock_fas_#3bbfa8';
+        $array['picto'] = 'fontawesome_fa-user-clock_fas_#1f8a5f';
 
         // Graph parameters
         $array['width']      = '100%';
@@ -1060,10 +1060,10 @@ class ReedcrmTicketDashboard
         $array['moreCSS']    = 'grid-2';
 
         // The resolution time series holds days, the unit is carried by the legend as the bars only show raw values
-        $array['labels'] = [['label' => $langs->transnoentities('NbOfOpenedTicket'), 'color' => '#0D8AFF']];
+        $array['labels'] = [['label' => $langs->transnoentities('NbOfOpenedTicket'), 'color' => '#014751']];
         if ($this->includeClosed) {
-            $array['labels'][] = ['label' => $langs->transnoentities('TicketsClosedOverPeriod'), 'color' => '#32E592'];
-            $array['labels'][] = ['label' => $langs->transnoentities('MeanResolutionTime') . ' (' . $langs->transnoentities('DurationDays') . ')', 'color' => '#E9A00D'];
+            $array['labels'][] = ['label' => $langs->transnoentities('TicketsClosedOverPeriod'), 'color' => '#1f8a5f'];
+            $array['labels'][] = ['label' => $langs->transnoentities('MeanResolutionTime') . ' (' . $langs->transnoentities('DurationDays') . ')', 'color' => '#dfb32f'];
         }
 
         $perUser = [];
@@ -1124,7 +1124,7 @@ class ReedcrmTicketDashboard
         // Graph title parameters
         $array['title'] = $langs->transnoentities('TicketTimeSpentPerUser');
         $array['name']  = 'TicketTimeSpentPerUser';
-        $array['picto'] = 'fontawesome_fa-user-clock_fas_#3bbfa8';
+        $array['picto'] = 'fontawesome_fa-user-clock_fas_#1f8a5f';
 
         // Graph parameters
         $array['width']      = '100%';
@@ -1135,8 +1135,8 @@ class ReedcrmTicketDashboard
         $array['moreCSS']    = 'grid-2';
 
         $array['labels'] = [
-            ['label' => $langs->transnoentities('TimeSpentHours'), 'color' => '#32E592'],
-            ['label' => $langs->transnoentities('NbOfTimeEntries'), 'color' => '#0D8AFF']
+            ['label' => $langs->transnoentities('TimeSpentHours'), 'color' => '#1f8a5f'],
+            ['label' => $langs->transnoentities('NbOfTimeEntries'), 'color' => '#014751']
         ];
 
         $perUser = [];
@@ -1174,7 +1174,7 @@ class ReedcrmTicketDashboard
         // Graph title parameters
         $array['title'] = $langs->transnoentities('TicketMessagesPerUser');
         $array['name']  = 'TicketMessagesPerUser';
-        $array['picto'] = 'fontawesome_fa-comments_fas_#3bbfa8';
+        $array['picto'] = 'fontawesome_fa-comments_fas_#1f8a5f';
 
         // Graph parameters
         $array['width']      = '100%';
@@ -1185,8 +1185,8 @@ class ReedcrmTicketDashboard
         $array['moreCSS']    = 'grid-2';
 
         $array['labels'] = [
-            ['label' => $langs->transnoentities('TicketPublicMessages'), 'color' => '#0D8AFF'],
-            ['label' => $langs->transnoentities('TicketPrivateMessages'), 'color' => '#A1467E']
+            ['label' => $langs->transnoentities('TicketPublicMessages'), 'color' => '#014751'],
+            ['label' => $langs->transnoentities('TicketPrivateMessages'), 'color' => '#4f3f9a']
         ];
 
         $perUser = [];
@@ -1227,7 +1227,7 @@ class ReedcrmTicketDashboard
         // Graph title parameters, without the closed tickets only the creations are left to draw
         $array['title'] = $langs->transnoentities($this->includeClosed ? 'TicketsCreatedVersusClosedByMonth' : 'TicketsCreatedByMonth', self::NB_MONTHS_OF_FLOW);
         $array['name']  = 'TicketsCreatedVersusClosedByMonth';
-        $array['picto'] = 'fontawesome_fa-exchange-alt_fas_#3bbfa8';
+        $array['picto'] = 'fontawesome_fa-exchange-alt_fas_#1f8a5f';
 
         // Graph parameters
         $array['width']      = '100%';
@@ -1237,9 +1237,9 @@ class ReedcrmTicketDashboard
         $array['dataset']    = $this->includeClosed ? 3 : 2;
         $array['moreCSS']    = 'grid-2';
 
-        $array['labels'] = [['label' => $langs->transnoentities('TicketsCreated'), 'color' => '#0D8AFF']];
+        $array['labels'] = [['label' => $langs->transnoentities('TicketsCreated'), 'color' => '#014751']];
         if ($this->includeClosed) {
-            $array['labels'][] = ['label' => $langs->transnoentities('TicketsClosed'), 'color' => '#32E592'];
+            $array['labels'][] = ['label' => $langs->transnoentities('TicketsClosed'), 'color' => '#1f8a5f'];
         }
 
         $months = $this->getMonthBuckets();
@@ -1288,7 +1288,7 @@ class ReedcrmTicketDashboard
         // Graph title parameters
         $array['title'] = $langs->transnoentities('TicketTimeSpentByMonth', self::NB_MONTHS_OF_FLOW);
         $array['name']  = 'TicketTimeSpentByMonth';
-        $array['picto'] = 'fontawesome_fa-hourglass-half_fas_#3bbfa8';
+        $array['picto'] = 'fontawesome_fa-hourglass-half_fas_#1f8a5f';
 
         // Graph parameters
         $array['width']      = '100%';
@@ -1299,8 +1299,8 @@ class ReedcrmTicketDashboard
         $array['moreCSS']    = 'grid-2';
 
         $array['labels'] = [
-            ['label' => $langs->transnoentities('TimeSpentHours'), 'color' => '#32E592'],
-            ['label' => $langs->transnoentities('NbOfTimeEntries'), 'color' => '#0D8AFF']
+            ['label' => $langs->transnoentities('TimeSpentHours'), 'color' => '#1f8a5f'],
+            ['label' => $langs->transnoentities('NbOfTimeEntries'), 'color' => '#014751']
         ];
 
         $months = $this->getMonthBuckets();
@@ -1332,7 +1332,7 @@ class ReedcrmTicketDashboard
         // Graph title parameters
         $array['title'] = $langs->transnoentities('TicketOpenByStatus');
         $array['name']  = 'TicketOpenByStatus';
-        $array['picto'] = 'fontawesome_fa-chart-pie_fas_#3bbfa8';
+        $array['picto'] = 'fontawesome_fa-chart-pie_fas_#1f8a5f';
 
         // Graph parameters
         $array['width']      = '100%';
@@ -1386,7 +1386,7 @@ class ReedcrmTicketDashboard
         // Graph title parameters
         $array['title'] = $langs->transnoentities('TicketBacklogAge');
         $array['name']  = 'TicketBacklogAge';
-        $array['picto'] = 'fontawesome_fa-hourglass-half_fas_#3bbfa8';
+        $array['picto'] = 'fontawesome_fa-hourglass-half_fas_#1f8a5f';
 
         // Graph parameters
         $array['width']      = '100%';
@@ -1396,7 +1396,7 @@ class ReedcrmTicketDashboard
         $array['dataset']    = 2;
         $array['moreCSS']    = 'grid-2';
 
-        $array['labels'] = [['label' => $langs->transnoentities('NbOfOpenedTicket'), 'color' => '#E9A00D']];
+        $array['labels'] = [['label' => $langs->transnoentities('NbOfOpenedTicket'), 'color' => '#dfb32f']];
 
         $buckets = $this->getDayBuckets(self::BACKLOG_AGE_LIMITS);
         foreach ($this->tickets as $ticket) {
@@ -1435,7 +1435,7 @@ class ReedcrmTicketDashboard
         // Graph title parameters
         $array['title'] = $langs->transnoentities('TicketResolutionTimeRepartition');
         $array['name']  = 'TicketResolutionTimeRepartition';
-        $array['picto'] = 'fontawesome_fa-stopwatch_fas_#3bbfa8';
+        $array['picto'] = 'fontawesome_fa-stopwatch_fas_#1f8a5f';
 
         // Graph parameters
         $array['width']      = '100%';
@@ -1445,7 +1445,7 @@ class ReedcrmTicketDashboard
         $array['dataset']    = 2;
         $array['moreCSS']    = 'grid-2';
 
-        $array['labels'] = [['label' => $langs->transnoentities('TicketsClosedOverPeriod'), 'color' => '#32E592']];
+        $array['labels'] = [['label' => $langs->transnoentities('TicketsClosedOverPeriod'), 'color' => '#1f8a5f']];
 
         // The buckets are read as durations here, so they are built on a duration axis instead of a date axis
         $buckets       = [];
@@ -1522,7 +1522,7 @@ class ReedcrmTicketDashboard
         // Graph title parameters
         $array['title'] = $langs->transnoentities($name);
         $array['name']  = $name;
-        $array['picto'] = 'fontawesome_fa-chart-pie_fas_#3bbfa8';
+        $array['picto'] = 'fontawesome_fa-chart-pie_fas_#1f8a5f';
 
         // Graph parameters
         $array['width']      = '100%';
@@ -1557,7 +1557,7 @@ class ReedcrmTicketDashboard
         foreach ($perCode as $code => $nbTicket) {
             $array['labels'][] = [
                 'label' => empty($code) ? $langs->transnoentities('Undefined') : $langs->transnoentities($labels[$code] ?? $code),
-                'color' => empty($code) ? '#999999' : SaturneDashboard::getColorRange($index)
+                'color' => empty($code) ? '#778d90' : SaturneDashboard::getColorRange($index)
             ];
             $array['data'][] = $nbTicket;
             $links[]         = empty($code) ? '' : $this->getTicketListUrl(self::OPEN_TICKETS_FILTER . '&' . $listFilter . '=' . urlencode($code));
@@ -1581,7 +1581,7 @@ class ReedcrmTicketDashboard
         // Graph title parameters
         $array['title'] = $langs->transnoentities('TicketCreationByWeekday');
         $array['name']  = 'TicketCreationByWeekday';
-        $array['picto'] = 'fontawesome_fa-calendar-week_fas_#3bbfa8';
+        $array['picto'] = 'fontawesome_fa-calendar-week_fas_#1f8a5f';
 
         // Graph parameters
         $array['width']      = '100%';
@@ -1591,7 +1591,7 @@ class ReedcrmTicketDashboard
         $array['dataset']    = 2;
         $array['moreCSS']    = 'grid-2';
 
-        $array['labels'] = [['label' => $langs->transnoentities('TicketsCreatedOverPeriod'), 'color' => '#0D8AFF']];
+        $array['labels'] = [['label' => $langs->transnoentities('TicketsCreatedOverPeriod'), 'color' => '#014751']];
 
         // Monday first, the week of the service desk rather than the week of the calendar, and dol_getdate
         // numbers the days from Sunday, so its own numbering keys the counters
@@ -1623,7 +1623,7 @@ class ReedcrmTicketDashboard
         // Graph title parameters
         $array['title'] = $langs->transnoentities('TicketCreationByHour');
         $array['name']  = 'TicketCreationByHour';
-        $array['picto'] = 'fontawesome_fa-clock_fas_#3bbfa8';
+        $array['picto'] = 'fontawesome_fa-clock_fas_#1f8a5f';
 
         // Graph parameters
         $array['width']      = '100%';
@@ -1633,7 +1633,7 @@ class ReedcrmTicketDashboard
         $array['dataset']    = 2;
         $array['moreCSS']    = 'grid-2';
 
-        $array['labels'] = [['label' => $langs->transnoentities('TicketsCreatedOverPeriod'), 'color' => '#0D8AFF']];
+        $array['labels'] = [['label' => $langs->transnoentities('TicketsCreatedOverPeriod'), 'color' => '#014751']];
 
         $perHour = array_fill(0, 24, 0);
         foreach ($this->tickets as $ticket) {
@@ -1664,7 +1664,7 @@ class ReedcrmTicketDashboard
         // Graph title parameters
         $array['title'] = $langs->transnoentities('TopSocietyWithMostOpenTickets', $limit);
         $array['name']  = 'TopSocietyWithMostOpenTickets';
-        $array['picto'] = 'fontawesome_fa-building_fas_#3bbfa8';
+        $array['picto'] = 'fontawesome_fa-building_fas_#1f8a5f';
 
         // Graph parameters
         $array['width']      = '100%';
@@ -1675,8 +1675,8 @@ class ReedcrmTicketDashboard
         $array['moreCSS']    = 'grid-2';
 
         $array['labels'] = [
-            ['label' => $langs->transnoentities('NbOfOpenedTicket'), 'color' => '#A1467E'],
-            ['label' => $langs->transnoentities('TimeSpentHours'), 'color' => '#32E592']
+            ['label' => $langs->transnoentities('NbOfOpenedTicket'), 'color' => '#4f3f9a'],
+            ['label' => $langs->transnoentities('TimeSpentHours'), 'color' => '#1f8a5f']
         ];
 
         $perSociety = [];
@@ -1719,7 +1719,7 @@ class ReedcrmTicketDashboard
         // List title parameters
         $array['title'] = $langs->transnoentities('TicketWorkloadPerUserList');
         $array['name']  = 'TicketWorkloadPerUserList';
-        $array['picto'] = 'fontawesome_fa-users_fas_#3bbfa8';
+        $array['picto'] = 'fontawesome_fa-users_fas_#1f8a5f';
 
         // List parameters
         $array['type']   = 'list';
@@ -1832,7 +1832,7 @@ class ReedcrmTicketDashboard
         // List title parameters
         $array['title'] = $langs->transnoentities('TicketOldestOpenList', $limit);
         $array['name']  = 'TicketOldestOpenList';
-        $array['picto'] = 'fontawesome_fa-hourglass-end_fas_#3bbfa8';
+        $array['picto'] = 'fontawesome_fa-hourglass-end_fas_#1f8a5f';
 
         // List parameters
         $array['type']   = 'list';
@@ -1875,7 +1875,7 @@ class ReedcrmTicketDashboard
         // List title parameters
         $array['title'] = $langs->transnoentities('TicketStaleList', $limit, $staleDays);
         $array['name']  = 'TicketStaleList';
-        $array['picto'] = 'fontawesome_fa-bed_fas_#3bbfa8';
+        $array['picto'] = 'fontawesome_fa-bed_fas_#1f8a5f';
 
         // List parameters
         $array['type']   = 'list';

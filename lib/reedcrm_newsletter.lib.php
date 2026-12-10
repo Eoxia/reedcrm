@@ -41,6 +41,15 @@ function newsletter_prepare_head(CommonObject $object): array
     $head[$h][2] = 'card';
     $h++;
 
+    // Recipients added by hand, as the tab of the emailings of Dolibarr, with their number
+    if ($object instanceof ReedcrmNewsletter && $object->id > 0) {
+        $nbListed    = $object->countListedRecipients();
+        $head[$h][0] = dol_buildpath('/reedcrm/view/newsletter/newsletter_targets.php', 1) . '?id=' . $object->id;
+        $head[$h][1] = $langs->trans('NewsletterTargetsTab') . ($nbListed > 0 ? '<span class="badge marginleftonlyshort">' . $nbListed . '</span>' : '');
+        $head[$h][2] = 'targets';
+        $h++;
+    }
+
     complete_head_from_modules($conf, $langs, $object, $head, $h, 'newsletter@reedcrm');
 
     return $head;
@@ -1054,6 +1063,44 @@ function reedcrm_newsletter_user_can_open_thirdparty(User $user, DoliDB $db, int
     }
 
     return isset($followed[$userId][$socId]);
+}
+
+/**
+ * Sending of a recipient of a newsletter sent after the creation, as the lists of its recipients show it (card and
+ * tab "Recipients"): the badge of its state with its date, the next date of a reminder under it
+ *
+ * @param  ReedcrmNewsletter $object Newsletter
+ * @param  array             $state  State, see ReedcrmNewsletter::getRecipientState()
+ * @param  Translate         $langs  Translations
+ * @return string                    HTML
+ */
+function reedcrm_newsletter_recipient_state_html(ReedcrmNewsletter $object, array $state, Translate $langs): string
+{
+    // Badge of each state, as the statuses of Dolibarr
+    $badges = [
+        ReedcrmNewsletter::RECIPIENT_SENT     => 'status4',
+        ReedcrmNewsletter::RECIPIENT_ERROR    => 'status8',
+        ReedcrmNewsletter::RECIPIENT_PENDING  => 'status0',
+        ReedcrmNewsletter::RECIPIENT_DUE      => 'status1',
+        ReedcrmNewsletter::RECIPIENT_UPCOMING => 'status0',
+        ReedcrmNewsletter::RECIPIENT_SKIPPED  => 'status9',
+        ReedcrmNewsletter::RECIPIENT_NO_DATE  => 'status9',
+    ];
+
+    // Due on a newsletter not active yet: it leaves at the activation
+    $stateKey = $state['state'] === ReedcrmNewsletter::RECIPIENT_DUE && (int) $object->status !== ReedcrmNewsletter::STATUS_SCHEDULED ? 'due_draft' : $state['state'];
+    $date     = !empty($state['date']) ? dol_print_date($state['date'], 'day') : '';
+    if ($state['state'] === ReedcrmNewsletter::RECIPIENT_SENT && !empty($state['sent_at'])) {
+        $date = dol_print_date($state['sent_at'], 'day');
+    }
+    $label = $langs->trans('NewsletterRecipientState_' . $stateKey, $date);
+
+    $out = dolGetStatus($label, $label, '', $badges[$state['state']] ?? 'status0', 1);
+    if (!empty($state['next']) && $state['next'] !== $state['date']) {
+        $out .= '<div class="opacitymedium small">' . $langs->trans('NewsletterRecipientNext', dol_print_date($state['next'], 'day')) . '</div>';
+    }
+
+    return $out;
 }
 
 /*

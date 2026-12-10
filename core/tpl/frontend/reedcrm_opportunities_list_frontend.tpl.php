@@ -25,6 +25,7 @@
 
 dol_include_once('/saturne/lib/medias.lib.php');
 dol_include_once('/reedcrm/lib/reedcrm.lib.php');
+require_once __DIR__ . '/../../../lib/reedcrm_function.lib.php';
 
 $pwaProjectIds = [];
 if (!empty($latestProjects)) {
@@ -42,16 +43,16 @@ $pwaDocs = reedcrm_get_pwa_projects_documents($pwaProjectIds);
     /* Select2 scroll fix on touch devices */
     .select2-results__options { touch-action: pan-y !important; -ms-touch-action: pan-y !important; }
     .select2-dropdown { touch-action: pan-y !important; }
-    .pwa-card { border: 1px solid #e2e8f0; border-radius: 6px; padding: 12px 10px; margin: 0 0 10px 0 !important; background: #f8fbff; box-shadow: 0 1px 3px rgba(0,0,0,0.05); }
+    .pwa-card { border: 1px solid #dde8e5; border-radius: 6px; padding: 12px 10px; margin: 0 0 10px 0 !important; background: #f1f9f5; box-shadow: 0 1px 3px rgba(0,0,0,0.05); }
     .pwa-card-row1 { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 6px; margin-bottom: 6px; }
     .pwa-card-row1-left { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; }
     .pwa-card-row1-right { display: flex; align-items: center; gap: 6px; font-weight: 600; font-size: 0.95em; flex-shrink: 0; }
     .pwa-card-row2 { display: flex; flex-direction: column; gap: 5px; margin-bottom: 6px; }
     .pwa-card-libelle { display: flex; align-items: center; overflow: hidden; font-size: 0.95em; }
-    .pwa-card-libelle-label { color: #64748b; font-weight: 500; margin-right: 6px; white-space: nowrap; flex-shrink: 0; }
-    .inline-edit-proj-title { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; border-bottom: 1px dashed #cbd5e0; line-height: 1; padding-bottom: 1px; cursor: pointer; display: block; flex: 1; min-width: 0; font-weight: 600; color: #1e293b; }
-    .pwa-card-contacts { color: #718096; font-size: 0.9em; display: flex; align-items: center; flex-wrap: wrap; gap: 0; padding: 2px 0; }
-    .inline-edit-contact { cursor: pointer; border-bottom: 1px dashed #cbd5e0; line-height: 1; padding-bottom: 1px; }
+    .pwa-card-libelle-label { color: #4d6468; font-weight: 500; margin-right: 6px; white-space: nowrap; flex-shrink: 0; }
+    .inline-edit-proj-title { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; border-bottom: 1px dashed #c2d3d0; line-height: 1; padding-bottom: 1px; cursor: pointer; display: block; flex: 1; min-width: 0; font-weight: 600; color: #102b2f; }
+    .pwa-card-contacts { color: #5b7175; font-size: 0.9em; display: flex; align-items: center; flex-wrap: wrap; gap: 0; padding: 2px 0; }
+    .inline-edit-contact { cursor: pointer; border-bottom: 1px dashed #c2d3d0; line-height: 1; padding-bottom: 1px; }
     .pwa-card-media-row { display: flex; align-items: center; justify-content: flex-end; gap: 8px; margin-bottom: 6px; }
     /* Force all media block children to the same height & vertical alignment */
     .pwa-card-media-row [id$="master-media-row-container-photo"] { flex-direction: row !important; gap: 6px !important; }
@@ -88,46 +89,45 @@ $pwaDocs = reedcrm_get_pwa_projects_documents($pwaProjectIds);
     .pwa-card-media-row .open-media-editor-as-gallery .saturne-media-count-badge {
         position: absolute; top: -6px; right: -6px; z-index: 2;
     }
-    .pwa-card-separator { border-top: 1px dashed #cbd5e0; border-bottom: none; border-left: none; border-right: none; margin: 4px 0 6px 0; }
+    .pwa-card-separator { border-top: 1px dashed #c2d3d0; border-bottom: none; border-left: none; border-right: none; margin: 4px 0 6px 0; }
     .pwa-card-row3 { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
     .pwa-selectors-group { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
     .pwa-client-selector,
-    .pwa-contact-selector { display: flex; align-items: center; gap: 6px; padding: 4px 8px; border-radius: 4px; font-size: 0.85em; cursor: pointer; background: #fff; border: 1px solid #cbd5e0; color: #475569; box-shadow: 0 1px 2px rgba(0,0,0,0.05); }
-    .pwa-client-selector.empty { border-style: dashed; color: #94a3b8; box-shadow: none; }
-    .pwa-amount-link { display: flex; align-items: center; gap: 4px; text-decoration: none; color: #475569; font-size: 0.9em; font-weight: 600; }
+    .pwa-contact-selector { display: flex; align-items: center; gap: 6px; padding: 4px 8px; border-radius: 4px; font-size: 0.85em; cursor: pointer; background: #fff; border: 1px solid #c2d3d0; color: #325054; box-shadow: 0 1px 2px rgba(0,0,0,0.05); }
+    .pwa-client-selector.empty { border-style: dashed; color: #8aa0a2; box-shadow: none; }
     .pwa-status-dot { width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0; }
     .inline-edit-percent,
-    .inline-edit-amount { cursor: pointer; border-bottom: 1px dashed #cbd5e0; padding-bottom: 1px; white-space: nowrap; }
-    .inline-edit-proj-percent { color: #0f172a; }
-    .inline-edit-proj-amount  { color: #3b82f6; }
-    .initials-badge { font-size: 0.7em; color: #fff; background: #9b59b6; width: 22px; height: 22px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-weight: bold; }
-    .dot-sep { color: #cbd5e0; margin: 0 6px; }
+    .inline-edit-amount { cursor: pointer; border-bottom: 1px dashed #c2d3d0; padding-bottom: 1px; white-space: nowrap; }
+    .inline-edit-proj-percent { color: #012a30; }
+    .inline-edit-proj-amount  { color: #014751; }
+    .initials-badge { font-size: 0.7em; color: #fff; background: #014751; width: 22px; height: 22px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-weight: bold; }
+    .dot-sep { color: #c2d3d0; margin: 0 6px; }
     /* Multi-contact tag chips */
     .pwa-contact-tags-wrap { display:flex; align-items:center; flex-wrap:wrap; gap:4px; position:relative; }
-    .pwa-contact-icon-link { display:inline-flex; align-items:center; color:#64748b; font-size:1.15em; flex-shrink:0; text-decoration:none; }
-    .pwa-contact-icon-nolink { color:#cbd5e0; font-size:1.1em; }
-    .pwa-contact-chip { display:inline-flex; align-items:center; gap:3px; background:#e8f0fe; border-radius:10px; padding:2px 6px 2px 8px; font-size:0.82em; color:#334155; white-space:nowrap; }
-    .pwa-contact-chip a { color:#3b5bdb; text-decoration:none; }
-    .pwa-chip-role { color:#64748b; font-style:italic; font-size:0.9em; }
-    .pwa-chip-remove { cursor:pointer; color:#94a3b8; padding:0 3px; margin-left:2px; transition:color 0.15s; line-height:1; display:inline-flex; align-items:center; }
+    .pwa-contact-icon-link { display:inline-flex; align-items:center; color:#4d6468; font-size:1.15em; flex-shrink:0; text-decoration:none; }
+    .pwa-contact-icon-nolink { color:#c2d3d0; font-size:1.1em; }
+    .pwa-contact-chip { display:inline-flex; align-items:center; gap:3px; background:#f1f9f5; border-radius:10px; padding:2px 6px 2px 8px; font-size:0.82em; color:#1f3d42; white-space:nowrap; }
+    .pwa-contact-chip a { color:#014751; text-decoration:none; }
+    .pwa-chip-role { color:#4d6468; font-style:italic; font-size:0.9em; }
+    .pwa-chip-remove { cursor:pointer; color:#8aa0a2; padding:0 3px; margin-left:2px; transition:color 0.15s; line-height:1; display:inline-flex; align-items:center; }
     .pwa-chip-remove:hover { color:#e74c3c; }
-    .pwa-add-contact-btn { cursor:pointer; display:inline-flex; align-items:center; justify-content:center; width:20px; height:20px; border-radius:50%; background:#f1f5f9; color:#64748b; font-size:0.75em; border:1px solid #cbd5e0; transition:background 0.15s; flex-shrink:0; }
-    .pwa-add-contact-btn:hover { background:#dbeafe; color:#3b5bdb; border-color:#3b5bdb; }
-    .pwa-contact-add-panel { position:absolute; top:calc(100% + 4px); left:0; z-index:9999; background:#fff; border:1px solid #e2e8f0; border-radius:6px; min-width:220px; box-shadow:0 4px 12px rgba(0,0,0,0.15); overflow:hidden; }
+    .pwa-add-contact-btn { cursor:pointer; display:inline-flex; align-items:center; justify-content:center; width:20px; height:20px; border-radius:50%; background:#eff6f3; color:#4d6468; font-size:0.75em; border:1px solid #c2d3d0; transition:background 0.15s; flex-shrink:0; }
+    .pwa-add-contact-btn:hover { background:#daf3e7; color:#014751; border-color:#014751; }
+    .pwa-contact-add-panel { position:absolute; top:calc(100% + 4px); left:0; z-index:9999; background:#fff; border:1px solid #dde8e5; border-radius:6px; min-width:220px; box-shadow:0 4px 12px rgba(0,0,0,0.15); overflow:hidden; }
     /* Custom native dropdown — replaces Select2 entirely */
     .pwa-contact-list { list-style:none; margin:0; padding:2px 0; max-height:200px; overflow-y:auto; }
-    .pwa-contact-list li { padding:6px 12px; font-size:0.83em; cursor:pointer; display:flex; align-items:center; justify-content:space-between; color:#334155; white-space:nowrap; transition:background 0.1s; }
-    .pwa-contact-list li:hover:not(.pwa-contact-list-empty):not(.pwa-contact-list-linked) { background:#eff6ff; color:#1d4ed8; }
-    .pwa-contact-list-empty { color:#94a3b8; font-style:italic; cursor:default; }
-    .pwa-contact-list-linked { color:#94a3b8; cursor:not-allowed; }
-    .pwa-linked-check { color:#38a169; margin-left:8px; font-size:0.8em; }
-    .pwa-contact-loading-inline { padding:8px 12px; color:#64748b; font-size:0.83em; display:flex; align-items:center; gap:6px; }
+    .pwa-contact-list li { padding:6px 12px; font-size:0.83em; cursor:pointer; display:flex; align-items:center; justify-content:space-between; color:#1f3d42; white-space:nowrap; transition:background 0.1s; }
+    .pwa-contact-list li:hover:not(.pwa-contact-list-empty):not(.pwa-contact-list-linked) { background:#f1f9f5; color:#014751; }
+    .pwa-contact-list-empty { color:#8aa0a2; font-style:italic; cursor:default; }
+    .pwa-contact-list-linked { color:#8aa0a2; cursor:not-allowed; }
+    .pwa-linked-check { color:#1f8a5f; margin-left:8px; font-size:0.8em; }
+    .pwa-contact-loading-inline { padding:8px 12px; color:#4d6468; font-size:0.83em; display:flex; align-items:center; gap:6px; }
 
 </style>
 
 <div class="page-content" style="margin-top: 5px; max-width: 1000px; margin: 5px auto 0 auto;">
 
-    <div class="title" style="color: #5a7b97; font-size: 0.95em; font-weight: bold; margin-bottom: 15px; padding-left: 20px;">
+    <div class="title" style="color: #4e6569; font-size: 0.95em; font-weight: bold; margin-bottom: 15px; padding-left: 20px;">
         <?php echo $langs->trans('LatestCreatedOpportunities'); ?>
     </div>
 
@@ -172,7 +172,7 @@ $pwaDocs = reedcrm_get_pwa_projects_documents($pwaProjectIds);
         $statVal   = $project->status ?? $project->statut ?? $project->fk_statut ?? 1;
 
         // Status dot color
-        $dotStyle = ($statVal == 1) ? 'background:#2ecc71;' : (($statVal == 0) ? 'background:#fff;border:2px solid #e74c3c;' : 'background:#95a5a6;');
+        $dotStyle = ($statVal == 1) ? 'background:#1f8a5f;' : (($statVal == 0) ? 'background:#fff;border:2px solid #e74c3c;' : 'background:#7e9496;');
         $dotTitle = ($statVal == 1) ? 'Ouvert' : (($statVal == 0) ? 'Brouillon' : 'Clôturé');
 
         // --- Contact HTML helpers ---
@@ -182,16 +182,16 @@ $pwaDocs = reedcrm_get_pwa_projects_documents($pwaProjectIds);
         $cEmail     = trim($email);
         $cWeb       = trim($cWeb);
 
-        $hFirstName = $cFirstName ?: '<span style="color:#cbd5e0;font-style:italic;">Prénom</span>';
-        $hLastName  = $cLastName  ?: '<span style="color:#cbd5e0;font-style:italic;">Nom</span>';
-        $hPhone     = $cPhone     ?: '<span style="color:#cbd5e0;font-style:italic;">Téléphone</span>';
-        $hEmail     = $cEmail     ?: '<span style="color:#cbd5e0;font-style:italic;">Email</span>';
-        $hWeb       = $cWeb       ?: '<span style="color:#cbd5e0;font-style:italic;">Site Web</span>';
+        $hFirstName = $cFirstName ?: '<span style="color:#c2d3d0;font-style:italic;">Prénom</span>';
+        $hLastName  = $cLastName  ?: '<span style="color:#c2d3d0;font-style:italic;">Nom</span>';
+        $hPhone     = $cPhone     ? dol_escape_htmltag(reedcrm_format_phone($cPhone)) : '<span style="color:#c2d3d0;font-style:italic;">Téléphone</span>';
+        $hEmail     = $cEmail     ?: '<span style="color:#c2d3d0;font-style:italic;">Email</span>';
+        $hWeb       = $cWeb       ?: '<span style="color:#c2d3d0;font-style:italic;">Site Web</span>';
 
-        $linkPhone = $cPhone ? '<a href="tel:' . dol_escape_htmltag($cPhone) . '" class="prevent-edit-click" style="color:inherit;text-decoration:none;"><i class="fas fa-phone" style="color:#64748b;margin-right:4px;"></i></a>' : '<i class="fas fa-phone" style="color:#cbd5e0;margin-right:4px;"></i>';
-        $linkEmail = $cEmail ? '<a href="mailto:' . dol_escape_htmltag($cEmail) . '" class="prevent-edit-click" style="color:inherit;text-decoration:none;"><i class="fas fa-envelope" style="color:#64748b;margin-right:4px;"></i></a>' : '<i class="fas fa-envelope" style="color:#cbd5e0;margin-right:4px;"></i>';
+        $linkPhone = $cPhone ? '<a href="tel:' . dol_escape_htmltag($cPhone) . '" class="prevent-edit-click" style="color:inherit;text-decoration:none;"><i class="fas fa-phone" style="color:#4d6468;margin-right:4px;"></i></a>' : '<i class="fas fa-phone" style="color:#c2d3d0;margin-right:4px;"></i>';
+        $linkEmail = $cEmail ? '<a href="mailto:' . dol_escape_htmltag($cEmail) . '" class="prevent-edit-click" style="color:inherit;text-decoration:none;"><i class="fas fa-envelope" style="color:#4d6468;margin-right:4px;"></i></a>' : '<i class="fas fa-envelope" style="color:#c2d3d0;margin-right:4px;"></i>';
         $webHref   = $cWeb ? (strpos($cWeb, 'http') === 0 ? $cWeb : 'https://' . $cWeb) : '#';
-        $linkWeb   = $cWeb ? '<a href="' . dol_escape_htmltag($webHref) . '" target="_blank" class="prevent-edit-click" style="color:inherit;text-decoration:none;"><i class="fas fa-globe" style="color:#64748b;margin-right:4px;"></i></a>' : '<i class="fas fa-globe" style="color:#cbd5e0;margin-right:4px;"></i>';
+        $linkWeb   = $cWeb ? '<a href="' . dol_escape_htmltag($webHref) . '" target="_blank" class="prevent-edit-click" style="color:inherit;text-decoration:none;"><i class="fas fa-globe" style="color:#4d6468;margin-right:4px;"></i></a>' : '<i class="fas fa-globe" style="color:#c2d3d0;margin-right:4px;"></i>';
 
         // --- Thirdparty ---
         $tiersId  = (int)($project->socid ?? $project->fk_soc ?? 0);
@@ -218,7 +218,7 @@ $pwaDocs = reedcrm_get_pwa_projects_documents($pwaProjectIds);
                JOIN " . MAIN_DB_PREFIX . "c_type_contact ctc ON ctc.rowid = ec.fk_c_type_contact
               WHERE ec.element_id = " . (int)$project->id . "
                 AND ctc.element = 'project'
-                AND ec.source = 'external'
+                AND ctc.source = 'external'
                 AND ctc.code IN ('PROJECTCONTRIBUTOR','SALESREPINTERNAL')
               ORDER BY ec.rowid ASC"
         );
@@ -237,18 +237,6 @@ $pwaDocs = reedcrm_get_pwa_projects_documents($pwaProjectIds);
         $contactTooltip = !empty($linkedContacts)
             ? implode('&#10;', array_map(fn($c) => $c['name'] . ' (' . $c['role_label'] . ')', $linkedContacts))
             : 'Ajouter un contact';
-
-        $descParts = [];
-        if (!empty($project->description)) $descParts[] = trim(dol_string_nohtmltag($project->description, 1));
-        if (!empty($project->note_public))  $descParts[] = trim(dol_string_nohtmltag($project->note_public, 1));
-        if (!empty($project->note_private)) $descParts[] = trim(dol_string_nohtmltag($project->note_private, 1));
-        $descClean = $descParts ? implode(" \n---\n ", $descParts) : '(Aucune description / note)';
-
-        // --- Propal & Invoice amounts ---
-        $resPropal  = $db->query("SELECT SUM(total_ht) as a FROM " . MAIN_DB_PREFIX . "propal   WHERE fk_projet=" . (int)$project->id . " AND fk_statut IN (1,2)");
-        $resFacture = $db->query("SELECT SUM(total_ht) as a FROM " . MAIN_DB_PREFIX . "facture  WHERE fk_projet=" . (int)$project->id . " AND fk_statut IN (0,1)");
-        $propalAmt  = ($o = $db->fetch_object($resPropal))  ? (float)$o->a : 0;
-        $factureAmt = ($o = $db->fetch_object($resFacture)) ? (float)$o->a : 0;
     ?>
 
     <div class="pwa-card">
@@ -258,7 +246,7 @@ $pwaDocs = reedcrm_get_pwa_projects_documents($pwaProjectIds);
             <div class="pwa-card-row1-left">
                 <div style="font-weight:600;font-size:1.1em;"><?php echo $ref; ?></div>
                 <span class="dot-sep">&bull;</span>
-                <div style="font-size:0.85em;color:#718096;"><i class="far fa-calendar-alt" style="margin-right:3px;"></i><?php echo $creationDate; ?></div>
+                <div style="font-size:0.85em;color:#5b7175;"><i class="far fa-calendar-alt" style="margin-right:3px;"></i><?php echo $creationDate; ?></div>
                 <?php if (!empty($userInitials) && $author) : ?>
                     <span class="dot-sep">&bull;</span>
                     <div class="initials-badge" title="<?php echo dol_escape_htmltag($author->getFullName($langs)); ?>"><?php echo $userInitials; ?></div>
@@ -267,49 +255,53 @@ $pwaDocs = reedcrm_get_pwa_projects_documents($pwaProjectIds);
             <div class="pwa-card-row1-right">
                 <div class="pwa-status-dot" style="<?php echo $dotStyle; ?>" title="<?php echo $dotTitle; ?>"></div>
                 <span class="inline-edit-proj-percent" data-project-id="<?php echo $project->id; ?>" data-val="<?php echo (int)$project->opp_percent; ?>" title="Modifier la probabilité"><?php echo $percent; ?></span>
-                <span style="color:#cbd5e0;margin:0 2px;">-</span>
+                <span style="color:#c2d3d0;margin:0 2px;">-</span>
                 <span class="inline-edit-proj-amount"  data-project-id="<?php echo $project->id; ?>" data-val="<?php echo $rawAmount; ?>"           title="Modifier le montant"><?php echo $amount; ?></span>
             </div>
         </div>
 
-        <!-- ROW 2 : libellé (inline-éditable) + contact -->
-        <div class="pwa-card-row2">
+        <!-- BODY : libellé + contact à gauche, photos et vocaux à droite -->
+        <div class="pwa-card-body">
+            <!-- ROW 2 : libellé (inline-éditable) + contact -->
+            <div class="pwa-card-row2">
 
-            <?php if (!empty($title)) : ?>
-            <div class="pwa-card-libelle fast-css-tooltip" data-tooltip="<?php echo dol_escape_htmltag($descClean); ?>">
-                <span class="pwa-card-libelle-label">Libellé :</span>
-                <span class="inline-edit-proj-title"
-                      data-project-id="<?php echo $project->id; ?>"
-                      data-val="<?php echo htmlspecialchars($title, ENT_QUOTES, 'UTF-8'); ?>"
-                      title="Modifier le titre"><?php echo dol_escape_htmltag($title); ?></span>
+                <?php if (!empty($title)) : ?>
+                <div class="pwa-card-libelle">
+                    <span class="pwa-card-libelle-label">Libellé :</span>
+                    <span class="inline-edit-proj-title"
+                          data-project-id="<?php echo $project->id; ?>"
+                          data-val="<?php echo htmlspecialchars($title, ENT_QUOTES, 'UTF-8'); ?>"
+                          title="Modifier le titre"><?php echo dol_escape_htmltag($title); ?></span>
+                </div>
+                <?php endif; ?>
+
+                <div class="contact-inline-wrapper pwa-card-contacts" data-project-id="<?php echo $project->id; ?>">
+                    <i class="fas fa-address-book" style="color:#4d6468;font-size:1.1em;margin-right:6px;"></i>
+                    <span class="inline-edit-contact" data-field="lastname"  data-val="<?php echo dol_escape_htmltag($cLastName);  ?>" style="margin-right:4px;" title="Modifier le nom"><?php echo $hLastName; ?></span>
+                    <span class="inline-edit-contact" data-field="firstname" data-val="<?php echo dol_escape_htmltag($cFirstName); ?>" style="margin-right:8px;" title="Modifier le prénom"><?php echo $hFirstName; ?></span>
+                    <span class="dot-sep">&bull;</span>
+                    <?php echo $linkPhone; ?>
+                    <span class="inline-edit-contact" data-field="phone"   data-val="<?php echo dol_escape_htmltag($cPhone); ?>" style="margin-right:8px;" title="Modifier le téléphone"><?php echo $hPhone; ?></span>
+                    <span class="dot-sep">&bull;</span>
+                    <?php echo $linkEmail; ?>
+                    <span class="inline-edit-contact" data-field="email"   data-val="<?php echo dol_escape_htmltag($cEmail); ?>" style="margin-right:8px;" title="Modifier l'email"><?php echo $hEmail; ?></span>
+                    <span class="dot-sep">&bull;</span>
+                    <?php echo $linkWeb; ?>
+                    <span class="inline-edit-contact" data-field="website" data-val="<?php echo dol_escape_htmltag($cWeb); ?>"   style="word-break:break-all;" title="Modifier le site web"><?php echo $hWeb; ?></span>
+                </div>
+
+            </div><!-- /ROW 2 -->
+
+            <!-- ROW MEDIA : boutons alignés à droite -->
+            <div class="pwa-card-media-row">
+                <?php echo saturne_render_media_block('project', dol_sanitizeFileName($project->ref), 'opp_' . $project->id, '', ['show_photo' => true, 'show_audio' => true]); ?>
             </div>
-            <?php endif; ?>
 
-            <div class="contact-inline-wrapper pwa-card-contacts" data-project-id="<?php echo $project->id; ?>">
-                <i class="fas fa-address-book" style="color:#64748b;font-size:1.1em;margin-right:6px;"></i>
-                <span class="inline-edit-contact" data-field="lastname"  data-val="<?php echo dol_escape_htmltag($cLastName);  ?>" style="margin-right:4px;" title="Modifier le nom"><?php echo $hLastName; ?></span>
-                <span class="inline-edit-contact" data-field="firstname" data-val="<?php echo dol_escape_htmltag($cFirstName); ?>" style="margin-right:8px;" title="Modifier le prénom"><?php echo $hFirstName; ?></span>
-                <span class="dot-sep">&bull;</span>
-                <?php echo $linkPhone; ?>
-                <span class="inline-edit-contact" data-field="phone"   data-val="<?php echo dol_escape_htmltag($cPhone); ?>" style="margin-right:8px;" title="Modifier le téléphone"><?php echo $hPhone; ?></span>
-                <span class="dot-sep">&bull;</span>
-                <?php echo $linkEmail; ?>
-                <span class="inline-edit-contact" data-field="email"   data-val="<?php echo dol_escape_htmltag($cEmail); ?>" style="margin-right:8px;" title="Modifier l'email"><?php echo $hEmail; ?></span>
-                <span class="dot-sep">&bull;</span>
-                <?php echo $linkWeb; ?>
-                <span class="inline-edit-contact" data-field="website" data-val="<?php echo dol_escape_htmltag($cWeb); ?>"   style="word-break:break-all;" title="Modifier le site web"><?php echo $hWeb; ?></span>
-            </div>
-
-        </div><!-- /ROW 2 -->
-
-        <!-- ROW MEDIA : boutons alignés à droite -->
-        <div class="pwa-card-media-row">
-            <?php echo saturne_render_media_block('project', dol_sanitizeFileName($project->ref), 'opp_' . $project->id, '', ['show_photo' => true, 'show_audio' => true]); ?>
-        </div>
+        </div><!-- /BODY -->
 
         <hr class="pwa-card-separator">
 
-        <!-- ROW 3 : sélecteurs client/contact + montants devis/factures -->
+        <!-- ROW 3 : sélecteurs client/contact (devis et factures : barre de chaîne ci-dessous, réglée dans la configuration de l'App) -->
         <div class="pwa-card-row3">
 
             <div class="pwa-selectors-group">
@@ -317,13 +309,13 @@ $pwaDocs = reedcrm_get_pwa_projects_documents($pwaProjectIds);
                 <!-- Client : icône externe (lien) + bouton + select inline -->
                 <div class="pwa-selector-wrap" style="position:relative; display:flex; align-items:center; gap:4px;">
                     <?php if ($tiersId > 0 && $socName) : ?>
-                    <a href="<?php echo DOL_URL_ROOT; ?>/societe/card.php?socid=<?php echo $tiersId; ?>" class="prevent-edit-click" title="Voir la fiche client" style="display:inline-flex;align-items:center;color:#64748b;font-size:1.15em;flex-shrink:0;">
+                    <a href="<?php echo DOL_URL_ROOT; ?>/societe/card.php?socid=<?php echo $tiersId; ?>" class="prevent-edit-click" title="Voir la fiche client" style="display:inline-flex;align-items:center;color:#4d6468;font-size:1.15em;flex-shrink:0;">
                         <i class="fas fa-building"></i>
                     </a>
                     <div class="pwa-client-selector" data-project-id="<?php echo $project->id; ?>" title="Changer le tiers">
                         <?php echo $socBadge; ?>
                         <span style="font-weight:500;"><?php echo $socName; ?></span>
-                        <i class="fas fa-chevron-down" style="color:#94a3b8;font-size:0.8em;"></i>
+                        <i class="fas fa-chevron-down" style="color:#8aa0a2;font-size:0.8em;"></i>
                     </div>
                     <?php else : ?>
                     <div class="pwa-client-selector empty" data-project-id="<?php echo $project->id; ?>" title="Associer un tiers">

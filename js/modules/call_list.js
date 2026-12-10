@@ -329,7 +329,7 @@ window.saturne.call_list.onElementChange = function() {
                 html += '<label class="call-list-phone-choice' + (isSelected ? ' is-selected' : '') + '" title="' + esc(choice.label || '') + '">'
                     + '<input type="radio" name="phone_choice" value="' + esc(choice.type) + '" data-contact-id="' + esc(String(choice.contact_id || 0)) + '"' + (isSelected ? ' checked' : '') + '>'
                     + '<span class="call-list-phone-choice-title">' + esc(typeTitle) + '</span>'
-                    + '<span class="call-list-phone-choice-num">' + esc(choice.phone) + '</span>'
+                    + '<span class="call-list-phone-choice-num">' + esc(window.reedcrm.formatPhone(choice.phone)) + '</span>'
                     + '</label>';
             });
 

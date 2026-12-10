@@ -4,7 +4,7 @@
     justify-content: center;
     width: 34px;
     height: 34px;
-    background: #e0e0e0;
+    background: #d1dedb;
     border-radius: 8px;
     cursor: pointer;
     border: none;
@@ -13,7 +13,7 @@
     white-space: nowrap;
 
     &:hover {
-        background: #cfcfcf;
+        background: #bbcdcb;
     }
 
     i {
@@ -25,7 +25,7 @@
     .reedcrm-vocal-time {
         display: none;
         font-size: 11px;
-        color: #555;
+        color: #2f4d51;
         pointer-events: none;
     }
 
@@ -45,17 +45,17 @@
         width: 66px;
         height: 66px;
         margin: 0 auto;
-        background-color: #7b68ee;
+        background-color: #014751;
         border-radius: 4px;
         box-shadow: 0 2px 4px rgba(0, 0, 0, 0.08);
         transition: background-color 0.2s ease;
 
         &:hover {
-            background-color: #6a58e0;
+            background-color: #012a30;
         }
 
         i {
-            color: #fff;
+            color: #ffffff;
             font-size: 22px;
         }
 
@@ -65,7 +65,7 @@
         }
 
         .reedcrm-vocal-time {
-            color: #fff;
+            color: #ffffff;
             font-size: 10px;
         }
 
@@ -81,7 +81,7 @@
         }
 
         &.disabled {
-            background-color: #cbd5e1;
+            background-color: #c3d4d1;
             box-shadow: none;
             cursor: default;
         }
@@ -100,7 +100,7 @@
     align-items: center;
     justify-content: center;
     padding: 4px 8px;
-    background: linear-gradient(135deg, #1e3a5f 0%, #2c5282 100%);
+    background: #014751;
     border-radius: 6px;
     color: white;
     font-size: 10px;
@@ -128,7 +128,7 @@
     
     &::-webkit-media-controls-enclosure { 
         border-radius: 20px; 
-        background-color: #f1f3f4; 
+        background-color: #eaf2ef; 
     }
     
     &::-webkit-media-controls-time-remaining-display { 

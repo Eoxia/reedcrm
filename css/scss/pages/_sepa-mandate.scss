@@ -2,9 +2,9 @@
 
 /* Severity colors, applied as an alpha layer over the row background so the page reads the same in both themes */
 $sepamandate-blocking: #cf4257;
-$sepamandate-warning: #c8871a;
-$sepamandate-ok: #2e9e6c;
-$sepamandate-neutral: #2f6f9f;
+$sepamandate-warning: #dfb32f;
+$sepamandate-ok: #1f8a5f;
+$sepamandate-neutral: #014751;
 
 .reedcrm-sepamandate-tiles {
   display: grid;
@@ -20,9 +20,9 @@ $sepamandate-neutral: #2f6f9f;
   flex-direction: column;
   gap: 2px;
   padding: 12px 14px;
-  border: 1px solid var(--colortopbordertitle1, #ddd);
+  border: 1px solid var(--colortopbordertitle1, #cddbd8);
   border-radius: 8px;
-  background: var(--colorbacklinepair2, #fff);
+  background: var(--colorbacklinepair2, #ffffff);
 
   &:before {
     content: "";
@@ -78,9 +78,9 @@ $sepamandate-neutral: #2f6f9f;
   align-items: flex-end;
   gap: 14px;
   padding: 12px 14px;
-  border: 1px solid var(--colortopbordertitle1, #ddd);
+  border: 1px solid var(--colortopbordertitle1, #cddbd8);
   border-radius: 8px;
-  background: var(--colorbacklinepair2, #fff);
+  background: var(--colorbacklinepair2, #ffffff);
 
   .reedcrm-sepamandate-filter {
     display: flex;
@@ -121,7 +121,7 @@ $sepamandate-neutral: #2f6f9f;
 .reedcrm-sepamandate-tablewrap {
   margin-top: 16px;
   overflow-x: auto;
-  border: 1px solid var(--colortopbordertitle1, #ddd);
+  border: 1px solid var(--colortopbordertitle1, #cddbd8);
   border-radius: 8px;
 }
 
@@ -143,11 +143,11 @@ $sepamandate-neutral: #2f6f9f;
     text-transform: uppercase;
     white-space: nowrap;
     opacity: .7;
-    border-bottom: 1px solid var(--colortopbordertitle1, #ddd);
+    border-bottom: 1px solid var(--colortopbordertitle1, #cddbd8);
   }
 
   tbody td {
-    border-top: 1px solid var(--colortopbordertitle1, #eee);
+    border-top: 1px solid var(--colortopbordertitle1, #e4edea);
   }
 
   /* The left rule carries the severity, so the eye finds the blocking rows without reading the badges */
@@ -184,12 +184,12 @@ $sepamandate-neutral: #2f6f9f;
   }
 
   &.reedcrm-sepamandate-is-warning {
-    color: #96631b;
+    color: #7a5c00;
     background: rgba(200, 135, 26, .18);
   }
 
   &.reedcrm-sepamandate-is-ok {
-    color: #1f7a52;
+    color: #0f6b4c;
     background: rgba(46, 158, 108, .16);
   }
 }
@@ -205,7 +205,7 @@ $sepamandate-neutral: #2f6f9f;
   border-radius: 8px;
   font-size: .75em;
   line-height: 1.7;
-  background: rgba(47, 111, 159, .14);
+  background: rgba(1, 71, 81, .14);
 
   &.reedcrm-sepamandate-is-inactive {
     background: rgba(120, 130, 150, .2);

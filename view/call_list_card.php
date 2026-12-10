@@ -282,7 +282,7 @@ saturne_header(0, '', $title, $helpUrl);
 
 // Create form
 if ($action === 'create') {
-    print load_fiche_titre($langs->trans('NewCallList'), '', 'fontawesome_fa-phone_fas_#63ACC9');
+    print load_fiche_titre($langs->trans('NewCallList'), '', 'fontawesome_fa-phone_fas_#014751');
     print dol_get_fiche_head();
 
     print '<form method="POST" action="' . $_SERVER['PHP_SELF'] . '">';
@@ -321,7 +321,7 @@ if ($action === 'create') {
 // Edit form
 if ($action === 'edit' && $object->id > 0) {
     $head = call_list_prepare_head($object);
-    print dol_get_fiche_head($head, 'card', $title, -1, 'fontawesome_fa-phone_fas_#63ACC9');
+    print dol_get_fiche_head($head, 'card', $title, -1, 'fontawesome_fa-phone_fas_#014751');
 
     print '<form method="POST" action="' . $_SERVER['PHP_SELF'] . '?id=' . $object->id . '">';
     print '<input type="hidden" name="token" value="' . newToken() . '">';
@@ -361,7 +361,7 @@ if ($show === 'notes' && $object->id > 0) {
     require_once DOL_DOCUMENT_ROOT . '/core/class/doleditor.class.php';
 
     $head = call_list_prepare_head($object);
-    print dol_get_fiche_head($head, 'notes', $title, -1, 'fontawesome_fa-phone_fas_#63ACC9');
+    print dol_get_fiche_head($head, 'notes', $title, -1, 'fontawesome_fa-phone_fas_#014751');
 
     $morehtml = '<a href="' . dol_buildpath('/saturne/view/saturne_list.php', 1) . '?object_type=call_list">' . $langs->trans('BackToList') . '</a>';
     saturne_banner_tab($object, 'id', $morehtml, 1, 'rowid', 'ref', '', false, ['moreHtml' => 1, 'bannerTab' => '&show=notes']);
@@ -408,7 +408,7 @@ if ($show === 'agenda' && $object->id > 0) {
     require_once DOL_DOCUMENT_ROOT . '/core/lib/company.lib.php';
 
     $head = call_list_prepare_head($object);
-    print dol_get_fiche_head($head, 'agenda', $title, -1, 'fontawesome_fa-phone_fas_#63ACC9');
+    print dol_get_fiche_head($head, 'agenda', $title, -1, 'fontawesome_fa-phone_fas_#014751');
 
     $morehtml = '<a href="' . dol_buildpath('/saturne/view/saturne_list.php', 1) . '?object_type=call_list">' . $langs->trans('BackToList') . '</a>';
     saturne_banner_tab($object, 'id', $morehtml, 1, 'rowid', 'ref', '', false, ['moreHtml' => 1, 'bannerTab' => '&show=agenda']);
@@ -441,7 +441,7 @@ if ($show === 'agenda' && $object->id > 0) {
 // View card
 if ($object->id > 0) {
     $head = call_list_prepare_head($object);
-    print dol_get_fiche_head($head, 'card', $title, -1, 'fontawesome_fa-phone_fas_#63ACC9');
+    print dol_get_fiche_head($head, 'card', $title, -1, 'fontawesome_fa-phone_fas_#014751');
 
     $morehtml = '<a href="' . dol_buildpath('/saturne/view/saturne_list.php', 1) . '?object_type=call_list">' . $langs->trans('BackToList') . '</a>';
     // Walk the call lists by rowid and hand the card the 'id' it reads first :
@@ -802,7 +802,7 @@ if ($object->id > 0) {
     print '<input type="hidden" name="sortfield" value="' . dol_escape_htmltag($sortfield) . '">';
     print '<input type="hidden" name="sortorder" value="' . dol_escape_htmltag($sortorder) . '">';
 
-    print load_fiche_titre($langs->trans('CallListLines'), $form->selectMassAction('', $arrayOfMassActions), 'fontawesome_fa-phone_fas_#63ACC9');
+    print load_fiche_titre($langs->trans('CallListLines'), $form->selectMassAction('', $arrayOfMassActions), 'fontawesome_fa-phone_fas_#014751');
 
     if ($isTransferAsked) {
         $transferMode    = $massaction === 'premove_to_call_list' ? 'move' : 'copy';
@@ -994,7 +994,7 @@ if ($object->id > 0) {
                 print '<td class="nowraponall">';
                 if ($phone !== '') {
                     $telHref = preg_replace('/[^0-9+]/', '', $phone);
-                    print '<a href="tel:' . dol_escape_htmltag($telHref) . '" class="reedcrm-call-link"><i class="fas fa-phone-alt paddingright opacitymedium"></i>' . dol_escape_htmltag($phone) . '</a>';
+                    print '<a href="tel:' . dol_escape_htmltag($telHref) . '" class="reedcrm-call-link"><i class="fas fa-phone-alt paddingright opacitymedium"></i>' . dol_escape_htmltag(reedcrm_format_phone($phone)) . '</a>';
                 }
                 print '</td>';
             }
