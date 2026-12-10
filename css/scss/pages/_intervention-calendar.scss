@@ -18,7 +18,7 @@
     font-size: 1.15em;
     font-weight: 600;
     text-transform: capitalize;
-    color: #2d3748;
+    color: #19363a;
   }
 }
 
@@ -31,11 +31,11 @@ button.reedcrm-btn {
   gap: 7px;
   height: 32px;
   padding: 0 14px;
-  border: 1px solid #d5dde5;
+  border: 1px solid #cddbd8;
   border-radius: 6px;
-  background: #fff;
+  background: #ffffff;
   box-shadow: none;
-  color: #4a5568;
+  color: #335155;
   font-family: inherit;
   font-size: 0.85em;
   font-weight: 500;
@@ -47,9 +47,9 @@ button.reedcrm-btn {
   transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
 
   &:hover {
-    border-color: #63acc9;
-    background: #f2f9fc;
-    color: #2d3748;
+    border-color: #014751;
+    background: #f1f9f5;
+    color: #19363a;
   }
 
   i {
@@ -68,9 +68,9 @@ button.reedcrm-btn {
 
   /* Selected view, active shortcut */
   &.reedcrm-btn-on {
-    border-color: #63acc9;
-    background: #eaf4f9;
-    color: #2b6b83;
+    border-color: #014751;
+    background: #e9f1ee;
+    color: #012a30;
     font-weight: 600;
 
     i {
@@ -79,14 +79,14 @@ button.reedcrm-btn {
   }
 
   &.reedcrm-btn-primary {
-    border-color: #63acc9;
-    background: #63acc9;
-    color: #fff;
+    border-color: #014751;
+    background: #014751;
+    color: #ffffff;
 
     &:hover {
-      border-color: #4f9ab8;
-      background: #4f9ab8;
-      color: #fff;
+      border-color: #012a30;
+      background: #012a30;
+      color: #ffffff;
     }
 
     i {
@@ -132,7 +132,7 @@ button.reedcrm-btn {
     font-size: 0.75em;
     text-transform: uppercase;
     letter-spacing: 0.03em;
-    color: #718096;
+    color: #5b7175;
   }
 }
 
@@ -153,21 +153,21 @@ button.reedcrm-btn {
   flex-direction: column;
   min-width: 120px;
   padding: 8px 14px;
-  border: 1px solid #e2e8f0;
+  border: 1px solid #dde8e5;
   border-radius: 6px;
-  background: #fff;
+  background: #ffffff;
 
   .reedcrm-intervention-stat-value {
     font-size: 1.4em;
     font-weight: 600;
-    color: #2d3748;
+    color: #19363a;
   }
 
   .reedcrm-intervention-stat-label {
     font-size: 0.75em;
     text-transform: uppercase;
     letter-spacing: 0.03em;
-    color: #718096;
+    color: #5b7175;
   }
 }
 
@@ -177,7 +177,7 @@ button.reedcrm-btn {
   gap: 12px;
   padding: 10px 0;
   font-size: 0.85em;
-  color: #4a5568;
+  color: #335155;
 }
 
 .reedcrm-intervention-legend-item {
@@ -194,10 +194,10 @@ button.reedcrm-btn {
 }
 
 .reedcrm-calendar {
-  border: 1px solid #e2e8f0;
+  border: 1px solid #dde8e5;
   border-radius: 6px;
   overflow: hidden;
-  background: #fff;
+  background: #ffffff;
 }
 
 .reedcrm-calendar-head,
@@ -208,13 +208,13 @@ button.reedcrm-btn {
 
 .reedcrm-calendar-head-day {
   padding: 6px 8px;
-  border-bottom: 1px solid #e2e8f0;
-  background: #f7fafc;
+  border-bottom: 1px solid #dde8e5;
+  background: #f5faf8;
   font-size: 0.8em;
   font-weight: 600;
   text-transform: uppercase;
   letter-spacing: 0.03em;
-  color: #718096;
+  color: #5b7175;
 }
 
 .reedcrm-calendar-day {
@@ -224,22 +224,22 @@ button.reedcrm-btn {
   min-width: 0;
   min-height: 128px;
   padding: 4px;
-  border-right: 1px solid #eef2f6;
-  border-bottom: 1px solid #eef2f6;
+  border-right: 1px solid #eaf2ef;
+  border-bottom: 1px solid #eaf2ef;
   // A long service label must stay inside its day, not spill over the neighbouring ones
   overflow: hidden;
 
   &.reedcrm-calendar-day-out {
-    background: #fafbfc;
-    color: #a0aec0;
+    background: #f8fbfa;
+    color: #97acad;
   }
 
   &.reedcrm-calendar-day-weekend {
-    background: #f7f9fb;
+    background: #f5f9f7;
   }
 
   &.reedcrm-calendar-day-today {
-    box-shadow: inset 0 0 0 2px #63acc9;
+    box-shadow: inset 0 0 0 2px #014751;
   }
 }
 
@@ -256,9 +256,9 @@ button.reedcrm-btn {
   .reedcrm-calendar-day-count {
     padding: 0 5px;
     border-radius: 8px;
-    background: #edf3f8;
+    background: #eaf2ef;
     font-size: 0.7em;
-    color: #4a5568;
+    color: #335155;
   }
 }
 
@@ -269,10 +269,10 @@ button.reedcrm-btn {
   min-width: 0;
   max-width: 100%;
   padding: 4px 6px;
-  border: 1px solid #e4ebf1;
-  border-left: 3px solid #63acc9;
+  border: 1px solid #dfeae7;
+  border-left: 3px solid #014751;
   border-radius: 4px;
-  background: #fff;
+  background: #ffffff;
   font-size: 0.78em;
   line-height: 1.25;
   cursor: pointer;
@@ -280,13 +280,13 @@ button.reedcrm-btn {
   text-align: left;
 
   &:hover {
-    border-color: #cfe0ea;
+    border-color: #b5dccb;
     border-left-color: inherit;
-    background: #f4f9fc;
+    background: #f3f9f6;
   }
 
   &.reedcrm-intervention-chip-done {
-    background: #f7f9f7;
+    background: #f3f9f6;
 
     .reedcrm-chip-soc,
     .reedcrm-chip-label {
@@ -316,8 +316,8 @@ button.reedcrm-btn {
   .reedcrm-chip-time {
     padding: 0 4px;
     border-radius: 3px;
-    background: #edf3f8;
-    color: #2b6b83;
+    background: #eaf2ef;
+    color: #012a30;
     font-weight: 700;
     font-size: 0.95em;
   }
@@ -329,19 +329,19 @@ button.reedcrm-btn {
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
-    color: #3f7a53;
+    color: #1f8a5f;
     font-weight: 700;
     font-size: 0.95em;
   }
 
   // The third party is what a planner reads first
   .reedcrm-chip-soc {
-    color: #2d3748;
+    color: #19363a;
     font-weight: 600;
   }
 
   .reedcrm-chip-label {
-    color: #718096;
+    color: #5b7175;
   }
 
   .reedcrm-chip-user {
@@ -351,11 +351,11 @@ button.reedcrm-btn {
     min-width: 0;
     margin-top: 1px;
     padding-top: 3px;
-    border-top: 1px dashed #eaeff4;
-    color: #4a5568;
+    border-top: 1px dashed #e6eeeb;
+    color: #335155;
 
     &.reedcrm-chip-user-none {
-      color: #a0aec0;
+      color: #97acad;
       font-style: italic;
     }
   }
@@ -363,10 +363,10 @@ button.reedcrm-btn {
   .reedcrm-chip-link {
     flex: 0 0 auto;
     margin-left: auto;
-    color: #a8bcc9;
+    color: #a2b6b6;
 
     &:hover {
-      color: #63acc9;
+      color: #014751;
     }
   }
 }
@@ -385,14 +385,14 @@ button.reedcrm-btn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  background: #b0b8c1;
-  color: #fff;
+  background: #a2b6b6;
+  color: #ffffff;
   font-size: 0.7em;
   font-weight: 700;
   letter-spacing: 0.02em;
 
   &.reedcrm-chip-avatar-none {
-    background: #cbd5e0;
+    background: #c2d3d0;
   }
 }
 
@@ -421,7 +421,7 @@ button.reedcrm-btn {
   align-items: center;
   gap: 4px;
   min-width: 0;
-  color: #8b95a1;
+  color: #73898b;
 
   i {
     flex: 0 0 auto;

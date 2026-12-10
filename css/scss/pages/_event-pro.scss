@@ -14,7 +14,7 @@ $eventpro-font: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetic
     z-index: 1003 !important;
 
     // Reduce overlay opacity - make it less dark
-    background: rgba(39, 42, 53, 0.3) !important;
+    background: rgba(1, 42, 48, 0.3) !important;
 
     // From under the top bar down to the bottom of the screen, as a column: the header at its own height, the content
     // takes the rest and scrolls. A fixed height (100vh - 100px, plus the padding of Saturne) left an empty band at
@@ -381,14 +381,14 @@ $eventpro-font: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetic
     flex: 1;
     min-width: 80px;
     height: 20px;
-    background: #e9ecef;
+    background: #e1ebe8;
     border-radius: 10px;
     overflow: hidden;
 }
 
 .reedcrm-relaunch-progress-bar {
     height: 100%;
-    background: linear-gradient(90deg, #fbbf24 0%, #f59e0b 100%);
+    background: #dfb32f;
     border-radius: 10px;
     transition: width 0.3s ease;
 }
@@ -400,7 +400,7 @@ $eventpro-font: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetic
     transform: translate(-50%, -50%);
     font-size: 11px;
     font-weight: 600;
-    color: #495057;
+    color: #2a484d;
     text-shadow: 0 0 2px white, 0 0 4px white;
     pointer-events: none;
 }
@@ -442,39 +442,39 @@ $eventpro-font: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetic
     }
 
     &.reedcrm-relaunch-btn-call {
-        background: linear-gradient(135deg, #4a90e2 0%, #357abd 100%);
+        background: #014751;
     }
 
     &.reedcrm-relaunch-btn-email {
-        background: linear-gradient(135deg, #50c878 0%, #3ea85e 100%);
+        background: #1f8a5f;
     }
 
     &.reedcrm-relaunch-btn-rdv {
-        background: linear-gradient(135deg, #ff8c42 0%, #e6732e 100%);
+        background: #dfb32f;
     }
 
     &.reedcrm-relaunch-btn-other {
-        background: linear-gradient(135deg, #9b7fb8 0%, #7d5fa3 100%);
+        background: linear-gradient(135deg, #014751 0%, #4f3f9a 100%);
     }
 
     &:nth-child(1) {
-        // Appel sortant (AC_TEL) - Blue
-        background: linear-gradient(135deg, #4a90e2 0%, #357abd 100%);
+        // Appel sortant (AC_TEL)
+        background: #014751;
     }
 
     &:nth-child(2) {
-        // Mail sortant (AC_EMAIL) - Green
-        background: linear-gradient(135deg, #50c878 0%, #3ea85e 100%);
+        // Mail sortant (AC_EMAIL)
+        background: #1f8a5f;
     }
 
     &:nth-child(3) {
-        // RDV physique/visio (AC_RDV) - Orange
-        background: linear-gradient(135deg, #ff8c42 0%, #e6732e 100%);
+        // RDV physique/visio (AC_RDV)
+        background: #dfb32f;
     }
 
     &:nth-child(4) {
-        // Autre - Purple
-        background: linear-gradient(135deg, #9b7fb8 0%, #7d5fa3 100%);
+        // Autre
+        background: linear-gradient(135deg, #014751 0%, #4f3f9a 100%);
     }
 }
 
@@ -488,9 +488,9 @@ $eventpro-font: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetic
     flex: 1;
     min-width: 0;
     padding: 8px 10px;
-    border: 1px solid #dee2e6;
+    border: 1px solid #d4e1de;
     border-radius: 6px;
-    background: #f8f9fa;
+    background: #f5f9f7;
     font-size: 12px;
 
     .reedcrm-coordonnees-name {
@@ -510,7 +510,7 @@ $eventpro-font: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetic
     .reedcrm-coordonnees-email,
     .reedcrm-coordonnees-phone {
         font-size: 11px;
-        color: #6c757d;
+        color: #4a6266;
     }
 }
 
@@ -527,13 +527,13 @@ $eventpro-font: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetic
     width: 36px;
     height: 36px;
     border-radius: 50%;
-    background: #1e3a5f;
+    background: #014751;
     color: white;
     text-decoration: none;
     transition: background 0.2s;
 
     &:hover {
-        background: #2c5282;
+        background: #012a30;
         color: white;
     }
 
@@ -544,7 +544,7 @@ $eventpro-font: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetic
 
 .reedcrm-relaunch-tooltip {
     background: #ffffff;
-    border: 1px solid #ddd;
+    border: 1px solid #cddbd8;
     border-radius: 6px;
     box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
     // Wide enough for the five columns of the relaunch panel to leave "what" a readable width (#1330)
@@ -558,12 +558,12 @@ $eventpro-font: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetic
 
     .reedcrm-relaunch-tooltip-header {
         padding: 12px 15px;
-        border-bottom: 1px solid #e9ecef;
-        background: #f8f9fa;
+        border-bottom: 1px solid #e1ebe8;
+        background: #f5f9f7;
         border-radius: 6px 6px 0 0;
         font-size: 14px;
         font-weight: 600;
-        color: #495057;
+        color: #2a484d;
         flex-shrink: 0;
     }
 
@@ -580,7 +580,7 @@ $eventpro-font: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetic
 
             tr {
                 &:hover {
-                    background: #f8f9fa;
+                    background: #f5f9f7;
                 }
             }
 
@@ -602,13 +602,13 @@ $eventpro-font: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetic
     .reedcrm-relaunch-tooltip-loading {
         padding: 40px;
         text-align: center;
-        color: #6c757d;
+        color: #4a6266;
     }
 
     .reedcrm-relaunch-tooltip-empty {
         padding: 40px;
         text-align: center;
-        color: #6c757d;
+        color: #4a6266;
         font-style: italic;
     }
 }
@@ -617,7 +617,7 @@ $eventpro-font: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetic
     position: absolute;
     top: -6px;
     right: -6px;
-    background: #1e3a5f;
+    background: #014751;
     border-radius: 50%;
     width: 20px;
     height: 20px;
@@ -631,7 +631,7 @@ $eventpro-font: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetic
     transition: all 0.2s ease;
 
     &:hover {
-        background: #2a4f7a;
+        background: #012a30;
         transform: scale(1.1);
         box-shadow: 0 3px 6px rgba(0, 0, 0, 0.3);
     }
@@ -687,7 +687,7 @@ body > .select2-drop.select2-drop-active {
 
 .reedcrm-add-contact-btn,
 .reedcrm-add-project-btn {
-    background: linear-gradient(135deg, #1e3a5f 0%, #2a4f7a 100%);
+    background: #014751;
     border: none;
     border-radius: 4px;
     color: white;
@@ -699,17 +699,17 @@ body > .select2-drop.select2-drop-active {
     padding: 0;
     flex-shrink: 0;
     transition: all 0.2s ease;
-    box-shadow: 0 2px 4px rgba(30, 58, 95, 0.2);
+    box-shadow: 0 2px 4px rgba(1, 42, 48, 0.2);
 
     &:hover {
-        background: linear-gradient(135deg, #2a4f7a 0%, #3a6fa0 100%);
-        box-shadow: 0 3px 6px rgba(30, 58, 95, 0.3);
+        background: #012a30;
+        box-shadow: 0 3px 6px rgba(1, 42, 48, 0.3);
         transform: translateY(-1px);
     }
 
     &:active {
         transform: translateY(0);
-        box-shadow: 0 1px 2px rgba(30, 58, 95, 0.2);
+        box-shadow: 0 1px 2px rgba(1, 42, 48, 0.2);
     }
 
     i {
@@ -734,7 +734,7 @@ body > .select2-drop.select2-drop-active {
     padding: 20px;
     background: #ffffff;
     border-radius: 6px;
-    border: 1px solid #e0e0e0;
+    border: 1px solid #d1dedb;
     box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
 
     .wpeo-grid {
@@ -752,7 +752,7 @@ body > .select2-drop.select2-drop-active {
         margin-bottom: 6px;
         display: block;
         font-size: 13px;
-        color: #495057;
+        color: #2a484d;
         border: none !important;
         padding: 0 !important;
         background: none !important;
@@ -762,7 +762,7 @@ body > .select2-drop.select2-drop-active {
     input {
         width: 100%;
         padding: 10px 14px;
-        border: 1px solid #ced4da;
+        border: 1px solid #c1d2cf;
         border-radius: 4px;
         font-size: 14px;
         transition: all 0.2s ease;
@@ -771,16 +771,16 @@ body > .select2-drop.select2-drop-active {
 
         &:focus {
             outline: none;
-            border-color: #1e3a5f;
-            box-shadow: 0 0 0 2px rgba(30, 58, 95, 0.1);
+            border-color: #014751;
+            box-shadow: 0 0 0 2px rgba(1, 42, 48, 0.1);
         }
 
         &:hover:not(:focus) {
-            border-color: #adb5bd;
+            border-color: #9eb2b2;
         }
 
         &::placeholder {
-            color: #adb5bd;
+            color: #9eb2b2;
         }
     }
 
@@ -791,7 +791,7 @@ body > .select2-drop.select2-drop-active {
         margin-top: 20px;
         justify-content: flex-end;
         padding-top: 15px;
-        border-top: 1px solid #e9ecef;
+        border-top: 1px solid #e1ebe8;
 
         button {
             padding: 10px 20px;
@@ -804,13 +804,13 @@ body > .select2-drop.select2-drop-active {
 
             &.reedcrm-add-contact-submit,
             &.reedcrm-add-project-submit {
-                background: #1e3a5f;
+                background: #014751;
                 color: white;
 
                 &:hover:not(:disabled) {
-                    background: #2a4f7a;
+                    background: #012a30;
                     transform: translateY(-1px);
-                    box-shadow: 0 2px 4px rgba(30, 58, 95, 0.2);
+                    box-shadow: 0 2px 4px rgba(1, 42, 48, 0.2);
                 }
 
                 &:active:not(:disabled) {
@@ -827,13 +827,13 @@ body > .select2-drop.select2-drop-active {
             &.reedcrm-add-contact-cancel,
             &.reedcrm-add-project-cancel {
                 background: #ffffff;
-                color: #6c757d;
-                border: 1px solid #dee2e6;
+                color: #4a6266;
+                border: 1px solid #d4e1de;
 
                 &:hover {
-                    background: #f8f9fa;
-                    border-color: #adb5bd;
-                    color: #495057;
+                    background: #f5f9f7;
+                    border-color: #9eb2b2;
+                    color: #2a484d;
                 }
             }
         }
@@ -846,9 +846,9 @@ body > .select2-drop.select2-drop-active {
 // toggle below it, which unfolds the list
 .eventpro-close-todo {
     margin: 4px 0 8px;
-    border: 1px solid #e2e8f0;
+    border: 1px solid #dde8e5;
     border-radius: 6px;
-    background: #fff;
+    background: #ffffff;
 
     &__toggle {
         display: flex;
@@ -861,17 +861,17 @@ body > .select2-drop.select2-drop-active {
         border: 0;
         border-radius: 6px;
         background: none;
-        color: #334155;
+        color: #1f3d42;
         font: inherit;
         text-align: left;
         cursor: pointer;
 
         &:hover {
-            background: #f8fafc;
+            background: #f6faf8;
         }
 
         &:focus-visible {
-            outline: 2px solid #2c7be5;
+            outline: 2px solid #014751;
             outline-offset: -2px;
         }
     }
@@ -882,7 +882,7 @@ body > .select2-drop.select2-drop-active {
 
     &__picto {
         flex-shrink: 0;
-        color: #94a3b8;
+        color: #8aa0a2;
     }
 
     &__title {
@@ -909,8 +909,8 @@ body > .select2-drop.select2-drop-active {
     }
 
     &__count {
-        background: #f1f5f9;
-        color: #475569;
+        background: #eff6f3;
+        color: #325054;
     }
 
     &__overdue {
@@ -926,8 +926,8 @@ body > .select2-drop.select2-drop-active {
     }
 
     &__ticked {
-        background: #dcfce7;
-        color: #166534;
+        background: #e6f9ef;
+        color: #0f6b4c;
 
         &[hidden] {
             display: none;
@@ -937,7 +937,7 @@ body > .select2-drop.select2-drop-active {
     &__chevron {
         flex-shrink: 0;
         margin-left: auto;
-        color: #94a3b8;
+        color: #8aa0a2;
         font-size: 12px;
         transition: transform 0.2s;
     }
@@ -948,9 +948,9 @@ body > .select2-drop.select2-drop-active {
 
     &__body {
         padding: 0 12px 12px;
-        border-top: 1px solid #e2e8f0;
+        border-top: 1px solid #dde8e5;
         border-radius: 0 0 6px 6px;
-        background: #f8fafc;
+        background: #f6faf8;
 
         &[hidden] {
             display: none;
@@ -969,7 +969,7 @@ body > .select2-drop.select2-drop-active {
         display: inline-flex;
         align-items: center;
         gap: 6px;
-        color: #475569;
+        color: #325054;
         font-size: 12px;
         white-space: nowrap;
         cursor: pointer;
@@ -981,7 +981,7 @@ body > .select2-drop.select2-drop-active {
     }
 
     &__help {
-        color: #64748b;
+        color: #4d6468;
         font-size: 12px;
     }
 
@@ -1000,15 +1000,15 @@ body > .select2-drop.select2-drop-active {
         align-items: center;
         gap: 8px;
         padding: 7px 10px;
-        border: 1px solid #e2e8f0;
+        border: 1px solid #dde8e5;
         border-radius: 6px;
-        background: #fff;
+        background: #ffffff;
         cursor: pointer;
         user-select: none;
         transition: background-color 0.15s, border-color 0.15s;
 
         &:hover {
-            border-color: #cbd5e1;
+            border-color: #c3d4d1;
         }
 
         input {
@@ -1024,11 +1024,11 @@ body > .select2-drop.select2-drop-active {
 
         // Ticked: it will be done once the event is added
         &.is-checked {
-            border-color: #86efac;
-            background: #f0fdf4;
+            border-color: #94ecbe;
+            background: #e6f9ef;
 
             .eventpro-close-todo__label {
-                color: #64748b;
+                color: #4d6468;
                 text-decoration: line-through;
             }
         }
@@ -1049,12 +1049,12 @@ body > .select2-drop.select2-drop-active {
     }
 
     &__label {
-        color: #1e293b;
+        color: #102b2f;
     }
 
     &__who,
     &__when {
-        color: #64748b;
+        color: #4d6468;
         font-size: 12px;
     }
 
@@ -1147,7 +1147,7 @@ body > .select2-drop.select2-drop-active {
     align-items: center;
     gap: 4px;
     white-space: nowrap;
-    color: #64748b;
+    color: #4d6468;
 
     // Targeted by its id: the modal and the mobile form stretch every input of the form
     #event_duration,
@@ -1236,9 +1236,9 @@ label > .reedcrm-event-duration {
     gap: 10px;
     margin: 0 0 12px;
     padding: 8px 12px;
-    border: 1px solid #e2e8f0;
+    border: 1px solid #dde8e5;
     border-radius: 8px;
-    background: #f8fbff;
+    background: #f1f9f5;
 
     &__logo {
         flex: 0 0 22px;
@@ -1252,41 +1252,41 @@ label > .reedcrm-event-duration {
     }
 
     &__label {
-        color: #0f172a;
+        color: #012a30;
         font-size: 14px;
         line-height: 1.3;
         overflow-wrap: anywhere;
     }
 
     &__name {
-        color: #64748b;
+        color: #4d6468;
     }
 
     &__opp {
         margin-top: 2px;
-        color: #475569;
+        color: #325054;
         font-size: 13px;
         font-weight: 600;
     }
 
     &__sep {
         margin: 0 6px;
-        color: #cbd5e1;
+        color: #c3d4d1;
     }
 
     .inline-edit-proj-percent,
     .inline-edit-proj-amount {
-        border-bottom: 1px dashed #cbd5e0;
+        border-bottom: 1px dashed #c2d3d0;
         cursor: pointer;
         white-space: nowrap;
     }
 
     .inline-edit-proj-percent {
-        color: #0f172a;
+        color: #012a30;
     }
 
     .inline-edit-proj-amount {
-        color: #3b82f6;
+        color: #014751;
     }
 }
 
@@ -1297,14 +1297,14 @@ label > .reedcrm-event-duration {
     min-width: 0;
     box-sizing: border-box;
     overflow: hidden;
-    border: 1px solid #cbd5e1;
+    border: 1px solid #c3d4d1;
     border-radius: 6px;
-    background: #fff;
+    background: #ffffff;
     transition: border-color .15s ease, box-shadow .15s ease;
 
     &:focus-within {
-        border-color: #2563eb;
-        box-shadow: 0 0 0 3px rgba(37, 99, 235, .12);
+        border-color: #014751;
+        box-shadow: 0 0 0 3px rgba(1, 71, 81, .12);
     }
 
     > input,
@@ -1319,7 +1319,7 @@ label > .reedcrm-event-duration {
         background-color: transparent !important;
         box-shadow: none !important;
         outline: none;
-        color: #0f172a;
+        color: #012a30;
     }
 
     > input {
@@ -1331,7 +1331,7 @@ label > .reedcrm-event-duration {
     > textarea {
         min-height: 110px;
         padding: 9px 12px 10px !important;
-        background-image: linear-gradient(#e2e8f0, #e2e8f0) !important;
+        background-image: linear-gradient(#dde8e5, #dde8e5) !important;
         background-repeat: no-repeat !important;
         background-position: 12px 0 !important;
         background-size: calc(100% - 24px) 1px !important;
@@ -1343,9 +1343,9 @@ label > .reedcrm-event-duration {
 // Soft panel of the reminder fields that a box unfolds
 @mixin eventpro-reminder-panel {
     padding: 12px !important;
-    border: 1px solid #e2e8f0;
+    border: 1px solid #dde8e5;
     border-radius: 8px;
-    background: #f8fafc;
+    background: #f6faf8;
 
     .reedcrm-reminder-field:last-child {
         margin-bottom: 0;
@@ -1364,7 +1364,7 @@ label > .reedcrm-event-duration {
     }
 
     .fa-bell {
-        color: #94a3b8;
+        color: #8aa0a2;
     }
 }
 
@@ -1393,8 +1393,8 @@ label > .reedcrm-event-duration {
         margin-left: 8px;
         padding: 2px 8px;
         border-radius: 10px;
-        background: #f1f5f9;
-        color: #475569;
+        background: #eff6f3;
+        color: #325054;
         font-size: 12px;
         font-weight: 700;
         letter-spacing: .02em;
@@ -1409,7 +1409,7 @@ label > .reedcrm-event-duration {
     font-family: $eventpro-font;
     font-size: 14px;
     line-height: 1.4;
-    color: #1e293b;
+    color: #102b2f;
 
     input,
     select,
@@ -1433,14 +1433,14 @@ label > .reedcrm-event-duration {
             gap: 8px;
             min-height: 38px;
             padding: 0 10px !important;
-            border: 1px solid #cbd5e1 !important;
+            border: 1px solid #c3d4d1 !important;
             border-radius: 6px !important;
-            background: #fff !important;
+            background: #ffffff !important;
             transition: border-color .15s ease, box-shadow .15s ease;
 
             &:focus-within {
-                border-color: #2563eb !important;
-                box-shadow: 0 0 0 3px rgba(37, 99, 235, .12);
+                border-color: #014751 !important;
+                box-shadow: 0 0 0 3px rgba(1, 71, 81, .12);
             }
 
             > span.fas,
@@ -1453,7 +1453,7 @@ label > .reedcrm-event-duration {
             }
 
             > span.far {
-                color: #94a3b8;
+                color: #8aa0a2;
             }
 
             // css/temp.css pads every other child of a box on the CardPro page (0.7em 0.5em)
@@ -1519,9 +1519,9 @@ label > .reedcrm-event-duration {
             select {
                 height: 28px;
                 padding: 0 4px;
-                border: 1px solid #e2e8f0 !important;
+                border: 1px solid #dde8e5 !important;
                 border-radius: 4px;
-                background: #fff;
+                background: #ffffff;
             }
 
             // The calendar button goes to the right, against the hour
@@ -1539,7 +1539,7 @@ label > .reedcrm-event-duration {
                 align-self: stretch;
                 margin-left: 4px;
                 padding: 0 0 0 10px !important;
-                border-left: 1px solid #e2e8f0;
+                border-left: 1px solid #dde8e5;
 
                 // The margin of eldy made the box of the date 1px higher than the others
                 #event_duration {
@@ -1571,7 +1571,7 @@ label > .reedcrm-event-duration {
         padding: 3px;
         border: 0;
         border-radius: 8px;
-        background: #eef2f6;
+        background: #eaf2ef;
         box-shadow: none;
 
         // Each segment as wide as its label plus an equal share of the room left: with equal segments, "Send an
@@ -1592,8 +1592,8 @@ label > .reedcrm-event-duration {
         }
 
         div.tab.tabactive {
-            background: #fff !important;
-            box-shadow: 0 1px 3px rgba(15, 23, 42, .14);
+            background: #ffffff !important;
+            box-shadow: 0 1px 3px rgba(1, 42, 48, .14);
         }
 
         a.tab {
@@ -1607,14 +1607,14 @@ label > .reedcrm-event-duration {
             border-radius: 6px !important;
             background: transparent !important;
             box-shadow: none !important;
-            color: #475569 !important;
+            color: #325054 !important;
             font-size: 13px;
             font-weight: 600;
             white-space: nowrap;
         }
 
         div.tab.tabactive a.tab {
-            color: #0f172a !important;
+            color: #012a30 !important;
         }
 
         .pictofixedwidth {
@@ -1648,7 +1648,7 @@ label > .reedcrm-event-duration {
         padding: 0 !important;
     }
 
-    // The inline creation forms of a contact and of a project: the fields and the navy button of their own rules (see
+    // The inline creation forms of a contact and of a project: the fields and the teal button of their own rules (see
     // .reedcrm-add-contact-form above), rather than the capitals and the grey of eldy, or the blue of css/temp.css and of
     // the theme of Saturne
     .reedcrm-add-contact-form,
@@ -1657,9 +1657,9 @@ label > .reedcrm-event-duration {
             height: auto;
             margin: 0;
             padding: 8px 12px !important;
-            border: 1px solid #ced4da !important;
+            border: 1px solid #c1d2cf !important;
             border-radius: 4px !important;
-            background: #fff;
+            background: #ffffff;
             font-size: 14px;
         }
 
@@ -1679,26 +1679,26 @@ label > .reedcrm-event-duration {
 
         .reedcrm-add-contact-submit,
         .reedcrm-add-project-submit {
-            border: 1px solid #1e3a5f !important;
-            background: #1e3a5f !important;
-            color: #fff !important;
+            border: 1px solid #014751 !important;
+            background: #014751 !important;
+            color: #ffffff !important;
 
             &:hover:not(:disabled) {
-                border-color: #2a4f7a !important;
-                background: #2a4f7a !important;
+                border-color: #012a30 !important;
+                background: #012a30 !important;
             }
         }
 
         .reedcrm-add-contact-cancel,
         .reedcrm-add-project-cancel {
-            border: 1px solid #dee2e6 !important;
-            background: #fff !important;
-            color: #6c757d !important;
+            border: 1px solid #d4e1de !important;
+            background: #ffffff !important;
+            color: #4a6266 !important;
 
             &:hover {
-                border-color: #adb5bd !important;
-                background: #f8f9fa !important;
-                color: #495057 !important;
+                border-color: #9eb2b2 !important;
+                background: #f5f9f7 !important;
+                color: #2a484d !important;
             }
         }
     }
@@ -1706,7 +1706,7 @@ label > .reedcrm-event-duration {
     // css/temp.css and the theme of Saturne colour every field of the CardPro page
     .eventpro-note-card > input,
     .eventpro-note-card > textarea {
-        color: #0f172a;
+        color: #012a30;
     }
 
     // Reminder of the complete event form: the fields of the direct reminder, on a soft panel
@@ -1717,7 +1717,7 @@ label > .reedcrm-event-duration {
         margin: 4px .5em 0;
     }
 
-    // The navy of the "+" of the contact and the project, rather than the purple of Dolibarr. !important: eldy
+    // The teal of the "+" of the contact and the project, rather than the purple of Dolibarr. !important: eldy
     // colours .butAction with !important
     .eventpro-submit,
     .reedcrm-reminder-submit {
@@ -1738,14 +1738,14 @@ label > .reedcrm-event-duration {
             text-transform: none !important;
             border: none !important;
             border-radius: 6px !important;
-            background: linear-gradient(135deg, #1e3a5f 0%, #2a4f7a 100%) !important;
-            box-shadow: 0 2px 4px rgba(30, 58, 95, .2) !important;
-            color: #fff !important;
+            background: #014751 !important;
+            box-shadow: 0 2px 4px rgba(1, 42, 48, .2) !important;
+            color: #ffffff !important;
             transition: background .2s ease, box-shadow .2s ease, transform .2s ease;
 
             &:hover {
-                background: linear-gradient(135deg, #2a4f7a 0%, #3a6fa0 100%) !important;
-                box-shadow: 0 3px 6px rgba(30, 58, 95, .3) !important;
+                background: #012a30 !important;
+                box-shadow: 0 3px 6px rgba(1, 42, 48, .3) !important;
                 transform: translateY(-1px);
             }
 
@@ -1778,7 +1778,7 @@ label > .reedcrm-event-duration {
     // The placeholders in the grey of the pictos. css/temp.css hides them once the field is focused, on the CardPro page
     input::placeholder,
     textarea::placeholder {
-        color: #94a3b8;
+        color: #8aa0a2;
         opacity: 1 !important;
     }
 
@@ -1809,7 +1809,7 @@ label > .reedcrm-event-duration {
     @include eventpro-reminder-panel;
 
     box-sizing: border-box;
-    color: #1e293b;
+    color: #102b2f;
     font-family: $eventpro-font;
     font-size: 14px;
     line-height: 1.4;
@@ -1822,7 +1822,7 @@ label > .reedcrm-event-duration {
     }
 
     .reedcrm-reminder-shortcut:not(.is-active):not(:hover) {
-        color: #475569;
+        color: #325054;
     }
 
     .select2-container {

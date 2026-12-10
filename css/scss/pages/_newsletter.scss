@@ -3,10 +3,10 @@
 /* Newsletters and mail reminders (view/newsletter/newsletter_card.php): form with the HTML beside its live
    preview, preview of the mail on the card, public unsubscribe page (public/newsletter/unsubscribe.php) */
 
-$newsletter-border: #d8dee4;
-$newsletter-soft: #f4f5f7;
+$newsletter-border: #cedcd9;
+$newsletter-soft: #f0f7f4;
 // Primary colour of Saturne
-$newsletter-primary: #0d8aff;
+$newsletter-primary: #014751;
 
 .reedcrm-newsletter-choices {
   label {
@@ -54,7 +54,7 @@ $newsletter-primary: #0d8aff;
   overflow: hidden;
   border: 1px solid $newsletter-border;
   border-radius: 6px;
-  background: #fff;
+  background: #ffffff;
 }
 
 .reedcrm-newsletter-preview-title {
@@ -71,7 +71,7 @@ $newsletter-primary: #0d8aff;
   width: 100%;
   min-height: 460px;
   border: 0;
-  background: #fff;
+  background: #ffffff;
 }
 
 .reedcrm-newsletter-preview--card {
@@ -143,7 +143,7 @@ $newsletter-primary: #0d8aff;
   margin-bottom: 8px;
 }
 
-// Buttons of the editor: the Saturne buttons (grey for the secondary actions, blue for the upload), with a thin
+// Buttons of the editor: the Saturne buttons (grey for the secondary actions, teal for the upload), with a thin
 // border and a smaller size than their default, beside the fields of a form. Their colours and hover are the theme's
 .wpeo-button.reedcrm-newsletter-button {
   display: inline-flex;
@@ -197,7 +197,7 @@ $newsletter-primary: #0d8aff;
   padding: 4px 0;
   border: 0;
   background: none;
-  color: var(--colortextlink, #0b5cad);
+  color: var(--colortextlink, #014751);
   font: inherit;
   font-weight: 600;
   cursor: pointer;
@@ -241,7 +241,7 @@ $newsletter-primary: #0d8aff;
     padding: 0 2px;
     border: 1px solid $newsletter-border;
     border-radius: 4px;
-    background: #fff;
+    background: #ffffff;
     cursor: pointer;
   }
 }
@@ -256,7 +256,7 @@ $newsletter-primary: #0d8aff;
 .reedcrm-newsletter-block {
   border: 1px solid $newsletter-border;
   border-radius: 6px;
-  background: #fff;
+  background: #ffffff;
   transition: transform 0.3s ease, border-color 0.4s ease, box-shadow 0.4s ease;
 
   &--moved {
@@ -295,14 +295,14 @@ $newsletter-primary: #0d8aff;
   border: 1px solid transparent;
   border-radius: 4px;
   background: none;
-  color: #5b6770;
+  color: #3d595d;
   cursor: pointer;
 
   &:hover,
   &:focus-visible {
     border-color: $newsletter-border;
-    background: #fff;
-    color: #1f2933;
+    background: #ffffff;
+    color: #0d2a2e;
   }
 
   &.reedcrm-newsletter-block-remove:hover {
@@ -381,7 +381,7 @@ $newsletter-primary: #0d8aff;
   }
 
   i {
-    color: #a0aab3;
+    color: #8fa4a6;
     font-size: 28px;
   }
 
@@ -416,7 +416,7 @@ $newsletter-primary: #0d8aff;
   width: 100%;
   min-height: 560px;
   border: 0;
-  background: #fff;
+  background: #ffffff;
 }
 
 // Side by side, the preview stays in sight while the blocks of the bottom are written (1366 x 768 included)
@@ -513,7 +513,7 @@ $newsletter-primary: #0d8aff;
       &[data-label]::before {
         content: attr(data-label);
         flex: 0 0 auto;
-        color: #5b6770;
+        color: #3d595d;
         text-align: left;
       }
 
@@ -609,7 +609,7 @@ $newsletter-primary: #0d8aff;
     height: 96px;
     border-radius: 4px;
     object-fit: cover;
-    background: #fff;
+    background: #ffffff;
   }
 
   &:hover,
@@ -631,10 +631,10 @@ $newsletter-primary: #0d8aff;
 }
 
 // Public unsubscribe page, in the public card of Saturne (background, white card, shadow): a short message, so a
-// narrower card, centred. The colours are the ones of Saturne (primary #0d8aff, its green and orange)
-$unsubscribe-primary: #0d8aff;
-$unsubscribe-green: #47e58e;
-$unsubscribe-orange: #e9ad4f;
+// narrower card, centred. The colours are the ones of the ReedCRM charter
+$unsubscribe-primary: #014751;
+$unsubscribe-green: #94ecbe;
+$unsubscribe-orange: #dfb32f;
 
 // #id-right is a white table cell that shrinks to its content: as a transparent block, the narrow card is centred on
 // the background of Saturne instead of sitting on the left in a white block
@@ -664,7 +664,7 @@ $unsubscribe-orange: #e9ad4f;
 
 .reedcrm-newsletter-unsubscribe__company {
   margin-bottom: 24px;
-  color: #8a94a6;
+  color: #768c8e;
   font-size: 12px;
   font-weight: 600;
   letter-spacing: 0.08em;
@@ -702,7 +702,7 @@ $unsubscribe-orange: #e9ad4f;
 
 .reedcrm-newsletter-unsubscribe__title {
   margin: 0 0 12px;
-  color: #1f2933;
+  color: #0d2a2e;
   font-size: 22px;
   font-weight: 600;
 }
@@ -710,7 +710,7 @@ $unsubscribe-orange: #e9ad4f;
 .reedcrm-newsletter-unsubscribe__text {
   margin: 0 auto 16px;
   max-width: 380px;
-  color: #4b5563;
+  color: #314f53;
   font-size: 15px;
   line-height: 1.55;
 }
@@ -722,8 +722,8 @@ $unsubscribe-orange: #e9ad4f;
   margin: 0 0 24px;
   padding: 8px 16px;
   border-radius: 20px;
-  background: #f1f5fb;
-  color: #1f2933;
+  background: #f1f7f4;
+  color: #0d2a2e;
   font-size: 15px;
   font-weight: 600;
   overflow-wrap: anywhere;
@@ -757,8 +757,8 @@ $unsubscribe-orange: #e9ad4f;
 .reedcrm-newsletter-unsubscribe__note {
   margin: 24px 0 0;
   padding-top: 18px;
-  border-top: 1px solid #eef1f5;
-  color: #8a94a6;
+  border-top: 1px solid #e9f1ee;
+  color: #768c8e;
   font-size: 13px;
   line-height: 1.5;
 

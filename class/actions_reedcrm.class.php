@@ -1066,7 +1066,7 @@ class ActionsReedcrm
                 }
             }
             $sevOptions = '';
-            $currentSevLabel = '<span style="color:#cbd5e0; font-style:italic;">' . dol_escape_htmltag($langs->trans('Severity')) . '</span>';
+            $currentSevLabel = '<span style="color:#c2d3d0; font-style:italic;">' . dol_escape_htmltag($langs->trans('Severity')) . '</span>';
             foreach ($severities as $sev) {
                 $label = ($langs->trans("TicketSeverityShort" . $sev->code) != "TicketSeverityShort" . $sev->code) ? $langs->trans("TicketSeverityShort" . $sev->code) : $sev->label;
                 if ($object->severity_code == $sev->code) {
@@ -1105,7 +1105,7 @@ class ActionsReedcrm
             }
 
             if (empty($assignName)) {
-                $assignLabel = '<span style="color:#cbd5e0; font-style:italic;">' . dol_escape_htmltag($langs->trans('AssignedTo')) . '</span>';
+                $assignLabel = '<span style="color:#c2d3d0; font-style:italic;">' . dol_escape_htmltag($langs->trans('AssignedTo')) . '</span>';
             } else {
                 $assignLabel = dol_escape_htmltag($assignName);
             }
@@ -1113,10 +1113,10 @@ class ActionsReedcrm
             $logoSrcSev = dol_buildpath('/reedcrm/img/object_reedcrm_color.png', 1);
 
             $html .= '
-            <div id="reedcrm-ticket-severity-block" class="contact-inline-wrapper" style="display:none; align-self: center; align-items: center; background: #f8fbff; border: 1px solid #e2e8f0; border-radius: 6px; padding: 4px 8px 4px 6px; vertical-align: middle; font-weight: 500; font-size: 0.9em; margin-bottom: 2px; color: #4a5568;">
-                <img src="' . dol_escape_htmltag($logoSrcSev) . '" style="height: 18px; width: 18px; object-fit: contain; margin-right: 8px; border-right: 1px solid #cbd5e0; padding-right: 8px;" alt="ReedCRM" />
-                <i class="far fa-exclamation-triangle" style="color: #64748b; margin-right: 6px;"></i>
-                <a href="#" id="reedcrm-ticket-severity-badge" class="classlink" style="cursor: pointer; transition: color 0.3s; color: #0f172a; border-bottom: 1px dashed #cbd5e0; line-height: 1; padding-bottom: 1px;" title="' . dol_escape_htmltag($langs->trans('Edit')) . '">' . $currentSevLabel . '</a>
+            <div id="reedcrm-ticket-severity-block" class="contact-inline-wrapper" style="display:none; align-self: center; align-items: center; background: #f1f9f5; border: 1px solid #dde8e5; border-radius: 6px; padding: 4px 8px 4px 6px; vertical-align: middle; font-weight: 500; font-size: 0.9em; margin-bottom: 2px; color: #335155;">
+                <img src="' . dol_escape_htmltag($logoSrcSev) . '" style="height: 18px; width: 18px; object-fit: contain; margin-right: 8px; border-right: 1px solid #c2d3d0; padding-right: 8px;" alt="ReedCRM" />
+                <i class="far fa-exclamation-triangle" style="color: #4d6468; margin-right: 6px;"></i>
+                <a href="#" id="reedcrm-ticket-severity-badge" class="classlink" style="cursor: pointer; transition: color 0.3s; color: #012a30; border-bottom: 1px dashed #c2d3d0; line-height: 1; padding-bottom: 1px;" title="' . dol_escape_htmltag($langs->trans('Edit')) . '">' . $currentSevLabel . '</a>
                 <div id="reedcrm-ticket-severity-selector-wrap" style="display:none; margin-left:6px;">
                     <select id="reedcrm-ticket-severity-select" class="reedcrm-select2" style="min-width: 120px;">
                         ' . $sevOptions . '
@@ -1124,10 +1124,10 @@ class ActionsReedcrm
                 </div>
             </div>
             
-            <div id="reedcrm-ticket-assign-block" class="contact-inline-wrapper" style="display:none; align-self: center; align-items: center; background: #f8fbff; border: 1px solid #e2e8f0; border-radius: 6px; padding: 4px 8px 4px 6px; vertical-align: middle; font-weight: 500; font-size: 0.9em; margin-bottom: 2px; color: #4a5568;">
-                <img src="' . dol_escape_htmltag($logoSrcSev) . '" style="height: 18px; width: 18px; object-fit: contain; margin-right: 8px; border-right: 1px solid #cbd5e0; padding-right: 8px;" alt="ReedCRM" />
-                <i class="fas fa-user-tie" style="color: #64748b; margin-right: 6px;"></i>
-                <a href="#" id="reedcrm-ticket-assign-badge" class="classlink" style="cursor: pointer; transition: color 0.3s; color: #0f172a; border-bottom: 1px dashed #cbd5e0; line-height: 1; padding-bottom: 1px;" title="' . dol_escape_htmltag($langs->trans('Edit')) . '">' . $assignLabel . '</a>
+            <div id="reedcrm-ticket-assign-block" class="contact-inline-wrapper" style="display:none; align-self: center; align-items: center; background: #f1f9f5; border: 1px solid #dde8e5; border-radius: 6px; padding: 4px 8px 4px 6px; vertical-align: middle; font-weight: 500; font-size: 0.9em; margin-bottom: 2px; color: #335155;">
+                <img src="' . dol_escape_htmltag($logoSrcSev) . '" style="height: 18px; width: 18px; object-fit: contain; margin-right: 8px; border-right: 1px solid #c2d3d0; padding-right: 8px;" alt="ReedCRM" />
+                <i class="fas fa-user-tie" style="color: #4d6468; margin-right: 6px;"></i>
+                <a href="#" id="reedcrm-ticket-assign-badge" class="classlink" style="cursor: pointer; transition: color 0.3s; color: #012a30; border-bottom: 1px dashed #c2d3d0; line-height: 1; padding-bottom: 1px;" title="' . dol_escape_htmltag($langs->trans('Edit')) . '">' . $assignLabel . '</a>
                 <div id="reedcrm-ticket-assign-selector-wrap" style="display:none; margin-left:6px;">
                     <select id="reedcrm-ticket-assign-select" class="reedcrm-select2" style="min-width: 150px;">
                         ' . $assignOptions . '
@@ -1247,7 +1247,7 @@ class ActionsReedcrm
                                 if (response.success) {
                                     var newText = selectSev.find("option:selected").text();
                                     if(severityCode === "") {
-                                        newText = \'<span style="color:#cbd5e0; font-style:italic;">\' + "' . dol_escape_js($langs->trans('Severity')) . '" + \'</span>\';
+                                        newText = \'<span style="color:#c2d3d0; font-style:italic;">\' + "' . dol_escape_js($langs->trans('Severity')) . '" + \'</span>\';
                                         badgeSev.html(newText);
                                     } else {
                                         badgeSev.text(newText);
@@ -1256,9 +1256,9 @@ class ActionsReedcrm
                                     wrapSev.hide();
                                     badgeSev.show();
                                     
-                                    blockSev.css({"box-shadow": "0 0 0 2px #48bb78", "border-color": "#48bb78"});
+                                    blockSev.css({"box-shadow": "0 0 0 2px #1f8a5f", "border-color": "#1f8a5f"});
                                     setTimeout(function(){
-                                        blockSev.css({"box-shadow": "", "border-color": "#e2e8f0"});
+                                        blockSev.css({"box-shadow": "", "border-color": "#dde8e5"});
                                     }, 1500);
                                 } else {
                                     $.jnotify(response.error, "error");
@@ -1322,7 +1322,7 @@ class ActionsReedcrm
                                 if (response.success) {
                                     var newText = selectAssign.find("option:selected").text();
                                     if(userAssign === "") {
-                                        newText = \'<span style="color:#cbd5e0; font-style:italic;">\' + "' . dol_escape_js($langs->trans('AssignedTo')) . '" + \'</span>\';
+                                        newText = \'<span style="color:#c2d3d0; font-style:italic;">\' + "' . dol_escape_js($langs->trans('AssignedTo')) . '" + \'</span>\';
                                         badgeAssign.html(newText);
                                     } else {
                                         badgeAssign.text(newText);
@@ -1331,9 +1331,9 @@ class ActionsReedcrm
                                     wrapAssign.hide();
                                     badgeAssign.show();
                                     
-                                    blockAssign.css({"box-shadow": "0 0 0 2px #48bb78", "border-color": "#48bb78"});
+                                    blockAssign.css({"box-shadow": "0 0 0 2px #1f8a5f", "border-color": "#1f8a5f"});
                                     setTimeout(function(){
-                                        blockAssign.css({"box-shadow": "", "border-color": "#e2e8f0"});
+                                        blockAssign.css({"box-shadow": "", "border-color": "#dde8e5"});
                                     }, 1500);
                                 } else {
                                     $.jnotify(response.error, "error");
@@ -1433,6 +1433,22 @@ class ActionsReedcrm
     }
 
     /**
+     * Tell whether the page carries the ReedCRM brand charter: the pages of the module, its App, and the Dolibarr
+     * pages opened from its menu. The public pages belong to the recipients of the user, and the charter has no dark
+     * mode: both keep their own colours.
+     *
+     * @return bool
+     */
+    protected function isBrandPage(): bool
+    {
+        if (defined('NOLOGIN') || getDolGlobalInt('THEME_DARKMODEENABLED')) {
+            return false;
+        }
+
+        return strpos($_SERVER['PHP_SELF'], dol_buildpath('/reedcrm/', 1)) === 0 || ($_SESSION['mainmenu'] ?? '') === 'reedcrm';
+    }
+
+    /**
      * Overloading the llxHeader function : replacing the parent's function with the one below
      *
      * @param  array $parameters Hook metadata (context, etc...)
@@ -1453,6 +1469,11 @@ class ActionsReedcrm
         // Project pages: the ReedCRM blocks of the banner are laid out as one card (see _project-banner-card.scss)
         if (is_object($object) && !empty($object->id) && ($object->element ?? '') === 'project') {
             $parameters['morecssonbody'] = trim($parameters['morecssonbody'] . ' reedcrm-banner-card');
+        }
+
+        // Brand charter (css/reedcrm_brand.css): colours and typefaces of the ReedCRM pages
+        if ($this->isBrandPage()) {
+            $parameters['morecssonbody'] = trim($parameters['morecssonbody'] . ' reedcrm-brand');
         }
 
         return 0;
@@ -1521,6 +1542,11 @@ class ActionsReedcrm
         // proposal creation form
         if ((strpos($context, 'projectcard') !== false && in_array(GETPOST('action', 'aZ09'), ['', 'view'])) || (strpos($context, 'propalcard') !== false && in_array(GETPOST('action', 'aZ09'), ['create', 'add']))) {
             $this->resprints .= '<script nonce="' . getNonce() . '" src="' . saturne_asset_full_url('/reedcrm/js/reedcrm_propal_model.js') . '"></script>';
+        }
+
+        // Last, as a hook run by the calls above empties what this one has printed
+        if ($this->isBrandPage()) {
+            $this->resprints .= '<link rel="stylesheet" type="text/css" href="' . dol_escape_htmltag(saturne_asset_full_url('/reedcrm/css/reedcrm_brand.css')) . '">';
         }
 
         return 0; // or return 1 to replace standard code
@@ -1836,15 +1862,15 @@ class ActionsReedcrm
                         $out5 .= '</div>';
                         
                         $out5 .= '<div class="reedcrm-plist-coordonnees-box">';
-                        $out5 .= '<div class="reedcrm-plist-coordonnees-name" style="display: flex; align-items: center; border-left: 1px solid #e2e8f0; padding-left: 8px;">';
-                        $out5 .= '<i class="fas fa-address-book" style="color:#64748b; margin-right:4px; flex-shrink: 0;"></i>';
-                        $out5 .= '<span class="inline-edit-contact" data-field="lastname" data-val="' . dol_escape_htmltag($thirdPartyName) . '" style="cursor:pointer; border-bottom:1px dashed #cbd5e0; padding-bottom:1px; margin-right:4px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">' . ($thirdPartyName ? $thirdPartyName : 'Nom') . '</span>';
-                        $out5 .= '<span class="inline-edit-contact" data-field="firstname" data-val="' . dol_escape_htmltag($thirdPartyName2) . '" style="cursor:pointer; border-bottom:1px dashed #cbd5e0; padding-bottom:1px; flex-grow: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">' . ($thirdPartyName2 ? $thirdPartyName2 : 'Prénom') . '</span>';
+                        $out5 .= '<div class="reedcrm-plist-coordonnees-name" style="display: flex; align-items: center; border-left: 1px solid #dde8e5; padding-left: 8px;">';
+                        $out5 .= '<i class="fas fa-address-book" style="color:#4d6468; margin-right:4px; flex-shrink: 0;"></i>';
+                        $out5 .= '<span class="inline-edit-contact" data-field="lastname" data-val="' . dol_escape_htmltag($thirdPartyName) . '" style="cursor:pointer; border-bottom:1px dashed #c2d3d0; padding-bottom:1px; margin-right:4px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">' . ($thirdPartyName ? $thirdPartyName : 'Nom') . '</span>';
+                        $out5 .= '<span class="inline-edit-contact" data-field="firstname" data-val="' . dol_escape_htmltag($thirdPartyName2) . '" style="cursor:pointer; border-bottom:1px dashed #c2d3d0; padding-bottom:1px; flex-grow: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">' . ($thirdPartyName2 ? $thirdPartyName2 : 'Prénom') . '</span>';
                         $out5 .= '</div>';
                         
                         $out5 .= '<div class="reedcrm-plist-coordonnees-email" style="display: flex; align-items: center; padding-left: 8px;">';
-                        $out5 .= '<i class="fas fa-envelope" style="color:#64748b; margin-right:4px; flex-shrink: 0;"></i>';
-                        $out5 .= '<span class="inline-edit-contact" data-field="email" data-val="' . dol_escape_htmltag($thirdPartyEmail) . '" style="cursor:pointer; border-bottom:1px dashed #cbd5e0; padding-bottom:1px; flex-grow: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">' . ($thirdPartyEmail ? $thirdPartyEmail : 'Email') . '</span>';
+                        $out5 .= '<i class="fas fa-envelope" style="color:#4d6468; margin-right:4px; flex-shrink: 0;"></i>';
+                        $out5 .= '<span class="inline-edit-contact" data-field="email" data-val="' . dol_escape_htmltag($thirdPartyEmail) . '" style="cursor:pointer; border-bottom:1px dashed #c2d3d0; padding-bottom:1px; flex-grow: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">' . ($thirdPartyEmail ? $thirdPartyEmail : 'Email') . '</span>';
                         $out5 .= '</div>';
                         
                         // Hidden field for website to prevent JS errors
@@ -1852,11 +1878,11 @@ class ActionsReedcrm
                         $out5 .= '</div>';
 
                         $out5 .= '<div class="reedcrm-plist-coordonnees-phone-wrapper" style="margin-left: auto; text-align: right;">';
-                        $out5 .= '<span class="inline-edit-contact" data-field="phone" data-val="' . dol_escape_htmltag($thirdPartyPhone) . '" style="cursor:pointer; border-bottom:1px dashed #cbd5e0; padding-bottom:1px; font-size: 13px; color: #2c3e50; margin-right: 6px;">' . ($thirdPartyPhone ? reedcrm_format_phone($thirdPartyPhone) : 'Téléphone') . '</span>';
+                        $out5 .= '<span class="inline-edit-contact" data-field="phone" data-val="' . dol_escape_htmltag($thirdPartyPhone) . '" style="cursor:pointer; border-bottom:1px dashed #c2d3d0; padding-bottom:1px; font-size: 13px; color: #1b393d; margin-right: 6px;">' . ($thirdPartyPhone ? reedcrm_format_phone($thirdPartyPhone) : 'Téléphone') . '</span>';
                         if ($thirdPartyPhone) {
-                            $out5 .= '<a href="tel:' . dol_escape_htmltag(preg_replace('/[^0-9+]/', '', $thirdPartyPhone)) . '" title="Appeler" style="color: #64748b; text-decoration: none;"><i class="fas fa-phone-alt fa-lg reedcrm-icon-hover" style="transition: color 0.2s;"></i></a>';
+                            $out5 .= '<a href="tel:' . dol_escape_htmltag(preg_replace('/[^0-9+]/', '', $thirdPartyPhone)) . '" title="Appeler" style="color: #4d6468; text-decoration: none;"><i class="fas fa-phone-alt fa-lg reedcrm-icon-hover" style="transition: color 0.2s;"></i></a>';
                         } else {
-                            $out5 .= '<i class="fas fa-phone-alt fa-lg" style="color: #64748b;"></i>';
+                            $out5 .= '<i class="fas fa-phone-alt fa-lg" style="color: #4d6468;"></i>';
                         }
                         $out5 .= '</div>';
 
@@ -2491,8 +2517,8 @@ class ActionsReedcrm
             'leftmenu'       => 'call_list',
             'langs'          => 'CallList',
             'langfile'       => 'reedcrm@reedcrm',
-            'picto'          => 'fontawesome_fa-phone_fas_#63ACC9',
-            'color'          => '#63ACC9',
+            'picto'          => 'fontawesome_fa-phone_fas_#014751',
+            'color'          => '#014751',
             'class_name'     => 'CallList',
             'name_field'     => 'ref',
             'post_name'      => 'fk_call_list',
@@ -2517,8 +2543,8 @@ class ActionsReedcrm
             'leftmenu'       => 'pocketrecording',
             'langs'          => 'PocketRecording',
             'langfile'       => 'reedcrm@reedcrm',
-            'picto'          => 'fontawesome_fa-microphone_fas_#63ACC9',
-            'color'          => '#63ACC9',
+            'picto'          => 'fontawesome_fa-microphone_fas_#014751',
+            'color'          => '#014751',
             'class_name'     => 'PocketRecording',
             'name_field'     => 'ref',
             'post_name'      => 'fk_pocketrecording',
@@ -2540,8 +2566,8 @@ class ActionsReedcrm
             'leftmenu'       => 'newsletter',
             'langs'          => 'Newsletter',
             'langfile'       => 'reedcrm@reedcrm',
-            'picto'          => 'fontawesome_fa-envelope-open-text_fas_#63ACC9',
-            'color'          => '#63ACC9',
+            'picto'          => 'fontawesome_fa-envelope-open-text_fas_#014751',
+            'color'          => '#014751',
             'class_name'     => 'ReedcrmNewsletter',
             'name_field'     => 'ref',
             'post_name'      => 'fk_newsletter',
@@ -2579,7 +2605,7 @@ class ActionsReedcrm
         $langs->load('reedcrm@reedcrm');
 
         $this->results = [
-            'reedcrm_newsletter' => img_picto('', 'fontawesome_fa-envelope-open-text_fas_#63ACC9', 'class="pictofixedwidth"') . dol_escape_htmltag($langs->trans('NewsletterTemplateType_reedcrm_newsletter')),
+            'reedcrm_newsletter' => img_picto('', 'fontawesome_fa-envelope-open-text_fas_#014751', 'class="pictofixedwidth"') . dol_escape_htmltag($langs->trans('NewsletterTemplateType_reedcrm_newsletter')),
         ];
 
         return 0;
@@ -3221,10 +3247,10 @@ class ActionsReedcrm
                 // Construction du logo propre à partir du helper Dolibarr
                 $logoHtml = img_picto('', 'reedcrm_color@reedcrm', 'class="pictoModule" style="width: 22px; height: auto;"');
                 
-                print '<div id="reedcrm-ticket-time-inline" style="display: none; align-items: center; gap: 8px; font-size: 0.95em; color: #4a5568; margin-right: 15px;">';
+                print '<div id="reedcrm-ticket-time-inline" style="display: none; align-items: center; gap: 8px; font-size: 0.95em; color: #335155; margin-right: 15px;">';
                 print $logoHtml;
                 print '<input type="checkbox" name="reedcrm_log_time" id="reedcrm_log_time" value="1" checked style="cursor: pointer; margin:0;">';
-                print '<input type="number" name="reedcrm_log_minutes" id="reedcrm_log_minutes" value="' . $defaultMinutes . '" min="1" style="width: 50px; border: 1px solid #cbd5e0; border-radius: 4px; padding: 2px 6px; background: #fff; text-align: center;"> Min';
+                print '<input type="number" name="reedcrm_log_minutes" id="reedcrm_log_minutes" value="' . $defaultMinutes . '" min="1" style="width: 50px; border: 1px solid #c2d3d0; border-radius: 4px; padding: 2px 6px; background: #fff; text-align: center;"> Min';
                 print '</div>';
 
                 print '<script>';
@@ -3495,42 +3521,42 @@ class ActionsReedcrm
                 $opt_email     = trim($object->array_options['options_reedcrm_email'] ?? '');
                 $opt_website   = trim($object->array_options['options_reedcrm_website'] ?? '');
                 
-                $hFirstName = $opt_firstname ? dol_escape_htmltag($opt_firstname) : '<span style="color:#cbd5e0; font-style:italic;">Prénom</span>';
-                $hLastName = $opt_lastname ? dol_escape_htmltag($opt_lastname) : '<span style="color:#cbd5e0; font-style:italic;">Nom</span>';
-                $hPhone = $opt_phone ? dol_escape_htmltag(reedcrm_format_phone($opt_phone)) : '<span style="color:#cbd5e0; font-style:italic;">Téléphone</span>';
-                $hEmail = $opt_email ? dol_escape_htmltag($opt_email) : '<span style="color:#cbd5e0; font-style:italic;">Email</span>';
+                $hFirstName = $opt_firstname ? dol_escape_htmltag($opt_firstname) : '<span style="color:#c2d3d0; font-style:italic;">Prénom</span>';
+                $hLastName = $opt_lastname ? dol_escape_htmltag($opt_lastname) : '<span style="color:#c2d3d0; font-style:italic;">Nom</span>';
+                $hPhone = $opt_phone ? dol_escape_htmltag(reedcrm_format_phone($opt_phone)) : '<span style="color:#c2d3d0; font-style:italic;">Téléphone</span>';
+                $hEmail = $opt_email ? dol_escape_htmltag($opt_email) : '<span style="color:#c2d3d0; font-style:italic;">Email</span>';
                 $hWebClean = $opt_website ? preg_replace('#^https?://#', '', $opt_website) : '';
-                $hWeb = $opt_website ? dol_escape_htmltag($hWebClean) : '<span style="color:#cbd5e0; font-style:italic;">Site Web</span>';
+                $hWeb = $opt_website ? dol_escape_htmltag($hWebClean) : '<span style="color:#c2d3d0; font-style:italic;">Site Web</span>';
                 
-                $linkPhone = $opt_phone ? '<a href="tel:'.dol_escape_htmltag($opt_phone).'" style="color: inherit; text-decoration: none;" title="Appeler"><i class="fas fa-phone" style="color: #64748b; margin-right: 6px; cursor: pointer;"></i></a>' : '<i class="fas fa-phone" style="color: #64748b; margin-right: 6px;"></i>';
-                $linkEmail = $opt_email ? '<a href="mailto:'.dol_escape_htmltag($opt_email).'" style="color: inherit; text-decoration: none;" title="Envoyer un email"><i class="fas fa-envelope" style="color: #64748b; margin-right: 6px; cursor: pointer;"></i></a>' : '<i class="fas fa-envelope" style="color: #64748b; margin-right: 6px;"></i>';
-                $linkWeb = $opt_website ? '<a href="' . (strpos($opt_website, 'http') === 0 ? dol_escape_htmltag($opt_website) : 'https://'.dol_escape_htmltag($opt_website)) . '" target="_blank" style="color: inherit; text-decoration: none;" title="Ouvrir le site web"><i class="fas fa-globe" style="color: #64748b; margin-right: 6px; cursor: pointer;"></i></a>' : '<i class="fas fa-globe" style="color: #64748b; margin-right: 6px;"></i>';
+                $linkPhone = $opt_phone ? '<a href="tel:'.dol_escape_htmltag($opt_phone).'" style="color: inherit; text-decoration: none;" title="Appeler"><i class="fas fa-phone" style="color: #4d6468; margin-right: 6px; cursor: pointer;"></i></a>' : '<i class="fas fa-phone" style="color: #4d6468; margin-right: 6px;"></i>';
+                $linkEmail = $opt_email ? '<a href="mailto:'.dol_escape_htmltag($opt_email).'" style="color: inherit; text-decoration: none;" title="Envoyer un email"><i class="fas fa-envelope" style="color: #4d6468; margin-right: 6px; cursor: pointer;"></i></a>' : '<i class="fas fa-envelope" style="color: #4d6468; margin-right: 6px;"></i>';
+                $linkWeb = $opt_website ? '<a href="' . (strpos($opt_website, 'http') === 0 ? dol_escape_htmltag($opt_website) : 'https://'.dol_escape_htmltag($opt_website)) . '" target="_blank" style="color: inherit; text-decoration: none;" title="Ouvrir le site web"><i class="fas fa-globe" style="color: #4d6468; margin-right: 6px; cursor: pointer;"></i></a>' : '<i class="fas fa-globe" style="color: #4d6468; margin-right: 6px;"></i>';
                 
                 $logoPath = dol_buildpath('/reedcrm/img/reedcrm.png', 1);
                 
                 // Append the Contact Editor natively to the refidno block via the hook.
-                $contactHtml = '<div class="contact-inline-wrapper reedcrm-header-contact-master" data-project-id="' . (int)$object->id . '" style="display: inline-flex; align-items: center; background: #f8fbff; border: 1px solid #e2e8f0; border-radius: 6px; padding: 4px 8px 4px 6px; vertical-align: middle; font-weight: 500; font-size: 0.9em; margin-bottom: 2px; color: #4a5568;">' .
-                    '<img src="' . $logoPath . '" style="height: 18px; width: 18px; object-fit: contain; margin-right: 8px; border-right: 1px solid #cbd5e0; padding-right: 8px;" alt="ReedCRM" />' .
+                $contactHtml = '<div class="contact-inline-wrapper reedcrm-header-contact-master" data-project-id="' . (int)$object->id . '" style="display: inline-flex; align-items: center; background: #f1f9f5; border: 1px solid #dde8e5; border-radius: 6px; padding: 4px 8px 4px 6px; vertical-align: middle; font-weight: 500; font-size: 0.9em; margin-bottom: 2px; color: #335155;">' .
+                    '<img src="' . $logoPath . '" style="height: 18px; width: 18px; object-fit: contain; margin-right: 8px; border-right: 1px solid #c2d3d0; padding-right: 8px;" alt="ReedCRM" />' .
                     // Each icon is kept with its value: past the width of the banner, a whole field goes to the next line
                     '<span class="reedcrm-header-contact-item">' .
-                    '<i class="fas fa-address-book" style="color: #64748b; margin-right: 6px;"></i>' .
-                    '<span class="inline-edit-contact" data-field="lastname" data-val="'.dol_escape_htmltag($opt_lastname).'" style="cursor: pointer; border-bottom: 1px dashed #cbd5e0; line-height: 1; padding-bottom: 1px; transition: color 0.3s; margin-right: 4px;" title="Modifier le nom">' . $hLastName . '</span>' .
-                    '<span class="inline-edit-contact" data-field="firstname" data-val="'.dol_escape_htmltag($opt_firstname).'" style="cursor: pointer; border-bottom: 1px dashed #cbd5e0; line-height: 1; padding-bottom: 1px; transition: color 0.3s; margin-right: 8px;" title="Modifier le prénom">' . $hFirstName . '</span>' .
+                    '<i class="fas fa-address-book" style="color: #4d6468; margin-right: 6px;"></i>' .
+                    '<span class="inline-edit-contact" data-field="lastname" data-val="'.dol_escape_htmltag($opt_lastname).'" style="cursor: pointer; border-bottom: 1px dashed #c2d3d0; line-height: 1; padding-bottom: 1px; transition: color 0.3s; margin-right: 4px;" title="Modifier le nom">' . $hLastName . '</span>' .
+                    '<span class="inline-edit-contact" data-field="firstname" data-val="'.dol_escape_htmltag($opt_firstname).'" style="cursor: pointer; border-bottom: 1px dashed #c2d3d0; line-height: 1; padding-bottom: 1px; transition: color 0.3s; margin-right: 8px;" title="Modifier le prénom">' . $hFirstName . '</span>' .
                     '</span>' .
-                    '<span style="color: #cbd5e0; margin-right: 8px;">&bull;</span>' .
+                    '<span style="color: #c2d3d0; margin-right: 8px;">&bull;</span>' .
                     '<span class="reedcrm-header-contact-item">' .
                     $linkPhone .
-                    '<span class="inline-edit-contact" data-field="phone" data-val="'.dol_escape_htmltag($opt_phone).'" style="cursor: pointer; border-bottom: 1px dashed #cbd5e0; line-height: 1; padding-bottom: 1px; transition: color 0.3s; margin-right: 8px;" title="Modifier le téléphone">' . $hPhone . '</span>' .
+                    '<span class="inline-edit-contact" data-field="phone" data-val="'.dol_escape_htmltag($opt_phone).'" style="cursor: pointer; border-bottom: 1px dashed #c2d3d0; line-height: 1; padding-bottom: 1px; transition: color 0.3s; margin-right: 8px;" title="Modifier le téléphone">' . $hPhone . '</span>' .
                     '</span>' .
-                    '<span style="color: #cbd5e0; margin-right: 8px;">&bull;</span>' .
+                    '<span style="color: #c2d3d0; margin-right: 8px;">&bull;</span>' .
                     '<span class="reedcrm-header-contact-item">' .
                     $linkEmail .
-                    '<span class="inline-edit-contact" data-field="email" data-val="'.dol_escape_htmltag($opt_email).'" style="cursor: pointer; border-bottom: 1px dashed #cbd5e0; line-height: 1; padding-bottom: 1px; transition: color 0.3s; margin-right: 8px;" title="Modifier l\'email">' . $hEmail . '</span>' .
+                    '<span class="inline-edit-contact" data-field="email" data-val="'.dol_escape_htmltag($opt_email).'" style="cursor: pointer; border-bottom: 1px dashed #c2d3d0; line-height: 1; padding-bottom: 1px; transition: color 0.3s; margin-right: 8px;" title="Modifier l\'email">' . $hEmail . '</span>' .
                     '</span>' .
-                    '<span style="color: #cbd5e0; margin-right: 8px;">&bull;</span>' .
+                    '<span style="color: #c2d3d0; margin-right: 8px;">&bull;</span>' .
                     '<span class="reedcrm-header-contact-item">' .
                     $linkWeb .
-                    '<span class="inline-edit-contact" data-field="website" data-val="'.dol_escape_htmltag($opt_website).'" style="cursor: pointer; border-bottom: 1px dashed #cbd5e0; line-height: 1; padding-bottom: 1px; transition: color 0.3s;" title="Modifier le site web">' . $hWeb . '</span>' .
+                    '<span class="inline-edit-contact" data-field="website" data-val="'.dol_escape_htmltag($opt_website).'" style="cursor: pointer; border-bottom: 1px dashed #c2d3d0; line-height: 1; padding-bottom: 1px; transition: color 0.3s;" title="Modifier le site web">' . $hWeb . '</span>' .
                     '</span>' .
                 '</div>';
                 
@@ -3601,7 +3627,7 @@ class ActionsReedcrm
                 
                 if (empty($cleanLabelText)) {
                     // The field is named in front of its value: the placeholder only invites to fill it
-                    $oppOriginLabel = '<span style="color:#cbd5e0; font-style:italic;">' . dol_escape_htmltag($langs->transnoentities('ReedCRMBannerSet')) . '</span>';
+                    $oppOriginLabel = '<span style="color:#c2d3d0; font-style:italic;">' . dol_escape_htmltag($langs->transnoentities('ReedCRMBannerSet')) . '</span>';
                 } else {
                     $oppOriginLabel = $cleanLabelText;
                 }
@@ -3614,11 +3640,11 @@ class ActionsReedcrm
                 }
 
                 // Build exactly like contactHtml wrapper
-                $originHtml = '<div class="contact-inline-wrapper reedcrm-header-origin-master" style="display: inline-flex; align-items: center; background: #f8fbff; border: 1px solid #e2e8f0; border-radius: 6px; padding: 4px 8px 4px 6px; vertical-align: middle; font-weight: 500; font-size: 0.9em; margin-bottom: 2px; color: #4a5568;">';
-                $originHtml .= '<img src="' . dol_buildpath('/reedcrm/img/object_reedcrm_color.png', 1) . '" style="height: 18px; width: 18px; object-fit: contain; margin-right: 8px; border-right: 1px solid #cbd5e0; padding-right: 8px;" alt="ReedCRM" />';
-                $originHtml .= '<i class="fas fa-bullseye" style="color: #64748b; margin-right: 6px;"></i>';
+                $originHtml = '<div class="contact-inline-wrapper reedcrm-header-origin-master" style="display: inline-flex; align-items: center; background: #f1f9f5; border: 1px solid #dde8e5; border-radius: 6px; padding: 4px 8px 4px 6px; vertical-align: middle; font-weight: 500; font-size: 0.9em; margin-bottom: 2px; color: #335155;">';
+                $originHtml .= '<img src="' . dol_buildpath('/reedcrm/img/object_reedcrm_color.png', 1) . '" style="height: 18px; width: 18px; object-fit: contain; margin-right: 8px; border-right: 1px solid #c2d3d0; padding-right: 8px;" alt="ReedCRM" />';
+                $originHtml .= '<i class="fas fa-bullseye" style="color: #4d6468; margin-right: 6px;"></i>';
                 $originHtml .= '<span class="reedcrm-banner-field-label">' . $langs->trans('ReedCRMBannerOrigin') . '</span>';
-                $originHtml .= '<a href="#" class="classlink inline-edit-origin-badge" style="cursor: pointer; transition: color 0.3s; color: #0f172a; border-bottom: 1px dashed #cbd5e0; line-height: 1; padding-bottom: 1px;" title="' . dol_escape_htmltag($langs->trans('Edit')) . '">' . $oppOriginLabel . '</a>';
+                $originHtml .= '<a href="#" class="classlink inline-edit-origin-badge" style="cursor: pointer; transition: color 0.3s; color: #012a30; border-bottom: 1px dashed #c2d3d0; line-height: 1; padding-bottom: 1px;" title="' . dol_escape_htmltag($langs->trans('Edit')) . '">' . $oppOriginLabel . '</a>';
                 $originHtml .= '<div class="reedcrm-hidden-origin-selector-wrap" style="display:none; margin-left:6px;">' . $hiddenOriginSelect . '</div>';
                 $originHtml .= '</div>';
 
@@ -3642,7 +3668,7 @@ class ActionsReedcrm
                 }
                 
                 if (empty($salesrepName)) {
-                    $salesrepLabel = '<span style="color:#cbd5e0; font-style:italic;">' . dol_escape_htmltag($langs->transnoentities('ReedCRMBannerSet')) . '</span>';
+                    $salesrepLabel = '<span style="color:#c2d3d0; font-style:italic;">' . dol_escape_htmltag($langs->transnoentities('ReedCRMBannerSet')) . '</span>';
                 } else {
                     $salesrepLabel = dol_escape_htmltag($salesrepName);
                 }
@@ -3669,11 +3695,11 @@ class ActionsReedcrm
                 $hiddenSalesRepSelect .= '</select>';
 
                 // Build Salesrep HTML badge
-                $salesrepHtml = '<div class="contact-inline-wrapper reedcrm-header-salesrep-master" style="display: inline-flex; align-items: center; background: #f8fbff; border: 1px solid #e2e8f0; border-radius: 6px; padding: 4px 8px 4px 6px; vertical-align: middle; font-weight: 500; font-size: 0.9em; margin-bottom: 2px; color: #4a5568;">';
-                $salesrepHtml .= '<img src="' . dol_buildpath('/reedcrm/img/object_reedcrm_color.png', 1) . '" style="height: 18px; width: 18px; object-fit: contain; margin-right: 8px; border-right: 1px solid #cbd5e0; padding-right: 8px;" alt="ReedCRM" />';
-                $salesrepHtml .= '<i class="fas fa-user-tie" style="color: #64748b; margin-right: 6px;"></i>';
+                $salesrepHtml = '<div class="contact-inline-wrapper reedcrm-header-salesrep-master" style="display: inline-flex; align-items: center; background: #f1f9f5; border: 1px solid #dde8e5; border-radius: 6px; padding: 4px 8px 4px 6px; vertical-align: middle; font-weight: 500; font-size: 0.9em; margin-bottom: 2px; color: #335155;">';
+                $salesrepHtml .= '<img src="' . dol_buildpath('/reedcrm/img/object_reedcrm_color.png', 1) . '" style="height: 18px; width: 18px; object-fit: contain; margin-right: 8px; border-right: 1px solid #c2d3d0; padding-right: 8px;" alt="ReedCRM" />';
+                $salesrepHtml .= '<i class="fas fa-user-tie" style="color: #4d6468; margin-right: 6px;"></i>';
                 $salesrepHtml .= '<span class="reedcrm-banner-field-label">' . $langs->trans('ReedCRMBannerSalesRep') . '</span>';
-                $salesrepHtml .= '<a href="#" class="classlink inline-edit-salesrep-badge" data-empty="' . dol_escape_htmltag($langs->transnoentities('ReedCRMBannerSet')) . '" style="cursor: pointer; transition: color 0.3s; color: #0f172a; border-bottom: 1px dashed #cbd5e0; line-height: 1; padding-bottom: 1px;" title="' . dol_escape_htmltag($langs->trans('Edit')) . '">' . $salesrepLabel . '</a>';
+                $salesrepHtml .= '<a href="#" class="classlink inline-edit-salesrep-badge" data-empty="' . dol_escape_htmltag($langs->transnoentities('ReedCRMBannerSet')) . '" style="cursor: pointer; transition: color 0.3s; color: #012a30; border-bottom: 1px dashed #c2d3d0; line-height: 1; padding-bottom: 1px;" title="' . dol_escape_htmltag($langs->trans('Edit')) . '">' . $salesrepLabel . '</a>';
                 $salesrepHtml .= '<div class="reedcrm-hidden-salesrep-selector-wrap" style="display:none; margin-left:6px;">' . $hiddenSalesRepSelect . '</div>';
                 $salesrepHtml .= '</div>';
 
@@ -3749,15 +3775,15 @@ class ActionsReedcrm
                 $assetsHtml .= '<script>
                     (function() {
                         var badgesConfig = {
-                            "Trop compliqué": { color: "#ffffff", bg: "#e67e22", icon: "fas fa-puzzle-piece" },
-                            "Pas assez cher": { color: "#ffffff", bg: "#f39c12", icon: "fas fa-arrow-down" },
+                            "Trop compliqué": { color: "#ffffff", bg: "#a67c00", icon: "fas fa-puzzle-piece" },
+                            "Pas assez cher": { color: "#ffffff", bg: "#dfb32f", icon: "fas fa-arrow-down" },
                             "Trop cher": { color: "#ffffff", bg: "#e74c3c", icon: "fas fa-money-bill-wave" },
-                            "A signer ailleurs": { color: "#ffffff", bg: "#3498db", icon: "fas fa-pen-fancy" },
-                            "Ce n\'est plus un projet": { color: "#ffffff", bg: "#7f8c8d", icon: "fas fa-ban" },
-                            "Repart sur Excel": { color: "#ffffff", bg: "#2ecc71", icon: "fas fa-file-excel" },
-                            "Ne veulent pas le dire": { color: "#ffffff", bg: "#95a5a6", icon: "fas fa-comment-slash" },
-                            "Interface": { color: "#ffffff", bg: "#9b59b6", icon: "fas fa-desktop" },
-                            "Autre": { color: "#ffffff", bg: "#bdc3c7", icon: "fas fa-ellipsis-h" }
+                            "A signer ailleurs": { color: "#ffffff", bg: "#014751", icon: "fas fa-pen-fancy" },
+                            "Ce n\'est plus un projet": { color: "#ffffff", bg: "#5e7477", icon: "fas fa-ban" },
+                            "Repart sur Excel": { color: "#ffffff", bg: "#1f8a5f", icon: "fas fa-file-excel" },
+                            "Ne veulent pas le dire": { color: "#ffffff", bg: "#7e9496", icon: "fas fa-comment-slash" },
+                            "Interface": { color: "#ffffff", bg: "#7864c4", icon: "fas fa-desktop" },
+                            "Autre": { color: "#ffffff", bg: "#aec1bf", icon: "fas fa-ellipsis-h" }
                         };
 
                         function wrapBadge(text) {
@@ -4018,7 +4044,7 @@ class ActionsReedcrm
         $html .= ' data-save-label="' . dol_escape_htmltag($langs->trans('CallListSaveAndAdd')) . '"';
         $html .= ' data-cancel-label="' . dol_escape_htmltag($langs->trans('Cancel')) . '">';
         $html .= '<img src="' . dol_escape_htmltag($logoPath) . '" class="reedcrm-add-to-call-list-logo" width="18" height="18" alt="ReedCRM" />';
-        $html .= '<i class="fas fa-phone" style="color:#64748b;"></i>';
+        $html .= '<i class="fas fa-phone" style="color:#4d6468;"></i>';
         // Star lit when the element already is in the default call list of the user, as it is right after a click. It
         // keeps the id of the line: a click on the lit star takes the element off the list, through the unlink
         // endpoint of the call list card and of the App, with its right

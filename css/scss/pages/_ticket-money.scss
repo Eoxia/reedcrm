@@ -1,14 +1,14 @@
 /* Tickets seen from the money (#1242) : list view/ticket_money.php and banner of the ticket card */
 
-$rtm-good: #2e9e6c;
+$rtm-good: #1f8a5f;
 $rtm-bad: #cf4257;
-$rtm-warn: #c8871a;
-$rtm-info: #2f6f9f;
-$rtm-mute: #8a8f98;
+$rtm-warn: #dfb32f;
+$rtm-info: #014751;
+$rtm-mute: #6b8184;
 
 .rtm-intro {
   margin: 0 0 14px;
-  color: #777;
+  color: #4c6367;
 }
 
 .rtm-tiles {
@@ -24,9 +24,9 @@ $rtm-mute: #8a8f98;
   flex-direction: column;
   overflow: hidden;
   padding: 12px 14px 12px 17px;
-  border: 1px solid var(--colortopbordertitle1, #ddd);
+  border: 1px solid var(--colortopbordertitle1, #cddbd8);
   border-radius: 8px;
-  background: var(--colorbacklinepair2, #fff);
+  background: var(--colorbacklinepair2, #ffffff);
   color: inherit;
   text-decoration: none;
 
@@ -62,13 +62,13 @@ $rtm-mute: #8a8f98;
   }
 
   &.active {
-    border-color: #555;
-    box-shadow: inset 0 0 0 1px #555;
+    border-color: #2f4d51;
+    box-shadow: inset 0 0 0 1px #2f4d51;
   }
 
   .k {
     font-size: .82em;
-    color: #777;
+    color: #4c6367;
     font-weight: 600;
   }
 
@@ -80,7 +80,7 @@ $rtm-mute: #8a8f98;
 
   .a {
     font-size: .88em;
-    color: #555;
+    color: #2f4d51;
   }
 }
 
@@ -96,10 +96,10 @@ $rtm-mute: #8a8f98;
   display: inline-flex;
   align-items: center;
   padding: 5px 12px;
-  border: 1px solid var(--colortopbordertitle1, #ddd);
+  border: 1px solid var(--colortopbordertitle1, #cddbd8);
   border-left: 4px solid $rtm-mute;
   border-radius: 6px;
-  background: var(--colorbacklinepair2, #fff);
+  background: var(--colorbacklinepair2, #ffffff);
   color: inherit;
   font-weight: 600;
   text-decoration: none;
@@ -129,7 +129,7 @@ $rtm-mute: #8a8f98;
     margin-left: 8px;
     padding: 0 8px;
     border-radius: 10px;
-    background: #e6e8eb;
+    background: #dde7e4;
     font-weight: 800;
   }
 }
@@ -143,7 +143,7 @@ $rtm-mute: #8a8f98;
 .rtm-table tr.rtm-group td {
   padding: 14px 10px 8px;
   border-bottom: 2px solid $rtm-mute;
-  background: var(--colorbacktitle1, #f4f5f7);
+  background: var(--colorbacktitle1, #f0f7f4);
   font-weight: 700;
   white-space: normal;
 }
@@ -164,7 +164,7 @@ $rtm-mute: #8a8f98;
 
 .rtm-group-count {
   margin-left: 12px;
-  color: #777;
+  color: #4c6367;
   font-weight: 600;
 }
 
@@ -191,7 +191,7 @@ $rtm-mute: #8a8f98;
 
 .rtm-switch {
   display: inline-flex;
-  border: 1px solid var(--colortopbordertitle1, #ccc);
+  border: 1px solid var(--colortopbordertitle1, #b8cac8);
   border-radius: 6px;
   overflow: hidden;
 
@@ -201,8 +201,8 @@ $rtm-mute: #8a8f98;
     text-decoration: none;
 
     &.on {
-      background: #555;
-      color: #fff;
+      background: #2f4d51;
+      color: #ffffff;
     }
   }
 }
@@ -271,7 +271,7 @@ $rtm-mute: #8a8f98;
 
 .rtm-meta {
   font-size: .85em;
-  color: #888;
+  color: #60767a;
 }
 
 .rtm-warn {
@@ -293,7 +293,7 @@ $rtm-mute: #8a8f98;
   font-size: .85em;
   font-weight: 600;
   white-space: nowrap;
-  color: #fff;
+  color: #ffffff;
   background: $rtm-mute;
 
   &.good {
@@ -324,7 +324,7 @@ $rtm-mute: #8a8f98;
   width: 70px;
   height: 8px;
   border-radius: 4px;
-  background: #e3e6ea;
+  background: #dae5e2;
   overflow: hidden;
 
   span {
@@ -341,7 +341,7 @@ $rtm-mute: #8a8f98;
   border-radius: 6px;
   font-weight: 700;
   white-space: nowrap;
-  color: #fff !important;
+  color: #ffffff !important;
   background: $rtm-mute;
   text-decoration: none !important;
 
@@ -366,8 +366,8 @@ $rtm-mute: #8a8f98;
   }
 
   &.mute {
-    color: #333 !important;
-    background: #e6e8eb;
+    color: #143034 !important;
+    background: #dde7e4;
   }
 }
 
@@ -378,8 +378,8 @@ $rtm-mute: #8a8f98;
 
 // Priority (severity) of a ticket : the urgent ones in color, the low one discreet
 .rtm-priority.light {
-  color: #555;
-  background: #e6e8eb;
+  color: #2f4d51;
+  background: #dde7e4;
 }
 
 // Tech view (view/ticket_tech.php)
@@ -415,7 +415,7 @@ $rtm-mute: #8a8f98;
 .rtm-legend {
   margin-top: 12px;
   font-size: .88em;
-  color: #888;
+  color: #60767a;
 }
 
 // Banner of the ticket card, printed between the tabs and the banner of the card
@@ -426,10 +426,10 @@ $rtm-mute: #8a8f98;
   align-items: flex-start;
   margin: 0 0 12px;
   padding: 10px 14px;
-  border: 1px solid var(--colortopbordertitle1, #ddd);
+  border: 1px solid var(--colortopbordertitle1, #cddbd8);
   border-left: 5px solid $rtm-good;
   border-radius: 6px;
-  background: var(--colorbacklinepair2, #fff);
+  background: var(--colorbacklinepair2, #ffffff);
 
   &.overdue {
     border-left-color: $rtm-bad;
@@ -452,7 +452,7 @@ $rtm-mute: #8a8f98;
     font-weight: 700;
     text-transform: uppercase;
     letter-spacing: .03em;
-    color: #888;
+    color: #60767a;
   }
 
   .rtm-banner-actions {

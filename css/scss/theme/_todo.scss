@@ -245,7 +245,7 @@
     border-radius: $rc-radius-pill;
   }
 
-  /* No colour of its own: the slate pill of the shared theme */
+  /* No colour of its own: the neutral pill of the shared theme */
   .todo-card-type:not([style]) {
     background: $rc-bg;
     color: $rc-text-soft;
@@ -277,7 +277,7 @@
   .todo-editable-label:hover,
   .todo-editable-date:hover {
     background: $rc-primary-soft;
-    outline: 1px dashed rgba(13, 138, 255, 0.4);
+    outline: 1px dashed rgba(1, 71, 81, 0.4);
   }
 
   .todo-inline-edit,

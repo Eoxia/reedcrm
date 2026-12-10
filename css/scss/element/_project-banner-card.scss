@@ -11,24 +11,24 @@
 // Probability gauge, shared with the cards of the Pipeline: its colours ($gauge-*) and its rules
 @use "opp-gauge" as *;
 
-$card-ink: #0f172a;
-$card-text: #334155;
-$card-muted: #64748b;
-$card-faint: #94a3b8;
-$card-line: #e2e8f0;
-$card-pale: #f8fbff;
-$card-blue: #2563eb;
-$card-blue-pale: #e6efff;
-$card-soft: #f1f5f9;
+$card-ink: #012a30;
+$card-text: #1f3d42;
+$card-muted: #4d6468;
+$card-faint: #8aa0a2;
+$card-line: #dde8e5;
+$card-pale: #f1f9f5;
+$card-accent: #014751;
+$card-accent-pale: #f1f9f5;
+$card-soft: #eff6f3;
 
 // Pictos in the colours the eldy theme gives the same objects (info-box.inc.php)
-$picto-company: #6c6aa8;
-$picto-phone: #444400;
-$picto-mail: #330044;
-$picto-user: #79633f;
-$picto-origin: #986c6a;
-$picto-money: #65953d;
-$picto-date: #906080;
+$picto-company: #014751;
+$picto-phone: #014751;
+$picto-mail: #014751;
+$picto-user: #014751;
+$picto-origin: #014751;
+$picto-money: #014751;
+$picto-date: #014751;
 
 body.reedcrm-banner-card {
 
@@ -58,7 +58,7 @@ body.reedcrm-banner-card {
             flex: 0 0 100%;
             height: 0;
             margin: 5px 0;
-            border-top: 1px dashed #dbe2ea;
+            border-top: 1px dashed #d4e1de;
         }
 
         // Line break before the time entry, dropped on wide screens where it fits after the relaunches
@@ -113,7 +113,7 @@ body.reedcrm-banner-card {
             height: 18px !important;
             margin-right: 9px !important;
             padding-right: 9px !important;
-            border-right: 1px solid #cbd5e0 !important;
+            border-right: 1px solid #c2d3d0 !important;
         }
 
         // The title says what it is, the "Label :" in front of it went
@@ -129,7 +129,7 @@ body.reedcrm-banner-card {
             border-bottom: 0 !important;
 
             &:hover {
-                color: $card-blue !important;
+                color: $card-accent !important;
             }
         }
     }
@@ -328,7 +328,7 @@ body.reedcrm-banner-card {
         }
 
         .inline-edit-proj-amount {
-            color: $card-blue;
+            color: $card-accent;
         }
 
         .reedcrm-banner-edit {
@@ -341,11 +341,11 @@ body.reedcrm-banner-card {
             transition: color 0.3s;
 
             &:hover {
-                color: $card-blue;
+                color: $card-accent;
             }
 
             &.reedcrm-banner-edit-saved {
-                color: #2ecc71;
+                color: #1f8a5f;
             }
 
             &.reedcrm-banner-edit-failed {
@@ -363,8 +363,8 @@ body.reedcrm-banner-card {
             padding: 2px 6px;
             font-size: 13px;
             color: $card-ink;
-            background: #fff;
-            border: 1px solid #cbd5e1;
+            background: #ffffff;
+            border: 1px solid #c3d4d1;
             border-radius: 4px;
         }
 
@@ -390,10 +390,10 @@ body.reedcrm-banner-card {
             padding: 8px 10px;
             font-size: 12px;
             color: $card-muted;
-            background: #fff;
+            background: #ffffff;
             border: 1px solid $card-line;
             border-radius: 6px;
-            box-shadow: 0 4px 12px rgba(15, 23, 42, 0.08);
+            box-shadow: 0 4px 12px rgba(1, 42, 48, 0.08);
             cursor: default;
         }
 
@@ -415,10 +415,10 @@ body.reedcrm-banner-card {
             font-size: 13px;
             // The page reads at 25px a line
             line-height: 1.35;
-            background: #fff;
+            background: #ffffff;
             border: 1px solid $card-line;
             border-radius: 6px;
-            box-shadow: 0 4px 12px rgba(15, 23, 42, 0.08);
+            box-shadow: 0 4px 12px rgba(1, 42, 48, 0.08);
 
             &.is-busy {
                 pointer-events: none;
@@ -478,7 +478,7 @@ body.reedcrm-banner-card {
 
             &:hover,
             &:focus-visible {
-                background: $card-blue-pale;
+                background: $card-accent-pale;
                 outline: none;
             }
         }
@@ -496,7 +496,7 @@ body.reedcrm-banner-card {
                 top: 50%;
                 right: 8px;
                 margin-top: -7px;
-                color: $card-blue;
+                color: $card-accent;
             }
         }
 
@@ -520,7 +520,7 @@ body.reedcrm-banner-card {
             margin-top: 4px;
             border-top: 1px solid $card-line;
             border-radius: 0 0 4px 4px;
-            color: $card-blue;
+            color: $card-accent;
 
             i {
                 width: 15px;
@@ -558,7 +558,7 @@ body.reedcrm-banner-card {
         }
 
         .reedcrm-opp-gauge .inline-edit-proj-percent.reedcrm-banner-edit-saved {
-            color: #2ecc71;
+            color: #1f8a5f;
         }
 
         @include opp-gauge-busy('.reedcrm-opp-gauge');
@@ -594,14 +594,14 @@ body.reedcrm-banner-card {
                 font-size: 11px;
                 line-height: 1.3;
                 color: $gauge-lost-text;
-                background: #fff;
+                background: #ffffff;
                 border: 1px solid $gauge-lost-chip;
                 border-radius: 999px;
                 cursor: pointer;
 
                 &:hover,
                 &:focus-visible {
-                    color: #fff;
+                    color: #ffffff;
                     background: $gauge-lost;
                     border-color: $gauge-lost;
                 }
@@ -617,8 +617,8 @@ body.reedcrm-banner-card {
                 min-width: 0;
                 padding: 4px 6px;
                 font-size: 11px;
-                background: #fff;
-                border: 1px solid #ddd;
+                background: #ffffff;
+                border: 1px solid #cddbd8;
                 border-radius: 3px;
             }
 
@@ -627,8 +627,8 @@ body.reedcrm-banner-card {
                 padding: 3px 8px;
                 font-size: 11px;
                 color: $card-text;
-                background: #fff;
-                border: 1px solid #ccc;
+                background: #ffffff;
+                border: 1px solid #b8cac8;
                 border-radius: 3px;
                 cursor: pointer;
             }
@@ -663,7 +663,7 @@ body.reedcrm-banner-card {
             border-bottom: 0 !important;
 
             &:hover {
-                color: $card-blue !important;
+                color: $card-accent !important;
             }
         }
 
@@ -689,7 +689,7 @@ body.reedcrm-banner-card {
 
         .inline-edit-contact:hover span[style*="italic"],
         a:hover span[style*="italic"] {
-            color: $card-blue !important;
+            color: $card-accent !important;
         }
 
         // Contact partly filled: a field still empty keeps its icon and a bare "+", its wording stays in the
@@ -719,10 +719,10 @@ body.reedcrm-banner-card {
         }
 
         &:hover {
-            color: $card-blue;
+            color: $card-accent;
 
             i {
-                color: $card-blue !important;
+                color: $card-accent !important;
             }
         }
     }
@@ -763,24 +763,24 @@ body.reedcrm-banner-card {
         font-size: 12.5px;
         font-weight: 600;
         line-height: 30px;
-        color: #5b3fa3;
-        background: #f1ecfb;
+        color: #4f3f9a;
+        background: #f3efff;
         border-radius: 6px;
 
         &:link,
         &:visited,
         &:focus,
         &:active {
-            color: #5b3fa3;
+            color: #4f3f9a;
         }
 
         &:hover {
-            color: #4c3290;
-            background: #e6ddf8;
+            color: #4f3f9a;
+            background: #f3efff;
         }
 
         i {
-            color: #7c5cbf;
+            color: #7864c4;
         }
     }
 
@@ -842,16 +842,16 @@ body.reedcrm-banner-card {
         .reedcrm-timespent-save {
             width: 28px;
             height: 28px;
-            color: $card-blue;
-            background: $card-blue-pale;
+            color: $card-accent;
+            background: $card-accent-pale;
             border: 0;
             border-radius: 6px;
             opacity: 1;
 
             &.reedcrm-timespent-save-ready,
             &.reedcrm-timespent-save-done {
-                color: #fff;
-                background: #48bb78;
+                color: #ffffff;
+                background: #1f8a5f;
             }
         }
 
@@ -912,14 +912,14 @@ body.reedcrm-banner-card {
                 height: 30px;
                 padding: 0 4px 0 10px;
                 font-size: 12px;
-                color: #cbd5e0;
+                color: #c2d3d0;
                 background: $card-soft;
                 border-radius: 6px 0 0 6px;
 
                 // In my call list once clicked (call_list_widget.handleAddDefault): stays yellow
                 &:hover,
                 &.is-active {
-                    color: #f59e0b;
+                    color: #dfb32f;
                 }
             }
 
@@ -958,20 +958,20 @@ body.reedcrm-banner-card {
             }
         }
 
-        // Timeline: steps passed in pale blue, the current one in plain blue
+        // Timeline: steps passed in pale teal, the current one in plain teal
         .reedcrm-lifecycle-step-done:not(.reedcrm-lifecycle-step-current) .reedcrm-lifecycle-dot {
-            color: $card-blue;
-            background: $card-blue-pale;
-            border-color: $card-blue-pale;
+            color: $card-accent;
+            background: $card-accent-pale;
+            border-color: $card-accent-pale;
         }
 
         .reedcrm-lifecycle-step-done::before {
-            background: #9cbcf5;
+            background: #b5dccb;
         }
 
         .reedcrm-lifecycle-step-current .reedcrm-lifecycle-dot {
-            background: $card-blue;
-            border-color: $card-blue;
+            background: $card-accent;
+            border-color: $card-accent;
         }
     }
 }

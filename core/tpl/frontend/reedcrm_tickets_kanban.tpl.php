@@ -379,7 +379,7 @@ foreach ($tickets as $ticket) {
                 <a href="<?php echo $ticketUrl; ?>" class="tc-ref"><?php echo dol_escape_htmltag($ref); ?></a>
                 <span class="tc-sep">&bull;</span>
                 <?php if (!empty($companyName)) { ?>
-                <span class="tc-company"><i class="fas fa-building" style="color:#6a7491;"></i> <?php echo dol_escape_htmltag($companyName); ?></span>
+                <span class="tc-company"><i class="fas fa-building" style="color:#546a6e;"></i> <?php echo dol_escape_htmltag($companyName); ?></span>
                 <span class="tc-sep">&bull;</span>
                 <?php } ?>
                 <span class="tc-date"><?php echo $dateFormatted; ?></span>

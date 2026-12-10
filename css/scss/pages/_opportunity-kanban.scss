@@ -10,25 +10,25 @@
 
 // One tone per column: the open steps from the coldest to the hottest, then won and lost
 $opk-tones: (
-    'none': #cbd5e1,
-    'step-0': #94a3b8,
-    'step-1': #60a5fa,
-    'step-2': #a78bfa,
-    'step-3': #f59e0b,
-    'step-4': #14b8a6,
-    'step-5': #f472b6,
-    'won': #22c55e,
+    'none': #c3d4d1,
+    'step-0': #8aa0a2,
+    'step-1': #d2c4fb,
+    'step-2': #f3d466,
+    'step-3': #94ecbe,
+    'step-4': #3f8084,
+    'step-5': #4f3f9a,
+    'won': #014751,
     'lost': #ef4444,
 );
 
 /* ---- Totals under the title ---- */
 .opk-summary {
     margin: -6px 0 12px;
-    color: var(--saturne-muted, #7a8695);
+    color: var(--saturne-muted, #5f7679);
     font-size: 14px;
 
     span {
-        color: var(--saturne-text, #263c5c);
+        color: var(--saturne-text, #1d3b40);
         font-weight: 700;
         font-variant-numeric: tabular-nums;
     }
@@ -58,12 +58,12 @@ $opk-tones: (
     margin-right: 8px;
     border-radius: 50%;
     // Tag without colour, nor any on its parents
-    background: var(--saturne-border-strong, #cbd5e1);
+    background: var(--saturne-border-strong, #c3d4d1);
 }
 
 .opk-tag-all {
     margin-right: 7px;
-    color: var(--saturne-faint, #94a3b8);
+    color: var(--saturne-faint, #8aa0a2);
     font-size: 12px;
 }
 
@@ -82,14 +82,14 @@ $opk-tones: (
     &::after {
         position: absolute;
         left: 4px;
-        border-color: var(--saturne-border-strong, #cbd5e1);
+        border-color: var(--saturne-border-strong, #c3d4d1);
     }
 }
 
 .opk-tag-guide-line::before {
     top: 0;
     bottom: 0;
-    border-left: 1px solid var(--saturne-border-strong, #cbd5e1);
+    border-left: 1px solid var(--saturne-border-strong, #c3d4d1);
     content: '';
 }
 
@@ -97,7 +97,7 @@ $opk-tones: (
     top: 0;
     width: 9px;
     height: 50%;
-    border: 0 solid var(--saturne-border-strong, #cbd5e1);
+    border: 0 solid var(--saturne-border-strong, #c3d4d1);
     border-width: 0 0 1px 1px;
     border-bottom-left-radius: 5px;
     content: '';
@@ -106,7 +106,7 @@ $opk-tones: (
 .opk-tag-branch-mid::after {
     top: 0;
     bottom: 0;
-    border-left: 1px solid var(--saturne-border-strong, #cbd5e1);
+    border-left: 1px solid var(--saturne-border-strong, #c3d4d1);
     content: '';
 }
 
@@ -156,8 +156,8 @@ $opk-tones: (
     padding: 0 5px;
     box-sizing: border-box;
     border-radius: 11px;
-    background: var(--saturne-primary-soft, #e3e7ec);
-    color: var(--saturne-primary-strong, #55606e);
+    background: var(--saturne-primary-soft, #dbe6e3);
+    color: var(--saturne-primary-strong, #3a565a);
     font-size: 11px;
     font-weight: 700;
     line-height: 1;
@@ -174,18 +174,18 @@ $opk-tones: (
         width: 16px;
         height: 16px;
         margin-right: 10px;
-        border: 1px solid var(--saturne-border-strong, #b8c0cc);
+        border: 1px solid var(--saturne-border-strong, #aec1bf);
         border-radius: 4px;
-        background: #fff;
-        color: #fff;
+        background: #ffffff;
+        color: #ffffff;
         content: '';
         font: 900 9px/14px 'Font Awesome 5 Free';
         text-align: center;
     }
 
     &[aria-selected='true']::before {
-        border-color: var(--saturne-primary, #63acc9);
-        background: var(--saturne-primary, #63acc9);
+        border-color: var(--saturne-primary, #014751);
+        background: var(--saturne-primary, #014751);
         content: '\f00c';
     }
 }
@@ -226,17 +226,18 @@ $opk-tones: (
         }
 
         .opk-column-percent {
-            background: color.change($color, $alpha: 0.16);
-            color: color.adjust($color, $lightness: -22%);
+            background: color.change($color, $alpha: 0.4);
+            color: #014751;
         }
 
         .opk-initial {
             background: $color;
+            color: if(color.channel($color, 'lightness', $space: hsl) > 55%, #014751, #ffffff);
         }
 
         // The gauge of the cards in the colour of their column, as their initials, from pale to full
         .opk-gauge .reedcrm-opp-gauge-fill {
-            background: linear-gradient(90deg, color.mix($color, #fff, 45%), $color);
+            background: linear-gradient(90deg, color.mix($color, #ffffff, 45%), $color);
 
             &::after {
                 border-color: $color;
@@ -263,10 +264,10 @@ $opk-tones: (
     height: 28px;
     margin: 0;
     padding: 0;
-    border: 1px solid var(--saturne-primary, #63acc9);
+    border: 1px solid var(--saturne-primary, #014751);
     border-radius: 50%;
-    background: var(--saturne-primary-soft, #ecf5f9);
-    color: var(--saturne-primary-strong, #3d8daf);
+    background: var(--saturne-primary-soft, #eaf2ef);
+    color: var(--saturne-primary-strong, #012a30);
     font-size: 12px;
     cursor: pointer;
     transition: color 0.15s ease, background 0.15s ease;
@@ -274,8 +275,8 @@ $opk-tones: (
     &:hover,
     &:focus-visible,
     &.opk-column-calllist-open {
-        background: var(--saturne-primary, #63acc9);
-        color: #fff;
+        background: var(--saturne-primary, #014751);
+        color: #ffffff;
     }
 
     &:disabled {
@@ -315,20 +316,20 @@ $opk-tones: (
     align-items: baseline;
     gap: 0 5px;
     padding: 7px 14px;
-    border-bottom: 1px solid var(--saturne-border, #e6e9ee);
-    background: var(--saturne-surface, #fff);
-    color: var(--saturne-muted, #7a8695);
+    border-bottom: 1px solid var(--saturne-border, #dfe9e6);
+    background: var(--saturne-surface, #ffffff);
+    color: var(--saturne-muted, #5f7679);
     font-size: 12px;
     font-variant-numeric: tabular-nums;
 }
 
 .opk-column-amount {
-    color: var(--saturne-text, #263c5c);
+    color: var(--saturne-text, #1d3b40);
     font-weight: 700;
 }
 
 .opk-column-weighted {
-    color: var(--saturne-text-soft, #55606e);
+    color: var(--saturne-text-soft, #3a565a);
     font-weight: 600;
 }
 
@@ -346,10 +347,10 @@ $opk-tones: (
     width: 24px;
     height: 24px;
     margin-left: auto;
-    border: 1px solid var(--saturne-primary, #63acc9);
+    border: 1px solid var(--saturne-primary, #014751);
     border-radius: 50%;
-    background: var(--saturne-primary-soft, #ecf5f9);
-    color: var(--saturne-primary-strong, #3d8daf);
+    background: var(--saturne-primary-soft, #eaf2ef);
+    color: var(--saturne-primary-strong, #012a30);
     font-size: 11px;
     text-decoration: none;
     transition: color 0.15s ease, background 0.15s ease;
@@ -360,8 +361,8 @@ $opk-tones: (
 
     &:hover,
     &:focus-visible {
-        background: var(--saturne-primary, #63acc9);
-        color: #fff;
+        background: var(--saturne-primary, #014751);
+        color: #ffffff;
     }
 }
 
@@ -406,15 +407,15 @@ $opk-tones: (
     gap: 3px;
     padding: 1px 6px;
     border-radius: 4px;
-    background: #f6f8fa;
-    color: #55606e;
+    background: #f3f9f6;
+    color: #3a565a;
     font-size: 11px;
     font-weight: 600;
     text-decoration: none;
 
     &:hover {
-        background: var(--saturne-primary-soft, #ecf5f9);
-        color: var(--saturne-primary-strong, #3d8daf);
+        background: var(--saturne-primary-soft, #eaf2ef);
+        color: var(--saturne-primary-strong, #012a30);
     }
 }
 
@@ -445,26 +446,26 @@ $opk-tones: (
     height: 100%;
     object-fit: cover;
     border-radius: 50%;
-    background: #fff;
+    background: #ffffff;
 }
 
 .opk-card-salesrep {
     min-width: 0;
     overflow: hidden;
-    color: var(--saturne-text-soft, #55606e);
+    color: var(--saturne-text-soft, #3a565a);
     font-size: 12px;
     text-overflow: ellipsis;
     white-space: nowrap;
 }
 
 .opk-card-salesrep-empty {
-    color: var(--saturne-faint, #97a1b0);
+    color: var(--saturne-faint, #879d9f);
     font-style: italic;
 }
 
 .todo-initial.opk-initial-empty {
-    background: #d0d5dd !important;
-    color: #7a8695;
+    background: #c3d4d1 !important;
+    color: #5f7679;
 }
 
 .opk-card-footer {
@@ -494,8 +495,8 @@ $opk-tones: (
     transition: background 0.15s ease, outline 0.15s ease;
 
     &:hover {
-        background: var(--saturne-primary-soft, #f0f4ff);
-        outline: 1px dashed rgba(99, 172, 201, 0.6);
+        background: var(--saturne-primary-soft, #f1f9f5);
+        outline: 1px dashed rgba(1, 71, 81, 0.6);
     }
 
     &.opk-editing {
@@ -526,7 +527,7 @@ input.todo-inline-edit.opk-inline-input {
 
 /* Contact of the opportunity: phone and e-mail open the dialer and the mail client */
 .opk-card .todo-card-links i {
-    // The theme gives .fa-phone a colour of its own (#440)
+    // The theme gives .fa-phone a colour of its own (#014751)
     color: inherit;
 }
 
@@ -545,25 +546,25 @@ input.todo-inline-edit.opk-inline-input {
     }
 
     &:hover > .opk-initial {
-        box-shadow: 0 0 0 3px rgba(99, 172, 201, 0.3);
+        box-shadow: 0 0 0 3px rgba(1, 71, 81, 0.3);
     }
 
     &:hover > .opk-card-salesrep {
-        color: var(--saturne-primary-strong, #3d8daf);
+        color: var(--saturne-primary-strong, #012a30);
         text-decoration: underline dotted;
     }
 }
 
 .opk-card-amount {
     margin-left: auto;
-    color: var(--saturne-text, #263c5c);
+    color: var(--saturne-text, #1d3b40);
     font-size: 14px;
     font-weight: 700;
     white-space: nowrap;
 }
 
 .opk-card-percent {
-    color: var(--saturne-muted, #7a8695);
+    color: var(--saturne-muted, #5f7679);
     font-size: 12px;
     font-weight: 600;
     white-space: nowrap;
@@ -576,9 +577,9 @@ input.todo-inline-edit.opk-inline-input {
     box-sizing: border-box;
     width: 320px;
     padding: 12px;
-    border: 1px solid var(--saturne-border, #e6e9ee);
+    border: 1px solid var(--saturne-border, #dfe9e6);
     border-radius: 10px;
-    background: var(--saturne-surface, #fff);
+    background: var(--saturne-surface, #ffffff);
     box-shadow: 0 6px 20px rgba(0, 0, 0, 0.15);
     font-size: 13px;
 
@@ -601,12 +602,12 @@ input.todo-inline-edit.opk-inline-input {
 
 .opk-popover-title {
     margin-bottom: 4px;
-    color: var(--saturne-text, #263c5c);
+    color: var(--saturne-text, #1d3b40);
     font-weight: 700;
 
     i {
         margin-right: 4px;
-        color: var(--saturne-primary, #63acc9);
+        color: var(--saturne-primary, #014751);
     }
 
     .opk-phone-plus {
@@ -620,7 +621,7 @@ input.todo-inline-edit.opk-inline-input {
 }
 
 .opk-popover-label {
-    color: var(--saturne-muted, #7a8695);
+    color: var(--saturne-muted, #5f7679);
     font-size: 12px;
 }
 
@@ -629,13 +630,13 @@ input.opk-popover-input {
     width: 100%;
     margin: 0;
     padding: 6px 8px;
-    border: 1px solid var(--saturne-border-strong, #c4cbd4);
+    border: 1px solid var(--saturne-border-strong, #b8cac8);
     border-radius: 6px;
     font-size: 13px;
 }
 
 .opk-popover-help {
-    color: var(--saturne-muted, #7a8695);
+    color: var(--saturne-muted, #5f7679);
     font-size: 12px;
     line-height: 1.4;
 }
@@ -651,19 +652,19 @@ input.opk-popover-input {
 .opk-popover-submit {
     margin: 0;
     padding: 6px 12px;
-    border: 1px solid var(--saturne-border-strong, #c4cbd4);
+    border: 1px solid var(--saturne-border-strong, #b8cac8);
     border-radius: 6px;
-    background: var(--saturne-surface, #fff);
-    color: var(--saturne-text-soft, #55606e);
+    background: var(--saturne-surface, #ffffff);
+    color: var(--saturne-text-soft, #3a565a);
     font-size: 12.5px;
     font-weight: 600;
     cursor: pointer;
 }
 
 .opk-popover-submit {
-    border-color: var(--saturne-primary, #63acc9);
-    background: var(--saturne-primary, #63acc9);
-    color: #fff;
+    border-color: var(--saturne-primary, #014751);
+    background: var(--saturne-primary, #014751);
+    color: #ffffff;
 
     &:disabled {
         opacity: 0.6;
@@ -693,7 +694,7 @@ input.opk-popover-input {
     padding: 3px 9px;
     border: 1px solid #fecaca;
     border-radius: 999px;
-    background: #fff;
+    background: #ffffff;
     color: #dc2626;
     font-size: 12px;
     line-height: 1.4;
@@ -703,7 +704,7 @@ input.opk-popover-input {
     &:focus-visible {
         border-color: #ef4444;
         background: #ef4444;
-        color: #fff;
+        color: #ffffff;
     }
 }
 

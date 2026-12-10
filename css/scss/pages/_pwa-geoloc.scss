@@ -26,17 +26,17 @@
     border-radius: 20px;
     font-size: 12px;
     font-weight: 600;
-    color: #475569;
-    background: #f1f5f9;
-    border: 1px solid #e2e8f0;
+    color: #325054;
+    background: #eff6f3;
+    border: 1px solid #dde8e5;
     text-decoration: none !important;
     transition: all 0.15s ease;
     white-space: nowrap;
 
     &.active {
-      background: #1e3a5f;
-      color: #fff;
-      border-color: #1e3a5f;
+      background: #014751;
+      color: #ffffff;
+      border-color: #014751;
     }
   }
 
@@ -47,9 +47,9 @@
     border-color: #fecdd3;
 
     &.active {
-      background: #e2e8f0;
-      color: #475569;
-      border-color: #e2e8f0;
+      background: #dde8e5;
+      color: #325054;
+      border-color: #dde8e5;
     }
   }
 
@@ -70,7 +70,7 @@
     position: fixed;
     right: 15px;
     z-index: 500;
-    background: #fff;
+    background: #ffffff;
     border-radius: 50%;
     width: 44px;
     height: 44px;
@@ -91,7 +91,7 @@
     bottom: 138px;
 
     &.route-active {
-      background: #3b82f6;
+      background: #014751;
 
       img {
         filter: brightness(0) invert(1);

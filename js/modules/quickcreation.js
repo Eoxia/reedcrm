@@ -495,8 +495,8 @@ window.reedcrm.quickcreation.setAddressBlockState = function(state, message) {
   var $block = $('#current-address-block');
 
   if (state === 'success') {
-    $icon.addClass('fa-map-marker-alt').css('color', '#2ecc71');
-    $text.css('color', '#34495e');
+    $icon.addClass('fa-map-marker-alt').css('color', '#1f8a5f');
+    $text.css('color', '#244247');
     $block.addClass('is-visible');
   } else if (state === 'error') {
     $icon.addClass('fa-map-marker-alt').css('color', '#e74c3c');
@@ -504,8 +504,8 @@ window.reedcrm.quickcreation.setAddressBlockState = function(state, message) {
     $text.css('color', '#e74c3c');
     $block.addClass('is-visible');
   } else {
-    $icon.addClass('fa-circle-notch fa-spin').css('color', '#3498db');
-    $text.css('color', '#94a3b8');
+    $icon.addClass('fa-circle-notch fa-spin').css('color', '#014751');
+    $text.css('color', '#8aa0a2');
     $block.removeClass('is-visible');
   }
 

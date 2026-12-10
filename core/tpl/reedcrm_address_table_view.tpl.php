@@ -60,7 +60,7 @@ if (is_array($addresses) && !empty($addresses)) {
 
         // Same test as the Lat / Lon column: (0, 0) is an address not geolocated, a longitude west of Greenwich is negative
         if (!empty($lastGeolocation) && ($lastGeolocation->latitude != 0 || $lastGeolocation->longitude != 0)) {
-            print img_picto($langs->trans('DataSuccessfullyRetrieved'), 'fontawesome_map-marker-alt_fas_#28a745') . ' ';
+            print img_picto($langs->trans('DataSuccessfullyRetrieved'), 'fontawesome_map-marker-alt_fas_#1f8a5f') . ' ';
         } else {
             print img_picto($langs->trans('CouldntFindDataOnOSM'), 'fontawesome_exclamation-triangle_fas_#8c4446') . ' ';
         }

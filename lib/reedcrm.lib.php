@@ -499,32 +499,32 @@ function reedcrm_chain_bar_assets(): string
     $emitted = true;
 
     return '<style>
-    .pwa-doc-bar { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; background: #f8fafc; padding: 8px 10px; border-radius: 8px; border: 1px solid #e2e8f0; margin-top: 10px; width: 100%; box-sizing: border-box; }
-    .pwa-doc-item { position: relative; display: inline-flex; align-items: center; gap: 6px; font-size: 0.85em; background: #fff; padding: 4px 10px; border-radius: 6px; border: 1px solid #cbd5e0; color: #475569; box-shadow: 0 1px 2px rgba(0,0,0,0.05); }
-    .pwa-doc-item.na { border-style: dashed; color: #94a3b8; background: #fdfdfd; box-shadow: none; }
-    .pwa-doc-item a { color: #1d4ed8; font-weight: 600; text-decoration: none; border-bottom: 1px dashed #cbd5e0; }
-    .pwa-doc-item a:hover { color: #2563eb; }
-    .pwa-doc-item.is-done { background:#e7f5ea; border-color:#bfe3c7; color:#1f8a3b; }
-    .pwa-doc-item.is-current { background:#e8f0fe; border-color:#3b76e8; box-shadow:0 0 0 2px rgba(59,118,232,.25); color:#1f57c3; }
-    .pwa-doc-item.is-todo { background:#fafbfc; border-style:dashed; color:#94a3b8; box-shadow:none; }
-    .pwa-doc-item.has-warn { border-color:#e8923b !important; box-shadow:0 0 0 2px rgba(232,146,59,.25); }
+    .pwa-doc-bar { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; background: #f6faf8; padding: 8px 10px; border-radius: 8px; border: 1px solid #dde8e5; margin-top: 10px; width: 100%; box-sizing: border-box; }
+    .pwa-doc-item { position: relative; display: inline-flex; align-items: center; gap: 6px; font-size: 0.85em; background: #fff; padding: 4px 10px; border-radius: 6px; border: 1px solid #c2d3d0; color: #325054; box-shadow: 0 1px 2px rgba(0,0,0,0.05); }
+    .pwa-doc-item.na { border-style: dashed; color: #8aa0a2; background: #fbfdfc; box-shadow: none; }
+    .pwa-doc-item a { color: #014751; font-weight: 600; text-decoration: none; border-bottom: 1px dashed #c2d3d0; }
+    .pwa-doc-item a:hover { color: #014751; }
+    .pwa-doc-item.is-done { background:#e6f9ef; border-color:#94ecbe; color:#0f6b4c; }
+    .pwa-doc-item.is-current { background:#f1f9f5; border-color:#014751; box-shadow:0 0 0 2px rgba(1, 71, 81,.25); color:#014751; }
+    .pwa-doc-item.is-todo { background:#f8fbfa; border-style:dashed; color:#8aa0a2; box-shadow:none; }
+    .pwa-doc-item.has-warn { border-color:#dfb32f !important; box-shadow:0 0 0 2px rgba(232,146,59,.25); }
     .pwa-doc-item.has-err { border-color:#d34a4a !important; box-shadow:0 0 0 2px rgba(211,74,74,.25); }
-    .pwa-doc-badge { position:absolute; top:-7px; right:-7px; width:16px; height:16px; border-radius:50%; color:#fff; font-size:10px; line-height:16px; text-align:center; background:#e8923b; }
+    .pwa-doc-badge { position:absolute; top:-7px; right:-7px; width:16px; height:16px; border-radius:50%; color:#fff; font-size:10px; line-height:16px; text-align:center; background:#dfb32f; }
     .pwa-doc-badge.err { background:#d34a4a; }
-    .pwa-doc-curtag { position:absolute; top:-8px; left:50%; transform:translateX(-50%); background:#3b76e8; color:#fff; font-size:8px; padding:1px 6px; border-radius:8px; font-weight:700; white-space:nowrap; }
+    .pwa-doc-curtag { position:absolute; top:-8px; left:50%; transform:translateX(-50%); background:#014751; color:#fff; font-size:8px; padding:1px 6px; border-radius:8px; font-weight:700; white-space:nowrap; }
     .pwa-doc-bar.icons-only .pwa-doc-item { padding:0; width:34px; height:34px; justify-content:center; }
     .pwa-doc-bar.icons-only .pwa-doc-label, .pwa-doc-bar.icons-only .pwa-doc-item > span:not(.pwa-doc-badge):not(.pwa-doc-count), .pwa-doc-bar.icons-only .pwa-doc-item > a { display:none; }
-    .pwa-doc-label { font-weight: 500; color: #64748b; }
+    .pwa-doc-label { font-weight: 500; color: #4d6468; }
     .pwa-doc-item.has-docs { cursor:pointer; }
-    .pwa-doc-count { position:absolute; bottom:-7px; right:-7px; min-width:16px; height:16px; padding:0 4px; box-sizing:border-box; border-radius:8px; background:#475569; color:#fff; font-size:10px; line-height:16px; text-align:center; font-weight:700; }
-    .pwa-doc-panel { display:none; position:absolute; top:calc(100% + 6px); left:0; z-index:50; min-width:240px; max-width:calc(100vw - 24px); background:#fff; border:1px solid #cbd5e0; border-radius:8px; box-shadow:0 6px 18px rgba(15,23,42,.15); padding:6px 0; color:#334155; font-size:1em; font-weight:400; text-align:left; cursor:default; }
+    .pwa-doc-count { position:absolute; bottom:-7px; right:-7px; min-width:16px; height:16px; padding:0 4px; box-sizing:border-box; border-radius:8px; background:#325054; color:#fff; font-size:10px; line-height:16px; text-align:center; font-weight:700; }
+    .pwa-doc-panel { display:none; position:absolute; top:calc(100% + 6px); left:0; z-index:50; min-width:240px; max-width:calc(100vw - 24px); background:#fff; border:1px solid #c2d3d0; border-radius:8px; box-shadow:0 6px 18px rgba(1, 42, 48,.15); padding:6px 0; color:#1f3d42; font-size:1em; font-weight:400; text-align:left; cursor:default; }
     .pwa-doc-item.is-open .pwa-doc-panel { display:block; }
-    .pwa-doc-panel-title { padding:2px 10px 6px; margin-bottom:4px; border-bottom:1px solid #e2e8f0; font-weight:600; color:#64748b; white-space:nowrap; }
+    .pwa-doc-panel-title { padding:2px 10px 6px; margin-bottom:4px; border-bottom:1px solid #dde8e5; font-weight:600; color:#4d6468; white-space:nowrap; }
     .pwa-doc-panel-row, .pwa-doc-panel-total { display:flex; align-items:baseline; gap:10px; padding:3px 10px; white-space:nowrap; }
     .pwa-doc-panel-amount { margin-left:auto; font-variant-numeric:tabular-nums; }
-    .pwa-doc-panel-status { color:#64748b; font-size:.9em; }
-    .pwa-doc-panel-row.is-cancelled, .pwa-doc-panel-row.is-cancelled a, .pwa-doc-panel-row.is-cancelled .pwa-doc-panel-status { color:#94a3b8; text-decoration:line-through; }
-    .pwa-doc-panel-total { margin-top:4px; padding-top:5px; border-top:1px solid #e2e8f0; font-weight:600; }
+    .pwa-doc-panel-status { color:#4d6468; font-size:.9em; }
+    .pwa-doc-panel-row.is-cancelled, .pwa-doc-panel-row.is-cancelled a, .pwa-doc-panel-row.is-cancelled .pwa-doc-panel-status { color:#8aa0a2; text-decoration:line-through; }
+    .pwa-doc-panel-total { margin-top:4px; padding-top:5px; border-top:1px solid #dde8e5; font-weight:600; }
 </style>
 <script>
 (function () {

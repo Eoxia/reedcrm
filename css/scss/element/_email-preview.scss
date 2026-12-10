@@ -3,11 +3,11 @@
 // Same grey as the preview icon Dolibarr puts after the images and PDF
 .reedcrm-email-preview-btn {
     cursor: pointer;
-    color: #808080;
+    color: #576d71;
 
     &:hover,
     &:focus {
-        color: #009daa;
+        color: #014751;
     }
 }
 
@@ -16,7 +16,7 @@
     position: fixed;
     inset: 0;
     z-index: 100000;
-    background: rgba(15, 23, 42, 0.6);
+    background: rgba(1, 42, 48, 0.6);
     align-items: center;
     justify-content: center;
 
@@ -33,7 +33,7 @@
     height: 88vh;
     max-height: 88vh;
     overflow: hidden;
-    background: #fff;
+    background: #ffffff;
     border-radius: 8px;
     box-shadow: 0 10px 40px rgba(0, 0, 0, 0.3);
 }
@@ -43,8 +43,8 @@
     align-items: center;
     justify-content: space-between;
     padding: 12px 16px;
-    background: #1a2d40;
-    color: #fff;
+    background: #102b2f;
+    color: #ffffff;
 }
 
 .reedcrm-email-modal-title {
@@ -65,8 +65,8 @@
 .reedcrm-email-modal-meta {
     padding: 10px 16px;
     font-size: 13px;
-    background: #f8fafc;
-    border-bottom: 1px solid #e2e8f0;
+    background: #f6faf8;
+    border-bottom: 1px solid #dde8e5;
 
     div {
         padding: 1px 0;
@@ -75,14 +75,14 @@
     .lbl {
         display: inline-block;
         min-width: 38px;
-        color: #64748b;
+        color: #4d6468;
     }
 
     .reedcrm-email-back {
         margin-bottom: 4px;
 
         a {
-            color: #009daa;
+            color: #014751;
             text-decoration: none;
 
             &:hover {
@@ -113,7 +113,7 @@
     padding: 8px 16px;
     overflow: auto;
     font-size: 13px;
-    border-top: 1px solid #e2e8f0;
+    border-top: 1px solid #dde8e5;
 
     .reedcrm-email-attach-title {
         margin-bottom: 4px;
@@ -131,7 +131,7 @@
     }
 
     a {
-        color: #009daa;
+        color: #014751;
         text-decoration: none;
 
         &:hover {
@@ -140,6 +140,6 @@
     }
 
     .sz {
-        color: #94a3b8;
+        color: #8aa0a2;
     }
 }

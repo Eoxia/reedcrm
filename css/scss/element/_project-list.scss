@@ -39,17 +39,17 @@
     height: 22px;
     padding: 0;
     font-size: 12px;
-    color: #6c7a89;
-    background: #fff;
-    border: 1px solid #d4d8dd;
+    color: #50676b;
+    background: #ffffff;
+    border: 1px solid #c6d6d3;
     border-radius: 4px;
     cursor: pointer;
     text-decoration: none;
     transition: color 0.15s ease, border-color 0.15s ease;
 
     &:hover {
-        color: #2c7be5;
-        border-color: #2c7be5;
+        color: #014751;
+        border-color: #014751;
         text-decoration: none;
     }
 }
@@ -68,7 +68,7 @@
     width: 12px;
     height: 12px;
     border-radius: 50%;
-    background: #b0b6bd;
+    background: #a0b4b4;
     vertical-align: middle;
 }
 
@@ -82,8 +82,8 @@
     padding: 3px 7px;
     font-size: 11px;
     line-height: 1.2;
-    color: #fff;
-    background: #2b2b2b;
+    color: #ffffff;
+    background: #0f2a2e;
     border-radius: 4px;
     white-space: nowrap;
     pointer-events: none;
@@ -97,21 +97,21 @@
     left: 50%;
     transform: translateX(-50%);
     border: 4px solid transparent;
-    border-top-color: #2b2b2b;
+    border-top-color: #0f2a2e;
     pointer-events: none;
     z-index: 1000;
 }
 
 .reedcrm-status-dot-0 {
-    background: #b0b6bd;
+    background: #a0b4b4;
 }
 
 .reedcrm-status-dot-1 {
-    background: #27ae60;
+    background: #1f8a5f;
 }
 
 .reedcrm-status-dot-2 {
-    background: #6c7a89;
+    background: #50676b;
 }
 
 // Merged dates cell (start + end)
@@ -126,7 +126,7 @@
         align-items: center;
 
         > i {
-            color: #6c7a89;
+            color: #50676b;
             margin-right: 4px;
             width: 14px;
             text-align: center;
@@ -149,11 +149,11 @@
 
 .reedcrm-opp-cell-amount {
     font-weight: 600;
-    color: #2b2b2b;
+    color: #0f2a2e;
     white-space: nowrap;
 
     i {
-        color: #6c7a89;
+        color: #50676b;
         margin-right: 3px;
     }
 }
@@ -214,16 +214,16 @@
             }
 
             &.reedcrm-plist-relaunch-btn-call .reedcrm-plist-relaunch-btn-content {
-                background-color: #648FFF !important;
+                background-color: #014751 !important;
             }
             &.reedcrm-plist-relaunch-btn-email .reedcrm-plist-relaunch-btn-content {
-                background-color: #DC267F !important;
+                background-color: #1f8a5f !important;
             }
             &.reedcrm-plist-relaunch-btn-rdv .reedcrm-plist-relaunch-btn-content {
-                background-color: #FE6100 !important;
+                background-color: #dfb32f !important;
             }
             &.reedcrm-plist-relaunch-btn-other .reedcrm-plist-relaunch-btn-content {
-                background-color: #FFB000 !important;
+                background-color: #7864c4 !important;
             }
 
             .reedcrm-plist-relaunch-btn-content.count-zero {
@@ -237,7 +237,7 @@
                 right: -9px !important;
                 width: 20px !important;
                 height: 20px !important;
-                background-color: #9283ba !important;
+                background-color: #7864c4 !important;
                 color: white !important;
                 border-radius: 50% !important;
                 display: flex !important;
@@ -252,7 +252,7 @@
                 padding: 0 !important;
 
                 &:hover {
-                    background-color: #aa9cd0 !important;
+                    background-color: #4f3f9a !important;
                     transform: scale(1.1);
                     box-shadow: 0 2px 4px rgba(0, 0, 0, 0.2);
                 }
@@ -279,25 +279,25 @@
         .reedcrm-plist-progress-bg {
             width: 30px;
             height: 5px;
-            background-color: #ededed;
+            background-color: #e3ece9;
             border-radius: 3px;
             overflow: hidden;
             margin-right: 6px;
 
             .reedcrm-plist-progress-fill {
                 height: 100%;
-                background-color: #bfa145;
+                background-color: #dfb32f;
                 border-radius: 3px;
             }
         }
 
         .reedcrm-plist-progress-text {
             font-size: 0.75em;
-            color: #444;
+            color: #1f3d42;
             font-weight: bold;
 
             i {
-                color: #aaa;
+                color: #8fa5a6;
                 margin-right: 3px;
             }
         }
@@ -316,9 +316,9 @@ body:has(.saturne-kpi-cards) .totalnboflines {
     align-items: center;
     gap: 8px;
     padding: 2px;
-    border: 1px solid #e4e4e4;
+    border: 1px solid #d6e3e0;
     border-radius: 4px;
-    background: #fff;
+    background: #ffffff;
 
     .reedcrm-plist-coordonnees-avatar {
         flex-shrink: 0;
@@ -327,7 +327,7 @@ body:has(.saturne-kpi-cards) .totalnboflines {
         justify-content: center;
         border-radius: 4px;
         overflow: hidden;
-        border: 1px solid #eee;
+        border: 1px solid #e4edea;
         width: 32px;
         height: 32px;
 
@@ -344,14 +344,14 @@ body:has(.saturne-kpi-cards) .totalnboflines {
         .reedcrm-plist-coordonnees-name,
         .reedcrm-plist-coordonnees-email {
             font-size: 0.9em;
-            color: #333;
+            color: #143034;
             text-overflow: ellipsis;
             overflow: hidden;
             white-space: nowrap;
             margin-bottom: 2px;
             
             i {
-                color: #bbb;
+                color: #a5b9b9;
                 width: 16px;
                 text-align: center;
                 margin-right: 2px;
@@ -369,7 +369,7 @@ body:has(.saturne-kpi-cards) .totalnboflines {
             
             .inline-edit-contact {
                 font-size: 12px;
-                color: #2c3e50;
+                color: #1b393d;
                 font-weight: 500;
             }
             

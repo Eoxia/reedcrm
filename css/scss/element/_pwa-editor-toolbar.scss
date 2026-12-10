@@ -1,4 +1,4 @@
-// Rich text editor bar in the App (#631)
+// Rich text editor bar in the App (#7a5c00)
 //
 // Since Dolibarr 21 the eldy and md themes hide every CKEditor button but "Maximize" below 768px, so a mail
 // written from the phone loses bold, lists and links unless the user maximizes the editor first. The App pages
@@ -39,7 +39,7 @@
                 width: 0;
                 height: 18px;
                 margin-top: 4px;
-                border-right: 1px solid #bcbcbc;
+                border-right: 1px solid #a7baba;
             }
         }
     }

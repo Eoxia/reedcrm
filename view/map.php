@@ -296,7 +296,7 @@ if (is_array($geolocations) && !empty($geolocations)) {
         $objectLinkedInfo .= '</div>';
         $objectLinkedInfo .= '<div class="reedcrm-map-popup-row">';
         $objectLinkedInfo .=   '<span class="reedcrm-map-popup-title">' . dol_escape_htmltag($objectLinked->title) . '</span>';
-        $objectLinkedInfo .=   '<a class="reedcrm-map-popup-link" href="' . dol_buildpath('/projet/card.php', 1) . '?id=' . $objectLinked->id . '" target="_blank">' . img_picto('', 'fontawesome_external-link-alt_fas_#28a745') . '</a>';
+        $objectLinkedInfo .=   '<a class="reedcrm-map-popup-link" href="' . dol_buildpath('/projet/card.php', 1) . '?id=' . $objectLinked->id . '" target="_blank">' . img_picto('', 'fontawesome_external-link-alt_fas_#1f8a5f') . '</a>';
         $objectLinkedInfo .= '</div>';
         if (!empty($geolocation->address_name) || !empty($geolocation->tmp_phone)) {
             $contactLine = dol_escape_htmltag(trim($geolocation->address_name));
@@ -320,15 +320,15 @@ if (is_array($geolocations) && !empty($geolocations)) {
 
         $num++;
         if ($objectLinked->opp_percent == 0) {
-            $objectList[$num]['color'] = '#95a5a6';
+            $objectList[$num]['color'] = '#7e9496';
         } elseif ($objectLinked->opp_percent == 100) {
-            $objectList[$num]['color'] = '#27ae60';
+            $objectList[$num]['color'] = '#014751';
         } elseif ($objectLinked->opp_percent >= 60) {
-            $objectList[$num]['color'] = '#2ecc71';
+            $objectList[$num]['color'] = '#1f8a5f';
         } elseif ($objectLinked->opp_percent >= 40) {
-            $objectList[$num]['color'] = '#f39c12';
+            $objectList[$num]['color'] = '#dfb32f';
         } elseif ($objectLinked->opp_percent >= 20) {
-            $objectList[$num]['color'] = '#e67e22';
+            $objectList[$num]['color'] = '#f3d466';
         } else {
             $objectList[$num]['color'] = '#e74c3c';
         }
@@ -454,9 +454,9 @@ if ($source != 'pwa') {
     print '</form>';
 }
 
-$picto = img_picto($langs->trans('MyPosition'), 'fontawesome_search-location_fas_#2c7be5');
+$picto = img_picto($langs->trans('MyPosition'), 'fontawesome_search-location_fas_#014751');
 print '<div id="geolocate-button" class="geolocate-button">' . $picto . '</div>';
-$pictoRoute = img_picto($langs->trans('ShowRoute'), 'fontawesome_route_fas_#2c7be5');
+$pictoRoute = img_picto($langs->trans('ShowRoute'), 'fontawesome_route_fas_#014751');
 print '<div id="route-toggle-button" class="route-toggle-button">' . $pictoRoute . '</div>';
 
 ?>
@@ -794,7 +794,7 @@ print '<div id="route-toggle-button" class="route-toggle-button">' . $pictoRoute
 			routeSource.clear();
 			var line = new ol.Feature({ geometry: new ol.geom.LineString(coords3857) });
 			line.setStyle(new ol.style.Style({
-				stroke: new ol.style.Stroke({ color: '#3498db', width: 3, lineDash: [8, 6] })
+				stroke: new ol.style.Stroke({ color: '#014751', width: 3, lineDash: [8, 6] })
 			}));
 			routeSource.addFeature(line);
 		}
@@ -827,7 +827,7 @@ print '<div id="route-toggle-button" class="route-toggle-button">' . $pictoRoute
 						{ dataProjection: 'EPSG:4326', featureProjection: 'EPSG:3857' }
 					);
 					routeFeature.setStyle(new ol.style.Style({
-						stroke: new ol.style.Stroke({ color: '#3498db', width: 3 })
+						stroke: new ol.style.Stroke({ color: '#014751', width: 3 })
 					}));
 					routeSource.clear();
 					routeSource.addFeature(routeFeature);
@@ -901,7 +901,7 @@ print '<div id="route-toggle-button" class="route-toggle-button">' . $pictoRoute
         // Style for the circle
         radiusFeature.setStyle(new ol.style.Style({
             stroke: new ol.style.Stroke({
-                color: 'rgba(0, 0, 255, 0.5)',
+                color: 'rgba(1, 71, 81, 0.5)',
                 width: 2
             }),
         }));
@@ -911,7 +911,7 @@ print '<div id="route-toggle-button" class="route-toggle-button">' . $pictoRoute
             image: new ol.style.Circle({
                 radius: 6,
                 fill: new ol.style.Fill({
-                    color: '#3399CC'
+                    color: '#014751'
                 }),
                 stroke: new ol.style.Stroke({
                     color: '#fff',

@@ -254,7 +254,7 @@ window.reedcrm.eventpro.bindModalContentEvents = function () {
     var currentVal = $span.data('val');
     var projectId = $span.data('project-id');
     var isPercent = $span.hasClass('inline-edit-proj-percent');
-    var $input = $('<input type="text" style="width:60px; text-align:right; border:1px solid #3b82f6; border-radius:4px; padding:2px 4px; font-size:inherit; font-weight:inherit; outline:none;">');
+    var $input = $('<input type="text" style="width:60px; text-align:right; border:1px solid #014751; border-radius:4px; padding:2px 4px; font-size:inherit; font-weight:inherit; outline:none;">');
     $input.val(currentVal);
     var originalHtml = $span.html();
     $span.empty().append($input);
