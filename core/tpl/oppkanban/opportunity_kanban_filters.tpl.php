@@ -18,7 +18,7 @@
 /**
  * \file    core/tpl/oppkanban/opportunity_kanban_filters.tpl.php
  * \ingroup reedcrm
- * \brief   Criteria bar of the opportunity board (state, sales representative, group, tag, origin, text), read as a
+ * \brief   Criteria bar of the opportunity board (state, sales representatives, group, tags, origin, text), read as a
  *          sentence with the classes of the criteria bar of the todo board
  *
  * Rendered by view/opportunity_kanban.php (inherits its scope). Expects:
@@ -76,11 +76,12 @@ if ($menuId > 0) {
 
         <span class="tdf-part">
             <label class="tdf-word" for="search_user"><?php echo $langs->trans('OppKanbanSentenceOf'); ?></label>
-            <select class="flat form-field tdf-select" id="search_user" name="search_user">
-                <option value="0"><?php echo $langs->trans('OppKanbanAllSalesReps'); ?></option>
+            <?php // Several may be picked, "all" being one of the options: opportunity_kanban.js keeps it apart from the others ?>
+            <select class="flat form-field tdf-select" id="search_user" name="search_user[]" multiple size="1">
+                <option value="0" <?php echo empty($oppKanbanFilters['users']) ? 'selected' : ''; ?>><?php echo $langs->trans('OppKanbanAllSalesReps'); ?></option>
                 <?php // Photo and initials: opportunity_kanban.js shows the face of each user beside his name ?>
                 <?php foreach ($oppKanbanUsers as $oppKanbanUser) : ?>
-                    <option value="<?php echo $oppKanbanUser['id']; ?>" <?php echo ($oppKanbanFilters['user'] == $oppKanbanUser['id']) ? 'selected' : ''; ?>
+                    <option value="<?php echo $oppKanbanUser['id']; ?>" <?php echo in_array((int) $oppKanbanUser['id'], $oppKanbanFilters['users'], true) ? 'selected' : ''; ?>
                             data-photo="<?php echo dol_escape_htmltag($oppKanbanUser['photo']); ?>"
                             data-initials="<?php echo dol_escape_htmltag($oppKanbanUser['initials']); ?>">
                         <?php echo dol_escape_htmltag($oppKanbanUser['fullname']); ?>
@@ -106,11 +107,11 @@ if ($menuId > 0) {
         <?php if (!empty($oppKanbanTags)) : ?>
             <span class="tdf-part">
                 <label class="tdf-word" for="search_tag"><?php echo $langs->trans('OppKanbanSentenceTag'); ?></label>
-                <select class="flat form-field tdf-select" id="search_tag" name="search_tag">
-                    <option value="0"><?php echo $langs->trans('OppKanbanAllTags'); ?></option>
+                <select class="flat form-field tdf-select" id="search_tag" name="search_tag[]" multiple size="1">
+                    <option value="0" <?php echo empty($oppKanbanFilters['tags']) ? 'selected' : ''; ?>><?php echo $langs->trans('OppKanbanAllTags'); ?></option>
                     <?php // Colour, parents and lines of the tree: opportunity_kanban.js draws the tags with them ?>
                     <?php foreach ($oppKanbanTags as $tagId => $tag) : ?>
-                        <option value="<?php echo $tagId; ?>" <?php echo ($oppKanbanFilters['tag'] == $tagId) ? 'selected' : ''; ?>
+                        <option value="<?php echo $tagId; ?>" <?php echo in_array($tagId, $oppKanbanFilters['tags'], true) ? 'selected' : ''; ?>
                                 title="<?php echo dol_escape_htmltag(implode(' › ', array_merge($tag['parents'], [$tag['label']]))); ?>"
                                 data-color="<?php echo dol_escape_htmltag($tag['color']); ?>"
                                 data-parents="<?php echo dol_escape_htmltag(implode(' › ', $tag['parents'])); ?>"

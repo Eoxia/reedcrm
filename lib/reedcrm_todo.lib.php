@@ -1559,17 +1559,21 @@ function reedcrmTodoGetUserInfos(DoliDB $db, array $userIds): array
  * selectors, hence out of reach of the board.
  *
  * @param  DoliDB $db            Database handler
- * @param  int    $alwaysInclude User to return whatever the criteria, so that the selector
+ * @param  int|int[] $alwaysInclude User or users to return whatever the criteria, so that the selector
  *                               always holds an option for the one it is filtering on
  * @return array                 User infos, ordered by name
  */
-function reedcrmTodoGetSelectableUsers(DoliDB $db, int $alwaysInclude = 0): array
+function reedcrmTodoGetSelectableUsers(DoliDB $db, $alwaysInclude = 0): array
 {
+    $alwaysInclude = array_filter(array_map('intval', (array) $alwaysInclude), static function (int $userId): bool {
+        return $userId > 0;
+    });
+
     $sql  = 'SELECT u.rowid, u.firstname, u.lastname, u.photo, u.entity FROM ' . MAIN_DB_PREFIX . 'user as u';
     $sql .= ' WHERE (';
     $sql .= '   (u.statut = 1 AND u.fk_soc IS NULL AND u.entity IN (0, ' . getEntity('user') . '))';
-    if ($alwaysInclude > 0) {
-        $sql .= ' OR u.rowid = ' . $alwaysInclude;
+    if (!empty($alwaysInclude)) {
+        $sql .= ' OR u.rowid IN (' . implode(',', $alwaysInclude) . ')';
     }
     $sql .= ' )';
     $sql .= ' ORDER BY u.lastname, u.firstname';
