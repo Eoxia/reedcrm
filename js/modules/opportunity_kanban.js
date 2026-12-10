@@ -129,7 +129,7 @@ window.reedcrm.oppKanban = {
   /**
    * Turn the criteria into select2, as the user criteria of the todo board: the sales representatives, the groups and
    * the origins are picked through by typing, the sales representatives with their face, the tags in their tree. The
-   * few states need no search field.
+   * few states need no search field. Several sales representatives and several tags can be picked.
    *
    * @return {void}
    */
@@ -149,14 +149,15 @@ window.reedcrm.oppKanban = {
     };
 
     $('#search_state').select2($.extend({}, options, { minimumResultsForSearch: Infinity }));
-    $('#search_user').select2($.extend({}, options, {
-      minimumResultsForSearch: 0,
+    self.initMultiCriteria($('#search_user'), $.extend({}, options, {
+      // The faces alone take little room
+      summaryCount: 6,
       templateResult: window.reedcrm.todoKanban.renderUserChoice,
       templateSelection: window.reedcrm.todoKanban.renderUserChoice
     }));
     $('#search_group').select2($.extend({}, options, { minimumResultsForSearch: 0 }));
-    $('#search_tag').select2($.extend({}, options, {
-      minimumResultsForSearch: 0,
+    self.initMultiCriteria($('#search_tag'), $.extend({}, options, {
+      summaryCount: 2,
       // The tags are drawn right after they are matched: the term read here is the one they are drawn for
       matcher: function(params, choice) {
         tagTerm = self.normalizeText($.trim(params.term || ''));
@@ -175,6 +176,79 @@ window.reedcrm.oppKanban = {
         $('#search_user').val('0').trigger('change');
       }
     });
+  },
+
+  /**
+   * Turn a criteria taking several values into a select2 that looks like the ones taking a single value: the values
+   * picked are summed up in the field, the search field stays on top of the list, which stays open.
+   *
+   * @param  {jQuery} $select Criteria, its option 0 standing for "all"
+   * @param  {Object} options Options of select2, with summaryCount: values shown in the field, the others being counted
+   * @return {void}
+   */
+  initMultiCriteria: function($select, options) {
+    if (!$select.length) {
+      return;
+    }
+
+    $select.select2($.extend({}, options, window.reedcrm.oppKanban.getMultiAdapters(), {
+      dropdownCssClass: options.dropdownCssClass + ' opk-dropdown-multi'
+    }));
+
+    // "All" gives way to the first value picked, and comes back with the last one taken off
+    $select.on('select2:select select2:unselect', function(event) {
+      var values = event.params.data.id === '0' ? [] : $select.val().filter(function(value) {
+        return value !== '0';
+      });
+
+      $select.val(values.length ? values : ['0']).trigger('change');
+      // The list is still open, with the boxes as they were ticked before
+      $select.data('select2').results.setClasses();
+    });
+  },
+
+  /**
+   * Adapters of the select2 of initMultiCriteria(). By default, a select2 taking several values shows them as a row of
+   * boxes ending with the search field: too long for the criteria sentence.
+   *
+   * @return {Object} Selection and dropdown adapters
+   */
+  getMultiAdapters: function() {
+    var amd             = $.fn.select2.amd;
+    var utils           = amd.require('select2/utils');
+    var SingleSelection = amd.require('select2/selection/single');
+
+    function SummarySelection() {
+      SummarySelection.__super__.constructor.apply(this, arguments);
+    }
+    utils.Extend(SummarySelection, SingleSelection);
+
+    // Built from elements: select2 does not escape what a template hands back as such
+    SummarySelection.prototype.update = function(choices) {
+      var self      = this;
+      var $rendered = this.$selection.find('.select2-selection__rendered');
+      var shown     = choices.slice(0, this.options.get('summaryCount'));
+      var labels    = choices.map(function(choice) {
+        return choice.title || $.trim(choice.text);
+      });
+
+      $rendered.empty().toggleClass('opk-several', choices.length > 1).attr('title', labels.join(', '));
+      shown.forEach(function(choice, index) {
+        $rendered.append($(self.display(choice, $rendered)).attr('title', labels[index]));
+      });
+      if (choices.length > shown.length) {
+        $rendered.append($('<span class="opk-more"></span>')
+          .text('+' + (choices.length - shown.length))
+          .attr('title', labels.slice(shown.length).join(', ')));
+      }
+    };
+
+    return {
+      selectionAdapter: utils.Decorate(SummarySelection, amd.require('select2/selection/eventRelay')),
+      dropdownAdapter: ['dropdown/search', 'compat/dropdownCss', 'dropdown/attachBody'].reduce(function(adapter, name) {
+        return utils.Decorate(adapter, amd.require('select2/' + name));
+      }, amd.require('select2/dropdown'))
+    };
   },
 
   /**
