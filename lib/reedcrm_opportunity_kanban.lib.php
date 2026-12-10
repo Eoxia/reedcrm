@@ -584,7 +584,7 @@ function reedcrmOppKanbanGetSalesReps(DoliDB $db, array $projectIds): array
         return [];
     }
 
-    $sql  = 'SELECT ec.element_id, ctc.code, ctc.libelle, u.rowid, u.firstname, u.lastname, u.photo, u.entity';
+    $sql  = 'SELECT ec.element_id, ctc.code, ctc.libelle, u.rowid, u.firstname, u.lastname, u.photo, u.email, u.entity';
     $sql .= ' FROM ' . MAIN_DB_PREFIX . 'element_contact as ec';
     $sql .= ' INNER JOIN ' . MAIN_DB_PREFIX . 'c_type_contact as ctc ON ctc.rowid = ec.fk_c_type_contact';
     $sql .= ' INNER JOIN ' . MAIN_DB_PREFIX . 'user as u ON u.rowid = ec.fk_socpeople';
