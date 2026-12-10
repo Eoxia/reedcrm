@@ -90,7 +90,7 @@ class ClientTracking extends SaturneObject
         'fk_user_assign'       => ['type' => 'integer:User:user/class/user.class.php', 'label' => 'FollowupAssignedTo', 'picto' => 'user', 'enabled' => 1, 'position' => 130, 'notnull' => 0, 'visible' => 1, 'foreignkey' => 'user.rowid'],
         'fk_propal'            => ['type' => 'integer:Propal:comm/propal/class/propal.class.php', 'label' => 'FollowupLinkedQuote', 'enabled' => 1, 'position' => 140, 'notnull' => 0, 'visible' => 1],
         'fk_facture'           => ['type' => 'integer:Facture:compta/facture/class/facture.class.php', 'label' => 'FollowupLinkedInvoice', 'enabled' => 1, 'position' => 150, 'notnull' => 0, 'visible' => 1],
-        'fk_intervention_date' => ['type' => 'integer',      'label' => 'FollowupLinkedIntervention', 'enabled' => 1, 'position' => 160, 'notnull' => 0, 'visible' => 1],
+        'fk_actioncomm'        => ['type' => 'integer',      'label' => 'FollowupLinkedEvent', 'enabled' => 1, 'position' => 160, 'notnull' => 0, 'visible' => 1],
         'fk_user_creat'        => ['type' => 'integer:User:user/class/user.class.php', 'label' => 'UserAuthor', 'enabled' => 1, 'position' => 500, 'notnull' => 1, 'visible' => 0, 'foreignkey' => 'user.rowid'],
         'fk_user_modif'        => ['type' => 'integer:User:user/class/user.class.php', 'label' => 'UserModif',  'enabled' => 1, 'position' => 510, 'notnull' => 0, 'visible' => 0],
     ];

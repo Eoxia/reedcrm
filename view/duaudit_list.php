@@ -169,8 +169,8 @@ if ($action === 'auditmove' && $permissiontoadd) {
     }
 }
 if ($action === 'auditrdv' && $permissiontoadd) {
-    // Real date agreed with the client. This — and only this — books an intervention: the yearly
-    // theoretical date never creates one, so the intervention list stays free of fictitious dates.
+    // Real date agreed with the client. This — and only this — books an event: the yearly
+    // theoretical date never creates one, so the calendar stays free of fictitious dates.
     $auditId = GETPOSTINT('audit_id');
     $rdvDate = dol_stringtotime(GETPOST('audit_rdv_date', 'alpha'));
     $audit   = new DuAudit($db);
@@ -178,27 +178,27 @@ if ($action === 'auditrdv' && $permissiontoadd) {
         if (!$rdvDate) {
             // Appointment cancelled: the slot leaves the calendar and the line goes back to its
             // theoretical date.
-            reedcrmFollowupDeleteAuditIntervention($db, $user, (int) $audit->fk_intervention_date);
-            $audit->date_rdv             = null;
-            $audit->fk_intervention_date = null;
+            reedcrmFollowupDeleteEvent($db, $user, (int) $audit->fk_actioncomm);
+            $audit->date_rdv      = null;
+            $audit->fk_actioncomm = null;
             if ($audit->update($user) > 0) {
                 setEventMessages($langs->trans('FollowupAuditRdvCleared'), []);
             } else {
                 setEventMessages($audit->error, $audit->errors, 'errors');
             }
         } else {
-            $interventionId = reedcrmFollowupSyncAuditIntervention($db, $user, $audit, $rdvDate);
+            $eventId = reedcrmFollowupPlanAudit($db, $user, $audit, $rdvDate);
             $audit->date_rdv = $rdvDate;
-            if ($interventionId > 0) {
-                $audit->fk_intervention_date = $interventionId;
+            if ($eventId > 0) {
+                $audit->fk_actioncomm = $eventId;
             }
             if ($audit->update($user) > 0) {
-                if ($interventionId > 0) {
+                if ($eventId > 0) {
                     setEventMessages($langs->trans('FollowupAuditRdvPlanned', dol_print_date($rdvDate, 'day')), []);
-                } elseif ($interventionId === 0) {
-                    // Feature off or no write right: the date is kept anyway, nothing is planned.
+                } elseif ($eventId === 0) {
+                    // DoliCal off or no write right: the date is kept anyway, nothing is planned.
                     setEventMessages($langs->trans('FollowupAuditRdvNoIntervention'), null, 'warnings');
-                } elseif ($interventionId === -2) {
+                } elseif ($eventId === -2) {
                     // The calendar hangs off the quote lines: no DU quote, nothing to plan on.
                     setEventMessages($langs->trans('FollowupAuditRdvNoProposal'), null, 'warnings');
                 } else {
@@ -242,8 +242,8 @@ if (($action === 'auditdone' || $action === 'auditdelete') && $permissiontoadd) 
             $audit->next_audit_date = dol_time_plus_duree($doneDate, 1, 'y');
             $audit->status          = DuAudit::STATUS_TODO;
             // The appointment has happened: date_done records it here, and the slot already booked in
-            // the intervention calendar is marked done rather than left hanging as "planned".
-            reedcrmFollowupMarkAuditInterventionDone($db, $user, (int) $audit->fk_intervention_date);
+            // the calendar is marked done rather than left hanging as "planned".
+            reedcrmFollowupMarkEventDone($db, $user, (int) $audit->fk_actioncomm);
             $audit->date_rdv = null;
             if ($audit->update($user) > 0) {
                 setEventMessages($langs->trans('FollowupAuditDoneRolled', dol_print_date($doneDate, 'day'), dol_print_date($audit->next_audit_date, 'day')), []);
@@ -324,24 +324,24 @@ if (in_array($action, ['trackingmove', 'trackingrdv', 'trackingassign', 'trackin
         } elseif ($action === 'trackingrdv') {
             $rdvDate = dol_stringtotime(GETPOST('tracking_rdv_date', 'alpha'));
             if (!$rdvDate) {
-                reedcrmFollowupDeleteAuditIntervention($db, $user, (int) $tracking->fk_intervention_date);
-                $tracking->date_rdv             = null;
-                $tracking->fk_intervention_date = null;
+                reedcrmFollowupDeleteEvent($db, $user, (int) $tracking->fk_actioncomm);
+                $tracking->date_rdv      = null;
+                $tracking->fk_actioncomm = null;
                 if ($tracking->update($user) > 0) {
                     setEventMessages($langs->trans('FollowupAuditRdvCleared'), []);
                 }
             } else {
-                $interventionId     = reedcrmTrackingSyncIntervention($db, $user, $tracking, $rdvDate);
+                $eventId            = reedcrmTrackingPlan($db, $user, $tracking, $rdvDate);
                 $tracking->date_rdv = $rdvDate;
-                if ($interventionId > 0) {
-                    $tracking->fk_intervention_date = $interventionId;
+                if ($eventId > 0) {
+                    $tracking->fk_actioncomm = $eventId;
                 }
                 if ($tracking->update($user) > 0) {
-                    if ($interventionId > 0) {
+                    if ($eventId > 0) {
                         setEventMessages($langs->trans('FollowupAuditRdvPlanned', dol_print_date($rdvDate, 'day')), []);
-                    } elseif ($interventionId === -2) {
+                    } elseif ($eventId === -2) {
                         setEventMessages($langs->trans('FollowupTrackingRdvNoProposal'), null, 'warnings');
-                    } elseif ($interventionId < 0) {
+                    } elseif ($eventId < 0) {
                         setEventMessages($langs->trans('FollowupAuditRdvInterventionFailed'), null, 'errors');
                     }
                 } else {
@@ -359,7 +359,7 @@ if (in_array($action, ['trackingmove', 'trackingrdv', 'trackingassign', 'trackin
             } else {
                 $doneDate = dol_now();
             }
-            reedcrmFollowupMarkAuditInterventionDone($db, $user, (int) $tracking->fk_intervention_date);
+            reedcrmFollowupMarkEventDone($db, $user, (int) $tracking->fk_actioncomm);
             $tracking->date_done = $doneDate;
             $tracking->status    = ClientTracking::STATUS_DONE;
             if ($tracking->update($user) > 0) {
@@ -368,7 +368,7 @@ if (in_array($action, ['trackingmove', 'trackingrdv', 'trackingassign', 'trackin
                 setEventMessages($tracking->error, $tracking->errors, 'errors');
             }
         } elseif ($permissiontodelete) {
-            reedcrmFollowupDeleteAuditIntervention($db, $user, (int) $tracking->fk_intervention_date);
+            reedcrmFollowupDeleteEvent($db, $user, (int) $tracking->fk_actioncomm);
             $tracking->delete($user, 0, false);
         }
     }
@@ -398,7 +398,7 @@ if ($action === 'exportoverdueaudits' && $permissiontoread) {
             !empty($r['last_audit']) ? dol_print_date($r['last_audit'], 'day') : '',
             dol_print_date($r['next_audit'], 'day'),
             !empty($r['date_rdv']) ? dol_print_date($r['date_rdv'], 'day') : '',
-            !empty($r['intervention_id']) ? dol_print_date($r['intervention_date'], 'dayhour') : '',
+            !empty($r['event_id']) ? dol_print_date($r['event_date'], 'dayhour') : '',
             $r['days_late'], $r['service'],
             $r['montant'] !== null ? $r['montant'] : '', $assignName,
             !empty($r['propal_ref']) ? $r['propal_ref'] : '',
@@ -734,7 +734,7 @@ $printAuditRow = function (array $audit, bool $showDaysLate) use (&$thirdpartySt
         print '</form>';
     }
     print '</td>';
-    // Date really agreed with the client: filling it books the intervention.
+    // Date really agreed with the client: filling it books the event.
     print '<td class="center nowraponall rcf-rdvcell' . (!empty($audit['date_rdv']) ? ' set' : '') . '">';
     if ($doneInMonth) {
         // Nothing left to book on a line whose audit has just been carried out.
@@ -750,10 +750,9 @@ $printAuditRow = function (array $audit, bool $showDaysLate) use (&$thirdpartySt
     } else {
         print '<span class="opacitymedium">-</span>';
     }
-    if (!empty($audit['intervention_id'])) {
-        // The appointment sits in the ReedCRM intervention calendar: link straight to its month.
-        $interventionMonth = $audit['intervention_date'] ?: $audit['date_rdv'];
-        print '<div><a href="' . dol_buildpath('/reedcrm/view/intervention_calendar.php', 1) . '?month=' . (int) dol_print_date($interventionMonth, '%m') . '&year=' . (int) dol_print_date($interventionMonth, '%Y') . '" target="_blank" rel="noopener" class="rcf-interlink"><i class="fas fa-calendar-alt paddingright"></i>' . $langs->trans('FollowupAuditRdvInCalendar') . '</a></div>';
+    if (!empty($audit['event_id'])) {
+        // The appointment sits in the calendar: link straight to its event.
+        print '<div><a href="' . dol_escape_htmltag(reedcrmFollowupEventUrl((int) $audit['event_id'])) . '" target="_blank" rel="noopener" class="rcf-interlink"><i class="fas fa-calendar-alt paddingright"></i>' . $langs->trans('FollowupAuditRdvInCalendar') . '</a></div>';
     }
     print '</td>';
     if ($showDaysLate) {
@@ -836,7 +835,7 @@ $printAuditRow = function (array $audit, bool $showDaysLate) use (&$thirdpartySt
     } elseif (!empty($audit['date_rdv'])) {
         // A date agreed with the client outranks the commercial documents: it is the firm one.
         $stateColor = '#014751'; $stateLabel = $langs->trans('FollowupAuditRdvOn', dol_print_date($audit['date_rdv'], 'day'));
-        $stateTitle = !empty($audit['intervention_id']) ? $langs->trans('FollowupAuditRdvInCalendar') : '';
+        $stateTitle = !empty($audit['event_id']) ? $langs->trans('FollowupAuditRdvInCalendar') : '';
     } elseif (!$staleDocs && !empty($audit['facture_id']) && !empty($audit['facture_paye'])) {
         $stateColor = '#1f8a5f'; $stateLabel = $langs->trans('FollowupAuditPaid');       $stateTitle = (string) $audit['facture_ref'];
     } elseif (!$staleDocs && !empty($audit['facture_id'])) {
@@ -1057,9 +1056,8 @@ if (empty($trackings)) {
             print '<input type="date" name="tracking_rdv_date" value="' . (!empty($track['date_rdv']) ? dol_print_date($track['date_rdv'], '%Y-%m-%d') : '') . '" class="rcf-datefield">';
             print '<button type="submit" class="button smallpaddingimp"><i class="fas fa-calendar-check"></i></button></form>';
         }
-        if (!empty($track['intervention_id'])) {
-            $interMonth = $track['intervention_date'] ?: $track['date_rdv'];
-            print '<div><a href="' . dol_buildpath('/reedcrm/view/intervention_calendar.php', 1) . '?month=' . (int) dol_print_date($interMonth, '%m') . '&year=' . (int) dol_print_date($interMonth, '%Y') . '" target="_blank" rel="noopener" class="rcf-interlink"><i class="fas fa-calendar-alt paddingright"></i>' . $langs->trans('FollowupAuditRdvInCalendar') . '</a></div>';
+        if (!empty($track['event_id'])) {
+            print '<div><a href="' . dol_escape_htmltag(reedcrmFollowupEventUrl((int) $track['event_id'])) . '" target="_blank" rel="noopener" class="rcf-interlink"><i class="fas fa-calendar-alt paddingright"></i>' . $langs->trans('FollowupAuditRdvInCalendar') . '</a></div>';
         }
         print '</td>';
         print '<td class="tdoverflowmax300" title="' . dol_escape_htmltag($track['label']) . '">' . dol_escape_htmltag($track['label']) . '</td>';
