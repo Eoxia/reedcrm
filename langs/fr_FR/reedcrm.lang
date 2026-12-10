@@ -940,6 +940,7 @@ CallListLineMovedTo = Déplacée dans « %s »
 CallListLineAlreadyInList = Déjà dans « %s »
 ErrorCallListLineTransfer = Impossible de copier ou de déplacer cette ligne
 CallListLastCall = Dernier appel
+CallListNbLines = Nb de lignes
 CallListLineLastCall = Dernier appel le %s
 
 # Relaunch widget - Widget de relance (#873)

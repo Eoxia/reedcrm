@@ -2628,7 +2628,7 @@ class ActionsReedcrm
     }
 
     /**
-     * Overloading the saturneListAddCustomFields hook : inject custom fields for propal list
+     * Overloading the saturneListAddCustomFields hook : inject custom fields for the project, propal and call list lists
      *
      * @param  array        $parameters Hook metadatas (objectType, excludeFields)
      * @param  CommonObject $object     The object to process
@@ -2764,6 +2764,21 @@ class ActionsReedcrm
             return 1;
         }
 
+        // Call list list: how many lines each list holds, who was last called and when. Both are selected by
+        // printFieldListSelect under the name of their column, on which the empty otheralias makes them sort
+        if ($parameters['objectType'] === 'call_list') {
+            $object->fields['nb_lines'] = ['type' => 'integer', 'label' => 'CallListNbLines', 'enabled' => 1, 'position' => 112, 'visible' => 1, 'noedit' => 1, 'otheralias' => '', 'disablesearch' => 1];
+            $virtualFields              = ['nb_lines'];
+            if (isModEnabled('agenda')) {
+                $object->fields['last_call'] = ['type' => 'varchar(255)', 'label' => 'CallListLastCall', 'enabled' => 1, 'position' => 114, 'visible' => 1, 'csslist' => 'minwidth200', 'noedit' => 1, 'otheralias' => '', 'disablesearch' => 1];
+                $virtualFields[]             = 'last_call';
+            }
+
+            $this->results['excludeFields'] = array_merge($parameters['excludeFields'], $virtualFields);
+
+            return 1;
+        }
+
         if ($parameters['objectType'] !== 'propal') {
             return 0;
         }
@@ -2820,8 +2835,8 @@ class ActionsReedcrm
 
     /**
      * Overloading the printFieldListSelect hook : select the current lifecycle step, the thirdparty and the sort key of
-     * the contact details of the opportunity list, the sort criterion of its relaunch column in use, and the last event
-     * of each invoice of the invoice list
+     * the contact details of the opportunity list, the sort criterion of its relaunch column in use, the number of lines
+     * and the last call of the call list list, and the last event of each invoice of the invoice list
      *
      * @param  array       $parameters Hook metadatas (context, sortfield, sortorder, ...)
      * @param  object|null $object     The object to process, a stdClass from some REST APIs
@@ -2871,6 +2886,16 @@ class ActionsReedcrm
             $sortSql   = reedcrm_get_relaunch_sort_sql($this->db, $criterion, $sortOrder, 't');
             if ($sortSql !== '') {
                 $this->resprints .= ', ' . $sortSql . ' AS ' . $criterion;
+            }
+        }
+
+        // Number of lines and last call of each call list, under the name of their column
+        if (isset($object->element, $object->fields['nb_lines']) && $object->element === 'call_list' && $this->isContext($parameters, ['saturnelist'])) {
+            require_once __DIR__ . '/../lib/reedcrm_call_list.lib.php';
+
+            $this->resprints .= ', ' . reedcrm_call_list_get_nb_lines_sql($this->db, 't') . ' AS nb_lines';
+            if (isset($object->fields['last_call'])) {
+                $this->resprints .= ', ' . reedcrm_call_list_get_last_call_sql($this->db, 't') . ' AS last_call';
             }
         }
 
@@ -3029,6 +3054,12 @@ class ActionsReedcrm
         // Call list: render the ref as a clickable link to the card (generic loop prints it as plain text)
         if (strpos($parameters['context'], 'call_list_list') !== false && $parameters['key'] === 'ref') {
             $this->results = ['ref' => $object->getNomUrl(1)];
+            return 1;
+        }
+        if (strpos($parameters['context'], 'call_list_list') !== false && $parameters['key'] === 'last_call') {
+            require_once __DIR__ . '/../lib/reedcrm_fields.lib.php';
+
+            $this->results = ['last_call' => reedcrm_field_call_list_last_call($parameters, $object)];
             return 1;
         }
 

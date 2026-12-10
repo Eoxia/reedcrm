@@ -1154,3 +1154,35 @@ function reedcrm_field_lifecycle(array $parameters, CommonObject $object): strin
 
     return ob_get_clean();
 }
+
+/**
+ * Last call cell of the list of the call lists: who was called, then when.
+ *
+ * @param  array        $parameters Hook parameters (key, context, obj, ...)
+ * @param  CommonObject $object     The call list
+ * @return string                   HTML output
+ */
+function reedcrm_field_call_list_last_call(array $parameters, CommonObject $object): string
+{
+    global $db;
+
+    require_once __DIR__ . '/reedcrm_call_list.lib.php';
+
+    // Never an empty string: the list would fall back on its generic rendering, which prints the sort key
+    $lastCall = reedcrm_call_list_get_last_call_details($db, (string) ($parameters['obj']->last_call ?? ''));
+    if (empty($lastCall)) {
+        return '<span></span>';
+    }
+
+    $out = '';
+    if ($lastCall['name'] !== '') {
+        $name = dol_escape_htmltag($lastCall['name']);
+        $out .= '<div class="tdoverflowmax300">';
+        $out .= $lastCall['url'] !== '' ? '<a class="classfortooltip bold" href="' . dol_escape_htmltag($lastCall['url']) . '" title="' . dol_escape_htmltag($lastCall['label']) . '">' . $name . '</a>' : '<span class="bold">' . $name . '</span>';
+        $out .= $lastCall['company'] !== '' ? ' <span class="opacitymedium">' . dol_escape_htmltag($lastCall['company']) . '</span>' : '';
+        $out .= '</div>';
+    }
+    $out .= '<div class="small nowraponall">' . dol_print_date($lastCall['date'], 'dayhour', 'tzuserrel') . '</div>';
+
+    return $out;
+}

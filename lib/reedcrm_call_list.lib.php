@@ -1107,6 +1107,25 @@ function reedcrm_call_list_line_record_status_change(DoliDB $db, User $user, Cal
 }
 
 /**
+ * Return the objects the lines of a call list can be about, those of the enabled modules only.
+ *
+ * @return array [element type of the line => ['table' => , 'fk_project' => column of the project of the object, 'amount' => ,
+ *               'url' => , 'picto' => , 'event_element' => element type of the events of the object, 'module' => ]]
+ */
+function reedcrm_call_list_get_line_sources(): array
+{
+    $sources = [
+        'propal'  => ['table' => 'propal',  'fk_project' => 'fk_projet', 'amount' => 'total_ht',   'url' => '/comm/propal/card.php?id=',    'picto' => 'fa-file-signature',      'event_element' => 'propal',  'module' => 'propale'],
+        'facture' => ['table' => 'facture', 'fk_project' => 'fk_projet', 'amount' => 'total_ht',   'url' => '/compta/facture/card.php?id=', 'picto' => 'fa-file-invoice-dollar', 'event_element' => 'invoice', 'module' => 'facture'],
+        'project' => ['table' => 'projet',  'fk_project' => 'rowid',     'amount' => 'opp_amount', 'url' => '/projet/card.php?id=',         'picto' => 'fa-project-diagram',     'event_element' => '',        'module' => 'project'],
+    ];
+
+    return array_filter($sources, static function (array $source): bool {
+        return isModEnabled($source['module']);
+    });
+}
+
+/**
  * Return the indicators of the todo cards for the lines of a call list.
  *
  * Each line reads like a todo card:
@@ -1130,15 +1149,11 @@ function reedcrm_call_list_get_line_indicators(DoliDB $db, array $lines): array
 
     require_once __DIR__ . '/reedcrm_todo.lib.php';
 
-    $sources = [
-        'propal'  => ['table' => 'propal',  'fk_project' => 'fk_projet', 'amount' => 'total_ht',   'url' => '/comm/propal/card.php?id=',    'picto' => 'fa-file-signature',      'event_element' => 'propal',  'module' => 'propale'],
-        'facture' => ['table' => 'facture', 'fk_project' => 'fk_projet', 'amount' => 'total_ht',   'url' => '/compta/facture/card.php?id=', 'picto' => 'fa-file-invoice-dollar', 'event_element' => 'invoice', 'module' => 'facture'],
-        'project' => ['table' => 'projet',  'fk_project' => 'rowid',     'amount' => 'opp_amount', 'url' => '/projet/card.php?id=',         'picto' => 'fa-project-diagram',     'event_element' => '',        'module' => 'project'],
-    ];
+    $sources = reedcrm_call_list_get_line_sources();
 
     $lineIdsByElement = [];
     foreach ($lines as $line) {
-        if (!empty($line->element_id) && isset($sources[$line->element_type]) && isModEnabled($sources[$line->element_type]['module'])) {
+        if (!empty($line->element_id) && isset($sources[$line->element_type])) {
             $lineIdsByElement[$line->element_type][(int) $line->element_id][] = (int) $line->id;
         }
     }
@@ -1229,11 +1244,170 @@ function reedcrm_call_list_get_next_events(DoliDB $db, array $origins): array
 }
 
 /**
- * Return the last call made about the object of each line, or about its project.
+ * Return the SQL condition of the events that are calls made.
  *
  * A call made is a phone event (AC_TEL, the type of the calls the call list and the App record)
  * that has started and is no longer to do: done, or without status (-1). A reminder to call back
  * is a phone event too, still to do: it is not a call made.
+ *
+ * @param  DoliDB $db Database handler
+ * @return string     SQL condition on the events (alias a)
+ */
+function reedcrm_call_list_get_call_made_sql(DoliDB $db): string
+{
+    return "a.code = 'AC_TEL' AND (a.percent < 0 OR a.percent >= 100) AND a.datep <= '" . $db->idate(dol_now()) . "'";
+}
+
+/**
+ * Return the SQL condition of the lines of a call list, the lines taken off the list left aside.
+ *
+ * @param  string $alias Alias of the call list table
+ * @return string        SQL condition on the lines (alias cll)
+ */
+function reedcrm_call_list_get_lines_condition_sql(string $alias): string
+{
+    dol_include_once('/reedcrm/class/calllistline.class.php');
+
+    return 'cll.fk_call_list = ' . $alias . '.rowid AND cll.entity IN (' . getEntity('call_list_line') . ') AND cll.status != ' . CallListLine::STATUS_DELETED;
+}
+
+/**
+ * Return the SQL expression of the number of lines of a call list.
+ *
+ * @param  DoliDB $db    Database handler
+ * @param  string $alias Alias of the call list table
+ * @return string        SQL expression, to be selected or sorted on
+ */
+function reedcrm_call_list_get_nb_lines_sql(DoliDB $db, string $alias): string
+{
+    return '(SELECT COUNT(cll.rowid) FROM ' . $db->prefix() . 'reedcrm_call_list_line as cll WHERE ' . reedcrm_call_list_get_lines_condition_sql($alias) . ')';
+}
+
+/**
+ * Return the SQL expression of the last call of a call list: its date then the id of its event, as one value
+ * that sorts on the date and tells which call it is (see reedcrm_call_list_get_last_call_details()).
+ *
+ * The latest of the last calls its card shows line by line (see reedcrm_call_list_get_last_calls()) and of
+ * the calls recorded on the list itself, kept when the line called is taken off the list afterwards. One
+ * subquery per way an event is linked, each on its own index of the events: a single one gathering them
+ * all with OR would read every event for each call list.
+ *
+ * @param  DoliDB $db    Database handler
+ * @param  string $alias Alias of the call list table
+ * @return string        SQL expression, NULL without any call, to be selected or sorted on
+ */
+function reedcrm_call_list_get_last_call_sql(DoliDB $db, string $alias): string
+{
+    global $user;
+
+    require_once __DIR__ . '/reedcrm_todo.lib.php';
+
+    $eventCondition = 'a.entity IN (' . getEntity('agenda') . ') AND ' . reedcrm_call_list_get_call_made_sql($db);
+    if (!$user->hasRight('agenda', 'allactions', 'read')) {
+        $eventCondition .= ' AND ' . reedcrmTodoGetUserCondition((int) $user->id);
+    }
+
+    $select  = "SELECT MAX(CONCAT(a.datep, '|', LPAD(a.id, 11, '0')))";
+    $queries = [$select . ' FROM ' . $db->prefix() . 'actioncomm as a WHERE a.fk_element = ' . $alias . ".rowid AND a.elementtype = 'call_list@reedcrm' AND " . $eventCondition];
+
+    foreach (reedcrm_call_list_get_line_sources() as $elementType => $source) {
+        $from  = ' FROM ' . $db->prefix() . 'reedcrm_call_list_line as cll';
+        $from .= ' INNER JOIN ' . $db->prefix() . $source['table'] . ' as o ON o.rowid = cll.element_id';
+        $from .= ' INNER JOIN ' . $db->prefix() . 'actioncomm as a ON ';
+        $where = ' WHERE ' . reedcrm_call_list_get_lines_condition_sql($alias) . " AND cll.element_type = '" . $db->escape($elementType) . "' AND " . $eventCondition;
+
+        $queries[] = $select . $from . 'a.fk_project = o.' . $source['fk_project'] . $where;
+        if ($source['event_element'] !== '') {
+            $queries[] = $select . $from . "a.fk_element = o.rowid AND a.elementtype = '" . $db->escape($source['event_element']) . "'" . $where;
+        }
+    }
+
+    // GREATEST is NULL as soon as one of its values is: an empty string stands for no call
+    $calls = array_map(static function (string $query): string {
+        return 'COALESCE((' . $query . "), '')";
+    }, $queries);
+
+    return "NULLIF(GREATEST('', " . implode(', ', $calls) . "), '')";
+}
+
+/**
+ * Return what is to be shown of the last call of a call list: when, and who was called.
+ *
+ * The contact of the event, else the one the call list would show for the object called about (its opportunity
+ * contact first, see reedcrm_call_list_resolve_element_contact()).
+ *
+ * @param  DoliDB $db       Database handler
+ * @param  string $lastCall Value selected by reedcrm_call_list_get_last_call_sql()
+ * @return array            ['date' => timestamp, 'label' => of the event, 'name' => of the person called, 'company' => its third party,
+ *                          else the opportunity, 'url' => card of the object called about], empty without any call
+ */
+function reedcrm_call_list_get_last_call_details(DoliDB $db, string $lastCall): array
+{
+    $eventId = (int) substr((string) strrchr($lastCall, '|'), 1);
+    if ($eventId <= 0) {
+        return [];
+    }
+
+    $sql  = 'SELECT a.datep, a.label, a.fk_element, a.elementtype, a.fk_project, p.title as project_title, c.lastname, c.firstname, s.nom as soc_name';
+    $sql .= ' FROM ' . $db->prefix() . 'actioncomm as a';
+    $sql .= ' LEFT JOIN ' . $db->prefix() . 'projet as p ON p.rowid = a.fk_project';
+    $sql .= ' LEFT JOIN ' . $db->prefix() . 'societe as s ON s.rowid = COALESCE(a.fk_soc, p.fk_soc)';
+    $sql .= ' LEFT JOIN ' . $db->prefix() . 'socpeople as c ON c.rowid = COALESCE((SELECT MIN(r.fk_element) FROM ' . $db->prefix() . "actioncomm_resources as r WHERE r.fk_actioncomm = a.id AND r.element_type = 'socpeople'), a.fk_contact)";
+    $sql .= ' WHERE a.id = ' . $eventId;
+
+    $resql = $db->query($sql);
+    $event = $resql ? $db->fetch_object($resql) : null;
+    if (empty($event)) {
+        return [];
+    }
+
+    // Object called about: the one of the event, else its project
+    $sources     = reedcrm_call_list_get_line_sources();
+    $elementType = (int) $event->fk_project > 0 && isset($sources['project']) ? 'project' : '';
+    $elementId   = (int) $event->fk_project;
+    foreach ($sources as $sourceType => $source) {
+        if ($source['event_element'] !== '' && $source['event_element'] === $event->elementtype) {
+            $elementType = $sourceType;
+            $elementId   = (int) $event->fk_element;
+        }
+    }
+
+    $name    = trim($event->lastname . ' ' . $event->firstname);
+    $company = (string) $event->soc_name;
+    if ($elementType !== '' && ($name === '' || $company === '')) {
+        $resolved = reedcrm_call_list_resolve_element_contact($db, $elementType, $elementId);
+        if ($name === '') {
+            $name = trim($resolved['lastname'] . ' ' . $resolved['firstname']);
+        }
+        if ($company === '' && $resolved['socid'] > 0) {
+            $thirdparty = new Societe($db);
+            if ($thirdparty->fetch($resolved['socid']) > 0) {
+                $company = (string) $thirdparty->name;
+            }
+        }
+    }
+    if ($company === '') {
+        $company = (string) $event->project_title;
+    }
+    // A company called without any contact known is the one called
+    if ($name === '' || $name === $company) {
+        $name    = $company;
+        $company = '';
+    }
+
+    return [
+        'date'    => (int) $db->jdate($event->datep),
+        'label'   => (string) $event->label,
+        'name'    => $name,
+        'company' => $company,
+        'url'     => $elementType !== '' ? DOL_URL_ROOT . $sources[$elementType]['url'] . $elementId : '',
+    ];
+}
+
+/**
+ * Return the last call made about the object of each line, or about its project.
+ *
+ * What a call made is: see reedcrm_call_list_get_call_made_sql().
  *
  * @param  DoliDB $db      Database handler
  * @param  array  $origins Objects of the lines, indexed by line ID (see reedcrm_call_list_get_line_indicators())
@@ -1241,9 +1415,7 @@ function reedcrm_call_list_get_next_events(DoliDB $db, array $origins): array
  */
 function reedcrm_call_list_get_last_calls(DoliDB $db, array $origins): array
 {
-    $condition = "a.code = 'AC_TEL' AND (a.percent < 0 OR a.percent >= 100) AND a.datep <= '" . $db->idate(dol_now()) . "'";
-
-    return reedcrm_call_list_get_closest_events($db, $origins, $condition, 'DESC');
+    return reedcrm_call_list_get_closest_events($db, $origins, reedcrm_call_list_get_call_made_sql($db), 'DESC');
 }
 
 /**

@@ -930,6 +930,7 @@ CallListLineMovedTo = Moved to “%s”
 CallListLineAlreadyInList = Already in “%s”
 ErrorCallListLineTransfer = Could not copy or move this line
 CallListLastCall = Last call
+CallListNbLines = Number of lines
 CallListLineLastCall = Last call on %s
 
 # Relaunch widget (#873)
