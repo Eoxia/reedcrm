@@ -536,6 +536,11 @@ SRC_CUSTOMER = Inbound contact from a customer
 AddAssignOppStatus = Add an opportunity status
 SelectOppStatus = Select an opportunity status
 OppStatusAssignedTo = Opportunity status assigned to %s project(s)
+MassSetOpportunity = Set as opportunity
+MassSetOpportunityQuestion = Set the %s selected project(s) as opportunities? Those without a status yet start at the first one.
+MassSetOpportunityDone = %s project(s) set as opportunities
+MassSetOpportunityAlready = %s project(s) already set as opportunities
+MassSetOpportunityForbidden = You are not allowed to edit: %s
 ReloadOppPercent = Compute undefined opportunity probabilities
 
 # Task label
