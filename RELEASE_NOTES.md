@@ -4,6 +4,12 @@ Description : ReedCRM ajoute un **Pipeline** où les opportunités passent d'une
 
 **Cette version demande Saturne 23.13.0 ou supérieur.**
 
+## 🎬 La nouveauté en vidéo
+
+<a href="https://youtu.be/IqzinhVkgNk"><img src="https://raw.githubusercontent.com/nicolas-eoxia/easycrm/refs/heads/assets/release-23.5.0/video_poster_23.5.0.jpeg" alt="ReedCRM 23.5.0 en vidéo (65 s) : pipeline des opportunités, newsletters et rappels par e-mail"></a>
+
+*Cliquez sur l'image pour voir la vidéo sur YouTube (65 s).*
+
 ## Nouvelles fonctionnalités et innovations
 
 ### Pipeline des opportunités
@@ -78,6 +84,9 @@ Description : ReedCRM ajoute un **Pipeline** où les opportunités passent d'une
 * Sous le formulaire d'un événement passé (fiche pro, sa fenêtre sur les listes, application), les **relances encore à faire** de l'opportunité ou du tiers sont listées, y compris celles sans date : celles qu'on coche sont closes avec l'événement, et leur description nomme l'événement qui les a closes.
 * Le formulaire d'événement complet et le rappel direct ont les mêmes champs, la carte de l'opportunité et le rappel ; leurs fenêtres latérales se ressemblent et descendent jusqu'en bas de l'écran.
 * L'événement rapide de la fiche pro accepte **plusieurs contacts** ; le premier reste le contact principal.
+* La fenêtre « **Clôturer l'événement** » programme le rappel suivant avec les mêmes champs que l'événement complet : objet, type (appel, e-mail, rendez-vous, autre), raccourcis demain, 3 jours et 1 semaine, date, heure et utilisateur. Le rappel porte l'alerte du navigateur, et le délai réglé dans la configuration préremplit sa date. Le réglage « Choix du type de rappel » disparaît : le type se choisit toujours avec les boutons.
+
+<img src="https://raw.githubusercontent.com/nicolas-eoxia/easycrm/refs/heads/assets/release-23.5.0/evenement-cloture-rappel.png" width="45%" alt="Fenêtre Clôturer l'événement : nom Relancer le devis PR2612-0042, avancement 100 %, description, case Programmer un rappel cochée, puis l'objet du rappel, les types Appel, Email, RDV et Autre, les raccourcis Demain, Dans 3 jours et Dans 1 semaine, la date et l'heure, et l'utilisateur Camille Martin ; boutons Annuler et Clôturer">
 
 ### Ajout rapide
 
@@ -164,6 +173,8 @@ Description : ReedCRM ajoute un **Pipeline** où les opportunités passent d'une
 
 * En-tête de la fiche projet lisible entre 900 et 1 280 px de large : la carte Contact | Affaire ne coupe plus ses mots lettre par lettre.
 * Clôturer ou rouvrir une opportunité demande le droit de modifier le projet, comme sur la fiche projet de Dolibarr. Dans l'application, changer la probabilité choisit l'étape correspondante du dictionnaire (gagné et perdu restent à la clôture), et seul l'événement de cette modification est renommé.
+* Le téléphone et l'e-mail du contact d'une opportunité sont contrôlés avant d'être enregistrés, sur la fiche projet, dans la liste des opportunités et dans l'application : les lettres sont retirées du téléphone, un numéro incomplet ou un e-mail sans extension de domaine est refusé. Une ancienne valeur invalide n'empêche pas de modifier le reste.
+* Contact d'une opportunité : le champ vide dit s'il attend le nom ou le prénom, et le survol dans la liste passe en bleu, comme sur la fiche projet.
 * Fiche pro : les « + » contact et « + » projet créaient deux fiches.
 * Les raccourcis de date d'un rappel règlent la date de leur propre formulaire ; le bouton calendrier de la date se place contre l'heure.
 * Les pastilles de type du formulaire d'événement complet gardent leur style et leur ligne, même sans le thème moderne.
@@ -203,6 +214,14 @@ Description : ReedCRM ajoute un **Pipeline** où les opportunités passent d'une
 
 ## Comparaison des versions [23.4.0](https://github.com/Eoxia/reedcrm/compare/23.4.0...23.5.0) et 23.5.0
 
+* [#1459] [Assets] chore: rebuild reedcrm.min.css and reedcrm.min.js [`242bd7b0`](https://github.com/Eoxia/reedcrm/commit/242bd7b0)
+* [#1459] [SCSS] fix: contact of the opportunity list in blue when hovered, as on the project card [`7aa7c715`](https://github.com/Eoxia/reedcrm/commit/7aa7c715)
+* [#1459] [Projet] fix: phone and email of the contact checked before they are saved, wording of the name being typed [`b3cc9908`](https://github.com/Eoxia/reedcrm/commit/b3cc9908)
+* [#1458] [Assets] chore: rebuild reedcrm.min.js and reedcrm.min.css [`4bda1673`](https://github.com/Eoxia/reedcrm/commit/4bda1673)
+* [#1458] [Langs] feat: wording of the reminder box, unused keys of the quick close modal removed [`af3f9063`](https://github.com/Eoxia/reedcrm/commit/af3f9063)
+* [#1458] [SCSS] feat: same reminder fields in the quick close modal as in the event form [`00b0cd33`](https://github.com/Eoxia/reedcrm/commit/00b0cd33)
+* [#1458] [Todo] feat: set the reminder of the quick close modal with the fields of the event form [`bb234843`](https://github.com/Eoxia/reedcrm/commit/bb234843)
+* [#1458] [EventPro] feat: reminder fields usable outside the event form, same wording for its box [`0acd67c8`](https://github.com/Eoxia/reedcrm/commit/0acd67c8)
 * [#1453] [Projet] fix: callback of array_filter returning a bool, as PHPStan expects [`108b260a`](https://github.com/Eoxia/reedcrm/commit/108b260a)
 * [#1453] [Assets] chore: rebuild reedcrm.min.js and reedcrm.min.css [`b07d125a`](https://github.com/Eoxia/reedcrm/commit/b07d125a)
 * [#1453] [Langs] feat: tag criteria of the Pipeline [`7e49756a`](https://github.com/Eoxia/reedcrm/commit/7e49756a)
