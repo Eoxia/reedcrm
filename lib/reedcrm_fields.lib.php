@@ -48,7 +48,13 @@ function reedcrm_field_relaunch_commercial(array $parameters, CommonObject $obje
 }
 
 /**
- * Render the contact details field (name, email, phone).
+ * Render the contact details field as a business card: avatar (logo of the thirdparty or initials),
+ * name, email, phone and website, and the Email / Call / SMS actions.
+ *
+ * The values stay editable in place: the card keeps the .contact-inline-wrapper markup that
+ * contact_inline.js binds to (save via quickcreation.php?action=updateoppcontact, which posts the
+ * five values together: every span must stay in the card, even an empty one). The actions read the
+ * values when clicked (contact_card.js), so a number typed in place is called without a reload.
  *
  * @param  array        $parameters Hook parameters (key, context, ...)
  * @param  CommonObject $object     The object
@@ -56,7 +62,7 @@ function reedcrm_field_relaunch_commercial(array $parameters, CommonObject $obje
  */
 function reedcrm_field_contact_details(array $parameters, CommonObject $object): string
 {
-    global $user;
+    global $langs, $user;
 
     // Extrafield values live on the raw fetched row (setVarsFromFetchObj only fills $object->fields)
     $row = !empty($parameters['obj']) ? $parameters['obj'] : $object;
@@ -70,51 +76,315 @@ function reedcrm_field_contact_details(array $parameters, CommonObject $object):
     $canEdit = $user->hasRight('projet', 'creer');
     $id      = (int) $object->id;
 
-    // Reuse the contact_inline.js editor (intlTelInput phone, email/website validation, save via
-    // quickcreation.php?action=updateoppcontact) by rendering the .contact-inline-wrapper markup it
-    // binds to. When the user cannot write, render the same layout with plain (non-clickable) spans.
-    $span = function (string $field, string $value, string $placeholder, string $extraStyle = '') use ($canEdit) {
-        $display = $value !== '' ? dol_escape_htmltag($value) : $placeholder;
-        if ($canEdit) {
-            return '<span class="inline-edit-contact" data-field="' . $field . '" data-val="' . dol_escape_htmltag($value) . '" style="cursor:pointer; border-bottom:1px dashed #cbd5e0; padding-bottom:1px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; ' . $extraStyle . '">' . $display . '</span>';
-        }
-        return '<span style="overflow:hidden; text-overflow:ellipsis; white-space:nowrap; ' . $extraStyle . '">' . $display . '</span>';
+    $langs->load('companies');
+
+    // A read-only user gets the same spans, without the class the editor binds to: the actions still read data-val.
+    // The value shown may differ from the one edited (phone number grouped by pairs)
+    $span = function (string $field, string $value, string $placeholder, string $shown = '') use ($canEdit) {
+        $display = $value !== '' ? dol_escape_htmltag($shown !== '' ? $shown : $value) : '<span class="reedcrm-bizcard-placeholder">' . dol_escape_htmltag($placeholder) . '</span>';
+        $class   = 'reedcrm-bizcard-value' . ($canEdit ? ' inline-edit-contact' : '');
+        return '<span class="' . $class . '" data-field="' . $field . '" data-val="' . dol_escape_htmltag($value) . '">' . $display . '</span>';
     };
 
-    $wrapperAttr = $canEdit ? ' data-project-id="' . $id . '"' : '';
+    $thirdparty = reedcrm_load_list_thirdparties()[$id] ?? [];
+    $fullName   = trim($firstname . ' ' . $lastname);
+    $avatarName = $fullName !== '' ? $fullName : ($thirdparty['name'] ?? (string) $object->title);
 
-    $out  = '<div class="reedcrm-plist-coordonnees contact-inline-wrapper"' . $wrapperAttr . '>';
+    // Same frame as the relaunch widget of the next column: the two read as one family
+    $out  = '<div class="reedcrm-bizcard contact-inline-wrapper"' . ($canEdit ? ' data-project-id="' . $id . '"' : '') . '>';
 
-    $out .= '<div class="reedcrm-plist-coordonnees-box">';
-    $out .= '<div class="reedcrm-plist-coordonnees-name" style="display:flex; align-items:center; padding-left:8px;">';
-    $out .= '<i class="fas fa-address-book" style="color:#64748b; margin-right:4px; flex-shrink:0;"></i>';
-    $out .= $span('lastname', $lastname, 'Nom', 'margin-right:4px;');
-    $out .= $span('firstname', $firstname, 'Prénom', 'flex-grow:1;');
-    $out .= '</div>';
-
-    $out .= '<div class="reedcrm-plist-coordonnees-email" style="display:flex; align-items:center; padding-left:8px;">';
-    $out .= '<i class="fas fa-envelope" style="color:#64748b; margin-right:4px; flex-shrink:0;"></i>';
-    $out .= $span('email', $email, 'Email', 'flex-grow:1;');
-    $out .= '</div>';
-
-    $out .= '<div class="reedcrm-plist-coordonnees-website" style="display:flex; align-items:center; padding-left:8px;">';
-    $out .= '<i class="fas fa-globe" style="color:#64748b; margin-right:4px; flex-shrink:0;"></i>';
-    $out .= $span('website', $website, 'Site web', 'flex-grow:1;');
-    $out .= '</div>';
-    $out .= '</div>';
-
-    $out .= '<div class="reedcrm-plist-coordonnees-phone-wrapper" style="margin-left:auto; text-align:right;">';
-    $out .= $span('phone', $phone, 'Téléphone', 'font-size:13px; color:#2c3e50; margin-right:6px;');
-    if ($phone !== '') {
-        $out .= '<a href="tel:' . dol_escape_htmltag(preg_replace('/[^0-9+]/', '', $phone)) . '" title="Appeler" style="color:#64748b; text-decoration:none;"><i class="fas fa-phone-alt reedcrm-icon-hover" style="font-size:13px; transition:color 0.2s;"></i></a>';
+    // Avatar: the logo of the thirdparty, else the initials on a colour picked from the name
+    if (!empty($thirdparty['logo'])) {
+        $out .= '<div class="reedcrm-bizcard-avatar reedcrm-bizcard-avatar-logo" title="' . dol_escape_htmltag($thirdparty['name']) . '">';
+        $out .= '<img src="' . dol_escape_htmltag($thirdparty['logo']) . '" alt="" loading="lazy">';
+        $out .= '</div>';
     } else {
-        $out .= '<i class="fas fa-phone-alt" style="font-size:13px; color:#64748b;"></i>';
+        $out .= '<div class="reedcrm-bizcard-avatar reedcrm-bizcard-avatar-c' . (crc32(dol_strtolower($avatarName)) % 8) . '" aria-hidden="true">';
+        $out .= dol_escape_htmltag(reedcrm_contact_card_initials($avatarName));
+        $out .= '</div>';
+    }
+
+    $out .= '<div class="reedcrm-bizcard-body">';
+    $out .= '<div class="reedcrm-bizcard-name">' . $span('firstname', $firstname, $langs->transnoentities('Firstname')) . ' ' . $span('lastname', $lastname, $langs->transnoentities('Lastname')) . '</div>';
+    $out .= '<div class="reedcrm-bizcard-line"><span class="reedcrm-bizcard-item reedcrm-bizcard-email"><i class="fas fa-envelope"></i>' . $span('email', $email, $langs->transnoentities('Email')) . '</span></div>';
+    $out .= '<div class="reedcrm-bizcard-line">';
+    $out .= '<span class="reedcrm-bizcard-item reedcrm-bizcard-phone"><i class="fas fa-phone-alt"></i>' . $span('phone', $phone, $langs->transnoentities('Phone'), reedcrm_contact_card_phone($phone)) . '</span>';
+    // An empty website is not shown, its span stays: the inline editor saves the five values together
+    $out .= '<span class="reedcrm-bizcard-item reedcrm-bizcard-website' . ($website === '' ? ' is-empty' : '') . '"><i class="fas fa-globe"></i>' . $span('website', $website, $langs->transnoentities('ContactCardWebsite'), preg_replace('#^https?://(www\.)?#i', '', rtrim($website, '/'))) . '</span>';
+    $out .= '</div>';
+    $out .= '</div>';
+
+    // Email opens the email tab of the CardPro in the side modal (the mail is kept in the agenda of the opportunity),
+    // or a plain mailto for a user without the rights of the CardPro. The links are completed when clicked, from the
+    // values of the card
+    $mailModalUrl = '';
+    if ($user->hasRight('agenda', 'myactions', 'create') && $user->hasRight('reedcrm', 'eventpro', 'write')) {
+        $mailModalUrl = dol_buildpath('/reedcrm/view/procard.php', 1) . '?from_id=' . $id . '&from_type=project&modal=1&tab=email';
+    }
+    $actions = [
+        'email' => ['field' => 'email', 'icon' => 'fa-envelope',  'title' => 'ContactCardSendEmail', 'scheme' => 'mailto:'],
+        'call'  => ['field' => 'phone', 'icon' => 'fa-phone-alt', 'title' => 'ContactCardCall',      'scheme' => 'tel:'],
+        'sms'   => ['field' => 'phone', 'icon' => 'fa-comment-dots', 'title' => 'ContactCardSendSms', 'scheme' => 'sms:'],
+    ];
+    $values = ['email' => $email, 'phone' => $phone];
+
+    $out .= '<div class="reedcrm-bizcard-actions">';
+    foreach ($actions as $actionKey => $action) {
+        $value  = $values[$action['field']];
+        $target = $action['field'] === 'phone' ? preg_replace('/[^0-9+]/', '', $value) : $value;
+        $out   .= '<a class="reedcrm-bizcard-action reedcrm-bizcard-action-' . $actionKey . ($value === '' ? ' is-empty' : '') . '"';
+        $out   .= ' href="' . ($value !== '' ? dol_escape_htmltag($action['scheme'] . $target) : '#') . '"';
+        $out   .= ' data-action="' . $actionKey . '" data-field="' . $action['field'] . '" data-scheme="' . $action['scheme'] . '"';
+        if ($actionKey === 'email' && $mailModalUrl !== '') {
+            $out .= ' data-project-id="' . $id . '" data-modal-url="' . dol_escape_htmltag($mailModalUrl) . '"';
+        }
+        $title      = $langs->transnoentities($action['title']);
+        $emptyTitle = $langs->transnoentities($action['field'] === 'email' ? 'ContactCardNoEmail' : 'ContactCardNoPhone');
+        $out .= ' title="' . dol_escape_htmltag($value === '' ? $emptyTitle : $title) . '"';
+        $out .= ' data-title="' . dol_escape_htmltag($title) . '" data-empty-title="' . dol_escape_htmltag($emptyTitle) . '">';
+        $out .= '<i class="fas ' . $action['icon'] . '"></i>';
+        $out .= '</a>';
     }
     $out .= '</div>';
 
     $out .= '</div>';
 
     return $out;
+}
+
+/**
+ * Phone number of the business card, grouped to be read at a glance: by pairs for a French number
+ * (06 12 34 56 78, +33 6 12 34 56 78), unchanged otherwise.
+ *
+ * @param  string $phone Phone number as typed
+ * @return string        Phone number to show
+ */
+function reedcrm_contact_card_phone(string $phone): string
+{
+    $digits = preg_replace('/[^0-9+]/', '', $phone);
+    if (preg_match('/^0[1-9][0-9]{8}$/', $digits)) {
+        return trim(chunk_split($digits, 2, ' '));
+    }
+    if (preg_match('/^\+33([1-9])([0-9]{8})$/', $digits, $matches)) {
+        return '+33 ' . $matches[1] . ' ' . trim(chunk_split($matches[2], 2, ' '));
+    }
+
+    return $phone;
+}
+
+/**
+ * Initials of a name for the avatar of the business card: the first letter of its first two words.
+ *
+ * @param  string $name Name of the contact, of the thirdparty or title of the opportunity
+ * @return string       One or two capital letters, "?" for an empty name
+ */
+function reedcrm_contact_card_initials(string $name): string
+{
+    $words    = preg_split('/[\s\-\']+/u', trim($name), -1, PREG_SPLIT_NO_EMPTY);
+    $initials = '';
+    foreach (array_slice($words ?: [], 0, 2) as $word) {
+        $initials .= dol_strtoupper(dol_substr($word, 0, 1));
+    }
+
+    return $initials !== '' ? $initials : '?';
+}
+
+/**
+ * Load, for a whole page of the opportunity list, the thirdparty of each project: its name and the url of its logo.
+ *
+ * @return array Thirdparty (name, logo url or '') indexed by project id
+ */
+function reedcrm_load_list_thirdparties(): array
+{
+    global $conf, $db;
+
+    if (isset($conf->cache['reedcrmListThirdparties'])) {
+        return $conf->cache['reedcrmListThirdparties'];
+    }
+
+    $thirdparties = [];
+    $projectIds   = reedcrm_load_list_page_ids();
+    if (!empty($projectIds)) {
+        require_once DOL_DOCUMENT_ROOT . '/core/lib/images.lib.php';
+
+        $sql  = 'SELECT p.rowid AS project_id, s.rowid AS socid, s.nom, s.logo, s.entity';
+        $sql .= ' FROM ' . MAIN_DB_PREFIX . 'projet AS p';
+        $sql .= ' INNER JOIN ' . MAIN_DB_PREFIX . 'societe AS s ON s.rowid = p.fk_soc';
+        $sql .= ' WHERE p.rowid IN (' . $db->sanitize(implode(',', $projectIds)) . ')';
+        $resql = $db->query($sql);
+        if ($resql) {
+            while ($obj = $db->fetch_object($resql)) {
+                $logoUrl = '';
+                if (!empty($obj->logo)) {
+                    $logoDir = ($conf->societe->multidir_output[(int) $obj->entity] ?? $conf->societe->dir_output) . '/' . ((int) $obj->socid) . '/logos/';
+                    // The small thumbnail when the upload made it, else the logo itself
+                    foreach (['thumbs/' . getImageFileNameForSize($obj->logo, '_small'), $obj->logo] as $logoFile) {
+                        if (is_file($logoDir . $logoFile)) {
+                            $logoUrl = DOL_URL_ROOT . '/viewimage.php?modulepart=societe&entity=' . ((int) $obj->entity) . '&file=' . urlencode(((int) $obj->socid) . '/logos/' . $logoFile);
+                            break;
+                        }
+                    }
+                }
+                $thirdparties[(int) $obj->project_id] = ['name' => (string) $obj->nom, 'logo' => $logoUrl];
+            }
+            $db->free($resql);
+        }
+    }
+
+    $conf->cache['reedcrmListThirdparties'] = $thirdparties;
+
+    return $thirdparties;
+}
+
+/**
+ * Render the map field: where the opportunity is, as a thumbnail of the map centred on it, which opens
+ * the map of ReedCRM on the project.
+ *
+ * The place is the geolocation of the address contact (PROJECTADDRESS) of the project, the one the map
+ * page shows. The thumbnail is made of the OpenStreetMap tiles the map page already loads: no library.
+ *
+ * @param  array        $parameters Hook parameters (key, context, ...)
+ * @param  CommonObject $object     The object
+ * @return string                   HTML output
+ */
+function reedcrm_field_map(array $parameters, CommonObject $object): string
+{
+    global $langs;
+
+    $place  = reedcrm_load_list_geolocations()[(int) $object->id] ?? [];
+    $town   = trim(($place['zip'] ?? '') . ' ' . ($place['town'] ?? ''));
+    $mapUrl = dol_buildpath('/reedcrm/view/map.php', 1) . '?from_id=' . ((int) $object->id) . '&from_type=project';
+
+    if (empty($place['geolocated'])) {
+        // Never an empty string: the list would fall back on its generic rendering of a field that does not exist
+        $label = $town !== '' ? $langs->transnoentities('MapNotGeolocated') : $langs->transnoentities('MapNoAddress');
+        $out   = '<div class="reedcrm-plist-map reedcrm-plist-map-empty" title="' . dol_escape_htmltag($label) . '">';
+        $out  .= '<i class="fas fa-map-marker-alt"></i>';
+        $out  .= '<span class="reedcrm-plist-map-label">' . dol_escape_htmltag($town !== '' ? $town : $label) . '</span>';
+        $out  .= '</div>';
+        return $out;
+    }
+
+    $thumbnail = reedcrm_map_thumbnail_tiles((float) $place['latitude'], (float) $place['longitude']);
+    $title     = ($town !== '' ? $town . ' - ' : '') . $langs->transnoentities('MapShowOnMap') . ' (© OpenStreetMap)';
+    $out       = '<a class="reedcrm-plist-map reedcrm-plist-map-sx' . $thumbnail['stepX'] . ' reedcrm-plist-map-sy' . $thumbnail['stepY'] . '" href="' . dol_escape_htmltag($mapUrl) . '" title="' . dol_escape_htmltag($title) . '">';
+    foreach ($thumbnail['tiles'] as $tile) {
+        $out .= '<img class="reedcrm-plist-map-tile reedcrm-plist-map-tile-' . $tile['slot'] . '" src="' . dol_escape_htmltag($tile['url']) . '" alt="" loading="lazy" referrerpolicy="strict-origin-when-cross-origin">';
+    }
+    $out .= '<i class="fas fa-map-marker-alt reedcrm-plist-map-pin"></i>';
+    if ($town !== '') {
+        $out .= '<span class="reedcrm-plist-map-label">' . dol_escape_htmltag($place['town'] ?? $town) . '</span>';
+    }
+    $out .= '</a>';
+
+    return $out;
+}
+
+/**
+ * Tiles of the map thumbnail: the tile that holds the point, shifted so that the point falls in the middle of the
+ * thumbnail, and the neighbours that fill the rest. The thumbnail is 96 x 66 px (the height of the Coordonnées
+ * block): with the point at most 48 px from a side, it spans at most 2 x 2 tiles. Each tile goes in one of the
+ * 9 slots of a 3 x 3 grid, and the whole grid is shifted by the position of the point in its tile, rounded to
+ * 16 px: both are CSS classes (no inline style), the slot on the tile and the shift on the thumbnail.
+ *
+ * @param  float $latitude  Latitude (WGS 84)
+ * @param  float $longitude Longitude (WGS 84)
+ * @return array            stepX and stepY (0 to 15, the shift), tiles (url, slot "c<column>r<row>")
+ */
+function reedcrm_map_thumbnail_tiles(float $latitude, float $longitude): array
+{
+    $zoom  = 14;
+    $count = 2 ** $zoom;
+    $x     = ($longitude + 180) / 360 * $count;
+    $latitudeRad = deg2rad(max(-85.0511, min(85.0511, $latitude)));
+    $y     = (1 - log(tan($latitudeRad) + 1 / cos($latitudeRad)) / M_PI) / 2 * $count;
+
+    $tileX = (int) floor($x);
+    $tileY = (int) floor($y);
+    // Position of the point in its tile, in steps of 16 px (0 to 15)
+    $stepX = min(15, (int) floor(($x - $tileX) * 16));
+    $stepY = min(15, (int) floor(($y - $tileY) * 16));
+    $pointX = $stepX * 16 + 8;
+    $pointY = $stepY * 16 + 8;
+
+    $tiles = [];
+    foreach ([-1, 0, 1] as $dx) {
+        foreach ([-1, 0, 1] as $dy) {
+            // Left and top of the tile in the thumbnail, whose middle is the point
+            $left = 48 - $pointX + $dx * 256;
+            $top  = 33 - $pointY + $dy * 256;
+            if ($left >= 96 || $left + 256 <= 0 || $top >= 66 || $top + 256 <= 0) {
+                continue;
+            }
+            $tiles[] = [
+                'url'  => 'https://tile.openstreetmap.org/' . $zoom . '/' . (($tileX + $dx + $count) % $count) . '/' . ($tileY + $dy) . '.png',
+                'slot' => 'c' . ($dx + 1) . 'r' . ($dy + 1),
+            ];
+        }
+    }
+
+    return ['stepX' => $stepX, 'stepY' => $stepY, 'tiles' => $tiles];
+}
+
+/**
+ * Load, for a whole page of the opportunity list, the address contact (PROJECTADDRESS) of each project and its
+ * geolocation. A project with several addresses shows the last one added.
+ *
+ * @return array Place (zip, town, latitude, longitude, geolocated) indexed by project id
+ */
+function reedcrm_load_list_geolocations(): array
+{
+    global $conf, $db;
+
+    if (isset($conf->cache['reedcrmListGeolocations'])) {
+        return $conf->cache['reedcrmListGeolocations'];
+    }
+
+    $places     = [];
+    $projectIds = reedcrm_load_list_page_ids();
+    if (!empty($projectIds)) {
+        $sql  = 'SELECT ec.element_id AS project_id, sp.zip, sp.town, g.latitude, g.longitude';
+        $sql .= ' FROM ' . MAIN_DB_PREFIX . 'element_contact AS ec';
+        $sql .= ' INNER JOIN ' . MAIN_DB_PREFIX . "c_type_contact AS ct ON ct.rowid = ec.fk_c_type_contact AND ct.element = 'project' AND ct.code = 'PROJECTADDRESS'";
+        $sql .= ' INNER JOIN ' . MAIN_DB_PREFIX . 'socpeople AS sp ON sp.rowid = ec.fk_socpeople';
+        $sql .= ' LEFT JOIN ' . MAIN_DB_PREFIX . "element_geolocation AS g ON g.fk_element = sp.rowid AND g.element_type = 'contact'";
+        $sql .= ' WHERE ec.element_id IN (' . $db->sanitize(implode(',', $projectIds)) . ')';
+        $sql .= ' ORDER BY ec.rowid ASC';
+        $resql = $db->query($sql);
+        if ($resql) {
+            while ($obj = $db->fetch_object($resql)) {
+                // (0, 0) is an address not geolocated; west of Greenwich the longitude is negative
+                $geolocated = $obj->latitude !== null && ((float) $obj->latitude != 0 || (float) $obj->longitude != 0);
+                $place      = ['zip' => (string) $obj->zip, 'town' => (string) $obj->town, 'latitude' => (float) $obj->latitude, 'longitude' => (float) $obj->longitude, 'geolocated' => $geolocated];
+                // The last address added wins, unless it is not geolocated and an earlier one is
+                if (!isset($places[(int) $obj->project_id]) || $geolocated || empty($places[(int) $obj->project_id]['geolocated'])) {
+                    $places[(int) $obj->project_id] = $place;
+                }
+            }
+            $db->free($resql);
+        }
+    }
+
+    $conf->cache['reedcrmListGeolocations'] = $places;
+
+    return $places;
+}
+
+/**
+ * Render the description field: the description of the opportunity, cut after three lines, the whole of it in
+ * the tooltip.
+ *
+ * @param  array        $parameters Hook parameters (key, context, ...)
+ * @param  CommonObject $object     The object
+ * @return string                   HTML output
+ */
+function reedcrm_field_description(array $parameters, CommonObject $object): string
+{
+    $row         = !empty($parameters['obj']) ? $parameters['obj'] : $object;
+    $description = trim(dol_string_nohtmltag((string) ($row->description ?? $object->description ?? ''), 1));
+
+    // Never an empty string: the list would fall back on its generic rendering
+    return '<div class="reedcrm-plist-description" title="' . dol_escape_htmltag($description) . '">' . dol_nl2br(dol_escape_htmltag($description)) . '</div>';
 }
 
 /**

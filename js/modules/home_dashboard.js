@@ -52,16 +52,16 @@ window.reedcrm.homeDashboard.event = function () {
 };
 
 /**
- * Show the revenue of the hovered month, next to the same month one year earlier
+ * Show the revenue of the hovered month or day, next to the same one of the comparison period
  *
  * @returns {void}
  */
 window.reedcrm.homeDashboard.showTooltip = function () {
-  const hit     = $(this);
-  const plot    = hit.closest('.reedcrm-home-chart__plot');
-  const tooltip = plot.find('.reedcrm-home-chart__tooltip');
-  const nbMonth = plot.find('.reedcrm-home-chart__hit').length;
-  const index   = parseInt(hit.data('index'), 10);
+  const hit       = $(this);
+  const plot      = hit.closest('.reedcrm-home-chart__plot');
+  const tooltip   = plot.find('.reedcrm-home-chart__tooltip');
+  const nbBuckets = plot.find('.reedcrm-home-chart__hit').length;
+  const index     = parseInt(hit.data('index'), 10);
 
   plot.find('.reedcrm-home-chart__hit').removeClass('is-hovered');
   hit.addClass('is-hovered');
@@ -73,13 +73,17 @@ window.reedcrm.homeDashboard.showTooltip = function () {
   };
 
   tooltip.empty()
-    .append($('<strong>').text(hit.data('month') + (hit.data('evolution') ? ' · ' + hit.data('evolution') : '')))
-    .append(row(hit.data('title'), hit.data('current'), ''))
-    .append(row(hit.data('previous-title'), hit.data('previous'), 'reedcrm-home-chart__tooltip-key--previous'));
+    .append($('<strong>').text(hit.data('heading') + (hit.data('evolution') ? ' · ' + hit.data('evolution') : '')))
+    .append(row(hit.data('title'), hit.data('current'), ''));
 
-  // The tooltip sits over the middle of its month, kept inside the plot at both ends
+  // The 31st of a month has no match in a shorter previous month
+  if (hit.data('previous-title')) {
+    tooltip.append(row(hit.data('previous-title'), hit.data('previous'), 'reedcrm-home-chart__tooltip-key--previous'));
+  }
+
+  // The tooltip sits over the middle of its month or day, kept inside the plot at both ends
   const plotWidth = plot.width();
-  const center    = (index + 0.5) / nbMonth * plotWidth;
+  const center    = (index + 0.5) / nbBuckets * plotWidth;
   const half      = tooltip.outerWidth() / 2 || 90;
   tooltip.css('left', Math.min(Math.max(center, half), plotWidth - half) + 'px');
   tooltip.prop('hidden', false);

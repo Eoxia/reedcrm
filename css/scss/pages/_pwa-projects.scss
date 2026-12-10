@@ -38,3 +38,30 @@
         }
     }
 }
+
+/* Project card of the App (core/tpl/frontend/reedcrm_opportunities_list_frontend.tpl.php, also shown on
+   quickcreation.php): photo and voice buttons on the right of the label and contact lines, not on a row of their own */
+.pwa-card .pwa-card-body {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 6px;
+
+    .pwa-card-row2 {
+        flex: 1;
+        min-width: 0;
+        margin-bottom: 0;
+    }
+
+    .pwa-card-media-row {
+        flex-shrink: 0;
+        margin-bottom: 0;
+    }
+
+    /* On a phone the buttons would leave the label a few characters: they go back under it, on the right */
+    @media (max-width: 600px) {
+        flex-direction: column;
+        align-items: stretch;
+        gap: 6px;
+    }
+}

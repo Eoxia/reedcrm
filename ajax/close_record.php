@@ -42,7 +42,14 @@ $db->begin();
 if ($type === 'projet' || $type === 'project') {
     $object = new Project($db);
     if ($object->fetch($id) > 0) {
-        
+        // Same rule as the project card of Dolibarr: without "Create/modify all projects", only a public project or
+        // one the user is a contact of
+        if ($object->restrictedProjectArea($user, 'write') <= 0) {
+            $db->rollback();
+            echo json_encode(['error' => $langs->transnoentities('NotEnoughPermissions')]);
+            exit;
+        }
+
         if ($action === 'reopen') {
             // Drop the old closure events so the timeline stays clean
             $sqlDel = "SELECT a.id FROM " . MAIN_DB_PREFIX . "actioncomm as a ";

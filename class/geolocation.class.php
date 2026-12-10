@@ -221,7 +221,39 @@ class Geolocation extends SaturneObject
     }
 
     /**
+     * Replace the address of a contact by an address typed as a whole (street, zip and town in one text)
+     *
+     * The address forms of ReedCRM take one free text, kept in the street of the contact. When that text changes, the
+     * zip, town and country of the contact describe the former address: they are emptied, so that getDataFromOSM()
+     * searches the new text alone and completes them from the place found
+     *
+     * @param  Object $contact Contact whose address is replaced
+     * @param  string $address Address typed
+     * @return void
+     */
+    public static function setTypedAddress($contact, string $address): void
+    {
+        $normalize = function ($text) {
+            return dol_strtolower(trim(preg_replace('/\s+/u', ' ', (string) $text)));
+        };
+
+        if ($normalize($contact->address) !== $normalize($address)) {
+            $contact->zip          = '';
+            $contact->town         = '';
+            $contact->state_id     = 0;
+            $contact->country_id   = 0;
+            $contact->country_code = '';
+        }
+        $contact->address = $address;
+    }
+
+    /**
      * Get data from OpenStreetMap API with an address
+     *
+     * The whole address of the contact is searched: its street, with its zip, town and country when they are filled
+     * (a contact of the native card keeps them in their own fields, the street alone may be found in another country).
+     * Only the zip, town and country left empty are completed from the place found, an address typed by the user is
+     * never replaced
      *
      * @param  Object $contact Object contact/address to get the geolocation from
      * @return array           Empty array if KO, filled if OK
@@ -230,8 +262,26 @@ class Geolocation extends SaturneObject
     {
         global $langs, $user;
 
-        $parameters = (dol_strlen($contact->address) > 0 ? $contact->address : '');
-        $parameters = urlencode($parameters);
+        require_once DOL_DOCUMENT_ROOT . '/core/lib/company.lib.php';
+
+        $street = trim(preg_replace('/\s*[\r\n]+\s*/', ', ', (string) $contact->address));
+        $search = dol_strlen($street) > 0 ? [$street] : [];
+        foreach ([(string) $contact->zip, (string) $contact->town] as $part) {
+            $part = trim($part);
+            // An address typed as a whole already holds its zip and town
+            if (dol_strlen($part) > 0 && stripos($street, $part) === false) {
+                $search[] = $part;
+            }
+        }
+        $parameters = urlencode(implode(', ', $search));
+
+        $countryCode = (string) ($contact->country_code ?? '');
+        if (empty($countryCode) && !empty($contact->country_id)) {
+            $countryCode = (string) getCountry((int) $contact->country_id, '2');
+        }
+        if (preg_match('/^[A-Z]{2}$/i', $countryCode)) {
+            $parameters .= '&countrycodes=' . dol_strtolower($countryCode);
+        }
 
         $url = 'https://nominatim.openstreetmap.org/search?q=' . $parameters . '&format=json&polygon=1&addressdetails=1';
         $referer = (!empty($_SERVER['HTTP_HOST']) ? 'https://' . $_SERVER['HTTP_HOST'] : DOL_MAIN_URL_ROOT);
@@ -261,19 +311,25 @@ class Geolocation extends SaturneObject
 
         if (is_array($data) && !empty($data)) {
             $address = $data[0];
-            if (!empty($address->address->postcode)) {
+            $completed = false;
+            if (dol_strlen(trim((string) $contact->zip)) == 0 && !empty($address->address->postcode)) {
                 $contact->zip = strval($address->address->postcode);
+                $completed    = true;
             }
-            if (!empty($address->address->city)) {
+            if (dol_strlen(trim((string) $contact->town)) == 0 && !empty($address->address->city)) {
                 $contact->town = $address->address->city;
+                $completed     = true;
             }
-            if (!empty($address->address->country_code)) {
+            if (empty($contact->country_id) && !empty($address->address->country_code)) {
                 $countryID = getCountry(dol_strtoupper($address->address->country_code),3);
                 if ($countryID > 0) {
                     $contact->country_id = $countryID;
+                    $completed           = true;
                 }
             }
-            $contact->update($contact->id, $user);
+            if ($completed && $contact->id > 0) {
+                $contact->update($contact->id, $user);
+            }
 
             return $data;
         } else {

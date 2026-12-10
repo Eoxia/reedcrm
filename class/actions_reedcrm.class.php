@@ -62,6 +62,12 @@ class ActionsReedcrm
     private static bool $listCssLoaded = false;
 
     /**
+     * @var array<int,array{ref:string,subject:string}> Open tickets shown by the ticket list, by ID : their status badge opens the
+     *                                                  quick close modal (#1287). Static for the same reason as above
+     */
+    private static array $ticketQuickCloseLines = [];
+
+    /**
      * Constructor
      *
      * @param DoliDB $db Database handler
@@ -90,6 +96,26 @@ class ActionsReedcrm
         $contexts = preg_replace('/_saturne$/', '', explode(':', $parameters['context'] ?? ''));
 
         return count(array_intersect($contexts, $names)) > 0;
+    }
+
+    /**
+     * Whether the page is the native ticket list (alone, or the Tickets tab of a third party or of a project), shown as a
+     * table to a user allowed to close tickets : the status badge of an open ticket then opens the quick close modal (#1287)
+     *
+     * @param  array $parameters Hook metadatas (context, etc...)
+     * @return bool              True when the open tickets of the list can be closed from it
+     */
+    protected function isTicketQuickCloseList(array $parameters): bool
+    {
+        global $user;
+
+        if (!$this->isContext($parameters, ['ticketlist', 'thirdpartyticket', 'projectticket']) || GETPOST('mode', 'alpha') === 'kanban') {
+            return false;
+        }
+
+        require_once __DIR__ . '/../lib/reedcrm_ticket_quick_close.lib.php';
+
+        return reedcrm_ticket_user_can_close($user);
     }
 
     /**
@@ -337,9 +363,49 @@ class ActionsReedcrm
                     $this->resprints = $out;
                 }
             }
+
+            // Latest newsletters received by the third party, beside its latest objects
+            $this->resprints .= $this->getNewsletterReceivedBlock($object);
         }
 
         return 0; // or return 1 to replace standard code
+    }
+
+    /**
+     * Block "Latest newsletters" of the commercial card of a third party: its last mails, a link to its "Newsletters"
+     * tab. Nothing without the right to read the newsletters or without any mail
+     *
+     * @param  CommonObject $object Third party
+     * @return string               HTML
+     */
+    protected function getNewsletterReceivedBlock(CommonObject $object): string
+    {
+        global $langs, $user;
+
+        if (!isModEnabled('reedcrm') || !$user->hasRight('reedcrm', 'newsletter', 'read') || empty($object->id)) {
+            return '';
+        }
+
+        require_once __DIR__ . '/reedcrmnewsletter.class.php';
+        require_once __DIR__ . '/../lib/reedcrm_newsletter.lib.php';
+        $langs->load('reedcrm@reedcrm');
+
+        $isThirdparty  = true;
+        $received      = reedcrm_newsletter_fetch_received($this->db, 'thirdparty', (int) $object->id, 5);
+        $receivedCount = reedcrm_newsletter_count_received($this->db, 'thirdparty', (int) $object->id);
+        if ($receivedCount === 0) {
+            return '';
+        }
+        $subscription         = null;
+        $unsubscribedContacts = [];
+        $permissiontoadd      = $user->hasRight('reedcrm', 'newsletter', 'write');
+        $pageUrl              = dol_buildpath('/reedcrm/view/newsletter/newsletter_received.php', 1) . '?socid=' . ((int) $object->id);
+        $compact              = true;
+
+        ob_start();
+        require __DIR__ . '/../core/tpl/newsletter/newsletter_received.tpl.php';
+
+        return (string) ob_get_clean();
     }
 
     /**
@@ -418,7 +484,7 @@ class ActionsReedcrm
         $reedcrmChainDocs = reedcrm_get_pwa_projects_documents([$object->id]);
         $chainBarDocs     = $reedcrmChainDocs[$object->id] ?? [];
 
-        print reedcrm_chain_bar_styles();
+        print reedcrm_chain_bar_assets();
         include __DIR__ . '/../core/tpl/frontend/reedcrm_opportunity_chain_bar.tpl.php';
 
         return 0;
@@ -473,7 +539,7 @@ class ActionsReedcrm
         $json = json_encode($descriptions, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT);
         print "\n" . '<script type="application/json" id="reedcrm-linedesc-data">' . $json . '</script>' . "\n";
         require_once __DIR__ . '/../lib/reedcrm_function.lib.php';
-        print '<script src="' . reedcrm_asset_full_url('/reedcrm/js/reedcrm_line_description.js') . '"></script>' . "\n";
+        print '<script src="' . saturne_asset_full_url('/reedcrm/js/reedcrm_line_description.js') . '"></script>' . "\n";
     }
 
     /**
@@ -541,6 +607,18 @@ class ActionsReedcrm
             } else {
                 $langs->load('reedcrm@reedcrm');
                 setEventMessages($langs->trans('PropalModelNotFound'), [], 'warnings');
+            }
+        }
+
+        // Creation form of a proposal: its origin is the one of the opportunity, otherwise of the third party (#1352).
+        // The core only fills the field from the request, the default is passed to it that way
+        if ($this->isContext($parameters, ['propalcard']) && $action == 'create' && !GETPOSTISSET('demand_reason_id')) {
+            require_once __DIR__ . '/../lib/reedcrm_origin.lib.php';
+
+            $projectId     = GETPOSTINT('projectid') > 0 ? GETPOSTINT('projectid') : (GETPOST('origin', 'aZ09') == 'project' ? GETPOSTINT('originid') : 0);
+            $defaultOrigin = reedcrm_origin_get_default($this->db, $projectId, GETPOSTINT('socid'));
+            if ($defaultOrigin > 0) {
+                $_GET['demand_reason_id'] = $defaultOrigin;
             }
         }
 
@@ -675,7 +753,7 @@ class ActionsReedcrm
     {
         global $conf, $db, $form, $langs, $object, $user;
 
-        // reedcrm_asset_full_url() for the assets printed below: without a version, the browser keeps serving the previous release
+        // saturne_asset_full_url() for the assets printed below: without a version, the browser keeps serving the previous release
         require_once __DIR__ . '/../lib/reedcrm_function.lib.php';
 
         if (empty($conf->global->REEDCRM_CALL_NOTIFICATIONS_DISABLED) && !empty($user->id)) {
@@ -700,7 +778,7 @@ class ActionsReedcrm
             </div>
             <?php
             // Load call notifications module (dev mode - load directly until gulp build)
-            $callNotifJs = reedcrm_asset_full_url('/reedcrm/js/modules/call_notifications.js');
+            $callNotifJs = saturne_asset_full_url('/reedcrm/js/modules/call_notifications.js');
             if (!empty($callNotifJs)) { ?>
                 <script type="text/javascript" src="<?= dol_escape_htmltag($callNotifJs) ?>"></script>
             <?php }
@@ -763,8 +841,8 @@ class ActionsReedcrm
                 <?php
 
                 // Inject CSS for the eventpro side modal
-                $reedcrmMainCssPath = reedcrm_asset_full_url('/reedcrm/css/reedcrm.min.css');
-                $reedcrmCssPath = reedcrm_asset_full_url('/reedcrm/css/temp-framework.css');
+                $reedcrmMainCssPath = saturne_asset_full_url('/reedcrm/css/reedcrm.min.css');
+                $reedcrmCssPath = saturne_asset_full_url('/reedcrm/css/temp-framework.css');
                 print '<link href="' . $reedcrmMainCssPath . '" rel="stylesheet">';
                 print '<link href="' . $reedcrmCssPath . '" rel="stylesheet">';
 
@@ -773,7 +851,7 @@ class ActionsReedcrm
                 <script>
                     // Always load eventpro.js module (overrides minified version with latest changes)
                     var script = document.createElement('script');
-                    script.src = '<?php echo reedcrm_asset_full_url('/reedcrm/js/modules/eventpro.js'); ?>';
+                    script.src = '<?php echo saturne_asset_full_url('/reedcrm/js/modules/eventpro.js'); ?>';
                     script.onload = function() {
                         if (window.reedcrm && window.reedcrm.eventpro && window.reedcrm.eventpro.init) {
                             window.reedcrm.eventpro.init();
@@ -835,19 +913,19 @@ class ActionsReedcrm
         if ($this->isContext($parameters, ['invoicelist', 'invoicereclist', 'thirdpartylist', 'projectlist', 'propallist'])) {
             // The project and proposal lists already have their stylesheets in the page header, see addHtmlHeader
             if (!self::$listCssLoaded) {
-                $cssPath = reedcrm_asset_full_url('/saturne/css/saturne.min.css');
+                $cssPath = saturne_asset_full_url('/saturne/css/saturne.min.css');
                 print '<link href="' . $cssPath . '" rel="stylesheet">';
             }
             // Load reedcrm modal CSS and JS for projectlist and propallist
             if ($this->isContext($parameters, ['projectlist', 'propallist'])) {
                 global $langs;
                 if (!self::$listCssLoaded) {
-                    $reedcrmMainCssPath = reedcrm_asset_full_url('/reedcrm/css/reedcrm.min.css');
+                    $reedcrmMainCssPath = saturne_asset_full_url('/reedcrm/css/reedcrm.min.css');
                     print '<link href="' . $reedcrmMainCssPath . '" rel="stylesheet">';
-                    $reedcrmCssPath = reedcrm_asset_full_url('/reedcrm/css/temp-framework.css');
+                    $reedcrmCssPath = saturne_asset_full_url('/reedcrm/css/temp-framework.css');
                     print '<link href="' . $reedcrmCssPath . '" rel="stylesheet">';
                 }
-                $jsPath = reedcrm_asset_full_url('/saturne/js/saturne.min.js');
+                $jsPath = saturne_asset_full_url('/saturne/js/saturne.min.js');
                 print '<script src="' . $jsPath . '"></script>';
 
                 // Single modal for all projects
@@ -857,7 +935,7 @@ class ActionsReedcrm
                     jQuery(document).ready(function () {
                         // Load eventpro.js after DOM ready to ensure it overrides reedcrm.min.js definitions
                         var epScript = document.createElement('script');
-                        epScript.src = '<?php echo reedcrm_asset_full_url('/reedcrm/js/modules/eventpro.js'); ?>';
+                        epScript.src = '<?php echo saturne_asset_full_url('/reedcrm/js/modules/eventpro.js'); ?>';
                         epScript.onload = function() {
                             if (window.reedcrm && window.reedcrm.eventpro && window.reedcrm.eventpro.init) {
                                 window.reedcrm.eventpro.init();
@@ -885,7 +963,7 @@ class ActionsReedcrm
         }
 
         if ($this->isContext($parameters, ['invoicecard', 'invoicereccard', 'thirdpartycomm', 'thirdpartycard'])) {
-            $cssPath = reedcrm_asset_full_url('/saturne/css/saturne.min.css');
+            $cssPath = saturne_asset_full_url('/saturne/css/saturne.min.css');
             print '<link href="' . $cssPath . '" rel="stylesheet">';
 
             $jQueryElement = '.' . $object->element . '_extras_notation_' . $object->element . '_contact';
@@ -1304,11 +1382,45 @@ class ActionsReedcrm
             require __DIR__ . '/../core/tpl/reedcrm_card_empty_fields_toggle.tpl.php';
         }
 
+        // Quick note (#638): on the card of a third party, a contact, a project, a proposal, an order, an invoice, a
+        // contract, an intervention, a ticket or a call list, its Notes tab opens a panel that reads the notes and adds
+        // a dated line to them, without leaving the card. Not on the creation and edition forms.
+        if (strpos($parameters['context'], 'globalcard') !== false && !empty($user->id) && is_object($object) && !empty($object->id)
+            && !in_array(GETPOST('action', 'aZ09'), ['create', 'edit'], true)) {
+            require_once __DIR__ . '/../lib/reedcrm_quicknote.lib.php';
+            if (isset(reedcrm_quicknote_elements()[$object->element])) {
+                $langs->load('reedcrm@reedcrm');
+                require __DIR__ . '/../core/tpl/reedcrm_quick_note.tpl.php';
+            }
+        }
+
         // Preview of the .msg/.eml files, wherever Dolibarr lists the files of an object: its card and its
         // document tab (most of them carry globalcard, the others a context ending with "document")
         if ((strpos($parameters['context'], 'globalcard') !== false || strpos($parameters['context'], 'document') !== false) && !empty($user->id)) {
             $langs->load('reedcrm@reedcrm');
             require __DIR__ . '/../core/tpl/reedcrm_email_preview.tpl.php';
+        }
+
+        // Native ticket list: quick close modal of the open tickets it shows (#1287), opened by their status badge, with its
+        // script, which the bundle never brings there
+        if ($this->isTicketQuickCloseList($parameters) && !empty(self::$ticketQuickCloseLines)) {
+            $langs->load('reedcrm@reedcrm');
+            $ticketQuickCloseLines = self::$ticketQuickCloseLines;
+            require __DIR__ . '/../core/tpl/reedcrm_ticket_quick_close_modal.tpl.php';
+        }
+
+        // Opportunity without third party: the "+" next to "Assign a third party" in its banner creates one and links it (#634)
+        if (strpos($parameters['context'], 'projectcard') !== false && is_object($object) && $object instanceof Project
+            && $object->id > 0 && empty($object->socid) && isModEnabled('societe')) {
+            require_once __DIR__ . '/../lib/reedcrm_project_thirdparty.lib.php';
+            if (reedcrm_project_can_quick_create_thirdparty($user, $object)) {
+                require_once DOL_DOCUMENT_ROOT . '/core/class/html.formcompany.class.php';
+
+                $langs->loadLangs(['companies', 'reedcrm@reedcrm']);
+                $formcompany                 = new FormCompany($db);
+                $thirdPartyQuickCreateClient = getDolGlobalInt('REEDCRM_THIRDPARTY_CLIENT_VALUE', 2);
+                require __DIR__ . '/../core/tpl/reedcrm_thirdparty_quick_create_modal.tpl.php';
+            }
         }
 
         // Same preference, offered as a setting in the display setup of a user
@@ -1336,6 +1448,11 @@ class ActionsReedcrm
         require_once __DIR__ . '/../lib/reedcrm_lifecycle.lib.php';
         if (is_object($object) && !empty($object->id) && in_array($object->element ?? '', REEDCRM_LIFECYCLE_ELEMENTS)) {
             $parameters['morecssonbody'] = trim($parameters['morecssonbody'] . ' reedcrm-lifecycle-banner');
+        }
+
+        // Project pages: the ReedCRM blocks of the banner are laid out as one card (see _project-banner-card.scss)
+        if (is_object($object) && !empty($object->id) && ($object->element ?? '') === 'project') {
+            $parameters['morecssonbody'] = trim($parameters['morecssonbody'] . ' reedcrm-banner-card');
         }
 
         return 0;
@@ -1367,7 +1484,7 @@ class ActionsReedcrm
         // load the module stylesheet on their own
         if ($needsHangupScript || preg_match('/propalcard|ordercard|invoicecard|projectcard|ticketcard/', $context)) {
             $this->resprints  = '<!-- Includes CSS added by module reedcrm -->';
-            $this->resprints .= '<link rel="stylesheet" type="text/css" href="' . dol_escape_htmltag(reedcrm_asset_full_url('/reedcrm/css/reedcrm.min.css')) . '">';
+            $this->resprints .= '<link rel="stylesheet" type="text/css" href="' . dol_escape_htmltag(saturne_asset_full_url('/reedcrm/css/reedcrm.min.css')) . '">';
             self::$mainCssLoaded = true;
         }
 
@@ -1377,7 +1494,7 @@ class ActionsReedcrm
         if ($this->isContext($parameters, ['projectlist', 'propallist'])) {
             $this->resprints .= '<!-- Includes CSS added by module reedcrm -->';
             foreach (['/saturne/css/saturne.min.css', '/reedcrm/css/reedcrm.min.css', '/reedcrm/css/temp-framework.css'] as $cssFile) {
-                $this->resprints .= '<link rel="stylesheet" type="text/css" href="' . dol_escape_htmltag(reedcrm_asset_full_url($cssFile)) . '">';
+                $this->resprints .= '<link rel="stylesheet" type="text/css" href="' . dol_escape_htmltag(saturne_asset_full_url($cssFile)) . '">';
             }
             self::$mainCssLoaded = true;
             self::$listCssLoaded = true;
@@ -1386,24 +1503,24 @@ class ActionsReedcrm
         // The chip has to be moved under the relaunch block once that block is teleported into
         // the header, which is what the script does
         if ($needsHangupScript) {
-            $this->resprints .= '<script nonce="' . getNonce() . '" src="' . dol_escape_htmltag(reedcrm_asset_full_url('/reedcrm/js/modules/pocket_hangup.js')) . '"></script>';
+            $this->resprints .= '<script nonce="' . getNonce() . '" src="' . dol_escape_htmltag(saturne_asset_full_url('/reedcrm/js/modules/pocket_hangup.js')) . '"></script>';
         }
 
         // Forms of the project card where the opportunity status is chosen (add and update when they
         // display the form again after an error): the probability must follow it
         if (strpos($parameters['context'] ?? '', 'projectcard') !== false && in_array(GETPOST('action', 'aZ09'), ['create', 'add', 'edit', 'update', 'edit_opp_status'])) {
-            $this->resprints .= '<script nonce="' . getNonce() . '" src="' . reedcrm_asset_full_url('/reedcrm/js/reedcrm_opp_percent.js') . '"></script>';
+            $this->resprints .= '<script nonce="' . getNonce() . '" src="' . saturne_asset_full_url('/reedcrm/js/reedcrm_opp_percent.js') . '"></script>';
         }
 
         // Project creation form: what was typed must survive the creation of a thirdparty from its "+"
         if (strpos($parameters['context'] ?? '', 'projectcard') !== false && in_array(GETPOST('action', 'aZ09'), ['create', 'add'])) {
-            $this->resprints .= '<script nonce="' . getNonce() . '" src="' . reedcrm_asset_full_url('/reedcrm/js/reedcrm_project_create_thirdparty.js') . '"></script>';
+            $this->resprints .= '<script nonce="' . getNonce() . '" src="' . saturne_asset_full_url('/reedcrm/js/reedcrm_project_create_thirdparty.js') . '"></script>';
         }
 
         // Proposal templates: the entry of the "Create" dropdown of the project card, and the template selector of the
         // proposal creation form
         if ((strpos($context, 'projectcard') !== false && in_array(GETPOST('action', 'aZ09'), ['', 'view'])) || (strpos($context, 'propalcard') !== false && in_array(GETPOST('action', 'aZ09'), ['create', 'add']))) {
-            $this->resprints .= '<script nonce="' . getNonce() . '" src="' . reedcrm_asset_full_url('/reedcrm/js/reedcrm_propal_model.js') . '"></script>';
+            $this->resprints .= '<script nonce="' . getNonce() . '" src="' . saturne_asset_full_url('/reedcrm/js/reedcrm_propal_model.js') . '"></script>';
         }
 
         return 0; // or return 1 to replace standard code
@@ -1464,7 +1581,7 @@ class ActionsReedcrm
                             link.id   = cssId;
                             link.rel  = 'stylesheet';
                             link.type = 'text/css';
-                            link.href = '<?php echo reedcrm_asset_full_url('/reedcrm/js/intl-tel-input/css/intlTelInput.css'); ?>';
+                            link.href = '<?php echo saturne_asset_full_url('/reedcrm/js/intl-tel-input/css/intlTelInput.css'); ?>';
                             link.media = 'all';
                             head.appendChild(link);
                         }
@@ -1473,7 +1590,7 @@ class ActionsReedcrm
                         if (!document.getElementById(jsId)) {
                             var script = document.createElement('script');
                             script.id = jsId;
-                            script.src = '<?php echo reedcrm_asset_full_url('/reedcrm/js/intl-tel-input/js/intlTelInput.min.js'); ?>';
+                            script.src = '<?php echo saturne_asset_full_url('/reedcrm/js/intl-tel-input/js/intlTelInput.min.js'); ?>';
                             document.head.appendChild(script);
                         }
                     }
@@ -1482,7 +1599,7 @@ class ActionsReedcrm
                     if (!document.getElementById(reedJsId) && (typeof window.saturne === 'undefined' || typeof window.saturne.contact_inline === 'undefined')) {
                         var scriptMain = document.createElement('script');
                         scriptMain.id = reedJsId;
-                        scriptMain.src = '<?php echo reedcrm_asset_full_url('/reedcrm/js/reedcrm.min.js'); ?>';
+                        scriptMain.src = '<?php echo saturne_asset_full_url('/reedcrm/js/reedcrm.min.js'); ?>';
                         document.head.appendChild(scriptMain);
                     }
                 </script>
@@ -1490,7 +1607,93 @@ class ActionsReedcrm
             }
         }
 
+        // Last event of the invoice, sortable on its date
+        if ($this->isContext($parameters, ['invoicelist'])) {
+            require_once __DIR__ . '/../lib/reedcrm_invoice_list.lib.php';
+
+            if (!empty($parameters['arrayfields'][REEDCRM_INVOICE_LIST_LAST_EVENT_KEY]['checked'])) {
+                $field           = $parameters['arrayfields'][REEDCRM_INVOICE_LIST_LAST_EVENT_KEY];
+                $this->resprints = getTitleFieldOfList($field['label'], 0, $_SERVER['PHP_SELF'], REEDCRM_INVOICE_LIST_LAST_EVENT_KEY, '', $parameters['param'] ?? '', '', $parameters['sortfield'] ?? '', $parameters['sortorder'] ?? '', '', 0, $field['help'] ?? '');
+                if (isset($parameters['totalarray']['nbfield'])) {
+                    $parameters['totalarray']['nbfield']++;
+                }
+            }
+        }
+
         return 0; // or return 1 to replace standard code
+    }
+
+    /**
+     * Overloading the printFieldListOption hook : event type to keep in the last event column of the invoice list
+     *
+     * @param  array $parameters Hook metadatas (context, arrayfields, ...)
+     * @return int               0 < on error, 0 on success, 1 to replace standard code
+     */
+    public function printFieldListOption(array $parameters): int
+    {
+        if ($this->isContext($parameters, ['invoicelist'])) {
+            require_once __DIR__ . '/../lib/reedcrm_invoice_list.lib.php';
+
+            if (!empty($parameters['arrayfields'][REEDCRM_INVOICE_LIST_LAST_EVENT_KEY]['checked'])) {
+                $this->resprints = reedcrm_invoice_list_last_event_search_cell($this->db);
+            }
+        }
+
+        return 0;
+    }
+
+    /**
+     * Overloading the printFieldListSearchParam hook : keep the event type of the last event column on sort and paging
+     *
+     * @param  array $parameters Hook metadatas (context, param, ...)
+     * @return int               0 < on error, 0 on success, 1 to replace standard code
+     */
+    public function printFieldListSearchParam(array $parameters): int
+    {
+        if ($this->isContext($parameters, ['invoicelist'])) {
+            require_once __DIR__ . '/../lib/reedcrm_invoice_list.lib.php';
+
+            $typeCode = reedcrm_invoice_list_last_event_type();
+            if ($typeCode !== '') {
+                $this->resprints = '&' . REEDCRM_INVOICE_LIST_LAST_EVENT_FILTER . '=' . urlencode($typeCode);
+            }
+        }
+
+        return 0;
+    }
+
+    /**
+     * Overloading the completeArrayFields hook : offer the last event column in the invoice list
+     *
+     * Hidden by default: each user adds it with the column selector of the list
+     *
+     * @param  array       $parameters Hook metadatas (context, arrayfields, ...)
+     * @param  object|null $object     The object to process
+     * @param  string|null $action     Current action
+     * @return int                     0 < on error, 0 on success, 1 to replace standard code
+     */
+    public function completeArrayFields(array $parameters, ?object $object, ?string $action): int
+    {
+        global $langs, $user;
+
+        if ($this->isContext($parameters, ['invoicelist']) && isset($parameters['arrayfields']) && is_array($parameters['arrayfields'])) {
+            require_once __DIR__ . '/../lib/reedcrm_invoice_list.lib.php';
+
+            if (reedcrm_invoice_list_last_event_allowed($user)) {
+                // commercial: label of the email type, as the agenda shows it (an instance may have renamed it)
+                $langs->loadLangs(['reedcrm@reedcrm', 'commercial']);
+
+                $parameters['arrayfields'][REEDCRM_INVOICE_LIST_LAST_EVENT_KEY] = [
+                    'label'    => $langs->trans('LastEvent'),
+                    'checked'  => '0',
+                    'enabled'  => '1',
+                    'position' => 999,
+                    'help'     => $langs->trans('LastEventInvoiceListHelp', $langs->transnoentities('ActionAC_EMAIL')),
+                ];
+            }
+        }
+
+        return 0;
     }
 
     /**
@@ -1503,6 +1706,13 @@ class ActionsReedcrm
     public function printFieldListValue(array $parameters): int
     {
         global $conf, $db, $langs, $object, $user;
+
+        // Native ticket list: an open ticket of the line can be closed from its status badge (#1287). Nothing is printed in
+        // the line, the modal printed with the footer gets the list of these tickets
+        $ticketLine = $parameters['obj'] ?? null;
+        if ($this->isTicketQuickCloseList($parameters) && is_object($ticketLine) && reedcrm_ticket_is_closable_status((int) $ticketLine->fk_statut)) {
+            self::$ticketQuickCloseLines[(int) $ticketLine->rowid] = ['ref' => (string) $ticketLine->ref, 'subject' => (string) $ticketLine->subject];
+        }
 
         // Do something only for the current context
         if (strpos($parameters['context'], 'projectlist') !== false) {
@@ -1708,6 +1918,19 @@ class ActionsReedcrm
             }
         }
 
+        // Last event of the invoice, see printFieldListFrom
+        if ($this->isContext($parameters, ['invoicelist']) && is_object($parameters['obj'] ?? null)) {
+            require_once __DIR__ . '/../lib/reedcrm_invoice_list.lib.php';
+
+            if (!empty($parameters['arrayfields'][REEDCRM_INVOICE_LIST_LAST_EVENT_KEY]['checked'])) {
+                $this->resprints = reedcrm_invoice_list_last_event_value_cell($this->db, $parameters['obj']);
+                // Counted once, on the first row, as the core counts its own columns for the total row
+                if (empty($parameters['i']) && isset($parameters['totalarray']['nbfield'])) {
+                    $parameters['totalarray']['nbfield']++;
+                }
+            }
+        }
+
         return 0; // or return 1 to replace standard code
     }
 
@@ -1800,7 +2023,25 @@ class ActionsReedcrm
      */
     public function completeTabsHead(array $parameters): int
     {
-        global $langs;
+        global $langs, $user;
+
+        // "Newsletters" tab of the contacts and of the third parties: the mails received, and whether a contact
+        // still receives them. Told by the object, the tabs are printed by several pages of different contexts
+        // The prepare_head() functions call the hook twice (core tabs, then the tabs of the modules): added once
+        $tabObject = $parameters['object'] ?? null;
+        $tabThere  = in_array('reedcrmnewsletter', array_column(array_filter((array) ($parameters['head'] ?? []), 'is_array'), 2), true);
+        if (!$tabThere && ($parameters['mode'] ?? '') === 'add' && is_object($tabObject) && in_array($tabObject->element ?? '', ['contact', 'societe'], true) && !empty($tabObject->id)
+            && isModEnabled('reedcrm') && $user->hasRight('reedcrm', 'newsletter', 'read')) {
+            require_once __DIR__ . '/../lib/reedcrm_newsletter.lib.php';
+            $langs->load('reedcrm@reedcrm');
+
+            $isThirdparty = $tabObject->element === 'societe';
+            $nbReceived   = reedcrm_newsletter_count_received($this->db, $isThirdparty ? 'thirdparty' : 'contact', (int) $tabObject->id);
+            $rank         = count($parameters['head']);
+            $parameters['head'][$rank][0] = dol_buildpath('/reedcrm/view/newsletter/newsletter_received.php', 1) . '?' . ($isThirdparty ? 'socid=' : 'contactid=') . ((int) $tabObject->id);
+            $parameters['head'][$rank][1] = $langs->trans('Newsletters') . ($nbReceived > 0 ? '<span class="badge marginleftonlyshort">' . $nbReceived . '</span>' : '');
+            $parameters['head'][$rank][2] = 'reedcrmnewsletter';
+        }
 
         if ($this->isContext($parameters, ['invoicereccard', 'invoicereccontact']) && ($parameters['mode'] ?? '') === 'add') {
             $nbContact = 0;
@@ -2225,7 +2466,54 @@ class ActionsReedcrm
             'lib_path'       => $modulePath . '/lib/reedcrm_pocketrecording.lib.php',
         ];
 
+        $this->results['newsletter'] = [
+            'mainmenu'       => 'reedcrm',
+            'leftmenu'       => 'newsletter',
+            'langs'          => 'Newsletter',
+            'langfile'       => 'reedcrm@reedcrm',
+            'picto'          => 'fontawesome_fa-envelope-open-text_fas_#63ACC9',
+            'color'          => '#63ACC9',
+            'class_name'     => 'ReedcrmNewsletter',
+            'name_field'     => 'ref',
+            'post_name'      => 'fk_newsletter',
+            'link_name'      => 'newsletter',
+            'tab_type'       => 'newsletter',
+            'table_element'  => 'reedcrm_newsletter',
+            'hook_name_card' => 'newslettercard',
+            'hook_name_list' => 'newsletterlist',
+            'create_url'     => $modulePath . '/view/newsletter/newsletter_card.php',
+            'list_url'       => $modulePath . '/view/newsletter/newsletter_list.php',
+            'defaultsort'    => 't.rowid',
+            'defaultorder'   => 'DESC',
+            'class_path'     => $modulePath . '/class/reedcrmnewsletter.class.php',
+            'lib_path'       => $modulePath . '/lib/reedcrm_newsletter.lib.php',
+        ];
+
         return 0; // or return 1 to replace standard code
+    }
+
+    /**
+     * Overloading the emailElementlist hook : a type of email template for the newsletters, so that the
+     * administrator can write them in the setup of the email templates and pick them on a newsletter
+     *
+     * @param  array $parameters Hook metadatas (context, etc...)
+     * @return int               0 < on error, 0 on success, 1 to replace standard code
+     */
+    public function emailElementlist(array $parameters): int
+    {
+        global $langs;
+
+        if (!$this->isContext($parameters, ['emailtemplates']) || !isModEnabled('reedcrm')) {
+            return 0;
+        }
+
+        $langs->load('reedcrm@reedcrm');
+
+        $this->results = [
+            'reedcrm_newsletter' => img_picto('', 'fontawesome_fa-envelope-open-text_fas_#63ACC9', 'class="pictofixedwidth"') . dol_escape_htmltag($langs->trans('NewsletterTemplateType_reedcrm_newsletter')),
+        ];
+
+        return 0;
     }
 
     /**
@@ -2249,6 +2537,21 @@ class ActionsReedcrm
                 'classpath'     => 'reedcrm/class',
                 'classfile'     => 'calllist',
                 'classname'     => 'CallList',
+            ];
+        }
+
+        // The events of the sendings of the newsletters (see ReedcrmNewsletter::AGENDA_ELEMENT_TYPE), so that an event
+        // can be added by hand from the card. Not the bare "newsletter": the inline edit of Saturne would then write any
+        // field of a newsletter (status, body, sender) with the write right only, past the checks of its card
+        if (($parameters['elementType'] ?? '') === 'reedcrmnewsletter@reedcrm') {
+            $this->results = [
+                'module'        => 'reedcrm',
+                'element'       => 'newsletter',
+                'subelement'    => 'newsletter',
+                'table_element' => 'reedcrm_newsletter',
+                'classpath'     => 'reedcrm/class',
+                'classfile'     => 'reedcrmnewsletter',
+                'classname'     => 'ReedcrmNewsletter',
             ];
         }
 
@@ -2343,6 +2646,18 @@ class ActionsReedcrm
             $object->fields['photo'] = ['type' => 'varchar(255)', 'label' => 'Photos', 'enabled' => 1, 'position' => 162, 'visible' => 1, 'csslist' => 'center', 'disablesort' => 1, 'disablesearch' => 1];
             $object->fields['vocal'] = ['type' => 'varchar(255)', 'label' => 'Vocal',  'enabled' => 1, 'position' => 163, 'visible' => 1, 'csslist' => 'center', 'disablesort' => 1, 'disablesearch' => 1];
 
+            // Where the opportunity is: thumbnail of the map centred on its address contact, opening the map of ReedCRM
+            $object->fields['map'] = ['type' => 'varchar(255)', 'label' => 'Map', 'enabled' => 1, 'position' => 164, 'visible' => 1, 'csslist' => 'center', 'disablesort' => 1, 'disablesearch' => 1, 'noedit' => 1];
+
+            // The description, next to the label (three lines, the rest in the tooltip). It stays a real column: the
+            // generic text filter of the list searches it
+            if (isset($object->fields['description'])) {
+                $object->fields['description']['visible']  = 1;
+                $object->fields['description']['position'] = 17; // after the label (17 too, which comes first in the fields)
+                $object->fields['description']['csslist']  = 'minwidth200 maxwidth300';
+                $object->fields['description']['noedit']   = 1;
+            }
+
             // Lifecycle timeline of the card, in a compact form. The column sorts on the current step,
             // whose rank the printFieldListSelect hook selects under the name of the column: the empty
             // otheralias makes the title sort on that name rather than on t.lifecycle. It filters on the
@@ -2360,7 +2675,7 @@ class ActionsReedcrm
             // Tags/categories column, like the ticket list has : a project carries its tags in
             // llx_categorie_project, and the tag filter of the list header does the filtering,
             // so the column is neither sortable nor searchable on its own
-            $virtualFields = ['contact_details', 'opportunity_details', 'relauch_commercial', 'photo', 'vocal', 'lifecycle', 'thirdparty_name'];
+            $virtualFields = ['contact_details', 'opportunity_details', 'relauch_commercial', 'photo', 'vocal', 'map', 'lifecycle', 'thirdparty_name'];
             if (isModEnabled('categorie')) {
                 $object->fields['categories'] = ['label' => 'Categories', 'enabled' => 1, 'position' => 18, 'visible' => 1, 'csslist' => 'minwidth150', 'disablesort' => 1, 'disablesearch' => 1];
                 $virtualFields[]              = 'categories';
@@ -2436,7 +2751,8 @@ class ActionsReedcrm
 
     /**
      * Overloading the printFieldListSelect hook : select the current lifecycle step, the thirdparty and the sort key of
-     * the contact details of the opportunity list, and the sort criterion of its relaunch column in use
+     * the contact details of the opportunity list, the sort criterion of its relaunch column in use, and the last event
+     * of each invoice of the invoice list
      *
      * @param  array       $parameters Hook metadatas (context, sortfield, sortorder, ...)
      * @param  object|null $object     The object to process, a stdClass from some REST APIs
@@ -2486,6 +2802,20 @@ class ActionsReedcrm
             $sortSql   = reedcrm_get_relaunch_sort_sql($this->db, $criterion, $sortOrder, 't');
             if ($sortSql !== '') {
                 $this->resprints .= ', ' . $sortSql . ' AS ' . $criterion;
+            }
+        }
+
+        // Last event of the invoice, a subquery of the SELECT: the core counts the records without it.
+        // The core passes no parameter to this hook: the columns and the sort fields are read from the
+        // list page, which runs in the global scope
+        if ($this->isContext($parameters, ['invoicelist'])) {
+            global $arrayfields, $sortfield, $user;
+
+            require_once __DIR__ . '/../lib/reedcrm_invoice_list.lib.php';
+
+            if (reedcrm_invoice_list_last_event_needed(is_array($arrayfields) ? $arrayfields : [], (string) $sortfield)) {
+                // Without the agenda rights, a link sorted on the column still needs its alias in the SELECT
+                $this->resprints .= reedcrm_invoice_list_last_event_allowed($user) ? reedcrm_invoice_list_last_event_select_sql($this->db, $user, reedcrm_invoice_list_last_event_type()) : ', NULL AS ' . REEDCRM_INVOICE_LIST_LAST_EVENT_KEY;
             }
         }
 
@@ -2602,6 +2932,8 @@ class ActionsReedcrm
                 'contact_details'     => 'reedcrm_field_contact_details',
                 'photo'              => 'reedcrm_field_photo',
                 'vocal'              => 'reedcrm_field_vocal',
+                'map'                => 'reedcrm_field_map',
+                'description'        => 'reedcrm_field_description',
                 'lifecycle'          => 'reedcrm_field_lifecycle',
                 'thirdparty_name'    => 'reedcrm_field_thirdparty',
                 'fk_opp_status'      => 'reedcrm_field_opp_status',
@@ -2612,6 +2944,11 @@ class ActionsReedcrm
             ];
 
             $key = $parameters['key'];
+
+            // The map and the description of the opportunity are columns of the project list only
+            if (in_array($key, ['map', 'description'], true) && $object->element !== 'project') {
+                return 0;
+            }
 
             if (isset($fieldMap[$key])) {
                 $fn                = $fieldMap[$key];
@@ -2805,6 +3142,23 @@ class ActionsReedcrm
             }
         }
 
+        // Contact card: the newsletters received, beside the "Emailings sent" of Dolibarr that counts its own emailings
+        // only (0 for a contact who received newsletters)
+        if ($this->isContext($parameters, ['contactcard']) && $object instanceof Contact && $object->id > 0 && !in_array($action, ['create', 'edit', 'presend'], true)) {
+            global $user;
+
+            if ($user->hasRight('reedcrm', 'newsletter', 'read')) {
+                require_once __DIR__ . '/../lib/reedcrm_newsletter.lib.php';
+                require_once __DIR__ . '/../class/reedcrmnewsletter.class.php';
+                $langs->load('reedcrm@reedcrm');
+
+                $nbReceived = reedcrm_newsletter_count_received($this->db, 'contact', (int) $object->id);
+                print '<tr class="field_reedcrm_newsletters"><td>' . img_picto('', 'reedcrm_color@reedcrm', 'class="pictoModule pictofixedwidth"') . $langs->trans('NewsletterReceived') . '</td><td>';
+                print '<a class="badge badge-info" href="' . dol_buildpath('/reedcrm/view/newsletter/newsletter_received.php', 1) . '?contactid=' . ((int) $object->id) . '">' . $nbReceived . '</a>';
+                print '</td></tr>';
+            }
+        }
+
         // An event that comes from Pocket says so on its card, with the recording it comes from
         if ($this->isContext($parameters, ['actioncard']) && $object instanceof ActionComm && $object->id > 0 && !in_array($action, ['create', 'edit'])) {
             global $user;
@@ -2983,7 +3337,7 @@ class ActionsReedcrm
     }
     public function formDolBanner($parameters, &$object, &$action, $hookmanager)
     {
-        global $langs, $user, $db;
+        global $conf, $langs, $user, $db;
 
         require_once __DIR__ . '/../lib/reedcrm_function.lib.php';
 
@@ -3070,15 +3424,22 @@ class ActionsReedcrm
                 $jsMountDataHtml .= $form->select_company($object->socid, 'reedcrm_inline_socid', '', 'Rechercher un tiers...', 1, 0, array(), 0, 'minwidth100', '', '', 1);
                 $jsMountDataHtml .= '</div>';
 
+                // Contact and Deal columns of the card, put in place by project_banner_card.js
+                $bannerPercentStr = $percentStr;
+                $bannerAmountStr  = $amountStr;
+                ob_start();
+                include __DIR__ . '/../core/tpl/reedcrm_project_banner_columns.tpl.php';
+                $jsMountDataHtml .= ob_get_clean();
+
                 // Ensure our custom reedcrm assets are injected so the UI logic works
-                $cssPath = reedcrm_asset_full_url('/reedcrm/css/reedcrm.min.css');
-                $jsPath  = reedcrm_asset_full_url('/reedcrm/js/reedcrm.min.js');
+                $cssPath = saturne_asset_full_url('/reedcrm/css/reedcrm.min.css');
+                $jsPath  = saturne_asset_full_url('/reedcrm/js/reedcrm.min.js');
                 $assetsHtml = '<link href="' . $cssPath . '" rel="stylesheet">';
                 $assetsHtml .= '<script src="' . $jsPath . '"></script>';
 
                 // Add intl-tel-input dependencies and mandatory style fixes
-                $itiCssPath = reedcrm_asset_full_url('/reedcrm/js/intl-tel-input/css/intlTelInput.css');
-                $itiJsPath  = reedcrm_asset_full_url('/reedcrm/js/intl-tel-input/js/intlTelInput.min.js');
+                $itiCssPath = saturne_asset_full_url('/reedcrm/js/intl-tel-input/css/intlTelInput.css');
+                $itiJsPath  = saturne_asset_full_url('/reedcrm/js/intl-tel-input/js/intlTelInput.min.js');
                 $assetsHtml .= '<link href="' . $itiCssPath . '" rel="stylesheet">';
                 $assetsHtml .= '<style> @media (max-width: 768px) { .reedcrm-header-contact-master, .reedcrm-header-origin-master, .reedcrm-header-title-wrapper { flex-wrap: wrap !important; height: auto !important; padding-bottom: 6px !important; margin-right: 0 !important; } .rcrm-inline-title-container { max-width: 100vw !important; flex-wrap: wrap !important; } .rcrm-inline-title-container input { width: 100% !important; margin-bottom: 5px !important; } } .iti { width: 100%; display: block; } .iti input[type="tel"] { padding-left: 52px !important; } input.input-invalid-material { border-color: #e53935 !important; border-bottom: 2px solid #e53935 !important; color: #e53935 !important; } </style>';
                 $assetsHtml .= '<script src="' . $itiJsPath . '"></script>';
@@ -3095,7 +3456,8 @@ class ActionsReedcrm
                 $cleanLabelText = trim(strip_tags($rawOutput));
                 
                 if (empty($cleanLabelText)) {
-                    $oppOriginLabel = '<span style="color:#cbd5e0; font-style:italic;">' . dol_escape_htmltag($langs->transnoentities('OpportunityOrigin')) . '</span>';
+                    // The field is named in front of its value: the placeholder only invites to fill it
+                    $oppOriginLabel = '<span style="color:#cbd5e0; font-style:italic;">' . dol_escape_htmltag($langs->transnoentities('ReedCRMBannerSet')) . '</span>';
                 } else {
                     $oppOriginLabel = $cleanLabelText;
                 }
@@ -3111,6 +3473,7 @@ class ActionsReedcrm
                 $originHtml = '<div class="contact-inline-wrapper reedcrm-header-origin-master" style="display: inline-flex; align-items: center; background: #f8fbff; border: 1px solid #e2e8f0; border-radius: 6px; padding: 4px 8px 4px 6px; vertical-align: middle; font-weight: 500; font-size: 0.9em; margin-bottom: 2px; color: #4a5568;">';
                 $originHtml .= '<img src="' . dol_buildpath('/reedcrm/img/object_reedcrm_color.png', 1) . '" style="height: 18px; width: 18px; object-fit: contain; margin-right: 8px; border-right: 1px solid #cbd5e0; padding-right: 8px;" alt="ReedCRM" />';
                 $originHtml .= '<i class="fas fa-bullseye" style="color: #64748b; margin-right: 6px;"></i>';
+                $originHtml .= '<span class="reedcrm-banner-field-label">' . $langs->trans('ReedCRMBannerOrigin') . '</span>';
                 $originHtml .= '<a href="#" class="classlink inline-edit-origin-badge" style="cursor: pointer; transition: color 0.3s; color: #0f172a; border-bottom: 1px dashed #cbd5e0; line-height: 1; padding-bottom: 1px;" title="' . dol_escape_htmltag($langs->trans('Edit')) . '">' . $oppOriginLabel . '</a>';
                 $originHtml .= '<div class="reedcrm-hidden-origin-selector-wrap" style="display:none; margin-left:6px;">' . $hiddenOriginSelect . '</div>';
                 $originHtml .= '</div>';
@@ -3135,7 +3498,7 @@ class ActionsReedcrm
                 }
                 
                 if (empty($salesrepName)) {
-                    $salesrepLabel = '<span style="color:#cbd5e0; font-style:italic;">Commercial</span>';
+                    $salesrepLabel = '<span style="color:#cbd5e0; font-style:italic;">' . dol_escape_htmltag($langs->transnoentities('ReedCRMBannerSet')) . '</span>';
                 } else {
                     $salesrepLabel = dol_escape_htmltag($salesrepName);
                 }
@@ -3165,7 +3528,8 @@ class ActionsReedcrm
                 $salesrepHtml = '<div class="contact-inline-wrapper reedcrm-header-salesrep-master" style="display: inline-flex; align-items: center; background: #f8fbff; border: 1px solid #e2e8f0; border-radius: 6px; padding: 4px 8px 4px 6px; vertical-align: middle; font-weight: 500; font-size: 0.9em; margin-bottom: 2px; color: #4a5568;">';
                 $salesrepHtml .= '<img src="' . dol_buildpath('/reedcrm/img/object_reedcrm_color.png', 1) . '" style="height: 18px; width: 18px; object-fit: contain; margin-right: 8px; border-right: 1px solid #cbd5e0; padding-right: 8px;" alt="ReedCRM" />';
                 $salesrepHtml .= '<i class="fas fa-user-tie" style="color: #64748b; margin-right: 6px;"></i>';
-                $salesrepHtml .= '<a href="#" class="classlink inline-edit-salesrep-badge" style="cursor: pointer; transition: color 0.3s; color: #0f172a; border-bottom: 1px dashed #cbd5e0; line-height: 1; padding-bottom: 1px;" title="' . dol_escape_htmltag($langs->trans('Edit')) . '">' . $salesrepLabel . '</a>';
+                $salesrepHtml .= '<span class="reedcrm-banner-field-label">' . $langs->trans('ReedCRMBannerSalesRep') . '</span>';
+                $salesrepHtml .= '<a href="#" class="classlink inline-edit-salesrep-badge" data-empty="' . dol_escape_htmltag($langs->transnoentities('ReedCRMBannerSet')) . '" style="cursor: pointer; transition: color 0.3s; color: #0f172a; border-bottom: 1px dashed #cbd5e0; line-height: 1; padding-bottom: 1px;" title="' . dol_escape_htmltag($langs->trans('Edit')) . '">' . $salesrepLabel . '</a>';
                 $salesrepHtml .= '<div class="reedcrm-hidden-salesrep-selector-wrap" style="display:none; margin-left:6px;">' . $hiddenSalesRepSelect . '</div>';
                 $salesrepHtml .= '</div>';
 
@@ -3345,298 +3709,6 @@ class ActionsReedcrm
                         }
                     })();
                 </script>';
-                // Quick closure UI Widget injected under the Action Tabs
-                $closureWidgetHtml = '';
-                // Only displays if the project is open and still tracked as an opportunity
-                if ((int)$object->statut < 2 && (!isset($object->usage_opportunity) || $object->usage_opportunity == 1)) {
-                    $sqlReasons = "SELECT rowid, ref, label FROM " . MAIN_DB_PREFIX . "c_refusal_reason WHERE active = 1 ORDER BY position ASC, rowid ASC";
-                    $resReasons = $db->query($sqlReasons);
-                    $reasonOptions = '';
-                    if ($resReasons) {
-                        $langs->load('reedcrm@reedcrm');
-                        while ($obj = $db->fetch_object($resReasons)) {
-                            $translated = $langs->trans($obj->ref);
-                            if ($translated == $obj->ref) $translated = $obj->label;
-                            $reasonOptions .= '<option value="' . (int)$obj->rowid . '">' . dol_escape_htmltag($translated) . '</option>';
-                        }
-                    }
-
-                    $closureWidgetHtml = '
-                    <script>
-                        $(document).ready(function() {
-                            var $statusRef = $(".statusref").first();
-                            var $fallback = $(".arearef, .titre").first();
-                            
-                            if (($statusRef.length > 0 || $fallback.length > 0) && !$("#reedcrm-closure-widget").length) {
-                                var widgetHtml = `
-                                    <div id="reedcrm-closure-widget" style="background:#fff; border:1px solid #e2e8f0; border-radius:6px; padding:6px; box-shadow:0 4px 12px rgba(0,0,0,0.08);">
-                                        <div style="display:flex; align-items:center; gap:8px;">
-                                            <img src="' . dol_buildpath('/reedcrm/img/object_reedcrm_color.png', 1) . '" style="height:24px; width:auto;" alt="ReedCRM" />
-                                            <select id="rcrm-close-reason" style="border:1px solid #ced4da; border-radius:4px; padding:3px; outline:none; font-size:12px; min-width:130px;" class="flat">
-                                                <option value="" disabled selected>-- Sélectionnez une raison --</option>
-                                                ' . str_replace(["\r", "\n", "'"], ["", "", "\\'"], $reasonOptions) . '
-                                            </select>
-                                            <input type="date" id="rcrm-won-date" style="display:none; border:1px solid #ced4da; border-radius:4px; padding:3px; outline:none; font-size:13px; width:115px;" value="' . date("Y-m-d") . '" />
-                                            <input type="number" id="rcrm-won-budget" step="0.01" style="display:none; border:1px solid #ced4da; border-radius:4px; padding:3px; outline:none; font-size:13px; width:70px; text-align:right;" value="' . (float)$object->opp_amount . '" />
-                                            <span id="rcrm-won-currency" style="display:none; font-size:13px; font-weight:600; color:#495057;">€</span>
-                                            <button type="button" id="rcrm-btn-lost" style="background:none; border:2px solid transparent; border-radius:4px; padding:2px; font-size:20px; cursor:pointer; opacity:1; transition:all 0.2s; line-height:1;" title="Perdu">😭</button>
-                                            <button type="button" id="rcrm-btn-won" style="background:none; border:2px solid transparent; border-radius:4px; padding:2px; font-size:20px; cursor:pointer; opacity:1; transition:all 0.2s; line-height:1;" title="Gagné">🤩</button>
-                                        </div>
-                                        <div id="rcrm-comment-row" style="display:flex; align-items:center; gap:8px; margin-top:6px;">
-                                            <input type="text" id="rcrm-close-comment" placeholder="Précision manuscrite (optionnel)..." style="flex-grow:1; border:1px solid #ced4da; border-radius:4px; font-size:12px; padding:4px; outline:none;" />
-                                            <button type="button" id="rcrm-btn-save" disabled title="Enregistrer et clôturer" style="background:#f8f9fa; border:2px solid #ced4da; color:#adb5bd; border-radius:4px; padding:2px 6px; cursor:not-allowed; font-size:14px; transition:all 0.2s;"><i class="fas fa-save"></i></button>
-                                        </div>
-                                    </div>
-                                `;
-                                
-                                // In the flow under the status and the timeline, the banner grows to hold it
-                                ($statusRef.length > 0 ? $statusRef : $fallback).append(widgetHtml);
-
-                                var selectedStatus = null;
-
-                                function checkSaveEnabled() {
-                                    var reason = $("#rcrm-close-reason").val();
-                                    var comment = $("#rcrm-close-comment").val().trim();
-                                    var btn = $("#rcrm-btn-save");
-                                    var isValid = false;
-                                    
-                                    if (selectedStatus === "WON") {
-                                        isValid = true;
-                                    } else if (selectedStatus === "LOST" && reason) {
-                                        isValid = true;
-                                    }
-                                    
-                                    if (isValid) {
-                                        btn.prop("disabled", false).css({"background": "#fff", "border-color": "#28a745", "color": "#28a745", "cursor": "pointer"});
-                                    } else {
-                                        btn.prop("disabled", true).css({"background": "#f8f9fa", "border-color": "#ced4da", "color": "#adb5bd", "cursor": "not-allowed"});
-                                    }
-                                }
-
-                                $("#rcrm-close-reason").on("change", checkSaveEnabled);
-                                $("#rcrm-close-comment").on("input", checkSaveEnabled);
-
-                                $("#rcrm-btn-lost").on("click", function(e) {
-                                    e.preventDefault();
-                                    selectedStatus = "LOST";
-                                    $(this).css("border-color", "#dc3545");
-                                    $("#rcrm-btn-won").css("border-color", "transparent");
-                                    $("#rcrm-close-reason").show();
-                                    $("#rcrm-won-date, #rcrm-won-budget, #rcrm-won-currency").hide();
-                                    $("#rcrm-close-comment").attr("placeholder", "Précision manuscrite (optionnel)...");
-                                    checkSaveEnabled();
-                                });
-                                $("#rcrm-btn-won").on("click", function(e) {
-                                    e.preventDefault();
-                                    selectedStatus = "WON";
-                                    $(this).css("border-color", "#28a745");
-                                    $("#rcrm-btn-lost").css("border-color", "transparent");
-                                    $("#rcrm-close-reason").hide().val("");
-                                    $("#rcrm-won-date, #rcrm-won-budget, #rcrm-won-currency").show();
-                                    $("#rcrm-close-comment").attr("placeholder", "Félicitations ! Commentaire optionnel...");
-                                    checkSaveEnabled();
-                                });
-
-                                $("#rcrm-btn-save").on("click", function(e) {
-                                    e.preventDefault();
-                                    var reason = $("#rcrm-close-reason").val();
-                                    var comment = $("#rcrm-close-comment").val();
-                                    var endDate = $("#rcrm-won-date").val();
-                                    var budget = $("#rcrm-won-budget").val();
-                                    var objId = ' . (int)$object->id . ';
-                                    var type = "' . dol_escape_js($object->element) . '";
-                                    
-                                    $(this).html("<i class=\'fas fa-spinner fa-spin\'></i>");
-                                    
-                                    $.ajax({
-                                        url: "' . dol_buildpath('/reedcrm/ajax/close_record.php', 1) . '",
-                                        method: "POST",
-                                        data: {
-                                            id: objId,
-                                            type: type,
-                                            status: selectedStatus,
-                                            reason: reason,
-                                            comment: comment,
-                                            end_date: endDate,
-                                            budget: budget,
-                                            token: "' . newToken() . '"
-                                        },
-                                        dataType: "json",
-                                        success: function(res) {
-                                            if (res.success) {
-                                                window.location.reload();
-                                            } else {
-                                                alert("Erreur: " + (res.error || "Inconnue"));
-                                                $("#rcrm-btn-save").html("<i class=\'fas fa-save\'></i>");
-                                            }
-                                        },
-                                        error: function(xhr) {
-                                            alert("Erreur de connexion.");
-                                            $("#rcrm-btn-save").html("<i class=\'fas fa-save\'></i>");
-                                        }
-                                    });
-                                });
-                            }
-                        });
-                    </script>';
-                } else if ((int)$object->statut >= 2 || (isset($object->usage_opportunity) && $object->usage_opportunity == 0 && $object->opp_status > 0)) {
-                    $sqlEvent  = "SELECT a.id, a.datep, a.fk_user_author as authorid, a.label FROM " . MAIN_DB_PREFIX . "actioncomm as a";
-                    $sqlEvent .= " INNER JOIN " . MAIN_DB_PREFIX . "actioncomm_extrafields as ae ON a.id = ae.fk_object";
-                    $sqlEvent .= " WHERE a.fk_project = " . ((int)$object->id) . " AND ae.reedcrm_status_object = 'project_closed'";
-                    $sqlEvent .= " ORDER BY a.id DESC LIMIT 1";
-                    
-                    $resEvent = $db->query($sqlEvent);
-                    
-                    if ($resEvent && $db->num_rows($resEvent) > 0) {
-                        $objEvent = $db->fetch_object($resEvent);
-                        
-                        // Load User and Avatar
-                        require_once DOL_DOCUMENT_ROOT . '/user/class/user.class.php';
-                        $author = new User($db);
-                        $author->fetch($objEvent->authorid);
-                        $avatarHtml = $author->getNomUrl(-1);
-                        $avatarHtmlSafe = str_replace('`', '\\`', $avatarHtml);
-                        
-                        // Manual URL construction to keep it compact and add target="_blank"
-                        $eventUrl = dol_buildpath('/comm/action/card.php', 1) . '?id=' . ((int)$objEvent->id);
-                        $eventNomUrlSafe = '<a href="' . $eventUrl . '" target="_blank" style="color:#000; text-decoration:none;" title="Ouvrir l\'événement complet"><strong>' . ((int)$objEvent->id) . '</strong></a>';
-                        
-                        
-                        // Action Date
-                        $dateFormatted = dol_print_date($db->jdate($objEvent->datep), 'dayhour');
-                        
-                        // Truncate Label
-                        $rawLabel = str_replace(["\r", "\n"], [" ", " "], $objEvent->label);
-                        $truncatedLabel = dol_trunc($rawLabel, 60);
-                        
-                        // Status Emoji borders
-                        $sqlStatus = "SELECT code FROM " . MAIN_DB_PREFIX . "c_lead_status WHERE rowid = " . ((int)$object->opp_status);
-                        $resStatus = $db->query($sqlStatus);
-                        $statusCode = '';
-                        if ($resStatus && $db->num_rows($resStatus) > 0) {
-                            $objSt = $db->fetch_object($resStatus);
-                            $statusCode = $objSt->code;
-                        }
-                        
-                        $isWon = ($statusCode === 'WON');
-                        $lostBorder = ($statusCode === 'LOST') ? 'border:2px solid #dc3545;' : 'border:2px solid transparent; opacity:0.6;';
-                        $wonBorder = $isWon ? 'border:2px solid #28a745;' : 'border:2px solid transparent; opacity:0.6;';
-                        
-                        $btnIcon = 'fa-undo';
-                        $btnTitle = $isWon ? 'Annuler la signature et repasser en opportunité' : 'Annuler la clôture et repasser en opportunité';
-                        
-                        $btnTitleSafe = dol_escape_js($btnTitle);
-                        $btnIconSafe  = dol_escape_js($btnIcon);
-                        $objElementSafe = dol_escape_js($object->element);
-                        $objIdSecure = (int)$object->id;
-                        $closeAjaxUrl = dol_buildpath('/reedcrm/ajax/close_record.php', 1);
-                        $imgLogo = dol_buildpath('/reedcrm/img/object_reedcrm_color.png', 1);
-                        $newTokenStr = newToken();
-                        $labelSafe = htmlspecialchars($rawLabel, ENT_QUOTES);
-                        $labelTruncSafe = htmlspecialchars($truncatedLabel, ENT_QUOTES);
-                        
-                        $closureWidgetHtml = <<<EOT
-                        <script>
-                            $(document).ready(function() {
-                                var \$statusRef = $(".statusref").first();
-                                var \$fallback = $(".arearef, .titre").first();
-                                if ((\$statusRef.length > 0 || \$fallback.length > 0) && !$("#reedcrm-closure-widget").length) {
-                                    var widgetHtml = `
-                                        <div id="reedcrm-closure-widget" style="background:#fff; border:1px solid #ced4da; border-radius:6px; padding:6px; box-shadow:0 4px 12px rgba(0,0,0,0.08);">
-                                            <div style="display:flex; align-items:center; gap:8px;">
-                                                <img src="{$imgLogo}" style="height:24px; width:auto;" alt="ReedCRM" />
-                                                <i class="far fa-calendar-alt" style="color:#6c757d;"></i>
-                                                <span style="font-size:13px; font-weight:normal; color:#000;">{$eventNomUrlSafe}</span>
-                                                <span style="font-size:13px; color:#495057;">{$dateFormatted}</span>
-                                                <div style="margin-left:4px; height:24px; display:inline-flex; align-items:center;">{$avatarHtmlSafe}</div>
-                                                <div style="margin-left:8px; display:flex; gap:8px;">
-                                                    <span style="{$lostBorder} border-radius:4px; padding:2px; font-size:20px; line-height:1; display:inline-block;" title="Perdu">😭</span>
-                                                    <span style="{$wonBorder} border-radius:4px; padding:2px; font-size:20px; line-height:1; display:inline-block;" title="Gagné">🤩</span>
-                                                </div>
-                                            </div>
-                                            <div style="display:flex; align-items:center; gap:8px; margin-top:6px;">
-                                                <div style="flex-grow:1; border:1px solid #ced4da; background:#f8f9fa; border-radius:4px; font-size:12px; padding:4px 8px; color:#495057; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:300px;" title="{$labelSafe}">
-                                                    {$labelTruncSafe}
-                                                </div>
-                                                <button type="button" id="rcrm-btn-reopen" title="{$btnTitleSafe}" style="margin-left:auto; background:#fff; border:2px solid #28a745; color:#28a745; border-radius:4px; padding:2px 6px; cursor:pointer; font-size:14px; transition:all 0.2s;"><i class="fas {$btnIconSafe}"></i></button>
-                                            </div>
-                                        </div>
-                                    `;
-
-                                    // In the flow under the status and the timeline, the banner grows to hold it
-                                    (\$statusRef.length > 0 ? \$statusRef : \$fallback).append(widgetHtml);
-
-                                    $("#rcrm-btn-reopen").on("click", function(e) {
-                                        e.preventDefault();
-                                        $(this).html("<i class='fas fa-spinner fa-spin'></i>");
-
-                                        $.ajax({
-                                            url: "{$closeAjaxUrl}",
-                                            method: "POST",
-                                            data: { action: "reopen", id: {$objIdSecure}, type: "{$objElementSafe}", token: "{$newTokenStr}" },
-                                            dataType: "json",
-                                            success: function(res) { if (res.success) window.location.reload(); else { alert("Erreur: " + res.error); $("#rcrm-btn-reopen").html("<i class='fas {$btnIconSafe}'></i>"); } },
-                                            error: function() { alert("Erreur de connexion."); $("#rcrm-btn-reopen").html("<i class='fas {$btnIconSafe}'></i>"); }
-                                        });
-                                    });
-                                }
-                            });
-                        </script>
-EOT;
-                    } else {
-                        // Fallback: No actioncomm found for this project
-                        $btnTitleSafe = dol_escape_js('Rouvrir le projet');
-                        $btnIconSafe  = dol_escape_js('fa-undo');
-                        $objElementSafe = dol_escape_js($object->element);
-                        $objIdSecure = (int)$object->id;
-                        $closeAjaxUrl = dol_buildpath('/reedcrm/ajax/close_record.php', 1);
-                        $imgLogo = dol_buildpath('/reedcrm/img/object_reedcrm_color.png', 1);
-                        $newTokenStr = newToken();
-                        
-                        $closureWidgetHtml = <<<EOT
-                        <script>
-                            $(document).ready(function() {
-                                var \$statusRef = $(".statusref").first();
-                                var \$fallback = $(".arearef, .titre").first();
-                                if ((\$statusRef.length > 0 || \$fallback.length > 0) && !$("#reedcrm-closure-widget").length) {
-                                    var widgetHtml = `
-                                        <div id="reedcrm-closure-widget" style="background:#fff; border:1px solid #ced4da; border-radius:6px; padding:6px; box-shadow:0 4px 12px rgba(0,0,0,0.08);">
-                                            <div style="display:flex; align-items:center; gap:8px;">
-                                                <img src="{$imgLogo}" style="height:24px; width:auto;" alt="ReedCRM" />
-                                                <i class="far fa-calendar-alt" style="color:#6c757d;"></i>
-                                                <span style="font-size:13px; font-weight:bold; color:#000;">N/A</span>
-                                                <span style="font-size:13px; color:#495057;">--/--/-- --:--</span>
-                                            </div>
-                                            <div style="display:flex; align-items:center; gap:8px; margin-top:6px;">
-                                                <div style="flex-grow:1; border:1px solid #ced4da; background:#f8f9fa; border-radius:4px; font-size:12px; padding:4px 8px; color:#495057;">
-                                                    Projet clôturé (aucun événement historique trouvé)
-                                                </div>
-                                                <button type="button" id="rcrm-btn-reopen" title="{$btnTitleSafe}" style="margin-left:auto; background:#fff; border:2px solid #28a745; color:#28a745; border-radius:4px; padding:2px 6px; cursor:pointer; font-size:14px; transition:all 0.2s;"><i class="fas {$btnIconSafe}"></i></button>
-                                            </div>
-                                        </div>
-                                    `;
-                                    // In the flow under the status and the timeline, the banner grows to hold it
-                                    (\$statusRef.length > 0 ? \$statusRef : \$fallback).append(widgetHtml);
-                                    
-                                    $("#rcrm-btn-reopen").on("click", function(e) {
-                                        e.preventDefault();
-                                        $(this).html("<i class='fas fa-spinner fa-spin'></i>");
-                                        $.ajax({
-                                            url: "{$closeAjaxUrl}",
-                                            method: "POST",
-                                            data: { action: "reopen", id: {$objIdSecure}, type: "{$objElementSafe}", token: "{$newTokenStr}" },
-                                            dataType: "json",
-                                            success: function(res) { if (res.success) window.location.reload(); },
-                                            error: function() { alert("Erreur de connexion."); $("#rcrm-btn-reopen").html("<i class='fas {$btnIconSafe}'></i>"); }
-                                        });
-                                    });
-                                }
-                            });
-                        </script>
-EOT;
-                    }
-                }
-
                 $callListWidgetHtml = $this->renderCallListWidget('project', (int) $object->id);
                 if (!empty($callListWidgetHtml)) {
                     $assetsHtml .= '<script>
@@ -3648,19 +3720,14 @@ EOT;
                                     var t = document.createElement("div");
                                     t.innerHTML = clWidget;
                                     var node = t.firstElementChild;
-                                    var closureWidget = document.getElementById("reedcrm-closure-widget");
-                                    if (closureWidget) {
-                                        closureWidget.insertAdjacentElement("afterend", node);
+                                    var statsBlock = document.querySelector(".reedcrm-header-stats");
+                                    if (statsBlock) {
+                                        statsBlock.insertAdjacentElement("afterend", node);
                                     } else {
-                                        var statsBlock = document.querySelector(".reedcrm-header-stats");
-                                        if (statsBlock) {
-                                            statsBlock.insertAdjacentElement("afterend", node);
-                                        } else {
-                                            var row = document.querySelector(".rcrm-co-org-row");
-                                            var container = row || document.querySelector(".reedcrm-card-header-blocks") || document.querySelector("div.arearefonsamedir > div:first-child");
-                                            if (!container) return;
-                                            container.appendChild(node);
-                                        }
+                                        var row = document.querySelector(".rcrm-co-org-row");
+                                        var container = row || document.querySelector(".reedcrm-card-header-blocks") || document.querySelector("div.arearefonsamedir > div:first-child");
+                                        if (!container) return;
+                                        container.appendChild(node);
                                     }
                                     if (window.reedcrm && window.reedcrm.call_list_widget) {
                                         window.reedcrm.call_list_widget.initSelect2();
@@ -3675,15 +3742,15 @@ EOT;
                         })();
                     </script>';
                 }
-                $this->resprints = $contactHtml . $jsMountDataHtml . $assetsHtml . $closureWidgetHtml;
+                $this->resprints = $contactHtml . $jsMountDataHtml . $assetsHtml;
             }
         }
 
         if (strpos($parameters['context'], 'propalcard') !== false) {
             $widgetHtml = $this->renderCallListWidget('propal', (int) $object->id);
             if (!empty($widgetHtml)) {
-                $cssPath = reedcrm_asset_full_url('/reedcrm/css/reedcrm.min.css');
-                $jsPath  = reedcrm_asset_full_url('/reedcrm/js/reedcrm.min.js');
+                $cssPath = saturne_asset_full_url('/reedcrm/css/reedcrm.min.css');
+                $jsPath  = saturne_asset_full_url('/reedcrm/js/reedcrm.min.js');
                 $this->resprints .= '<link href="' . $cssPath . '" rel="stylesheet">';
                 $this->resprints .= '<script src="' . $jsPath . '"></script>';
                 $this->resprints .= $widgetHtml;
@@ -3693,8 +3760,8 @@ EOT;
         if (strpos($parameters['context'], 'invoicecard') !== false) {
             $widgetHtml = $this->renderCallListWidget('facture', (int) $object->id);
             if (!empty($widgetHtml)) {
-                $cssPath = reedcrm_asset_full_url('/reedcrm/css/reedcrm.min.css');
-                $jsPath  = reedcrm_asset_full_url('/reedcrm/js/reedcrm.min.js');
+                $cssPath = saturne_asset_full_url('/reedcrm/css/reedcrm.min.css');
+                $jsPath  = saturne_asset_full_url('/reedcrm/js/reedcrm.min.js');
                 $this->resprints .= '<link href="' . $cssPath . '" rel="stylesheet">';
                 $this->resprints .= '<script src="' . $jsPath . '"></script>';
                 $this->resprints .= $widgetHtml;
@@ -3726,7 +3793,7 @@ EOT;
                 // The other tabs of these objects (overview, contacts, notes, documents...) and the module
                 // tabs show the same banner without loading the stylesheet in the page header
                 if (!self::$mainCssLoaded) {
-                    $parameters['morehtmlstatus'] .= '<link rel="stylesheet" type="text/css" href="' . dol_escape_htmltag(reedcrm_asset_full_url('/reedcrm/css/reedcrm.min.css')) . '">';
+                    $parameters['morehtmlstatus'] .= '<link rel="stylesheet" type="text/css" href="' . dol_escape_htmltag(saturne_asset_full_url('/reedcrm/css/reedcrm.min.css')) . '">';
                     self::$mainCssLoaded = true;
                 }
                 ob_start();
@@ -3752,7 +3819,8 @@ EOT;
         if (strpos($parameters['context'], 'call_list_card') !== false) {
             $mobileUrl        = dol_buildpath('/reedcrm/view/frontend/pwa_call_list.php', 1) . '?id=' . (int) $object->id;
             $this->resprints  = '<div class="refidno">';
-            $this->resprints .= '<a href="' . dol_escape_htmltag($mobileUrl) . '" target="_blank">';
+            // A Saturne button rather than a plain link: the small link under the ref went unnoticed (#1265)
+            $this->resprints .= '<a class="wpeo-button button-blue button-radius-2 call-list-mobile-view-link" href="' . dol_escape_htmltag($mobileUrl) . '" target="_blank">';
             $this->resprints .= '<i class="fas fa-mobile-alt"></i> ' . $langs->transnoentities('MobileView');
             $this->resprints .= '</a>';
             $this->resprints .= '</div>';
@@ -3807,7 +3875,23 @@ EOT;
         $html .= ' data-cancel-label="' . dol_escape_htmltag($langs->trans('Cancel')) . '">';
         $html .= '<img src="' . dol_escape_htmltag($logoPath) . '" class="reedcrm-add-to-call-list-logo" width="18" height="18" alt="ReedCRM" />';
         $html .= '<i class="fas fa-phone" style="color:#64748b;"></i>';
-        $html .= '<i class="fas fa-star reedcrm-call-list-default-btn" title="' . dol_escape_htmltag($langs->trans('AddToMyCallList')) . '"></i>';
+        // Star lit when the element already is in the default call list of the user, as it is right after a click. It
+        // keeps the id of the line: a click on the lit star takes the element off the list, through the unlink
+        // endpoint of the call list card and of the App, with its right
+        $defaultCallListId = (int) ($user->conf->REEDCRM_DEFAULT_CALL_LIST ?? 0);
+        $defaultLineId     = 0;
+        if ($defaultCallListId > 0) {
+            dol_include_once('/reedcrm/class/calllistline.class.php');
+            $defaultLineId = (new CallListLine($this->db))->fetchIdByElement($defaultCallListId, $elementType, $elementId);
+        }
+        $html .= '<i class="fas fa-star reedcrm-call-list-default-btn' . ($defaultLineId > 0 ? ' is-active' : '') . '"';
+        $html .= ' data-line-id="' . $defaultLineId . '"';
+        $html .= ' data-unlink-url="' . dol_escape_htmltag(dol_buildpath('/reedcrm/ajax/unlink_call_list_line.php', 1)) . '"';
+        $html .= ' data-add-label="' . dol_escape_htmltag($langs->trans('AddToMyCallList')) . '"';
+        $html .= ' data-remove-label="' . dol_escape_htmltag($langs->trans('RemoveFromMyCallList')) . '"';
+        $html .= ' data-removed-label="' . dol_escape_htmltag($langs->trans('RemovedFromMyCallList')) . '"';
+        $html .= ' data-remove-error="' . dol_escape_htmltag($langs->trans('ErrorCallListLineUnlink')) . '"';
+        $html .= ' title="' . dol_escape_htmltag($langs->trans($defaultLineId > 0 ? 'RemoveFromMyCallList' : 'AddToMyCallList')) . '"></i>';
         $html .= '<select class="reedcrm-call-list-select">';
         $html .= '<option value="">' . dol_escape_htmltag($langs->trans('SelectCallList')) . '</option>';
         foreach ($callLists as $cl) {

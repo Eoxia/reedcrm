@@ -76,13 +76,16 @@ $home-tones: (
   }
 }
 
-/* Key figures: one tile per question, the whole tile opens the list behind the figure */
+/* Key figures: one tile per question, the whole tile opens the list behind the figure. A column per tile shown: the
+   payments are left out of a Dolibarr that records none. */
 .reedcrm-home__kpis {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
   gap: 16px;
 
   @media (max-width: 1200px) {
+    grid-auto-flow: row;
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
@@ -357,11 +360,16 @@ $home-tones: (
     &.reedcrm-home-legend__item--amount:before {
       background: $home-data-soft;
     }
+
+    &.reedcrm-home-legend__item--future:before {
+      background: $home-soft;
+      box-shadow: inset 0 0 0 1px $home-line;
+    }
   }
 }
 
-/* Revenue chart: the bars are drawn in a stretched SVG, the axis and the months in HTML so their text keeps its size.
-   The plot grows with its card, as high as the pipeline next to it. */
+/* Revenue chart: the bars are drawn in a stretched SVG, the axis and the months or days in HTML so their text keeps
+   its size. The plot grows with its card, as high as the pipeline next to it; the months or days to come are shaded. */
 .reedcrm-home-chart {
   flex: 1 1 auto;
   display: grid;
@@ -413,6 +421,11 @@ $home-tones: (
     fill: $home-previous;
   }
 
+  // Light enough for the grid lines of the plot to show through
+  .reedcrm-home-chart__future {
+    fill: rgba($home-ink, .035);
+  }
+
   .reedcrm-home-chart__hit {
     fill: transparent;
     cursor: default;
@@ -422,14 +435,21 @@ $home-tones: (
     }
   }
 
-  .reedcrm-home-chart__months {
+  // One column per month or day of the period, as many as the bars
+  .reedcrm-home-chart__axis {
     grid-column: 2;
     display: grid;
-    grid-template-columns: repeat(12, minmax(0, 1fr));
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(0, 1fr);
     font-size: 11.5px;
     color: $home-muted;
     text-align: center;
     text-transform: capitalize;
+  }
+
+  // A day in two is named, the numbers of a whole month would touch each other
+  &.reedcrm-home-chart--daily .reedcrm-home-chart__axis span:nth-child(even) {
+    visibility: hidden;
   }
 
   .reedcrm-home-chart__tooltip {
@@ -482,7 +502,7 @@ $home-tones: (
   @media (max-width: 600px) {
     grid-template-columns: 48px minmax(0, 1fr);
 
-    .reedcrm-home-chart__months span:nth-child(even) {
+    .reedcrm-home-chart__axis span:nth-child(even) {
       visibility: hidden;
     }
   }
@@ -711,7 +731,7 @@ $home-tones: (
   }
 }
 
-/* Products: two tabs, the last sales and the stock nobody bought for months */
+/* Products: the own sales, the company ones and the stock nobody bought for months */
 .reedcrm-home-tabs {
   display: inline-flex;
   gap: 4px;
@@ -752,13 +772,45 @@ $home-tones: (
 }
 
 .reedcrm-home-tabs__panel {
+  position: relative;
   display: flex;
   flex: 1 1 auto;
   flex-direction: column;
+  min-height: 320px;
 
   &[hidden] {
     display: none;
   }
+}
+
+// The list fills the card as high as the last actions next to it and scrolls past: no row is left out for lack of room
+.reedcrm-home-tabs__scroll {
+  position: absolute;
+  inset: 0;
+  overflow-y: auto;
+  // The gutter of the scrollbar is kept apart from the last column, the figures do not touch it
+  padding-right: 14px;
+  scrollbar-gutter: stable;
+  scrollbar-width: thin;
+
+  .reedcrm-home-table th {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    background: $home-surface;
+  }
+
+  // Stacked under the last actions, the card has no neighbor to follow: the list keeps a height of its own
+  @media (max-width: 1200px) {
+    position: static;
+    max-height: 480px;
+  }
+}
+
+.reedcrm-home-tabs__more {
+  margin: 8px 0 0;
+  font-size: 12.5px;
+  color: $home-muted;
 }
 
 /* Fixed layout: the product and the customer share what the date and the quantity leave, cut with an ellipsis */

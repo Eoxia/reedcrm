@@ -21,6 +21,9 @@
 * \brief   Library files with common functions for ReedCRM
 */
 
+// For saturne_asset_full_url(): the hooks also print their assets on core pages, where the Saturne bootstrap does not run
+dol_include_once('/saturne/lib/asset.lib.php');
+
 /**
  * Set notation object contact
  *
@@ -806,6 +809,73 @@ function reedcrm_get_opp_status_for_percent(int $percent): int
 }
 
 /**
+ * Decision taken on an opportunity, for the probability gauge of the project banner: won or lost, on which day,
+ * and why when it was lost
+ *
+ * @param  Project $project Project, its extrafields fetched
+ * @return array{state: string, date: int, reason: string} State open, won or lost, day of the decision (0 when
+ *                                                         unknown), reason of a loss ('' when none)
+ */
+function reedcrm_get_project_opp_decision(Project $project): array
+{
+    global $db, $langs;
+
+    $decision   = ['state' => 'open', 'date' => 0, 'reason' => ''];
+    $statusCode = $project->opp_status > 0 ? (string) getDictionaryValue('c_lead_status', 'code', (int) $project->opp_status) : '';
+    if ($statusCode !== 'WON' && $statusCode !== 'LOST') {
+        return $decision;
+    }
+    $decision['state'] = ($statusCode === 'WON' ? 'won' : 'lost');
+
+    // The event the module tags when it closes the opportunity, the closing date of the project otherwise
+    $sql  = 'SELECT MAX(a.datep) as datep FROM ' . MAIN_DB_PREFIX . 'actioncomm as a';
+    $sql .= ' INNER JOIN ' . MAIN_DB_PREFIX . 'actioncomm_extrafields as ae ON ae.fk_object = a.id';
+    $sql .= ' WHERE a.fk_project = ' . ((int) $project->id) . " AND ae.reedcrm_status_object = 'project_closed'";
+    $resql = $db->query($sql);
+    if ($resql && ($obj = $db->fetch_object($resql)) && !empty($obj->datep)) {
+        $decision['date'] = (int) $db->jdate($obj->datep);
+    } elseif (!empty($project->date_close)) {
+        $decision['date'] = (int) $project->date_close;
+    }
+
+    $reasonId = (int) ($project->array_options['options_opprefusal'] ?? 0);
+    if ($decision['state'] === 'lost' && $reasonId > 0) {
+        $reasonRef          = (string) getDictionaryValue('c_refusal_reason', 'ref', $reasonId);
+        $decision['reason'] = $langs->trans($reasonRef);
+        if ($reasonRef === '' || $decision['reason'] === $reasonRef) {
+            $decision['reason'] = (string) getDictionaryValue('c_refusal_reason', 'label', $reasonId);
+        }
+    }
+
+    return $decision;
+}
+
+/**
+ * Active reasons of a lost opportunity, translated, in the order of the dictionary
+ *
+ * @return array<int, string> Label of each reason by its row ID in c_refusal_reason
+ */
+function reedcrm_get_refusal_reasons(): array
+{
+    global $db, $langs;
+
+    $reasons = [];
+    // The dictionary is shared by every entity (entity 0)
+    $sql     = 'SELECT rowid, ref, label FROM ' . MAIN_DB_PREFIX . 'c_refusal_reason';
+    $sql    .= ' WHERE active = 1 ORDER BY position ASC, rowid ASC';
+    $resql   = $db->query($sql);
+    if ($resql) {
+        while ($obj = $db->fetch_object($resql)) {
+            $label = $langs->trans($obj->ref);
+            $reasons[(int) $obj->rowid] = ($label === $obj->ref ? $obj->label : $label);
+        }
+        $db->free($resql);
+    }
+
+    return $reasons;
+}
+
+/**
  * Get (and lazily create) the actioncomm category used to tag automatic call reminders.
  *
  * The reminder events created from the ProCard/EventPro checkbox must NOT reuse the commercial
@@ -841,6 +911,54 @@ function reedcrm_get_call_reminder_category_id(DoliDB $db, User $user): int
 }
 
 /**
+ * Make a to-do event a call reminder: the category the dashboard and the relaunch widget look for, and a browser
+ * notification for each user, REEDCRM_QUICK_CREATION_REMINDER_OFFSET / _UNIT before its date.
+ *
+ * @param  DoliDB     $db         Database handler
+ * @param  User       $user       User setting the reminder
+ * @param  ActionComm $actionComm Event, already created
+ * @param  int[]      $userIds    Users to notify, none for no notification
+ * @param  int        $date       Date to be notified before (timestamp)
+ * @return int                    1 if OK, -1 on error
+ */
+function reedcrm_flag_call_reminder(DoliDB $db, User $user, ActionComm $actionComm, array $userIds, int $date): int
+{
+    require_once DOL_DOCUMENT_ROOT . '/categories/class/categorie.class.php';
+    require_once DOL_DOCUMENT_ROOT . '/comm/action/class/actioncommreminder.class.php';
+    require_once DOL_DOCUMENT_ROOT . '/core/lib/date.lib.php';
+
+    $categoryID = reedcrm_get_call_reminder_category_id($db, $user);
+    if ($categoryID > 0) {
+        $category = new Categorie($db);
+        // The clone of a reminder already carries it
+        if ($category->fetch($categoryID) > 0 && $category->containsObject('actioncomm', (int) $actionComm->id) <= 0) {
+            $category->add_type($actionComm, 'actioncomm');
+        }
+    }
+
+    $offsetValue = getDolGlobalInt('REEDCRM_QUICK_CREATION_REMINDER_OFFSET', 30);
+    $offsetUnit  = getDolGlobalString('REEDCRM_QUICK_CREATION_REMINDER_UNIT', 'i');
+
+    foreach ($userIds as $userId) {
+        $actionCommReminder                = new ActionCommReminder($db);
+        $actionCommReminder->dateremind    = dol_time_plus_duree($date, -1 * $offsetValue, $offsetUnit);
+        $actionCommReminder->typeremind    = 'browser';
+        $actionCommReminder->offsetvalue   = $offsetValue;
+        $actionCommReminder->offsetunit    = $offsetUnit;
+        $actionCommReminder->fk_actioncomm = (int) $actionComm->id;
+        $actionCommReminder->fk_user       = (int) $userId;
+        $actionCommReminder->status        = ActionCommReminder::STATUS_TODO;
+
+        if ($actionCommReminder->create($user) <= 0) {
+            dol_syslog(__FUNCTION__ . ' ' . $actionCommReminder->error . ' ' . implode(', ', $actionCommReminder->errors), LOG_ERR);
+            return -1;
+        }
+    }
+
+    return 1;
+}
+
+/**
  * Create an automatic call reminder: a future to-do event and its browser notification.
  *
  * Same reminder as the ProCard/EventPro "AddReminder" checkbox: tagged with the dedicated call
@@ -864,10 +982,7 @@ function reedcrm_get_call_reminder_category_id(DoliDB $db, User $user): int
  */
 function reedcrm_create_call_reminder(DoliDB $db, User $user, string $label, int $date, int $userId, int $projectId = 0, int $socId = 0, int $contactId = 0, string $typeCode = 'AC_OTH', array $otherUserIds = [], array $options = []): int
 {
-    require_once DOL_DOCUMENT_ROOT . '/categories/class/categorie.class.php';
     require_once DOL_DOCUMENT_ROOT . '/comm/action/class/actioncomm.class.php';
-    require_once DOL_DOCUMENT_ROOT . '/comm/action/class/actioncommreminder.class.php';
-    require_once DOL_DOCUMENT_ROOT . '/core/lib/date.lib.php';
 
     $dueDate = (int) ($options['due_date'] ?? 0);
 
@@ -905,32 +1020,9 @@ function reedcrm_create_call_reminder(DoliDB $db, User $user, string $label, int
         return -1;
     }
 
-    $categoryID = reedcrm_get_call_reminder_category_id($db, $user);
-    if ($categoryID > 0) {
-        $category = new Categorie($db);
-        if ($category->fetch($categoryID) > 0) {
-            $category->add_type($actionComm, 'actioncomm');
-        }
-    }
-
-    $offsetValue = getDolGlobalInt('REEDCRM_QUICK_CREATION_REMINDER_OFFSET', 30);
-    $offsetUnit  = getDolGlobalString('REEDCRM_QUICK_CREATION_REMINDER_UNIT', 'i');
-
-    foreach (($options['notify'] ?? true) ? $remindedUserIds : [] as $remindedUserId) {
-        $actionCommReminder                = new ActionCommReminder($db);
-        $actionCommReminder->dateremind    = dol_time_plus_duree($dueDate > 0 ? $dueDate : $date, -1 * $offsetValue, $offsetUnit);
-        $actionCommReminder->typeremind    = 'browser';
-        $actionCommReminder->offsetvalue   = $offsetValue;
-        $actionCommReminder->offsetunit    = $offsetUnit;
-        $actionCommReminder->fk_actioncomm = $actionCommID;
-        $actionCommReminder->fk_user       = $remindedUserId;
-        $actionCommReminder->status        = ActionCommReminder::STATUS_TODO;
-
-        if ($actionCommReminder->create($user) <= 0) {
-            dol_syslog(__FUNCTION__ . ' ' . $actionCommReminder->error . ' ' . implode(', ', $actionCommReminder->errors), LOG_ERR);
-            $db->rollback();
-            return -1;
-        }
+    if (reedcrm_flag_call_reminder($db, $user, $actionComm, ($options['notify'] ?? true) ? $remindedUserIds : [], $dueDate > 0 ? $dueDate : $date) < 0) {
+        $db->rollback();
+        return -1;
     }
 
     $db->commit();
@@ -1147,28 +1239,6 @@ function reedcrm_get_template_relaunch_users(DoliDB $db): array
     $db->free($resql);
 
     return $relaunchUsers;
-}
-
-/**
- * Build the full URL of a module asset, carrying a version derived from the file itself
- *
- * A stylesheet printed without a version is a second cache entry for the same file, and the
- * browser can serve it stale. Suffixing with the modification time follows the convention the
- * framework already uses for its own bundle.
- *
- * @param  string $relativePath Asset path relative to the custom directory, leading slash included
- * @return string               Full URL, suffixed with the version of the file when it exists
- */
-function reedcrm_asset_full_url(string $relativePath): string
-{
-    $url = dol_buildpath($relativePath, 1);
-
-    $absolutePath = dol_buildpath($relativePath, 0);
-    if (!file_exists($absolutePath)) {
-        return $url;
-    }
-
-    return $url . (strpos($url, '?') === false ? '?' : '&') . 'v=' . filemtime($absolutePath);
 }
 
 /**

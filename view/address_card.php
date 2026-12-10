@@ -36,9 +36,6 @@ require_once DOL_DOCUMENT_ROOT . '/core/class/html.formcompany.class.php';
 require_once DOL_DOCUMENT_ROOT . '/core/class/doleditor.class.php';
 require_once DOL_DOCUMENT_ROOT . '/categories/class/categorie.class.php';
 
-// Load Saturne librairies
-dol_include_once('/saturne/lib/object.lib.php');
-
 // Load ReedCRM librairies
 require_once __DIR__ . '/../class/geolocation.class.php';
 
@@ -87,9 +84,9 @@ $project->fetch($fromId ?? 0, $fromId > 0 ? '' : $ref);
 $fromId = ($fromId > 0 ? $fromId : $project->id);
 
 // Security check - Protection if external user
-$permissiontoread   = $user->rights->reedcrm->address->read;
-$permissiontoadd    = $user->rights->reedcrm->address->write;
-$permissiontodelete = $user->rights->reedcrm->address->delete;
+$permissiontoread   = $user->hasRight('reedcrm', 'address', 'read');
+$permissiontoadd    = $user->hasRight('reedcrm', 'address', 'write');
+$permissiontodelete = $user->hasRight('reedcrm', 'address', 'delete');
 saturne_check_access($permissiontoread);
 
 /*
@@ -140,7 +137,7 @@ if (empty($reshook)) {
         if ($contactID > 0) {
             $contact->fetch($contactID);
             $contact->lastname = $contactName;
-            $contact->address  = $contactAddress;
+            Geolocation::setTypedAddress($contact, (string) $contactAddress);
             $contact->update($contactID, $user);
 
             $geolocation->fetch(0, '', ' AND fk_element = ' . $contactID);
@@ -298,6 +295,8 @@ if ($action == 'create' && $fromId > 0) {
 
     print '<div class="addresses-container">';
 
+    // Empty list for a project without any address contact, read by the table template
+    $addresses  = [];
     $parameters = ['contact' => $contact];
     $reshook    = $hookmanager->executeHooks('reedcrmAddressType', $parameters, $objectLinked); // Note that $action and $objectLinked may have been modified by some hooks
     if ($reshook > 0) {

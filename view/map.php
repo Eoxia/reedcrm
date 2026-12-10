@@ -39,9 +39,6 @@ if (isModEnabled('categorie')) {
     require_once DOL_DOCUMENT_ROOT . '/categories/class/categorie.class.php';
 }
 
-// Load Saturne librairies
-dol_include_once('/saturne/lib/object.lib.php');
-
 // Load ReedCRM librairies
 require_once __DIR__ . '/../class/geolocation.class.php';
 require_once __DIR__ . '/../lib/reedcrm_function.lib.php';
@@ -92,10 +89,13 @@ if (isModEnabled('categorie')) {
 $hookmanager->initHooks(['reedcrmmap', $objectType . 'map']);
 
 // Security check - Protection if external user
-$permissiontoread   = $user->rights->reedcrm->address->read;
-$permissiontoadd    = $user->rights->reedcrm->address->write;
-$permissiontodelete = $user->rights->reedcrm->address->delete;
+$permissiontoread   = $user->hasRight('reedcrm', 'address', 'read');
+$permissiontoadd    = $user->hasRight('reedcrm', 'address', 'write');
+$permissiontodelete = $user->hasRight('reedcrm', 'address', 'delete');
 saturne_check_access($permissiontoread);
+
+// The "+" of the popups open the CardPro form in the side modal, which requires the EventPro rights
+$permissiontoaddevent = $user->hasRight('agenda', 'myactions', 'create') && $user->hasRight('reedcrm', 'eventpro', 'write');
 
 /*
  * Actions
@@ -253,7 +253,8 @@ if (is_array($contacts) && !empty($contacts)) {
             $contactPhone   = !empty($contact->phone_mobile) ? $contact->phone_mobile : $contact->phone_pro;
             $contactEmail   = $contact->email;
         }
-        if ($geolocation->latitude > 0 && $geolocation->longitude > 0) {
+        // (0, 0) is an address not geolocated; west of Greenwich (Brittany, Nantes, Bordeaux...) the longitude is negative
+        if ($geolocation->latitude != 0 || $geolocation->longitude != 0) {
             // We fill temporarily geolocation with contact data to use them in the description afterward
             $geolocation->address_name = $contactName;
             $geolocation->tmp_address  = $contactAddress;
@@ -307,7 +308,7 @@ if (is_array($geolocations) && !empty($geolocations)) {
         if (!empty($geolocation->tmp_email)) {
             $objectLinkedInfo .= '<div class="reedcrm-map-popup-meta">' . dol_escape_htmltag($geolocation->tmp_email) . '</div>';
         }
-        if ($user->hasRight('agenda', 'myactions', 'create')) {
+        if ($permissiontoaddevent) {
             $cardProUrl        = dol_buildpath('/reedcrm/view/procard.php', 1) . '?from_id=' . $objectLinked->id . '&from_type=project&modal=1';
             $objectLinkedInfo .= '<div class="reedcrm-map-popup-actions">';
             $objectLinkedInfo .= '<span class="fa fa-plus-circle reedcrm-card-modal-open reedcrm-map-popup-add" title="' . dol_escape_htmltag($langs->trans('QuickEventCreation')) . '" data-project-id="' . $objectLinked->id . '" data-modal-url="' . dol_escape_htmltag($cardProUrl) . '">';
@@ -439,7 +440,7 @@ if ($source != 'pwa') {
     print '</select></div>';
 
     // Categories of the linked project
-    if (isModEnabled('categorie') && $user->rights->categorie->lire && $fromId <= 0) {
+    if (isModEnabled('categorie') && $user->hasRight('categorie', 'lire') && $fromId <= 0) {
         $category = new Categorie($db);
         if (array_key_exists($objectType, $category->MAP_ID)) {
             print $formCategory->getFilterBox($objectType, $filterCat);
@@ -1100,9 +1101,9 @@ print '<div id="route-toggle-button" class="route-toggle-button">' . $pictoRoute
             }
         }
 	</script>
-<?php if ($user->hasRight('agenda', 'myactions', 'create')): ?>
-	<link href="<?php echo reedcrm_asset_full_url('/reedcrm/css/reedcrm.min.css'); ?>" rel="stylesheet">
-	<link href="<?php echo reedcrm_asset_full_url('/reedcrm/css/temp-framework.css'); ?>" rel="stylesheet">
+<?php if ($permissiontoaddevent): ?>
+	<link href="<?php echo saturne_asset_full_url('/reedcrm/css/reedcrm.min.css'); ?>" rel="stylesheet">
+	<link href="<?php echo saturne_asset_full_url('/reedcrm/css/temp-framework.css'); ?>" rel="stylesheet">
 
 	<div class="wpeo-modal modal-eventpro" id="eventproCardModal">
 		<div class="modal-container wpeo-modal-event">

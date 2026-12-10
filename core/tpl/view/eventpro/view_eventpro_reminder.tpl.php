@@ -30,7 +30,7 @@ if (!defined('DOL_DOCUMENT_ROOT')) {
 // Not loaded by every host page, and a missing date.lib.php only shows up at runtime
 require_once DOL_DOCUMENT_ROOT . '/core/lib/date.lib.php';
 
-global $langs, $user;
+global $conf, $langs, $user;
 
 $reminderProjectId = ($object->element === 'project') ? (int) $object->id : (int) GETPOSTINT('project_id');
 $reminderSocId     = ($object->element === 'societe') ? (int) $object->id : (int) ($object->socid ?? 0);
@@ -50,69 +50,31 @@ $reminderDate      = GETPOSTISSET('reminder_year') ? dol_mktime(0, 0, 0, GETPOST
     <?php endif; ?>
 
     <div id="id-container" class="template-pwa reedcrm-reminder-form">
-        <div id="reedcrm-modal-title-data">
+        <?php // Title of the side modal (eventpro.js copies it there): the name of the button of the widget, as the event form ?>
+        <div id="reedcrm-modal-title-data" hidden>
             <?php echo img_picto('', 'action', 'class="pictofixedwidth"'); ?>
             <?php echo dol_escape_htmltag($langs->trans('RelaunchAddDirectReminder')); ?>
             <?php if (!empty($object->ref)) : ?>
-                &nbsp;&nbsp;<?php echo dol_escape_htmltag($object->ref); ?>
+                <span class="eventpro-modal-ref"><?php echo dol_escape_htmltag($object->ref); ?></span>
             <?php endif; ?>
         </div>
 
-        <div class="reedcrm-reminder-field">
-            <label for="reminder_title">
-                <i class="fas fa-pen reedcrm-reminder-label-picto"></i>
-                <?php echo $langs->trans('RelaunchWhat'); ?>
-            </label>
-            <input type="text" id="reminder_title" name="reminder_title" maxlength="255" autofocus
-                   placeholder="<?php echo dol_escape_htmltag($langs->trans('RelaunchReminderTitlePlaceholder')); ?>"
-                   value="<?php echo dol_escape_htmltag(GETPOSTISSET('reminder_title') ? GETPOST('reminder_title') : ''); ?>">
-        </div>
+        <?php require __DIR__ . '/eventpro_opportunity_context.tpl.php'; ?>
 
-        <div class="reedcrm-reminder-field">
-            <label>
-                <i class="fas fa-tags reedcrm-reminder-label-picto"></i>
-                <?php echo $langs->trans('Type'); ?>
-            </label>
-            <?php
-            $typeChoicesSelected = $selectedType;
-            $typeChoicesClass    = '';
-            require __DIR__ . '/eventpro_type_choices.tpl.php';
-            ?>
-        </div>
-
-        <div class="reedcrm-reminder-field">
-            <label>
-                <i class="far fa-clock reedcrm-reminder-label-picto"></i>
-                <?php echo $langs->trans('RelaunchWhen'); ?>
-            </label>
-            <div class="reedcrm-reminder-shortcuts">
-                <button type="button" class="reedcrm-reminder-shortcut" data-days="1">
-                    <i class="fas fa-arrow-right"></i><?php echo $langs->trans('RelaunchInOneDay'); ?>
-                </button>
-                <button type="button" class="reedcrm-reminder-shortcut" data-days="3">
-                    <i class="fas fa-angle-double-right"></i><?php echo $langs->trans('RelaunchInThreeDays'); ?>
-                </button>
-                <button type="button" class="reedcrm-reminder-shortcut" data-days="7">
-                    <i class="fas fa-calendar-week"></i><?php echo $langs->trans('RelaunchInOneWeek'); ?>
-                </button>
-            </div>
-            <div class="reminder-date-row">
-                <?php echo $form->selectDate($reminderDate, 'reminder_', 1, 1, 0, 'addreminderform', 1, 0, 0, '', '', '', '', 1, '', '', 'tzuserrel'); ?>
-            </div>
-        </div>
-
-        <div class="reedcrm-reminder-field reminder-user-row">
-            <label for="reminder_user_id">
-                <i class="fas fa-user reedcrm-reminder-label-picto"></i>
-                <?php echo $langs->trans('RelaunchWho'); ?>
-            </label>
-            <?php echo $form->select_dolusers(GETPOSTISSET('reminder_user_id') ? GETPOSTINT('reminder_user_id') : $user->id, 'reminder_user_id', 0, null, 0, '', '', 0, 0, 0, '', 0, '', 'minwidth200 maxwidth300'); ?>
-        </div>
+        <?php
+        // The same fields as the reminder of the complete event form
+        $reminderFormName         = 'addreminderform';
+        $reminderTypeName         = 'actioncode';
+        $reminderTypeCode         = $selectedType;
+        $reminderTitlePlaceholder = $langs->trans('RelaunchReminderTitlePlaceholder');
+        $reminderAutofocus        = true;
+        require __DIR__ . '/eventpro_reminder_fields.tpl.php';
+        ?>
 
         <?php if (!empty($permissiontoadd)) : ?>
             <div class="reedcrm-reminder-submit">
                 <button type="submit" class="butAction">
-                    <i class="far fa-bell"></i><?php echo $langs->trans('Add'); ?>
+                    <i class="far fa-bell"></i><?php echo $langs->trans('EventProAddReminder'); ?>
                 </button>
             </div>
         <?php endif; ?>

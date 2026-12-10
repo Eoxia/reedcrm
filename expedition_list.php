@@ -62,6 +62,11 @@ require_once __DIR__.'/lib/reedcrm_function.lib.php';
 // Load translation files required by the page
 $langs->loadLangs(array("sendings", 'companies', 'bills', 'products', 'orders'));
 
+// The list reads $conf->expedition, which does not exist while the Shipments module is disabled
+if (!isModEnabled('expedition')) {
+    accessforbidden('Module not enabled');
+}
+
 $contextpage = GETPOST('contextpage', 'aZ') ? GETPOST('contextpage', 'aZ') : 'shipmentlist'; // To manage different context of search
 
 $socid = GETPOSTINT('socid');
@@ -1980,7 +1985,7 @@ $reshook = $hookmanager->executeHooks('printFieldListFooter', $parameters, $obje
 print $hookmanager->resPrint;
 
 ?>
-<script nonce="<?php echo getNonce(); ?>" src="<?php echo reedcrm_asset_full_url('/reedcrm/js/expedition_billed.js'); ?>"></script>
+<script nonce="<?php echo getNonce(); ?>" src="<?php echo saturne_asset_full_url('/reedcrm/js/expedition_billed.js'); ?>"></script>
 <?php
 
 print "</table>";

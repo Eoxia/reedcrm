@@ -94,7 +94,6 @@ $pwaDocs = reedcrm_get_pwa_projects_documents($pwaProjectIds);
     .pwa-client-selector,
     .pwa-contact-selector { display: flex; align-items: center; gap: 6px; padding: 4px 8px; border-radius: 4px; font-size: 0.85em; cursor: pointer; background: #fff; border: 1px solid #cbd5e0; color: #475569; box-shadow: 0 1px 2px rgba(0,0,0,0.05); }
     .pwa-client-selector.empty { border-style: dashed; color: #94a3b8; box-shadow: none; }
-    .pwa-amount-link { display: flex; align-items: center; gap: 4px; text-decoration: none; color: #475569; font-size: 0.9em; font-weight: 600; }
     .pwa-status-dot { width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0; }
     .inline-edit-percent,
     .inline-edit-amount { cursor: pointer; border-bottom: 1px dashed #cbd5e0; padding-bottom: 1px; white-space: nowrap; }
@@ -218,7 +217,7 @@ $pwaDocs = reedcrm_get_pwa_projects_documents($pwaProjectIds);
                JOIN " . MAIN_DB_PREFIX . "c_type_contact ctc ON ctc.rowid = ec.fk_c_type_contact
               WHERE ec.element_id = " . (int)$project->id . "
                 AND ctc.element = 'project'
-                AND ec.source = 'external'
+                AND ctc.source = 'external'
                 AND ctc.code IN ('PROJECTCONTRIBUTOR','SALESREPINTERNAL')
               ORDER BY ec.rowid ASC"
         );
@@ -237,18 +236,6 @@ $pwaDocs = reedcrm_get_pwa_projects_documents($pwaProjectIds);
         $contactTooltip = !empty($linkedContacts)
             ? implode('&#10;', array_map(fn($c) => $c['name'] . ' (' . $c['role_label'] . ')', $linkedContacts))
             : 'Ajouter un contact';
-
-        $descParts = [];
-        if (!empty($project->description)) $descParts[] = trim(dol_string_nohtmltag($project->description, 1));
-        if (!empty($project->note_public))  $descParts[] = trim(dol_string_nohtmltag($project->note_public, 1));
-        if (!empty($project->note_private)) $descParts[] = trim(dol_string_nohtmltag($project->note_private, 1));
-        $descClean = $descParts ? implode(" \n---\n ", $descParts) : '(Aucune description / note)';
-
-        // --- Propal & Invoice amounts ---
-        $resPropal  = $db->query("SELECT SUM(total_ht) as a FROM " . MAIN_DB_PREFIX . "propal   WHERE fk_projet=" . (int)$project->id . " AND fk_statut IN (1,2)");
-        $resFacture = $db->query("SELECT SUM(total_ht) as a FROM " . MAIN_DB_PREFIX . "facture  WHERE fk_projet=" . (int)$project->id . " AND fk_statut IN (0,1)");
-        $propalAmt  = ($o = $db->fetch_object($resPropal))  ? (float)$o->a : 0;
-        $factureAmt = ($o = $db->fetch_object($resFacture)) ? (float)$o->a : 0;
     ?>
 
     <div class="pwa-card">
@@ -272,44 +259,48 @@ $pwaDocs = reedcrm_get_pwa_projects_documents($pwaProjectIds);
             </div>
         </div>
 
-        <!-- ROW 2 : libellé (inline-éditable) + contact -->
-        <div class="pwa-card-row2">
+        <!-- BODY : libellé + contact à gauche, photos et vocaux à droite -->
+        <div class="pwa-card-body">
+            <!-- ROW 2 : libellé (inline-éditable) + contact -->
+            <div class="pwa-card-row2">
 
-            <?php if (!empty($title)) : ?>
-            <div class="pwa-card-libelle fast-css-tooltip" data-tooltip="<?php echo dol_escape_htmltag($descClean); ?>">
-                <span class="pwa-card-libelle-label">Libellé :</span>
-                <span class="inline-edit-proj-title"
-                      data-project-id="<?php echo $project->id; ?>"
-                      data-val="<?php echo htmlspecialchars($title, ENT_QUOTES, 'UTF-8'); ?>"
-                      title="Modifier le titre"><?php echo dol_escape_htmltag($title); ?></span>
+                <?php if (!empty($title)) : ?>
+                <div class="pwa-card-libelle">
+                    <span class="pwa-card-libelle-label">Libellé :</span>
+                    <span class="inline-edit-proj-title"
+                          data-project-id="<?php echo $project->id; ?>"
+                          data-val="<?php echo htmlspecialchars($title, ENT_QUOTES, 'UTF-8'); ?>"
+                          title="Modifier le titre"><?php echo dol_escape_htmltag($title); ?></span>
+                </div>
+                <?php endif; ?>
+
+                <div class="contact-inline-wrapper pwa-card-contacts" data-project-id="<?php echo $project->id; ?>">
+                    <i class="fas fa-address-book" style="color:#64748b;font-size:1.1em;margin-right:6px;"></i>
+                    <span class="inline-edit-contact" data-field="lastname"  data-val="<?php echo dol_escape_htmltag($cLastName);  ?>" style="margin-right:4px;" title="Modifier le nom"><?php echo $hLastName; ?></span>
+                    <span class="inline-edit-contact" data-field="firstname" data-val="<?php echo dol_escape_htmltag($cFirstName); ?>" style="margin-right:8px;" title="Modifier le prénom"><?php echo $hFirstName; ?></span>
+                    <span class="dot-sep">&bull;</span>
+                    <?php echo $linkPhone; ?>
+                    <span class="inline-edit-contact" data-field="phone"   data-val="<?php echo dol_escape_htmltag($cPhone); ?>" style="margin-right:8px;" title="Modifier le téléphone"><?php echo $hPhone; ?></span>
+                    <span class="dot-sep">&bull;</span>
+                    <?php echo $linkEmail; ?>
+                    <span class="inline-edit-contact" data-field="email"   data-val="<?php echo dol_escape_htmltag($cEmail); ?>" style="margin-right:8px;" title="Modifier l'email"><?php echo $hEmail; ?></span>
+                    <span class="dot-sep">&bull;</span>
+                    <?php echo $linkWeb; ?>
+                    <span class="inline-edit-contact" data-field="website" data-val="<?php echo dol_escape_htmltag($cWeb); ?>"   style="word-break:break-all;" title="Modifier le site web"><?php echo $hWeb; ?></span>
+                </div>
+
+            </div><!-- /ROW 2 -->
+
+            <!-- ROW MEDIA : boutons alignés à droite -->
+            <div class="pwa-card-media-row">
+                <?php echo saturne_render_media_block('project', dol_sanitizeFileName($project->ref), 'opp_' . $project->id, '', ['show_photo' => true, 'show_audio' => true]); ?>
             </div>
-            <?php endif; ?>
 
-            <div class="contact-inline-wrapper pwa-card-contacts" data-project-id="<?php echo $project->id; ?>">
-                <i class="fas fa-address-book" style="color:#64748b;font-size:1.1em;margin-right:6px;"></i>
-                <span class="inline-edit-contact" data-field="lastname"  data-val="<?php echo dol_escape_htmltag($cLastName);  ?>" style="margin-right:4px;" title="Modifier le nom"><?php echo $hLastName; ?></span>
-                <span class="inline-edit-contact" data-field="firstname" data-val="<?php echo dol_escape_htmltag($cFirstName); ?>" style="margin-right:8px;" title="Modifier le prénom"><?php echo $hFirstName; ?></span>
-                <span class="dot-sep">&bull;</span>
-                <?php echo $linkPhone; ?>
-                <span class="inline-edit-contact" data-field="phone"   data-val="<?php echo dol_escape_htmltag($cPhone); ?>" style="margin-right:8px;" title="Modifier le téléphone"><?php echo $hPhone; ?></span>
-                <span class="dot-sep">&bull;</span>
-                <?php echo $linkEmail; ?>
-                <span class="inline-edit-contact" data-field="email"   data-val="<?php echo dol_escape_htmltag($cEmail); ?>" style="margin-right:8px;" title="Modifier l'email"><?php echo $hEmail; ?></span>
-                <span class="dot-sep">&bull;</span>
-                <?php echo $linkWeb; ?>
-                <span class="inline-edit-contact" data-field="website" data-val="<?php echo dol_escape_htmltag($cWeb); ?>"   style="word-break:break-all;" title="Modifier le site web"><?php echo $hWeb; ?></span>
-            </div>
-
-        </div><!-- /ROW 2 -->
-
-        <!-- ROW MEDIA : boutons alignés à droite -->
-        <div class="pwa-card-media-row">
-            <?php echo saturne_render_media_block('project', dol_sanitizeFileName($project->ref), 'opp_' . $project->id, '', ['show_photo' => true, 'show_audio' => true]); ?>
-        </div>
+        </div><!-- /BODY -->
 
         <hr class="pwa-card-separator">
 
-        <!-- ROW 3 : sélecteurs client/contact + montants devis/factures -->
+        <!-- ROW 3 : sélecteurs client/contact (devis et factures : barre de chaîne ci-dessous, réglée dans la configuration de l'App) -->
         <div class="pwa-card-row3">
 
             <div class="pwa-selectors-group">
@@ -392,7 +383,7 @@ $pwaDocs = reedcrm_get_pwa_projects_documents($pwaProjectIds);
 
         <!-- ROW DOCS BAR (chain bar fragment, shared) -->
         <?php
-        print reedcrm_chain_bar_styles(); // emitted once per page (static guard)
+        print reedcrm_chain_bar_assets(); // emitted once per page (static guard)
         $chainBarDocs = $pwaDocs[$project->id] ?? [];
         include __DIR__ . '/reedcrm_opportunity_chain_bar.tpl.php';
         ?>

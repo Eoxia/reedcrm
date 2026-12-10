@@ -19,7 +19,8 @@
  * \file    core/tpl/frontend/reedcrm_pwa_opportunity_timeline.tpl.php
  * \ingroup reedcrm
  * \brief   Day-grouped event timeline of one opportunity, for the App.
- *          Expects $oppEvents (ActionComm[] as returned by ActionComm::getActions(), newest first).
+ *          Expects $oppEvents (ActionComm[] as returned by ActionComm::getActions(), newest first), $project (the
+ *          opportunity) and, coming from a call list, $callListId.
  */
 if (!defined('DOL_DOCUMENT_ROOT')) {
     exit;
@@ -28,6 +29,10 @@ if (!defined('DOL_DOCUMENT_ROOT')) {
 global $db, $form, $langs, $user;
 
 $canEditEvent = $user->hasRight('agenda', 'myactions', 'create');
+
+// Way back to this opportunity once an event is saved: without it, the desktop event card answers the POST itself and
+// the browser "back" lands on that POST (ERR_CACHE_MISS)
+$eventEditBackToPage = dol_buildpath('/reedcrm/view/frontend/pwa_opportunity.php', 1) . '?from_id=' . (int) $project->id . '&from_type=project' . (!empty($callListId) ? '&call_list_id=' . (int) $callListId : '');
 
 if (empty($oppEvents)) : ?>
     <div class="pwa-call-list-empty">
@@ -78,7 +83,7 @@ if (empty($oppEvents)) : ?>
                     <?php endif; ?>
                     <span class="pwa-opp-event-id"><i class="fas fa-calendar-alt"></i> <?php echo (int) $event->id; ?></span>
                     <?php if ($canEditEvent) : ?>
-                        <a class="pwa-opp-event-edit" href="<?php echo dol_buildpath('/comm/action/card.php', 1) . '?id=' . (int) $event->id . '&action=edit&token=' . newToken(); ?>" title="<?php echo dol_escape_htmltag($langs->trans('Modify')); ?>"><i class="fas fa-pencil-alt"></i></a>
+                        <a class="pwa-opp-event-edit" href="<?php echo dol_buildpath('/comm/action/card.php', 1) . '?id=' . (int) $event->id . '&action=edit&token=' . newToken() . '&backtopage=' . urlencode($eventEditBackToPage); ?>" title="<?php echo dol_escape_htmltag($langs->trans('Modify')); ?>"><i class="fas fa-pencil-alt"></i></a>
                     <?php endif; ?>
                 </div>
                 <?php if (!empty($event->label)) : ?>

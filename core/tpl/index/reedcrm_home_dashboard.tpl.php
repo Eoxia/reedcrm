@@ -31,17 +31,26 @@
  * @var array     $home Data of the home page, from ReedcrmHomeDashboard::load_dashboard()
  */
 
-// The chart draws in a fixed box stretched over the plot: a month is 100 units wide, the plot 300 units high
+// The chart draws in a fixed box stretched over the plot: a month or a day is 100 units wide, the plot 300 units high
 $chartHeight = 300;
 
 $periods = ['month' => 'SalesPeriodMonth', 'quarter' => 'SalesPeriodQuarter', 'year' => 'SalesPeriodYear'];
 $scopes  = ['all' => 'DirectionWholeCompany', 'me' => 'HomeScopeMine'];
+
+// The signed proposals, the payments and the reminders share their row: two cards take half of it each
+$nbShortLists   = 1 + (!empty($home['signed']) ? 1 : 0) + (!empty($home['payments']) ? 1 : 0);
+$shortListClass = $nbShortLists === 3 ? 'reedcrm-home-card--third' : ($nbShortLists === 2 ? 'reedcrm-home-card--half' : '');
 ?>
 <div class="reedcrm-home">
     <div class="reedcrm-home__toolbar">
         <div class="reedcrm-home__range">
             <i class="far fa-calendar-alt"></i>
-            <?php echo $langs->trans('HomeRange', dol_print_date($home['periodStart'], 'day', 'tzuserrel'), dol_print_date($home['periodEnd'], 'day', 'tzuserrel')); ?>
+            <?php // The bounds of the period are days of the server, today is the one of the user
+            if ($home['periodEnd'] < $home['periodFullEnd']) :
+                echo $langs->trans('HomeRangeToDate', dol_print_date($home['periodStart'], 'day', 'tzserver'), dol_print_date($home['periodFullEnd'], 'day', 'tzserver'), dol_print_date($home['periodEnd'], 'day', 'tzuserrel'));
+            else :
+                echo $langs->trans('HomeRange', dol_print_date($home['periodStart'], 'day', 'tzserver'), dol_print_date($home['periodFullEnd'], 'day', 'tzserver'));
+            endif; ?>
         </div>
         <div class="reedcrm-home__filters">
             <nav class="reedcrm-home-segmented" aria-label="<?php echo dol_escape_htmltag($langs->trans('SalesPeriodFilter')); ?>">
@@ -85,41 +94,47 @@ $scopes  = ['all' => 'DirectionWholeCompany', 'me' => 'HomeScopeMine'];
             $chart = $home['revenueChart']; ?>
             <section class="reedcrm-home-card reedcrm-home-card--wide">
                 <header class="reedcrm-home-card__header">
-                    <h3 class="reedcrm-home-card__title"><i class="fas fa-chart-bar"></i><?php echo $langs->trans('HomeRevenueChart'); ?></h3>
+                    <h3 class="reedcrm-home-card__title"><i class="fas fa-chart-bar"></i><?php echo dol_escape_htmltag($chart['title']); ?></h3>
                     <span class="reedcrm-home-card__figure"><?php echo $chart['total'] . ' ' . $chart['evolution']; ?></span>
                 </header>
                 <div class="reedcrm-home-legend">
-                    <span class="reedcrm-home-legend__item reedcrm-home-legend__item--current"><?php echo $langs->trans('HomeRevenueChartCurrent'); ?></span>
-                    <span class="reedcrm-home-legend__item reedcrm-home-legend__item--previous"><?php echo $langs->trans('HomeRevenueChartPrevious'); ?></span>
+                    <span class="reedcrm-home-legend__item reedcrm-home-legend__item--current"><?php echo dol_escape_htmltag($chart['currentLabel']); ?></span>
+                    <span class="reedcrm-home-legend__item reedcrm-home-legend__item--previous"><?php echo dol_escape_htmltag($chart['previousLabel']); ?></span>
+                    <?php if ($chart['firstFuture'] >= 0) : ?>
+                        <span class="reedcrm-home-legend__item reedcrm-home-legend__item--future"><?php echo $langs->trans('HomeRevenueChartFuture'); ?></span>
+                    <?php endif; ?>
                 </div>
-                <div class="reedcrm-home-chart">
+                <div class="reedcrm-home-chart<?php echo $chart['isDaily'] ? ' reedcrm-home-chart--daily' : ''; ?>">
                     <div class="reedcrm-home-chart__ticks">
                         <?php foreach ($chart['ticks'] as $tick) : ?>
                             <span class="reedcrm-home-chart__tick"><?php echo $tick; ?></span>
                         <?php endforeach; ?>
                     </div>
                     <div class="reedcrm-home-chart__plot">
-                        <svg class="reedcrm-home-chart__bars" viewBox="0 0 <?php echo count($chart['months']) * 100; ?> <?php echo $chartHeight; ?>" preserveAspectRatio="none" role="img" aria-label="<?php echo dol_escape_htmltag($langs->trans('HomeRevenueChart')); ?>">
-                            <?php foreach ($chart['months'] as $index => $month) :
-                                $previousHeight = $chart['scale'] > 0 ? round(max(0, $month['previous']) / $chart['scale'] * $chartHeight, 1) : 0;
-                                $currentHeight  = $chart['scale'] > 0 ? round(max(0, $month['current']) / $chart['scale'] * $chartHeight, 1) : 0; ?>
+                        <svg class="reedcrm-home-chart__bars" viewBox="0 0 <?php echo count($chart['buckets']) * 100; ?> <?php echo $chartHeight; ?>" preserveAspectRatio="none" role="img" aria-label="<?php echo dol_escape_htmltag($chart['title']); ?>">
+                            <?php if ($chart['firstFuture'] >= 0) : ?>
+                                <rect class="reedcrm-home-chart__future" x="<?php echo $chart['firstFuture'] * 100; ?>" y="0" width="<?php echo (count($chart['buckets']) - $chart['firstFuture']) * 100; ?>" height="<?php echo $chartHeight; ?>"></rect>
+                            <?php endif; ?>
+                            <?php foreach ($chart['buckets'] as $index => $bucket) :
+                                $previousHeight = $chart['scale'] > 0 ? round(max(0, $bucket['previous']) / $chart['scale'] * $chartHeight, 1) : 0;
+                                $currentHeight  = $chart['scale'] > 0 ? round(max(0, $bucket['current']) / $chart['scale'] * $chartHeight, 1) : 0; ?>
                                 <rect class="reedcrm-home-chart__bar reedcrm-home-chart__bar--previous" x="<?php echo $index * 100 + 16; ?>" y="<?php echo $chartHeight - $previousHeight; ?>" width="32" height="<?php echo $previousHeight; ?>"></rect>
                                 <rect class="reedcrm-home-chart__bar reedcrm-home-chart__bar--current" x="<?php echo $index * 100 + 52; ?>" y="<?php echo $chartHeight - $currentHeight; ?>" width="32" height="<?php echo $currentHeight; ?>"></rect>
                                 <rect class="reedcrm-home-chart__hit" x="<?php echo $index * 100; ?>" y="0" width="100" height="<?php echo $chartHeight; ?>"
                                       data-index="<?php echo $index; ?>"
-                                      data-month="<?php echo dol_escape_htmltag(ucfirst($month['name'])); ?>"
-                                      data-title="<?php echo dol_escape_htmltag(ucfirst($month['title'])); ?>"
-                                      data-current="<?php echo dol_escape_htmltag(html_entity_decode($month['currentFormatted'], ENT_QUOTES, 'UTF-8')); ?>"
-                                      data-previous-title="<?php echo dol_escape_htmltag(ucfirst($month['previousTitle'])); ?>"
-                                      data-previous="<?php echo dol_escape_htmltag(html_entity_decode($month['previousFormatted'], ENT_QUOTES, 'UTF-8')); ?>"
-                                      data-evolution="<?php echo dol_escape_htmltag($month['evolution']); ?>"></rect>
+                                      data-heading="<?php echo dol_escape_htmltag(ucfirst($bucket['heading'])); ?>"
+                                      data-title="<?php echo dol_escape_htmltag(ucfirst($bucket['title'])); ?>"
+                                      data-current="<?php echo dol_escape_htmltag(html_entity_decode($bucket['currentFormatted'], ENT_QUOTES, 'UTF-8')); ?>"
+                                      data-previous-title="<?php echo dol_escape_htmltag(ucfirst($bucket['previousTitle'])); ?>"
+                                      data-previous="<?php echo dol_escape_htmltag(html_entity_decode($bucket['previousFormatted'], ENT_QUOTES, 'UTF-8')); ?>"
+                                      data-evolution="<?php echo dol_escape_htmltag($bucket['evolution']); ?>"></rect>
                             <?php endforeach; ?>
                         </svg>
                         <div class="reedcrm-home-chart__tooltip" hidden></div>
                     </div>
-                    <div class="reedcrm-home-chart__months">
-                        <?php foreach ($chart['months'] as $month) : ?>
-                            <span><?php echo dol_escape_htmltag($month['label']); ?></span>
+                    <div class="reedcrm-home-chart__axis">
+                        <?php foreach ($chart['buckets'] as $bucket) : ?>
+                            <span><?php echo dol_escape_htmltag($bucket['label']); ?></span>
                         <?php endforeach; ?>
                     </div>
                 </div>
@@ -128,17 +143,17 @@ $scopes  = ['all' => 'DirectionWholeCompany', 'me' => 'HomeScopeMine'];
                     <div class="div-table-responsive-no-min">
                         <table class="noborder centpercent">
                             <tr class="liste_titre">
-                                <td><?php echo $langs->trans('Month'); ?></td>
-                                <td class="right"><?php echo $langs->trans('HomeRevenueChartCurrent'); ?></td>
-                                <td class="right"><?php echo $langs->trans('HomeRevenueChartPrevious'); ?></td>
+                                <td><?php echo $langs->trans($chart['isDaily'] ? 'Day' : 'Month'); ?></td>
+                                <td class="right"><?php echo dol_escape_htmltag($chart['currentLabel']); ?></td>
+                                <td class="right"><?php echo dol_escape_htmltag($chart['previousLabel']); ?></td>
                                 <td class="right"><?php echo $langs->trans('HomeChange'); ?></td>
                             </tr>
-                            <?php foreach ($chart['months'] as $month) : ?>
+                            <?php foreach ($chart['buckets'] as $bucket) : ?>
                                 <tr class="oddeven">
-                                    <td><?php echo dol_escape_htmltag(ucfirst($month['title'])); ?></td>
-                                    <td class="right nowraponall"><?php echo $month['currentFormatted']; ?></td>
-                                    <td class="right nowraponall"><?php echo $month['previousFormatted']; ?></td>
-                                    <td class="right nowraponall"><?php echo $month['evolution']; ?></td>
+                                    <td><?php echo dol_escape_htmltag(ucfirst($bucket['title'])); ?></td>
+                                    <td class="right nowraponall<?php echo $bucket['isFuture'] ? ' opacitymedium' : ''; ?>"><?php echo $bucket['currentFormatted']; ?></td>
+                                    <td class="right nowraponall"><?php echo $bucket['previousFormatted']; ?></td>
+                                    <td class="right nowraponall"><?php echo $bucket['evolution']; ?></td>
                                 </tr>
                             <?php endforeach; ?>
                         </table>
@@ -152,7 +167,7 @@ $scopes  = ['all' => 'DirectionWholeCompany', 'me' => 'HomeScopeMine'];
             <section class="reedcrm-home-card reedcrm-home-card--narrow">
                 <header class="reedcrm-home-card__header">
                     <h3 class="reedcrm-home-card__title"><i class="fas fa-filter"></i><?php echo $langs->trans('HomePipelineTitle'); ?></h3>
-                    <a class="reedcrm-home-card__more" href="<?php echo DOL_URL_ROOT . '/projet/list.php?search_opp_status=openedopp'; ?>"><?php echo $langs->trans('HomeSeeAll'); ?><i class="fas fa-arrow-right"></i></a>
+                    <a class="reedcrm-home-card__more" href="<?php echo dol_escape_htmltag($pipeline['url']); ?>"><?php echo $langs->trans('HomeSeeAll'); ?><i class="fas fa-arrow-right"></i></a>
                 </header>
                 <?php if ($pipeline['nb'] > 0) : ?>
                     <div class="reedcrm-home-legend">
@@ -187,7 +202,7 @@ $scopes  = ['all' => 'DirectionWholeCompany', 'me' => 'HomeScopeMine'];
 
         <?php if (!empty($home['signed'])) :
             $signed = $home['signed']; ?>
-            <section class="reedcrm-home-card reedcrm-home-card--third">
+            <section class="reedcrm-home-card <?php echo $shortListClass; ?>">
                 <header class="reedcrm-home-card__header">
                     <h3 class="reedcrm-home-card__title"><i class="fas fa-file-signature"></i><?php echo $langs->trans('HomeSignedTitle'); ?></h3>
                     <a class="reedcrm-home-card__more" href="<?php echo dol_escape_htmltag($signed['url']); ?>"><?php echo $langs->trans('HomeSeeAll') . ($signed['nb'] > 0 ? ' (' . $signed['nb'] . ')' : ''); ?><i class="fas fa-arrow-right"></i></a>
@@ -212,7 +227,7 @@ $scopes  = ['all' => 'DirectionWholeCompany', 'me' => 'HomeScopeMine'];
 
         <?php if (!empty($home['payments'])) :
             $payments = $home['payments']; ?>
-            <section class="reedcrm-home-card reedcrm-home-card--third">
+            <section class="reedcrm-home-card <?php echo $shortListClass; ?>">
                 <header class="reedcrm-home-card__header">
                     <h3 class="reedcrm-home-card__title"><i class="fas fa-hand-holding-usd"></i><?php echo $langs->trans('HomePaymentsTitle'); ?></h3>
                     <a class="reedcrm-home-card__more" href="<?php echo dol_escape_htmltag($payments['url']); ?>"><?php echo $langs->trans('HomeSeeAll') . ($payments['nb'] > 0 ? ' (' . $payments['nb'] . ')' : ''); ?><i class="fas fa-arrow-right"></i></a>
@@ -240,7 +255,7 @@ $scopes  = ['all' => 'DirectionWholeCompany', 'me' => 'HomeScopeMine'];
             </section>
         <?php endif; ?>
 
-        <section class="reedcrm-home-card reedcrm-home-card--third reedcrm-reminders">
+        <section class="reedcrm-home-card <?php echo $shortListClass; ?> reedcrm-reminders">
             <header class="reedcrm-home-card__header">
                 <h3 class="reedcrm-home-card__title"><i class="fas fa-bell"></i><?php echo $langs->trans('UpcomingCallReminders'); ?></h3>
                 <?php if (!empty($home['reminders'])) : ?>
@@ -306,55 +321,64 @@ $scopes  = ['all' => 'DirectionWholeCompany', 'me' => 'HomeScopeMine'];
         <?php endif; ?>
 
         <?php if (!empty($home['products'])) :
-            $products = $home['products']; ?>
+            $products = $home['products'];
+            // Own sales for everybody, the company ones for those allowed to read the figures of the team
+            $salesPanels = ['mine' => ['HomeProductMine', 'HomeProductMineEmpty', $products['mine']]];
+            if ($products['company'] !== null) {
+                $salesPanels['company'] = ['HomeProductCompany', 'HomeProductEmpty', $products['company']];
+            } ?>
             <section class="reedcrm-home-card reedcrm-home-card--half reedcrm-home-products">
                 <header class="reedcrm-home-card__header">
                     <h3 class="reedcrm-home-card__title"><i class="fas fa-box"></i><?php echo $langs->trans('HomeProductSales'); ?></h3>
-                    <?php if ($products['hasStock']) : ?>
-                        <div class="reedcrm-home-tabs" role="tablist">
-                            <button type="button" class="reedcrm-home-tabs__tab is-active" role="tab" aria-selected="true" data-tab="recent"><?php echo $langs->trans('HomeProductRecent'); ?></button>
+                    <div class="reedcrm-home-tabs" role="tablist">
+                        <?php foreach ($salesPanels as $panelKey => $panel) : ?>
+                            <button type="button" class="reedcrm-home-tabs__tab<?php echo $products['activeTab'] === $panelKey ? ' is-active' : ''; ?>" role="tab" aria-selected="<?php echo $products['activeTab'] === $panelKey ? 'true' : 'false'; ?>" data-tab="<?php echo $panelKey; ?>"><?php echo $langs->trans($panel[0]); ?></button>
+                        <?php endforeach; ?>
+                        <?php if ($products['hasStock']) : ?>
                             <button type="button" class="reedcrm-home-tabs__tab" role="tab" aria-selected="false" data-tab="dormant"><?php echo $langs->trans('HomeProductDormant', (string) $products['dormantMonths']); ?><span class="reedcrm-home-tabs__count"><?php echo $products['nbDormant']; ?></span></button>
-                        </div>
-                    <?php endif; ?>
+                        <?php endif; ?>
+                    </div>
                 </header>
-                <div class="reedcrm-home-tabs__panel" data-panel="recent">
-                    <?php if (!empty($products['recent'])) : ?>
-                        <div class="div-table-responsive-no-min">
-                            <table class="reedcrm-home-table">
-                                <thead>
-                                    <tr>
-                                        <th><?php echo $langs->trans('Product'); ?></th>
-                                        <th class="reedcrm-home-table__date"><?php echo $langs->trans('HomeLastSale'); ?></th>
-                                        <th class="reedcrm-home-table__customer"><?php echo $langs->trans('Customer'); ?></th>
-                                        <th class="reedcrm-home-table__qty right"><?php echo $langs->trans('Qty'); ?></th>
-                                    </tr>
-                                </thead>
-                                <tbody>
-                                    <?php foreach ($products['recent'] as $row) : ?>
+                <?php foreach ($salesPanels as $panelKey => $panel) : ?>
+                    <div class="reedcrm-home-tabs__panel" data-panel="<?php echo $panelKey; ?>"<?php echo $products['activeTab'] === $panelKey ? '' : ' hidden'; ?>>
+                        <?php if (!empty($panel[2])) : ?>
+                            <div class="reedcrm-home-tabs__scroll">
+                                <table class="reedcrm-home-table">
+                                    <thead>
                                         <tr>
-                                            <td><?php echo $row['product']; ?></td>
-                                            <td class="nowraponall">
-                                                <?php echo dol_print_date($row['date'], 'day', 'tzuserrel'); ?>
-                                                <span class="reedcrm-home-table__sub"><?php echo $row['days'] > 0 ? $langs->trans('HomeDaysAgo', (string) $row['days']) : $langs->trans('Today'); ?></span>
-                                            </td>
-                                            <td class="reedcrm-home-table__customer">
-                                                <?php echo $row['thirdparty']; ?>
-                                                <span class="reedcrm-home-table__sub"><?php echo $row['document']; ?></span>
-                                            </td>
-                                            <td class="right nowraponall"><?php echo price($row['qty'], 0, $langs, 0, 0, floor($row['qty']) == $row['qty'] ? 0 : 2); ?></td>
+                                            <th><?php echo $langs->trans('Product'); ?></th>
+                                            <th class="reedcrm-home-table__date"><?php echo $langs->trans('HomeLastSale'); ?></th>
+                                            <th class="reedcrm-home-table__customer"><?php echo $langs->trans('Customer'); ?></th>
+                                            <th class="reedcrm-home-table__qty right"><?php echo $langs->trans('Qty'); ?></th>
                                         </tr>
-                                    <?php endforeach; ?>
-                                </tbody>
-                            </table>
-                        </div>
-                    <?php else : ?>
-                        <div class="reedcrm-home-empty"><i class="fas fa-box-open"></i><?php echo $langs->trans('HomeProductEmpty'); ?></div>
-                    <?php endif; ?>
-                </div>
+                                    </thead>
+                                    <tbody>
+                                        <?php foreach ($panel[2] as $row) : ?>
+                                            <tr>
+                                                <td><?php echo $row['product']; ?></td>
+                                                <td class="nowraponall">
+                                                    <?php echo dol_print_date($row['date'], 'day', 'tzuserrel'); ?>
+                                                    <span class="reedcrm-home-table__sub"><?php echo $row['days'] > 0 ? $langs->trans('HomeDaysAgo', (string) $row['days']) : $langs->trans('Today'); ?></span>
+                                                </td>
+                                                <td class="reedcrm-home-table__customer">
+                                                    <?php echo $row['thirdparty']; ?>
+                                                    <span class="reedcrm-home-table__sub"><?php echo $row['document']; ?></span>
+                                                </td>
+                                                <td class="right nowraponall"><?php echo price($row['qty'], 0, $langs, 0, 0, floor($row['qty']) == $row['qty'] ? 0 : 2); ?></td>
+                                            </tr>
+                                        <?php endforeach; ?>
+                                    </tbody>
+                                </table>
+                            </div>
+                        <?php else : ?>
+                            <div class="reedcrm-home-empty"><i class="fas fa-box-open"></i><?php echo $langs->trans($panel[1]); ?></div>
+                        <?php endif; ?>
+                    </div>
+                <?php endforeach; ?>
                 <?php if ($products['hasStock']) : ?>
                     <div class="reedcrm-home-tabs__panel" data-panel="dormant" hidden>
                         <?php if (!empty($products['dormant'])) : ?>
-                            <div class="div-table-responsive-no-min">
+                            <div class="reedcrm-home-tabs__scroll">
                                 <table class="reedcrm-home-table">
                                     <thead>
                                         <tr>
@@ -380,12 +404,10 @@ $scopes  = ['all' => 'DirectionWholeCompany', 'me' => 'HomeScopeMine'];
                                         <?php endforeach; ?>
                                     </tbody>
                                 </table>
+                                <?php if ($products['nbDormant'] > count($products['dormant'])) : ?>
+                                    <p class="reedcrm-home-tabs__more"><?php echo $langs->trans('HomeProductDormantMore', (string) ($products['nbDormant'] - count($products['dormant']))); ?></p>
+                                <?php endif; ?>
                             </div>
-                            <?php if ($products['nbDormant'] > count($products['dormant'])) : ?>
-                                <footer class="reedcrm-home-card__footer">
-                                    <?php echo $langs->trans('HomeProductDormantMore', (string) ($products['nbDormant'] - count($products['dormant']))); ?>
-                                </footer>
-                            <?php endif; ?>
                         <?php else : ?>
                             <div class="reedcrm-home-empty"><i class="fas fa-check"></i><?php echo $langs->trans('HomeProductDormantEmpty'); ?></div>
                         <?php endif; ?>

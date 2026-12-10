@@ -45,6 +45,7 @@ if (isModEnabled('categorie')) {
 require_once __DIR__ . '/../../class/geolocation.class.php';
 require_once __DIR__ . '/../../class/reedcrmvoicedescription.class.php';
 require_once __DIR__ . '/../../lib/reedcrm_function.lib.php';
+dol_include_once('/reedcrm/lib/reedcrm.lib.php');
 
 // Global variables definitions
 global $conf, $db, $hookmanager, $langs, $user;
@@ -140,8 +141,14 @@ print '</form>';
 // @todo Eoxia: Ajouter la gestion de la variable de configuration REEDCRM_NB_LATEST_OPPORTUNITIES_FRONTEND dans la page de setup du module
 $nbLatestOpportunities = getDolGlobalInt('REEDCRM_NB_LATEST_OPPORTUNITIES_FRONTEND', 15);
 if ($nbLatestOpportunities > 0) {
+    // Only the projects the user may read, as in the project list of Dolibarr
+    $filter              = [];
+    $readableProjectsSql = reedcrm_get_readable_projects_sql($user);
+    if (!empty($readableProjectsSql)) {
+        $filter['customsql'] = $readableProjectsSql;
+    }
 
-    $latestProjects = saturne_fetch_all_object_type('Project', 'DESC', 't.datec', $nbLatestOpportunities, 0, [], 'AND', true, true, false, '', [], ', t.description, t.note_public, t.note_private', ['description', 'note_public', 'note_private']);
+    $latestProjects = saturne_fetch_all_object_type('Project', 'DESC', 't.datec', $nbLatestOpportunities, 0, $filter, 'AND', true, true, false, '', [], ', t.description, t.note_public, t.note_private', ['description', 'note_public', 'note_private']);
     if (!empty($latestProjects) && is_array($latestProjects)) {
         require_once __DIR__ . '/../../core/tpl/frontend/reedcrm_opportunities_list_frontend.tpl.php';
     }

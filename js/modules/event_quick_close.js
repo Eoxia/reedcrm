@@ -21,8 +21,8 @@
  * \ingroup reedcrm
  * \brief   Turns the status badge of every to-do event, listed by show_actions_done() or shown in the
  *          banner of its own card, into a quick close trigger : the event closed or only moved to a lower
- *          progress, renamed if needed, an optional comment, and an optional clone renamed at will and
- *          postponed by X months, X days, or to a picked day, at the hour picked if any.
+ *          progress, renamed if needed, an optional comment, and an optional reminder: the event cloned,
+ *          set with the same fields as the reminder of the event form (subject, type, date, user).
  */
 
 if (!window.reedcrm) {
@@ -239,44 +239,28 @@ window.reedcrm.eventQuickClose.event = function () {
   });
 
   $(document).on('change.reedcrmQuickClose', '#reedcrm-quick-close-reschedule', function () {
-    $('#reedcrm-quick-close-delay').toggleClass('reedcrm-quick-close-delay-visible', $(this).is(':checked'));
+    window.reedcrm.eventQuickClose.toggleReminder($(this).is(':checked'));
   });
 
-  // Typing a number of days is meaningless while another choice is selected, picking a day too
-  $(document).on('focus.reedcrmQuickClose', '#reedcrm-quick-close-delay-value', function () {
-    $('input[name="reedcrm-quick-close-delay-unit"][value="d"]').prop('checked', true);
+  // The shortcuts of the reminder fields. eventpro.js drives them too, in the form they belong to: there
+  // is none here, and the pages showing this modal do not all load it
+  $(document).on('click.reedcrmQuickClose', '#reedcrm-quick-close-reminder .reedcrm-reminder-shortcut', function (event) {
+    event.preventDefault();
+
+    var date = new Date();
+    date.setDate(date.getDate() + (parseInt($(this).data('days'), 10) || 1));
+    window.reedcrm.eventQuickClose.setReminderDate(date);
+
+    $(this).addClass('is-active').siblings('.reedcrm-reminder-shortcut').removeClass('is-active');
   });
 
-  $(document).on('focus.reedcrmQuickClose', '#reedcrm-quick-close-delay-months', function () {
-    $('input[name="reedcrm-quick-close-delay-unit"][value="m"]').prop('checked', true);
+  // A day picked by hand is no longer the one of a shortcut
+  $(document).on('change.reedcrmQuickClose', '#quick_close_', function () {
+    $('#reedcrm-quick-close-reminder .reedcrm-reminder-shortcut').removeClass('is-active');
   });
 
-  $(document).on('focus.reedcrmQuickClose', '#reedcrm-quick-close-delay-date', function () {
-    $('input[name="reedcrm-quick-close-delay-unit"][value="date"]').prop('checked', true);
-  });
-
-  // The day the new event falls on follows every change of the delay, a choice checked by the
-  // focus handlers above included: they run first, being bound first
-  $(document).on('input.reedcrmQuickClose change.reedcrmQuickClose focus.reedcrmQuickClose', 'input[name="reedcrm-quick-close-delay-unit"], #reedcrm-quick-close-delay-value, #reedcrm-quick-close-delay-months, #reedcrm-quick-close-delay-date', function () {
-    window.reedcrm.eventQuickClose.refreshDelayResult();
-  });
-
-  $(document).on('input.reedcrmQuickClose', '#reedcrm-quick-close-new-label', function () {
+  $(document).on('input.reedcrmQuickClose', '#quick_close_title', function () {
     window.reedcrm.eventQuickClose.refreshNewLabelCount();
-  });
-
-  // The hour typed short is written back in full once the field is left, so the user sees the hour
-  // the new event will take. An unreadable one is left as typed and flagged, the closure refuses it
-  $(document).on('change.reedcrmQuickClose', '#reedcrm-quick-close-delay-time', function () {
-    var time = window.reedcrm.eventQuickClose.parseTime($(this).val());
-    if (time) {
-      $(this).val(time);
-    }
-    $(this).toggleClass('reedcrm-quick-close-invalid', time === null);
-  });
-
-  $(document).on('input.reedcrmQuickClose', '#reedcrm-quick-close-delay-time', function () {
-    $(this).removeClass('reedcrm-quick-close-invalid');
   });
 
   $(document).on('click.reedcrmQuickClose', '.reedcrm-quick-close-confirm', function () {
@@ -319,37 +303,29 @@ window.reedcrm.eventQuickClose.open = function ($trigger) {
 
   window.reedcrm.eventQuickClose.currentEventId = parseInt($trigger.attr('data-event-id'), 10);
 
-  // The postponement always reopens on the delay configured for the module
-  var defaultUnit   = window.reedcrm.eventQuickClose.config('default-unit') || 'm';
-  var defaultDays   = window.reedcrm.eventQuickClose.config('default-days') || 7;
-  var defaultMonths = window.reedcrm.eventQuickClose.config('default-months') || 1;
-
   // The modal is opened to close the event, a lower progress is a deliberate change
   window.reedcrm.eventQuickClose.setPercentage(100);
 
   $('#reedcrm-quick-close-comment').val('');
   $('#reedcrm-quick-close-reschedule').prop('checked', false);
-  $('#reedcrm-quick-close-delay').removeClass('reedcrm-quick-close-delay-visible');
-  $('input[name="reedcrm-quick-close-delay-unit"][value="' + defaultUnit + '"]').prop('checked', true);
-  $('#reedcrm-quick-close-delay-value').val(defaultDays);
-  $('#reedcrm-quick-close-delay-months').val(defaultMonths);
-  $('#reedcrm-quick-close-delay-date').val('');
-  $('#reedcrm-quick-close-delay-time').val('').removeClass('reedcrm-quick-close-invalid');
-  window.reedcrm.eventQuickClose.refreshDelayResult();
+  window.reedcrm.eventQuickClose.toggleReminder(false, true);
+  window.reedcrm.eventQuickClose.initReminderFields();
+
+  // The reminder always reopens on the delay configured for the module, at the current hour
+  window.reedcrm.eventQuickClose.setReminderDate(window.reedcrm.eventQuickClose.getDefaultDate(), true);
+  $('#reedcrm-quick-close-reminder .reedcrm-reminder-shortcut').removeClass('is-active');
+  window.reedcrm.eventQuickClose.setReminderUser(window.reedcrm.eventQuickClose.getDefaultUser($trigger, $card));
 
   // The reminder starts on the type of the event being closed, so picking one is a deliberate
   // change. A list row cannot tell that type: nothing is checked there, and the reminder keeps it
-  // Only one of the two controls is rendered, whichever the module configuration asks for, so
-  // both are reset and filled here and the missing one is simply an empty selection
   var currentType = ($trigger.attr('data-event-type') || '').trim() || ($card.attr('data-event-type') || '').trim();
   $('input[name="reedcrm-quick-close-new-type"]').prop('checked', false);
-  $('#reedcrm-quick-close-new-type-select').val('');
   if (currentType) {
     $('input[name="reedcrm-quick-close-new-type"][value="' + currentType + '"]').prop('checked', true);
-    $('#reedcrm-quick-close-new-type-select').val(currentType);
   }
+
   // The rescheduled event repeats the closed one, its name stays editable
-  $('#reedcrm-quick-close-new-label').val(label);
+  $('#quick_close_title').val(label);
   window.reedcrm.eventQuickClose.refreshNewLabelCount();
 
   // The closed event is renamed from the same modal, so a name settled during the call is
@@ -403,45 +379,35 @@ window.reedcrm.eventQuickClose.getPercentage = function (value) {
 };
 
 /**
- * Work out the day the new event falls on, the way the endpoint does from the delay chosen
+ * Show or hide the fields of the reminder, as the event form does
  *
  * @memberof ReedCRM_EventQuickClose
  *
  * @since   1.0.0
  * @version 1.0.0
  *
- * @return {Date|null} The day, null while the choice does not tell one yet
+ * @param  {Boolean} visible Whether the fields show
+ * @param  {Boolean} instant Without the slide
+ * @return {void}
  */
-window.reedcrm.eventQuickClose.getDelayDate = function () {
-  var unit = $('input[name="reedcrm-quick-close-delay-unit"]:checked').val();
-  var date = new Date();
+window.reedcrm.eventQuickClose.toggleReminder = function (visible, instant) {
+  var $fields = $('#reedcrm-quick-close-reminder').stop(true, true);
 
-  if (unit === 'date') {
-    // Read as a local day: new Date('YYYY-MM-DD') would be midnight UTC, the day before west of it
-    var picked = ($('#reedcrm-quick-close-delay-date').val() || '').split('-');
-    if (picked.length !== 3) {
-      return null;
+  if (instant) {
+    $fields.toggle(visible);
+    return;
+  }
+  $fields[visible ? 'slideDown' : 'slideUp'](200, function () {
+    // The fields open under the fold of a short screen
+    if (visible) {
+      this.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
     }
-    return new Date(parseInt(picked[0], 10), parseInt(picked[1], 10) - 1, parseInt(picked[2], 10));
-  }
-
-  var count = parseInt($(unit === 'd' ? '#reedcrm-quick-close-delay-value' : '#reedcrm-quick-close-delay-months').val(), 10);
-  if (isNaN(count) || count < 1) {
-    return null;
-  }
-
-  // Same bounds as the endpoint
-  if (unit === 'd') {
-    date.setDate(date.getDate() + Math.min(3650, count));
-  } else {
-    date.setMonth(date.getMonth() + Math.min(120, count));
-  }
-
-  return date;
+  });
 };
 
 /**
- * Show the day the new event falls on, written out in the language of the page
+ * Fit the widgets of Dolibarr to the modal, once per page: the calendar button goes before the hour, and
+ * the list of users opens inside the modal, whatever the page stacks above it
  *
  * @memberof ReedCRM_EventQuickClose
  *
@@ -450,42 +416,153 @@ window.reedcrm.eventQuickClose.getDelayDate = function () {
  *
  * @returns {void}
  */
-window.reedcrm.eventQuickClose.refreshDelayResult = function () {
-  var date = window.reedcrm.eventQuickClose.getDelayDate();
+window.reedcrm.eventQuickClose.initReminderFields = function () {
+  var $fields = $('#reedcrm-quick-close-reminder');
+  if ($fields.attr('data-ready')) {
+    return;
+  }
+  $fields.attr('data-ready', '1');
 
-  $('#reedcrm-quick-close-delay-result-date').text(date ? date.toLocaleDateString($('html').attr('lang') || undefined, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }) : '-');
+  var $trigger = $('#quick_close_').siblings('.ui-datepicker-trigger');
+  var $hours   = $('#quick_close_').closest('.divfordateinput').nextAll('span.nowraponall').first();
+  if ($trigger.length && $hours.length) {
+    $hours.before($trigger.detach());
+  }
+
+  var $user = $('#quick_close_user_id');
+  if ($.fn.select2) {
+    if ($user.hasClass('select2-hidden-accessible')) {
+      $user.select2('destroy');
+    }
+    $user.select2({ width: '100%', dropdownParent: $('#reedcrm-quick-close-modal') });
+  }
 };
 
 /**
- * Read the hour of the new event the way it is typed: "16", "16h", "16h30", "16:30" or "1630". The
- * minutes go with the hour or not at all, "16h3" could be 16:03 as well as 16:30 half typed.
+ * Day the reminder opens on, the delay configured for the module
  *
  * @memberof ReedCRM_EventQuickClose
  *
  * @since   1.0.0
  * @version 1.0.0
  *
- * @param  {String}      value Hour typed
- * @return {String|null}       Hour as HH:MM, empty when none is typed, null when it cannot be read
+ * @return {Date} The day, at the current hour
  */
-window.reedcrm.eventQuickClose.parseTime = function (value) {
-  var typed = (value || '').toLowerCase().replace(/\s+/g, '');
-  if (typed === '') {
+window.reedcrm.eventQuickClose.getDefaultDate = function () {
+  var date = new Date();
+
+  if (window.reedcrm.eventQuickClose.config('default-unit') === 'd') {
+    date.setDate(date.getDate() + (parseInt(window.reedcrm.eventQuickClose.config('default-days'), 10) || 7));
+  } else {
+    date.setMonth(date.getMonth() + (parseInt(window.reedcrm.eventQuickClose.config('default-months'), 10) || 1));
+  }
+
+  return date;
+};
+
+/**
+ * User the reminder opens on: the one who sets it when the event is theirs, its owner otherwise, so that the
+ * reminder lands on the board of the one it concerns
+ *
+ * @memberof ReedCRM_EventQuickClose
+ *
+ * @since   1.0.0
+ * @version 1.0.0
+ *
+ * @param  {Object} $trigger The clicked status badge
+ * @param  {Object} $card    Its card on the to-do board, empty elsewhere
+ * @return {Number}          ID of the user
+ */
+window.reedcrm.eventQuickClose.getDefaultUser = function ($trigger, $card) {
+  var userId = parseInt(window.reedcrm.eventQuickClose.config('user-id'), 10);
+
+  if ($trigger.hasClass('reedcrm-quick-close-trigger-banner')) {
+    return parseInt(window.reedcrm.eventQuickClose.config('card-event-user'), 10) || userId;
+  }
+  if (!$card.length) {
+    return userId;
+  }
+
+  var ownerId  = parseInt($card.find('.todo-owner-wrapper').attr('data-current-user'), 10) || 0;
+  var assigned = $card.find('.todo-initial-wrapper').map(function () {
+    return parseInt($(this).attr('data-user-id'), 10);
+  }).get();
+
+  return assigned.indexOf(userId) !== -1 ? userId : (ownerId || userId);
+};
+
+/**
+ * Pick the user of the reminder, left as it is when the list does not offer that one
+ *
+ * @memberof ReedCRM_EventQuickClose
+ *
+ * @since   1.0.0
+ * @version 1.0.0
+ *
+ * @param  {Number} userId ID of the user
+ * @return {void}
+ */
+window.reedcrm.eventQuickClose.setReminderUser = function (userId) {
+  var $user = $('#quick_close_user_id');
+
+  if ($user.find('option[value="' + userId + '"]').length) {
+    $user.val(String(userId)).trigger('change');
+  }
+};
+
+/**
+ * Write the date of the reminder in the fields of selectDate(): the visible one, and the hidden ones its
+ * day, month and year are read from
+ *
+ * @memberof ReedCRM_EventQuickClose
+ *
+ * @since   1.0.0
+ * @version 1.0.0
+ *
+ * @param  {Date}    date     Date to write
+ * @param  {Boolean} withHour Write its hour too
+ * @return {void}
+ */
+window.reedcrm.eventQuickClose.setReminderDate = function (date, withHour) {
+  var two    = function (value) { return ('0' + value).slice(-2); };
+  var $input = $('#quick_close_');
+
+  if ($input.hasClass('hasDatepicker')) {
+    $input.datepicker('setDate', date);
+  } else {
+    $input.val(two(date.getDate()) + '/' + two(date.getMonth() + 1) + '/' + date.getFullYear());
+  }
+  $('#quick_close_day').val(date.getDate());
+  $('#quick_close_month').val(date.getMonth() + 1);
+  $('#quick_close_year').val(date.getFullYear());
+
+  if (withHour) {
+    $('#quick_close_hour').val(two(date.getHours()));
+    $('#quick_close_min').val(two(date.getMinutes()));
+  }
+};
+
+/**
+ * Read the day of the reminder
+ *
+ * @memberof ReedCRM_EventQuickClose
+ *
+ * @since   1.0.0
+ * @version 1.0.0
+ *
+ * @return {String} Day as YYYY-MM-DD, empty when none is picked
+ */
+window.reedcrm.eventQuickClose.getReminderDay = function () {
+  var day   = parseInt($('#quick_close_day').val(), 10);
+  var month = parseInt($('#quick_close_month').val(), 10);
+  var year  = parseInt($('#quick_close_year').val(), 10);
+
+  // The hidden fields keep the last day picked once the visible one is emptied
+  if (!($('#quick_close_').val() || '').trim() || !day || !month || !year) {
     return '';
   }
 
-  var parts = typed.match(/^(\d{1,2})(?:[h:.](\d{2})?)?$/) || typed.match(/^(\d{1,2})(\d{2})$/);
-  if (!parts) {
-    return null;
-  }
-
-  var hours   = parseInt(parts[1], 10);
-  var minutes = parts[2] ? parseInt(parts[2], 10) : 0;
-  if (hours > 23 || minutes > 59) {
-    return null;
-  }
-
-  return (hours < 10 ? '0' : '') + hours + ':' + (minutes < 10 ? '0' : '') + minutes;
+  return year + '-' + ('0' + month).slice(-2) + '-' + ('0' + day).slice(-2);
 };
 
 /**
@@ -499,7 +576,7 @@ window.reedcrm.eventQuickClose.parseTime = function (value) {
  * @return {Number} Maximum length
  */
 window.reedcrm.eventQuickClose.getNewLabelMaxLength = function () {
-  return parseInt($('#reedcrm-quick-close-new-label').attr('data-max-length'), 10) || 128;
+  return parseInt($('#quick_close_title').attr('data-max-length'), 10) || 128;
 };
 
 /**
@@ -515,15 +592,15 @@ window.reedcrm.eventQuickClose.getNewLabelMaxLength = function () {
  * @return {Boolean} Whether the name is too long
  */
 window.reedcrm.eventQuickClose.refreshNewLabelCount = function () {
-  var $label  = $('#reedcrm-quick-close-new-label');
+  var $label  = $('#quick_close_title');
   var max     = window.reedcrm.eventQuickClose.getNewLabelMaxLength();
   // Counted the way the server does: trimmed, and in characters, an emoji being a single one
   var length  = Array.from(($label.val() || '').trim()).length;
   var tooLong = length > max;
 
-  $label.toggleClass('reedcrm-quick-close-too-long', tooLong);
-  $('#reedcrm-quick-close-new-label-counter')
-    .toggleClass('reedcrm-quick-close-counter-too-long', tooLong)
+  $label.closest('.reedcrm-reminder-box').toggleClass('reedcrm-reminder-box-invalid', tooLong);
+  $('#quick_close_title_counter')
+    .toggleClass('reedcrm-reminder-title-counter-invalid', tooLong)
     .text(window.reedcrm.eventQuickClose.config('trans-new-label-count').replace('%s', length));
 
   return tooLong;
@@ -562,30 +639,19 @@ window.reedcrm.eventQuickClose.confirm = function ($button) {
     return;
   }
 
-  var delayUnit = $('input[name="reedcrm-quick-close-delay-unit"]:checked').val();
-  var delayDate = $('#reedcrm-quick-close-delay-date').val();
+  var reminding   = $('#reedcrm-quick-close-reschedule').is(':checked');
+  var reminderDay = window.reedcrm.eventQuickClose.getReminderDay();
 
-  // The day choice has nothing to schedule without a day
-  if ($('#reedcrm-quick-close-reschedule').is(':checked') && delayUnit === 'date' && !delayDate) {
+  if (reminding && !reminderDay) {
     window.reedcrm.eventQuickClose.notify(window.reedcrm.eventQuickClose.config('trans-date-required'), 'error');
-    $('#reedcrm-quick-close-delay-date').trigger('focus');
-    return;
-  }
-
-  // An unreadable hour would reach the endpoint as no hour, the new event would silently take another one
-  var $time = $('#reedcrm-quick-close-delay-time');
-  var delayTime = window.reedcrm.eventQuickClose.parseTime($time.val());
-  if ($('#reedcrm-quick-close-reschedule').is(':checked') && delayTime === null) {
-    $time.addClass('reedcrm-quick-close-invalid');
-    window.reedcrm.eventQuickClose.notify(window.reedcrm.eventQuickClose.config('trans-time-invalid'), 'error');
-    $time.trigger('focus');
+    $('#quick_close_').trigger('focus');
     return;
   }
 
   // A name past the limit would reach the new event cut short, the user decides what to drop
-  if ($('#reedcrm-quick-close-reschedule').is(':checked') && window.reedcrm.eventQuickClose.refreshNewLabelCount()) {
+  if (reminding && window.reedcrm.eventQuickClose.refreshNewLabelCount()) {
     window.reedcrm.eventQuickClose.notify(window.reedcrm.eventQuickClose.config('trans-new-label-too-long'), 'error');
-    $('#reedcrm-quick-close-new-label').trigger('focus');
+    $('#quick_close_title').trigger('focus');
     return;
   }
 
@@ -601,14 +667,13 @@ window.reedcrm.eventQuickClose.confirm = function ($button) {
       comment: $('#reedcrm-quick-close-comment').val(),
       event_label: $('#reedcrm-quick-close-event-label').val(),
       percentage: window.reedcrm.eventQuickClose.getPercentage(),
-      reschedule: $('#reedcrm-quick-close-reschedule').is(':checked') ? 1 : 0,
-      delay_unit: delayUnit,
-      delay_value: $('#reedcrm-quick-close-delay-value').val(),
-      delay_months: $('#reedcrm-quick-close-delay-months').val(),
-      delay_date: delayDate,
-      delay_time: delayTime || '',
-      new_label: $('#reedcrm-quick-close-new-label').val(),
-      new_type: $('input[name="reedcrm-quick-close-new-type"]:checked').val() || $('#reedcrm-quick-close-new-type-select').val() || ''
+      reschedule: reminding ? 1 : 0,
+      delay_unit: 'date',
+      delay_date: reminderDay,
+      delay_time: $('#quick_close_hour').val() + ':' + $('#quick_close_min').val(),
+      new_label: $('#quick_close_title').val(),
+      new_type: $('input[name="reedcrm-quick-close-new-type"]:checked').val() || '',
+      new_user_id: $('#quick_close_user_id').val() || 0
     },
     success: function (response) {
       $button.removeClass('button-disable');

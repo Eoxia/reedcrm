@@ -198,8 +198,8 @@ if (is_array($actionComms) && !empty($actionComms)) {
         }
         print '</td>';
 
-        // What
-        print '<td class="tdoverflowmax200">';
+        // What: the label wraps instead of being cut on one line, which left barely 45 characters of it (#653)
+        print '<td class="reedcrm-relaunch-tooltip-what">';
         if (dol_strlen($ac->label)) {
             print '<strong>' . dol_escape_htmltag($ac->label) . '</strong>';
         }

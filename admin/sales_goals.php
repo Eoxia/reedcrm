@@ -104,7 +104,7 @@ print load_fiche_titre($title, $linkback, 'reedcrm_color@reedcrm');
 
 // Configuration header
 $head = reedcrm_admin_prepare_head();
-print dol_get_fiche_head($head, 'sales_goals', $title, -1, 'reedcrm_color@reedcrm');
+print saturne_get_tabs_head($head, 'sales_goals', $title, 'reedcrm_color@reedcrm');
 
 $defaultGoals  = reedcrm_sales_goals_get_defaults();
 $personalGoals = reedcrm_sales_goals_get_personal();
