@@ -195,8 +195,10 @@ if (empty($eventProRedirectAfterTicket)) {
         }
 
         $actionComm->fk_project   = GETPOST('project_id', 'int');
-        $actionComm->userownerid  = $user->id;
-        $actionComm->userassigned = [$user->id => ['id' => $user->id]];
+        // The form of a task names who it is for, the others log an event of the user
+        $eventUserId              = GETPOSTINT('event_user_id') ?: $user->id;
+        $actionComm->userownerid  = $eventUserId;
+        $actionComm->userassigned = [$eventUserId => ['id' => $eventUserId]];
 
         $actionComm->label        = GETPOST('title');
         $actionComm->note_private = GETPOST('description', 'restricthtml');
@@ -271,7 +273,9 @@ if (empty($eventProRedirectAfterTicket)) {
         if ($result > 0) {
             if ($isModal) {
                 header('Content-Type: application/json');
-                echo json_encode(['success' => true, 'message' => $eventCreatedMessage, 'warning' => $timeSpentError]);
+                // The Todo shows the cards of the events this changed, the one created first (todo_kanban.js)
+                $changedEventIds = array_merge([(int) $actionComm->id], array_map('intval', $closeEventIds));
+                echo json_encode(['success' => true, 'message' => $eventCreatedMessage, 'warning' => $timeSpentError, 'event_ids' => $changedEventIds]);
                 exit;
             }
             setEventMessages($eventCreatedMessage, null);

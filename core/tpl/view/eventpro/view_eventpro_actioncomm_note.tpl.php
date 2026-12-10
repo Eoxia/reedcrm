@@ -18,7 +18,7 @@ $eventStatusChecked = GETPOSTISSET('event_percentage') ? GETPOSTINT('event_perce
         <div<?php echo !empty($eventProVoiceBlock) ? ' class="eventpro-description-with-voice"' : ''; ?>>
             <?php // One card to write in: the title as its first line, the description under it ?>
             <div class="eventpro-note-card">
-                <input type="text" id="title" name="title" class="noborderfocus" maxlength="255" aria-label="<?php echo dol_escape_htmltag($langs->trans('Title')); ?>" placeholder="<?php echo dol_escape_htmltag($langs->trans('Title')); ?>" value="<?php echo dol_escape_htmltag((GETPOSTISSET('title') ? GETPOST('title') : '')); ?>">
+                <input type="text" id="title" name="title" class="noborderfocus" maxlength="255"<?php echo !empty($eventProTask) ? ' required' : ''; ?> aria-label="<?php echo dol_escape_htmltag($langs->trans('Title')); ?>" placeholder="<?php echo dol_escape_htmltag($langs->trans('Title')); ?>" value="<?php echo dol_escape_htmltag((GETPOSTISSET('title') ? GETPOST('title') : '')); ?>">
                 <textarea name="description" id="description" rows="5" aria-label="<?php echo dol_escape_htmltag($langs->trans('Description')); ?>" placeholder="<?php echo dol_escape_htmltag($langs->trans('Description')); ?>"><?php echo dol_escape_htmltag((GETPOSTISSET('description') ? GETPOST('description', 'restricthtml') : '')); ?></textarea>
             </div>
             <?php // Voice note beside the description, on the pages offering it (App, see reedcrm_eventpro_voice_context()) ?>
@@ -41,6 +41,8 @@ $eventStatusChecked = GETPOSTISSET('event_percentage') ? GETPOSTINT('event_perce
     <?php // Relaunches still to do of the object, ticked when the exchange dealt with their subject ?>
     <?php require __DIR__ . '/eventpro_close_todo_events.tpl.php'; ?>
 
+    <?php // A task is already what is left to do: a reminder would be a second card for the same thing ?>
+    <?php if (empty($eventProTask)) : ?>
     <label class="eventpro-reminder-toggle">
         <input type="checkbox" id="toggle_reminder" name="add_reminder" value="1">
         <i class="far fa-bell"></i>
@@ -61,6 +63,7 @@ $eventStatusChecked = GETPOSTISSET('event_percentage') ? GETPOSTINT('event_perce
         require __DIR__ . '/eventpro_reminder_fields.tpl.php';
         ?>
     </div>
+    <?php endif; ?>
     <script>
     $(function() {
         /*
@@ -84,7 +87,7 @@ $eventStatusChecked = GETPOSTISSET('event_percentage') ? GETPOSTINT('event_perce
 
     <?php if ($permissiontoadd): ?>
         <div class="center eventpro-submit">
-            <button type="submit" class="butAction"><i class="far fa-calendar-check"></i><?php echo $langs->trans('EventProAddEvent'); ?></button>
+            <button type="submit" class="butAction"><i class="far fa-calendar-check"></i><?php echo $langs->trans(!empty($eventProTask) ? 'AddTask' : 'EventProAddEvent'); ?></button>
         </div>
     <?php endif; ?>
 
