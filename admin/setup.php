@@ -753,7 +753,7 @@ $(document).ready(function() {
 </script>';
 
 // Quick events
-print load_fiche_titre($langs->trans('Configs', $langs->transnoentities('QuickEventCreation')), '', '');
+print load_fiche_titre($langs->trans('Configs', $langs->transnoentities('QuickEventCreations')), '', '');
 print '<form method="POST" action="' . $_SERVER['PHP_SELF'] . '" name="quickcreation_api">';
 print '<input type="hidden" name="token" value="' . newToken() . '">';
 print '<input type="hidden" name="action" value="set_config_quick_creation">';
