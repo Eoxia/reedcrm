@@ -2123,6 +2123,11 @@ class ActionsReedcrm
             if ($labelValide == 'Validate') $labelValide = 'Validé';
             $ret .= '<option value="validateProject"' . $selectedVal . ' data-html="' . dol_escape_htmltag($iconValide . $labelValide) . '">' . $labelValide . '</option>';
 
+            $langs->load('reedcrm@reedcrm');
+            $iconOpportunity  = '<span class="fas fa-project-diagram fa-fw paddingright"></span> ';
+            $labelOpportunity = $langs->trans('MassSetOpportunity');
+            $ret .= '<option value="setOpportunity" data-html="' . dol_escape_htmltag($iconOpportunity . $labelOpportunity) . '">' . $labelOpportunity . '</option>';
+
             $this->resprints .= $ret;
         }
 
@@ -2209,6 +2214,14 @@ class ActionsReedcrm
             $out .= '</div>';
 
             $this->resprints = $out;
+        }
+
+        if (strpos($parameters['context'], 'projectlist') !== false && $user->hasRight('projet', 'creer') && $massAction == 'setOpportunity' && !empty($parameters['toselect'])) {
+            $langs->load('reedcrm@reedcrm');
+
+            // The list is already a form, the confirmation must not open another one
+            $form            = new Form($this->db);
+            $this->resprints = $form->formconfirm($_SERVER['PHP_SELF'], $langs->trans('MassSetOpportunity'), $langs->trans('MassSetOpportunityQuestion', count($parameters['toselect'])), 'setOpportunity', null, 'yes', 0, 200, 500, 1);
         }
 
         $isTargetContext = strpos($parameters['context'], 'projectlist') !== false
@@ -2344,6 +2357,61 @@ class ActionsReedcrm
                 $redirectUrl = !empty($returnUrl) ? $returnUrl : $_SERVER['PHP_SELF'] . (empty($_SERVER['QUERY_STRING']) ? '' : '?' . $_SERVER['QUERY_STRING']);
                 header('Location: ' . $redirectUrl);
                 exit;
+            }
+        }
+
+        if (strpos($parameters['context'], 'projectlist') !== false && $user->hasRight('projet', 'creer') && GETPOST('action', 'aZ09') == 'setOpportunity' && GETPOST('confirm', 'alpha') == 'yes') {
+            require_once __DIR__ . '/../lib/reedcrm_function.lib.php';
+            $langs->load('reedcrm@reedcrm');
+
+            $countSet      = 0;
+            $countAlready  = 0;
+            $forbiddenRefs = [];
+
+            $this->db->begin();
+
+            foreach ($parameters['toselect'] as $selectedId) {
+                $project = new Project($this->db);
+                if ($project->fetch((int) $selectedId) <= 0) {
+                    continue;
+                }
+                if ($project->restrictedProjectArea($user, 'write') <= 0) {
+                    $forbiddenRefs[] = $project->ref;
+                    continue;
+                }
+                if (!empty($project->usage_opportunity)) {
+                    $countAlready++;
+                    continue;
+                }
+
+                // An opportunity without status is left out of the open opportunities, the probability already set gives it
+                $result = 1;
+                $status = reedcrm_get_opp_status_for_percent((int) $project->opp_percent);
+                if (empty($project->opp_status) && $status > 0) {
+                    $result = $project->setValueFrom('fk_opp_status', $status, '', null, 'int', '', $user);
+                }
+                if ($result > 0) {
+                    $project->context['actionmsgmore'] = $langs->transnoentities('MassSetOpportunity');
+                    $result = $project->setValueFrom('usage_opportunity', 1, '', null, 'int', '', $user, 'PROJECT_MODIFY');
+                }
+                if ($result <= 0) {
+                    $this->db->rollback();
+                    $this->errors[] = $project->ref . ' : ' . $project->errorsToString();
+                    return -1;
+                }
+                $countSet++;
+            }
+
+            $this->db->commit();
+
+            if ($countSet > 0) {
+                setEventMessages($langs->trans('MassSetOpportunityDone', $countSet), null, 'mesgs');
+            }
+            if ($countAlready > 0) {
+                setEventMessages($langs->trans('MassSetOpportunityAlready', $countAlready), null, 'warnings');
+            }
+            if (!empty($forbiddenRefs)) {
+                setEventMessages($langs->trans('MassSetOpportunityForbidden', implode(', ', $forbiddenRefs)), null, 'warnings');
             }
         }
 
