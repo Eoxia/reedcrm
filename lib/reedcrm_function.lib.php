@@ -996,10 +996,11 @@ function reedcrm_flag_call_reminder(DoliDB $db, User $user, ActionComm $actionCo
  * @param  int    $contactId Linked contact id (0 = none)
  * @param  string $typeCode  Type of the reminder event, one of reedcrm_get_relaunch_types()
  * @param  int[]  $otherUserIds Other users to remind, assigned to the same event and notified too
- * @param  array{due_date?: int, duration?: int, note?: string, notify?: bool} $options 'due_date': deadline of the event
- *                           (its end date), notified before it rather than before $date; 'duration': minutes it
- *                           takes, setting its end date when it has no deadline; 'note': private note of the event;
- *                           'notify': false to create no browser notification
+ * @param  array{due_date?: int, duration?: int, note?: string, notify?: bool, contact_ids?: int[]} $options 'due_date':
+ *                           deadline of the event (its end date), notified before it rather than before $date;
+ *                           'duration': minutes it takes, setting its end date when it has no deadline; 'note':
+ *                           private note of the event; 'notify': false to create no browser notification;
+ *                           'contact_ids': other contacts linked to the event
  * @return int               Id of the reminder event (> 0), or -1 on error
  */
 function reedcrm_create_call_reminder(DoliDB $db, User $user, string $label, int $date, int $userId, int $projectId = 0, int $socId = 0, int $contactId = 0, string $typeCode = 'AC_OTH', array $otherUserIds = [], array $options = []): int
@@ -1036,6 +1037,11 @@ function reedcrm_create_call_reminder(DoliDB $db, User $user, string $label, int
     }
     if ($contactId > 0) {
         $actionComm->socpeopleassigned = [$contactId => $contactId];
+    }
+    foreach ($options['contact_ids'] ?? [] as $otherContactId) {
+        if ((int) $otherContactId > 0) {
+            $actionComm->socpeopleassigned[(int) $otherContactId] = (int) $otherContactId;
+        }
     }
 
     $actionCommID = $actionComm->create($user);

@@ -203,6 +203,18 @@ if (empty($eventProRedirectAfterTicket)) {
         $actionComm->label        = GETPOST('title');
         $actionComm->note_private = GETPOST('description', 'restricthtml');
 
+        // "@" mentions of the title and of the description (#851): the people mentioned take part in the event
+        require_once __DIR__ . '/../../../../lib/reedcrm_mention.lib.php';
+        $mentionUserIds    = GETPOST('mention_user_ids', 'array:int');
+        $mentionContactIds = GETPOST('mention_contact_ids', 'array:int');
+        $eventMentions     = reedcrm_mention_resolve($db, $user, (int) $actionComm->socid, (int) $actionComm->fk_project, $mentionUserIds, $mentionContactIds, $actionComm->label . "\n" . $actionComm->note_private);
+        foreach (array_keys($eventMentions['users']) as $mentionUserId) {
+            $actionComm->userassigned[$mentionUserId] = ['id' => $mentionUserId, 'transparency' => 0];
+        }
+        foreach (array_keys($eventMentions['contacts']) as $mentionContactId) {
+            $actionComm->socpeopleassigned[$mentionContactId] = $mentionContactId;
+        }
+
         $result = $actionComm->create($user);
 
         $category->fetch(getDolGlobalInt('REEDCRM_ACTIONCOMM_COMMERCIAL_RELAUNCH_TAG'));
@@ -259,7 +271,9 @@ if (empty($eventProRedirectAfterTicket)) {
             // $result is deliberately not overwritten: a failed reminder used to be reported to the user
             // as a failed event, and blocked the opportunity update below.
             $reminderUserId = GETPOSTINT('reminder_user_id') ?: $user->id;
-            reedcrm_create_call_reminder($db, $user, $reminderLabel, $dateReminder > 0 ? $dateReminder : dol_now(), $reminderUserId, (int) $actionComm->fk_project, (int) $actionComm->socid, (int) ($eventContactIds[0] ?? 0), $reminderType, [], ['duration' => GETPOSTINT('reminder_duration')]);
+            // "@" mentions of the reminder title: the colleagues are reminded too, the contacts linked to it
+            $reminderMentions = reedcrm_mention_resolve($db, $user, (int) $actionComm->socid, (int) $actionComm->fk_project, $mentionUserIds, $mentionContactIds, $reminderLabel);
+            reedcrm_create_call_reminder($db, $user, $reminderLabel, $dateReminder > 0 ? $dateReminder : dol_now(), $reminderUserId, (int) $actionComm->fk_project, (int) $actionComm->socid, (int) ($eventContactIds[0] ?? 0), $reminderType, array_keys($reminderMentions['users']), ['duration' => GETPOSTINT('reminder_duration'), 'contact_ids' => array_keys($reminderMentions['contacts'])]);
         }
 
         $newOpportunityPercent = GETPOST('new_opportunity_percent');
@@ -307,18 +321,23 @@ if (empty($eventProRedirectAfterTicket)) {
 
         $reminderId = -1;
         if ($reminderLabel !== '') {
+            // "@" mentions of the title and of the note (#851): the colleagues are reminded too, the contacts linked to it
+            require_once __DIR__ . '/../../../../lib/reedcrm_mention.lib.php';
+            $reminderProjectId = GETPOSTINT('project_id') ?: ($fromType == 'project' ? (int) $id : 0);
+            $reminderMentions  = reedcrm_mention_resolve($db, $user, GETPOSTINT('socid'), $reminderProjectId, GETPOST('mention_user_ids', 'array:int'), GETPOST('mention_contact_ids', 'array:int'), $reminderLabel . "\n" . $reminderNote);
+
             $reminderId = reedcrm_create_call_reminder(
                 $db,
                 $user,
                 $reminderLabel,
                 $reminderDate > 0 ? $reminderDate : dol_now(),
                 GETPOSTINT('reminder_user_id') ?: $user->id,
-                GETPOSTINT('project_id') ?: ($fromType == 'project' ? (int) $id : 0),
+                $reminderProjectId,
                 GETPOSTINT('socid'),
                 GETPOSTINT('contactid'),
                 GETPOST('actioncode', 'aZ09') ?: 'AC_OTH',
-                [],
-                ['duration' => GETPOSTINT('reminder_duration'), 'note' => $reminderNote]
+                array_keys($reminderMentions['users']),
+                ['duration' => GETPOSTINT('reminder_duration'), 'note' => $reminderNote, 'contact_ids' => array_keys($reminderMentions['contacts'])]
             );
         }
 

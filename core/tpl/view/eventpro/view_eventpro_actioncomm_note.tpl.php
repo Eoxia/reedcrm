@@ -12,14 +12,16 @@ $eventStatusChecked = GETPOSTISSET('event_percentage') ? GETPOSTINT('event_perce
 ?>
 
 <div class="wpeo-grid grid-1">
+    <?php // "@" mentions a colleague or a contact, "/" picks the type of the event, in the fields carrying reedcrm-mention-field (#851) ?>
+    <?php require __DIR__ . '/eventpro_mention_config.tpl.php'; ?>
     <?php // The titles of the sections are only shown in the App (eventpro-app-only), the desktop boxes carry placeholders ?>
     <div>
         <span class="eventpro-field-title eventpro-app-only"><i class="fas fa-sticky-note reedcrm-reminder-label-picto"></i><?php echo $langs->trans('Note'); ?></span>
         <div<?php echo !empty($eventProVoiceBlock) ? ' class="eventpro-description-with-voice"' : ''; ?>>
             <?php // One card to write in: the title as its first line, the description under it ?>
             <div class="eventpro-note-card">
-                <input type="text" id="title" name="title" class="noborderfocus" maxlength="255"<?php echo !empty($eventProTask) ? ' required' : ''; ?> aria-label="<?php echo dol_escape_htmltag($langs->trans('Title')); ?>" placeholder="<?php echo dol_escape_htmltag($langs->trans('Title')); ?>" value="<?php echo dol_escape_htmltag((GETPOSTISSET('title') ? GETPOST('title') : '')); ?>">
-                <textarea name="description" id="description" rows="5" aria-label="<?php echo dol_escape_htmltag($langs->trans('Description')); ?>" placeholder="<?php echo dol_escape_htmltag($langs->trans('Description')); ?>"><?php echo dol_escape_htmltag((GETPOSTISSET('description') ? GETPOST('description', 'restricthtml') : '')); ?></textarea>
+                <input type="text" id="title" name="title" class="noborderfocus reedcrm-mention-field" maxlength="255" autocomplete="off"<?php echo !empty($eventProTask) ? ' required' : ''; ?> aria-label="<?php echo dol_escape_htmltag($langs->trans('Title')); ?>" placeholder="<?php echo dol_escape_htmltag($langs->trans('Title')); ?>" value="<?php echo dol_escape_htmltag((GETPOSTISSET('title') ? GETPOST('title') : '')); ?>">
+                <textarea name="description" id="description" class="reedcrm-mention-field" rows="5" aria-label="<?php echo dol_escape_htmltag($langs->trans('Description')); ?>" placeholder="<?php echo dol_escape_htmltag($langs->trans('EventProDescriptionPlaceholder')); ?>"><?php echo dol_escape_htmltag((GETPOSTISSET('description') ? GETPOST('description', 'restricthtml') : '')); ?></textarea>
             </div>
             <?php // Voice note beside the description, on the pages offering it (App, see reedcrm_eventpro_voice_context()) ?>
             <?php echo $eventProVoiceBlock ?? ''; ?>
@@ -60,6 +62,7 @@ $eventStatusChecked = GETPOSTISSET('event_percentage') ? GETPOSTINT('event_perce
         $reminderDate             = dol_time_plus_duree(dol_now(), 1, 'd');
         $reminderTitlePlaceholder = $langs->trans('RelaunchReminderTitlePlaceholder');
         $reminderAutofocus        = false;
+        $reminderMentionable      = true;
         require __DIR__ . '/eventpro_reminder_fields.tpl.php';
         ?>
     </div>

@@ -1349,6 +1349,13 @@ RelaunchTypeRdv = RDV
 RelaunchTypeOther = Autre
 RelaunchReminderCreated = Rappel créé
 RelaunchReminderTitlePlaceholder = Objet du rappel
+
+# Mentions "@" et type "/" des formulaires d'événement (#851)
+EventProDescriptionPlaceholder = Description (@ pour mentionner, / pour le type)
+MentionColleagues = Collègues
+MentionContacts = Contacts
+MentionEventType = Type d'événement
+EventColleague = Collègue concerné
 RelaunchReminderTitleRequired = L'objet du rappel est obligatoire
 ErrorEventVoiceNotAttached = L'événement est créé, mais le vocal n'a pas pu lui être joint
 QuickCloseEventDateRequired = Choisissez la date du nouvel événement
