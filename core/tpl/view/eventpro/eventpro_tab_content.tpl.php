@@ -32,7 +32,10 @@ global $conf, $langs, $user;
 
 $eventProTabExtraParams = $eventProTabExtraParams ?? '';
 
-print showEventProTabs($id, $fromType, $currentTab, $eventProTabExtraParams);
+// A task has neither e-mail nor ticket to offer
+if (empty($eventProTask)) {
+    print showEventProTabs($id, $fromType, $currentTab, $eventProTabExtraParams);
+}
 
 if ($currentTab == 'note') {
     require_once __DIR__ . '/view_eventpro_actioncomm_note.tpl.php';

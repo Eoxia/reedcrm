@@ -61,13 +61,15 @@ require_once __DIR__ . '/../lib/reedcrm_function.lib.php';
 global $conf, $db, $hookmanager, $langs, $user;
 
 // Load translation files required by the page
-saturne_load_langs();
+saturne_load_langs(['agenda', 'projects']);
 
 // Get parameters
 $id         = GETPOSTINT('from_id');
 $action     = GETPOST('action', 'aZ09');
 $currentTab = GETPOSTISSET('tab') ? GETPOST('tab', 'aZ09') : 'note';
 $isModal    = GETPOSTINT('modal');
+// The form of the Todo: a task to do rather than an exchange to log, possibly tied to nothing yet
+$eventProTask = GETPOSTINT('task') > 0;
 
 // Initialize objects
 $object     = $objectMetadata['object'];

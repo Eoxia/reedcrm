@@ -326,7 +326,12 @@ window.reedcrm.eventpro.bindModalContentEvents = function () {
           var projectId = $('#' + window.reedcrm.eventpro.modalId).attr('data-project-id');
           $('#' + window.reedcrm.eventpro.modalId).removeClass('modal-active');
           $('#' + window.reedcrm.eventpro.modalId + '-content').empty();
-          window.reedcrm.eventpro.refreshProjectRow(projectId);
+          // The Todo shows the cards of the events added, any other page its row or itself again
+          if ($('.todo-board').length && response.event_ids) {
+            window.reedcrm.todoKanban.showEvents(response.event_ids, response.message);
+          } else {
+            window.reedcrm.eventpro.refreshProjectRow(projectId);
+          }
 
           if (response.message && typeof window.saturne !== 'undefined' && window.saturne.notification) {
             window.saturne.notification.success(response.message);

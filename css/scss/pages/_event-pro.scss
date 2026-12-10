@@ -28,7 +28,8 @@ $eventpro-font: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetic
         display: flex !important;
         flex-direction: column;
         box-sizing: border-box !important;
-        max-width: 500px !important;
+        // Never wider than the screen: on a phone its left side, pictos and titles included, was out of sight
+        max-width: 100vw !important;
         width: 500px !important;
         height: auto !important;
         max-height: none !important;

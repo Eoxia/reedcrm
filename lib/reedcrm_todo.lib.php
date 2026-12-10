@@ -392,12 +392,13 @@ function reedcrmTodoGetSelectFields(): string
  *
  * @param  DoliDB $db      Database handler
  * @param  int    $eventId Event row ID
+ * @param  array  $filters Criteria of the board the event has to meet, none by default
  * @return array           Enriched event, empty when it is not on the board of the user
  */
-function reedcrmTodoGetEventCard(DoliDB $db, int $eventId): array
+function reedcrmTodoGetEventCard(DoliDB $db, int $eventId, array $filters = []): array
 {
     $sql  = 'SELECT ' . reedcrmTodoGetSelectFields();
-    $sql .= reedcrmTodoBuildEventsFrom($db, [], ['origin' => false]);
+    $sql .= reedcrmTodoBuildEventsFrom($db, $filters, ['origin' => false]);
     $sql .= ' AND a.id = ' . $eventId;
 
     $resql = $db->query($sql);

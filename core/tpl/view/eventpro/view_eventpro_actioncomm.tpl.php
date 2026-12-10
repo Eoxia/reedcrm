@@ -13,7 +13,7 @@
         <?php // Title of the side modal (eventpro.js copies it there): the name of the button of the widget, as the reminder form ?>
         <div id="reedcrm-modal-title-data" hidden>
             <?php echo img_picto('', 'action', 'class="pictofixedwidth"'); ?>
-            <?php echo dol_escape_htmltag($langs->trans('RelaunchAddFullEvent')); ?>
+            <?php echo dol_escape_htmltag($langs->trans(!empty($eventProTask) ? 'NewTask' : 'RelaunchAddFullEvent')); ?>
             <?php if (!empty($object->ref)) : ?>
                 <span class="eventpro-modal-ref"><?php echo dol_escape_htmltag($object->ref); ?></span>
             <?php endif; ?>
@@ -28,7 +28,7 @@
             <div>
                 <label for="socid">
                     <?php echo img_picto('', 'company'); ?>
-                    <div class="select2-container"><?php echo $form->select_company(!empty($object->thirdparty) ? $object->thirdparty->id : 0, 'socid', '', 1, 0, 0, [], 0, ''); ?></div>
+                    <div class="select2-container"><?php echo $form->select_company(!empty($object->thirdparty) ? $object->thirdparty->id : 0, 'socid', '', empty($object->id) ? 'ThirdParty' : 1, 0, 0, [], 0, ''); ?></div>
                 </label>
             </div>
             <div>
@@ -36,7 +36,7 @@
                     <label for="contactid">
                         <?php echo img_picto('', 'contact'); ?>
                         <?php // Several contacts may take part in the event, as on the event card of the core: posted as contactid[] ?>
-                        <div class="select2-container"><?php echo $form->selectcontacts(!empty($object->thirdparty) ? $object->thirdparty->id : 0, [], 'contactid', 1, '', '', 0, '', 0, 0, 0, [], 'data-placeholder="' . dol_escape_htmltag($langs->trans('Contacts')) . '"', '', true); ?></div>
+                        <div class="select2-container"><?php echo $form->selectcontacts(!empty($object->thirdparty) ? $object->thirdparty->id : 0, [], 'contactid', 1, '', '', 0, '', 0, empty($object->id) ? 1 : 0, 0, [], 'data-placeholder="' . dol_escape_htmltag($langs->trans('Contacts')) . '"', '', true); ?></div>
                     </label>
                     <button type="button" class="reedcrm-add-contact-btn" title="<?php echo $langs->trans('AddContact'); ?>">
                         <i class="fas fa-plus"></i>
@@ -92,7 +92,14 @@
             <div class="reedcrm-project-field-wrapper">
                 <label for="project_id">
                     <?php echo img_picto('', 'project'); ?>
-                    <div class="select2-container"><?php echo $formProject->select_projects(!empty($object->thirdparty) ? $object->thirdparty->id : 0, $object->id, 'project_id', 64); ?></div>
+                    <div class="select2-container">
+                        <?php if (empty($object->id)) : ?>
+                            <?php // Tied to nothing yet: any open project, the third party 0 would only list the ones without any ?>
+                            <?php echo $formProject->select_projects(-1, 0, 'project_id', 64, 0, $langs->trans('Project'), -1); ?>
+                        <?php else : ?>
+                            <?php echo $formProject->select_projects(!empty($object->thirdparty) ? $object->thirdparty->id : 0, $object->id, 'project_id', 64); ?>
+                        <?php endif; ?>
+                    </div>
                 </label>
                 <?php
                 $eventProProjectFormKey    = 'event';
@@ -100,6 +107,15 @@
                 require __DIR__ . '/eventpro_add_project.tpl.php';
                 ?>
             </div>
+            <?php // A task may be for somebody else, an exchange is logged by the one who had it ?>
+            <?php if (!empty($eventProTask)) : ?>
+                <div>
+                    <label for="event_user_id">
+                        <?php echo img_picto($langs->transnoentities('AffectedTo'), 'user'); ?>
+                        <div class="select2-container"><?php echo $form->select_dolusers(GETPOSTINT('event_user_id') ?: $user->id, 'event_user_id', 0, null, 0, '', '', 0, 0, 0, '', 0, '', 'minwidth200 maxwidth300'); ?></div>
+                    </label>
+                </div>
+            <?php endif; ?>
         </div>
 
         <?php require __DIR__ . '/eventpro_tab_content.tpl.php'; ?>
