@@ -299,39 +299,14 @@ if ($action == 'updateoppsalesrep') {
     if ($projectId > 0) {
         $proj = new Project($db);
         if ($proj->fetch($projectId) > 0) {
-            $db->begin();
-            
-            // Delete existing internal SALESREPINTERNAL contacts for the project
-            $sqlDelete = "DELETE ec FROM " . MAIN_DB_PREFIX . "element_contact ec
-                          JOIN " . MAIN_DB_PREFIX . "c_type_contact ctc ON ctc.rowid = ec.fk_c_type_contact
-                          WHERE ec.element_id = " . (int)$projectId . "
-                            AND ctc.element = 'project'
-                            AND ctc.code = 'SALESREPINTERNAL'
-                            AND ctc.source = 'internal'";
-            $resDelete = $db->query($sqlDelete);
-            
-            $resAdd = 1;
-            if ($salesrepId > 0) {
-                // Add new internal SALESREPINTERNAL contact
-                $resAdd = $proj->add_contact($salesrepId, 'SALESREPINTERNAL', 'internal');
-            }
+            if (reedcrm_project_set_sales_rep($db, $proj, (int) $salesrepId, $user) > 0) {
+                // Without a new one, the next sales representative still linked takes over
+                $salesReps = reedcrm_project_get_sales_reps($db, (int) $proj->id);
 
-            if ($resDelete !== false && $resAdd > 0) {
-                $db->commit();
-                $res['success'] = true;
-                if ($salesrepId > 0) {
-                    require_once DOL_DOCUMENT_ROOT . '/user/class/user.class.php';
-                    $u = new User($db);
-                    if ($u->fetch($salesrepId) > 0) {
-                        $res['new_salesrep_name'] = trim($u->firstname . ' ' . $u->lastname);
-                    } else {
-                        $res['new_salesrep_name'] = '';
-                    }
-                } else {
-                    $res['new_salesrep_name'] = '';
-                }
+                $res['success']           = true;
+                $res['new_salesrep_id']   = $salesReps[0]['user_id'] ?? 0;
+                $res['new_salesrep_name'] = $salesReps[0]['name'] ?? '';
             } else {
-                $db->rollback();
                 $res['error'] = 'Could not update sales representative link';
             }
         }

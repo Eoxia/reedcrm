@@ -1473,7 +1473,15 @@ window.reedcrm.oppKanban = {
 
     self.closeDropdowns();
     self.paintSalesRep($wrapper, userId, userId > 0 ? String($option.attr('data-initial') || '') : '?', userId > 0 ? $option.text().trim() : '', String($option.attr('data-photo') || ''));
-    self.post('updateoppsalesrep', { salesrepid: userId }, $card, null, function() {
+    self.post('updateoppsalesrep', { salesrepid: userId }, $card, function(response) {
+      var newId = parseInt(response.new_salesrep_id, 10) || 0;
+
+      // Once removed, the sales representative gives way to the next one, until then among the other people of the card
+      if (newId !== userId) {
+        var $person = $wrapper.siblings('.opk-person[data-user-id="' + newId + '"]');
+        self.paintSalesRep($wrapper, newId, $person.text(), response.new_salesrep_name, $person.find('.opk-photo').attr('src') || '');
+      }
+    }, function() {
       self.paintSalesRep($wrapper, before.id, before.initials, before.id > 0 ? before.name : '', before.photo);
     });
   },
