@@ -515,7 +515,9 @@ abstract class ReedcrmSalesIndicators
      * Get the join resolving the sales representative of a record from its internal contacts
      *
      * The contact types are tried in the given order, the first one set wins. The join exposes them as rep0,
-     * rep1... on the alias "sr", ready to be passed to a COALESCE with the fallback column of the record.
+     * rep1... on the alias "sr", ready to be passed to a COALESCE with the fallback column of the record. Among
+     * several contacts of the same type, the first one linked is kept, as on the cards of the Pipeline and on the
+     * project card.
      *
      * @param  string   $element  Element of the contact types (project, propal...)
      * @param  string   $idColumn Column holding the id of the record, with its alias
@@ -524,17 +526,23 @@ abstract class ReedcrmSalesIndicators
      */
     protected function getSalesRepJoin(string $element, string $idColumn, array $codes): string
     {
+        $links   = [];
         $columns = [];
+        $joins   = '';
         foreach (array_values($codes) as $index => $code) {
-            $columns[] = "MIN(CASE WHEN tc.code = '" . $this->db->escape($code) . "' THEN ec.fk_socpeople END) AS rep" . $index;
+            $links[]   = "MIN(CASE WHEN tc.code = '" . $this->db->escape($code) . "' THEN ec.rowid END) AS link" . $index;
+            $columns[] = 'ec' . $index . '.fk_socpeople AS rep' . $index;
+            $joins    .= ' LEFT JOIN ' . MAIN_DB_PREFIX . 'element_contact AS ec' . $index . ' ON ec' . $index . '.rowid = fl.link' . $index;
         }
 
-        $sql  = ' LEFT JOIN (SELECT ec.element_id, ' . implode(', ', $columns);
+        $sql  = ' LEFT JOIN (SELECT fl.element_id, ' . implode(', ', $columns);
+        $sql .= ' FROM (SELECT ec.element_id, ' . implode(', ', $links);
         $sql .= ' FROM ' . MAIN_DB_PREFIX . 'element_contact AS ec';
         $sql .= ' INNER JOIN ' . MAIN_DB_PREFIX . 'c_type_contact AS tc ON tc.rowid = ec.fk_c_type_contact';
+        $sql .= ' INNER JOIN ' . MAIN_DB_PREFIX . 'user AS u ON u.rowid = ec.fk_socpeople';
         $sql .= " WHERE tc.element = '" . $this->db->escape($element) . "' AND tc.source = 'internal'";
         $sql .= " AND tc.code IN ('" . implode("','", array_map([$this->db, 'escape'], $codes)) . "')";
-        $sql .= ' GROUP BY ec.element_id) AS sr ON sr.element_id = ' . $idColumn;
+        $sql .= ' GROUP BY ec.element_id) AS fl' . $joins . ') AS sr ON sr.element_id = ' . $idColumn;
 
         return $sql;
     }

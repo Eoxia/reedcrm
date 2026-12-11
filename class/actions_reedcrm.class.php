@@ -3647,24 +3647,11 @@ class ActionsReedcrm
                 $originHtml .= '</div>';
 
                 // Fetch linked SALESREPINTERNAL user (Commercial affecté au projet)
-                $salesrepUserId = 0;
-                $salesrepName = '';
-                $sqlSalesRep = "SELECT u.rowid, u.firstname, u.lastname
-                                FROM " . MAIN_DB_PREFIX . "element_contact ec
-                                JOIN " . MAIN_DB_PREFIX . "c_type_contact ctc ON ctc.rowid = ec.fk_c_type_contact
-                                JOIN " . MAIN_DB_PREFIX . "user u ON u.rowid = ec.fk_socpeople
-                                WHERE ec.element_id = " . (int)$object->id . "
-                                  AND ctc.element = 'project'
-                                  AND ctc.code = 'SALESREPINTERNAL'
-                                  AND ctc.source = 'internal'
-                                LIMIT 1";
-                $resqlSalesRep = $db->query($sqlSalesRep);
-                if ($resqlSalesRep && $db->num_rows($resqlSalesRep) > 0) {
-                    $objSalesRep = $db->fetch_object($resqlSalesRep);
-                    $salesrepUserId = (int)$objSalesRep->rowid;
-                    $salesrepName = trim($objSalesRep->firstname . ' ' . $objSalesRep->lastname);
-                }
-                
+                require_once __DIR__ . '/../lib/reedcrm_project_contact.lib.php';
+                $salesReps      = reedcrm_project_get_sales_reps($db, (int) $object->id);
+                $salesrepUserId = $salesReps[0]['user_id'] ?? 0;
+                $salesrepName   = $salesReps[0]['name'] ?? '';
+
                 if (empty($salesrepName)) {
                     $salesrepLabel = '<span style="color:#c2d3d0; font-style:italic;">' . dol_escape_htmltag($langs->transnoentities('ReedCRMBannerSet')) . '</span>';
                 } else {
