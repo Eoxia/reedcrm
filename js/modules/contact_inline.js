@@ -499,6 +499,8 @@ window.saturne.contact_inline.startSalesRepEdit = function(e) {
             dataType: 'json',
             success: function(res) {
                 if (res.success) {
+                    // Once removed, the sales representative gives way to the next one still linked
+                    selectElem.val(res.new_salesrep_id || '').trigger('change.select2');
                     if (res.new_salesrep_name) {
                         aTag.text(res.new_salesrep_name);
                     } else {
