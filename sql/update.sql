@@ -83,3 +83,11 @@ ALTER TABLE `llx_reedcrm_du_audit` ADD `fk_intervention_date` integer DEFAULT NU
 -- 23.0.1 - Pocket recordings: keep what the user rewrote out of the reach of the next synchronisation
 ALTER TABLE `llx_reedcrm_pocket_recording` ADD `summary_edited` smallint DEFAULT 0 NOT NULL AFTER `summary`;
 ALTER TABLE `llx_reedcrm_pocket_action_item` ADD `user_edited` smallint DEFAULT 0 NOT NULL AFTER `priority`;
+
+-- The intervention dates are now planned in DoliCal: the appointment of a follow-up is an event of the agenda
+ALTER TABLE `llx_reedcrm_du_audit` ADD `fk_actioncomm` integer DEFAULT NULL AFTER `fk_facture`;
+ALTER TABLE `llx_reedcrm_client_tracking` ADD `fk_actioncomm` integer DEFAULT NULL AFTER `fk_facture`;
+UPDATE llx_reedcrm_du_audit SET fk_actioncomm = (SELECT i.fk_actioncomm FROM llx_reedcrm_intervention_date as i WHERE i.rowid = llx_reedcrm_du_audit.fk_intervention_date) WHERE fk_actioncomm IS NULL AND fk_intervention_date IS NOT NULL;
+UPDATE llx_reedcrm_client_tracking SET fk_actioncomm = (SELECT i.fk_actioncomm FROM llx_reedcrm_intervention_date as i WHERE i.rowid = llx_reedcrm_client_tracking.fk_intervention_date) WHERE fk_actioncomm IS NULL AND fk_intervention_date IS NOT NULL;
+UPDATE llx_reedcrm_du_audit SET fk_intervention_date = NULL WHERE fk_actioncomm IS NOT NULL;
+UPDATE llx_reedcrm_client_tracking SET fk_intervention_date = NULL WHERE fk_actioncomm IS NOT NULL;

@@ -131,9 +131,9 @@ function reedcrmFollowupGetAuditsForMonth(DoliDB $db, int $periodStart, int $per
     // the theoretical yearly date otherwise.
     $effectiveDate = 'COALESCE(a.date_rdv, a.next_audit_date)';
 
-    $sql  = 'SELECT a.rowid, a.fk_soc, a.last_audit_date, a.next_audit_date, a.date_rdv, a.date_done, a.note, a.montant, a.status, a.source, a.proposal_sent_date, a.fk_propal, a.fk_facture, a.fk_intervention_date, a.fk_user_assign,';
+    $sql  = 'SELECT a.rowid, a.fk_soc, a.last_audit_date, a.next_audit_date, a.date_rdv, a.date_done, a.note, a.montant, a.status, a.source, a.proposal_sent_date, a.fk_propal, a.fk_facture, a.fk_user_assign,';
     $sql .= ' pr.rowid as propal_rowid, pr.ref as propal_ref, pr.total_ttc as propal_ttc, pr.fk_statut as propal_statut, pr.datep as propal_date,';
-    $sql .= ' fa.rowid as facture_rowid, fa.ref as facture_ref, fa.total_ttc as facture_ttc, fa.paye as facture_paye, fa.fk_statut as facture_statut, fa.datef as facture_date, idt.rowid as intervention_rowid, idt.date_intervention as intervention_date, idt.fk_user_intervenant as intervention_user,';
+    $sql .= ' fa.rowid as facture_rowid, fa.ref as facture_ref, fa.total_ttc as facture_ttc, fa.paye as facture_paye, fa.fk_statut as facture_statut, fa.datef as facture_date, ac.id as event_id, ac.datep as event_date,';
     $sql .= ' s.nom as thirdparty_name, s.address, s.zip, s.town';
     $sql .= ' FROM ' . MAIN_DB_PREFIX . 'reedcrm_du_audit as a';
     $sql .= ' INNER JOIN ' . MAIN_DB_PREFIX . 'societe as s ON s.rowid = a.fk_soc';
@@ -168,8 +168,8 @@ function reedcrmFollowupGetAuditsForMonth(DoliDB $db, int $periodStart, int $per
     $sql .= '   SELECT ee.fk_target FROM ' . MAIN_DB_PREFIX . 'element_element ee';
     $sql .= "   WHERE ee.sourcetype = 'propal' AND ee.targettype = 'facture' AND ee.fk_source = pr.rowid";
     $sql .= '   ORDER BY ee.rowid DESC LIMIT 1), a.fk_facture)';
-    // Intervention date planned for the appointment, when one has been agreed with the client.
-    $sql .= ' LEFT JOIN ' . MAIN_DB_PREFIX . 'reedcrm_intervention_date as idt ON idt.rowid = a.fk_intervention_date';
+    // Event of the appointment, when one has been agreed with the client.
+    $sql .= ' LEFT JOIN ' . MAIN_DB_PREFIX . 'actioncomm as ac ON ac.id = a.fk_actioncomm';
     $sql .= ' WHERE a.entity IN (' . getEntity('reedcrm_du_audit') . ')';
     // Saturne deletes softly: a line put in the bin must not stay on the board.
     $sql .= ' AND a.status >= 0';
@@ -194,9 +194,8 @@ function reedcrmFollowupGetAuditsForMonth(DoliDB $db, int $periodStart, int $per
                 'next_audit'   => $nextAudit,
                 'date_rdv'     => !empty($obj->date_rdv) ? $db->jdate($obj->date_rdv) : 0,
                 'effective'    => $effective,
-                'intervention_id'   => (int) $obj->intervention_rowid,
-                'intervention_date' => !empty($obj->intervention_date) ? $db->jdate($obj->intervention_date) : 0,
-                'intervention_user' => (int) $obj->intervention_user,
+                'event_id'     => (int) $obj->event_id,
+                'event_date'   => !empty($obj->event_date) ? $db->jdate($obj->event_date) : 0,
                 'date_done'    => !empty($obj->date_done) ? $db->jdate($obj->date_done) : 0,
                 'service'      => $obj->note,
                 'montant'      => $obj->montant !== null ? (float) $obj->montant : null,
@@ -237,9 +236,9 @@ function reedcrmFollowupGetOverdueAudits(DoliDB $db): array
     $audits        = [];
     $effectiveDate = 'COALESCE(a.date_rdv, a.next_audit_date)';
 
-    $sql  = 'SELECT a.rowid, a.fk_soc, a.last_audit_date, a.next_audit_date, a.date_rdv, a.date_done, a.note, a.montant, a.status, a.source, a.proposal_sent_date, a.fk_propal, a.fk_facture, a.fk_intervention_date, a.fk_user_assign,';
+    $sql  = 'SELECT a.rowid, a.fk_soc, a.last_audit_date, a.next_audit_date, a.date_rdv, a.date_done, a.note, a.montant, a.status, a.source, a.proposal_sent_date, a.fk_propal, a.fk_facture, a.fk_user_assign,';
     $sql .= ' pr.rowid as propal_rowid, pr.ref as propal_ref, pr.total_ttc as propal_ttc, pr.fk_statut as propal_statut, pr.datep as propal_date,';
-    $sql .= ' fa.rowid as facture_rowid, fa.ref as facture_ref, fa.total_ttc as facture_ttc, fa.paye as facture_paye, fa.fk_statut as facture_statut, fa.datef as facture_date, idt.rowid as intervention_rowid, idt.date_intervention as intervention_date, idt.fk_user_intervenant as intervention_user,';
+    $sql .= ' fa.rowid as facture_rowid, fa.ref as facture_ref, fa.total_ttc as facture_ttc, fa.paye as facture_paye, fa.fk_statut as facture_statut, fa.datef as facture_date, ac.id as event_id, ac.datep as event_date,';
     $sql .= ' s.nom as thirdparty_name, s.address, s.zip, s.town';
     $sql .= ' FROM ' . MAIN_DB_PREFIX . 'reedcrm_du_audit as a';
     $sql .= ' INNER JOIN ' . MAIN_DB_PREFIX . 'societe as s ON s.rowid = a.fk_soc';
@@ -273,8 +272,8 @@ function reedcrmFollowupGetOverdueAudits(DoliDB $db): array
     $sql .= '   SELECT ee.fk_target FROM ' . MAIN_DB_PREFIX . 'element_element ee';
     $sql .= "   WHERE ee.sourcetype = 'propal' AND ee.targettype = 'facture' AND ee.fk_source = pr.rowid";
     $sql .= '   ORDER BY ee.rowid DESC LIMIT 1), a.fk_facture)';
-    // Intervention date planned for the appointment, when one has been agreed with the client.
-    $sql .= ' LEFT JOIN ' . MAIN_DB_PREFIX . 'reedcrm_intervention_date as idt ON idt.rowid = a.fk_intervention_date';
+    // Event of the appointment, when one has been agreed with the client.
+    $sql .= ' LEFT JOIN ' . MAIN_DB_PREFIX . 'actioncomm as ac ON ac.id = a.fk_actioncomm';
     $sql .= ' WHERE a.entity IN (' . getEntity('reedcrm_du_audit') . ')';
     $sql .= ' AND a.status >= 0';
     $sql .= ' AND a.status <> 2'; // 2 = done
@@ -300,9 +299,8 @@ function reedcrmFollowupGetOverdueAudits(DoliDB $db): array
                 'next_audit' => $nextAudit,
                 'date_rdv'   => !empty($obj->date_rdv) ? $db->jdate($obj->date_rdv) : 0,
                 'effective'  => $effective,
-                'intervention_id'   => (int) $obj->intervention_rowid,
-                'intervention_date' => !empty($obj->intervention_date) ? $db->jdate($obj->intervention_date) : 0,
-                'intervention_user' => (int) $obj->intervention_user,
+                'event_id'     => (int) $obj->event_id,
+                'event_date'   => !empty($obj->event_date) ? $db->jdate($obj->event_date) : 0,
                 'date_done'  => !empty($obj->date_done) ? $db->jdate($obj->date_done) : 0,
                 'service'    => $obj->note,
                 'montant'    => $obj->montant !== null ? (float) $obj->montant : null,
@@ -1234,8 +1232,60 @@ function reedcrmFollowupFindDuProposalLine(DoliDB $db, DuAudit $audit): ?array
 }
 
 /**
- * Plan — or move — the intervention date backing a DU audit appointment, on the DU line of the
- * client's quote, so it shows up in the ReedCRM intervention calendar (and in the agenda).
+ * Put an appointment into the calendar of DoliCal, as the intervention of a quote line — or move it there.
+ *
+ * The follow-up only knows the day: a new event starts at 9:00, one already in the calendar keeps its hour.
+ *
+ * @param  DoliDB $db      Database handler.
+ * @param  User   $user    User doing the action.
+ * @param  int    $lineId  Quote line the appointment carries out.
+ * @param  int    $eventId Event already booked for it, 0 for none.
+ * @param  int    $rdvDate Appointment day, as read by dol_stringtotime().
+ * @param  array  $values  Event: 'minutes', 'owner_id', 'label', 'location'.
+ * @return int             Event ID, 0 when DoliCal is off or the user may not, -1 on error.
+ */
+function reedcrmFollowupBookEvent(DoliDB $db, User $user, int $lineId, int $eventId, int $rdvDate, array $values): int
+{
+    if (!isModEnabled('dolical') || !$user->hasRight('reedcrm', 'followup', 'write')) {
+        return 0;
+    }
+    dol_include_once('/dolical/lib/dolical_intervention.lib.php');
+    if (!function_exists('dolical_intervention_book')) {
+        return 0;
+    }
+
+    require_once DOL_DOCUMENT_ROOT . '/comm/action/class/actioncomm.class.php';
+
+    $hour  = 9;
+    $min   = 0;
+    $event = new ActionComm($db);
+    if ($eventId > 0 && $event->fetch($eventId) > 0) {
+        $hour = (int) dol_print_date($event->datep, '%H', 'tzuserrel');
+        $min  = (int) dol_print_date($event->datep, '%M', 'tzuserrel');
+    }
+    $values['start'] = dol_mktime($hour, $min, 0, (int) dol_print_date($rdvDate, '%m', 'gmt'), (int) dol_print_date($rdvDate, '%d', 'gmt'), (int) dol_print_date($rdvDate, '%Y', 'gmt'), 'tzuserrel');
+
+    return dolical_intervention_book($user, $lineId, $values, $eventId);
+}
+
+/**
+ * Place of an appointment with a client: the zip code and the town of the thirdparty.
+ *
+ * @param  DoliDB $db    Database handler.
+ * @param  int    $socid Thirdparty ID.
+ * @return string        Place, empty when unknown.
+ */
+function reedcrmFollowupEventLocation(DoliDB $db, int $socid): string
+{
+    $thirdparty = new Societe($db);
+    $thirdparty->fetch($socid);
+
+    return trim(($thirdparty->zip ? $thirdparty->zip . ' ' : '') . (string) $thirdparty->town);
+}
+
+/**
+ * Plan — or move — the appointment of a DU audit, on the DU line of the client's quote, so it shows up in the
+ * calendar of DoliCal.
  *
  * Only called when a real date has been agreed with the client: the theoretical yearly date never
  * plans anything, so the calendar only holds appointments that really exist.
@@ -1244,114 +1294,88 @@ function reedcrmFollowupFindDuProposalLine(DoliDB $db, DuAudit $audit): ?array
  * @param  User    $user    User doing the action.
  * @param  DuAudit $audit   Audit whose appointment is being set.
  * @param  int     $rdvDate Appointment timestamp.
- * @return int              Intervention date ID, 0 when the feature is off or forbidden,
+ * @return int              Event ID, 0 when DoliCal is off or the user may not,
  *                          -2 when the client has no DU quote line to plan on, -1 on error.
  */
-function reedcrmFollowupSyncAuditIntervention(DoliDB $db, User $user, DuAudit $audit, int $rdvDate): int
+function reedcrmFollowupPlanAudit(DoliDB $db, User $user, DuAudit $audit, int $rdvDate): int
 {
-    global $conf, $langs;
-
-    require_once DOL_DOCUMENT_ROOT . '/comm/propal/class/propal.class.php';
-    require_once __DIR__ . '/../class/interventiondate.class.php';
-    require_once __DIR__ . '/reedcrm_interventiondate.lib.php';
-
-    if (!reedcrmInterventionIsEnabled() || !$user->hasRight('reedcrm', 'followup', 'write')) {
-        return 0;
-    }
+    global $langs;
 
     $target = reedcrmFollowupFindDuProposalLine($db, $audit);
     if ($target === null) {
         return -2;
     }
 
-    $propal = new Propal($db);
-    if ($propal->fetch($target['propal_id']) <= 0) {
-        return -1;
-    }
-
-    // Reuse the line's first slot: planning from here or from the calendar writes the same row.
-    $interventionDate = new InterventionDate($db);
-    $existingDates    = $interventionDate->fetchAllByLine('propal', $target['line_id']);
-    $record           = $existingDates[1] ?? new InterventionDate($db);
-
-    $thirdparty = new Societe($db);
-    $thirdparty->fetch((int) $audit->fk_soc);
-
-    $record->entity              = $conf->entity;
-    $record->element_type        = 'propal';
-    $record->element_id          = (int) $propal->id;
-    $record->fk_element_line     = $target['line_id'];
-    $record->position            = 1;
-    $record->date_intervention   = $rdvDate;
-    // A DU audit is a day on site, not the generic one-hour slot.
-    $record->duration            = getDolGlobalInt('REEDCRM_DU_AUDIT_RDV_DURATION', 7 * 60);
-    $record->fk_user_intervenant = (int) $audit->fk_user_assign;
-    $record->location            = dol_trunc(trim(($thirdparty->zip ? $thirdparty->zip . ' ' : '') . (string) $thirdparty->town), 255, 'right', 'UTF-8', 1);
-    $record->status              = InterventionDate::STATUS_PLANNED;
-
     $label = $langs->transnoentities('FollowupInterventionLabel');
     if ($label === 'FollowupInterventionLabel') {
         $label = 'Audit du Document Unique'; // the module only ships fr_FR
     }
-    if (empty($record->note)) {
-        $record->note = $label;
-    }
 
-    // The event mirrors the date: written before the row so the row keeps its event id.
-    if ($record->syncEvent($user, $propal, $label) < 0) {
-        return -1;
-    }
-    $result = empty($record->id) ? $record->create($user) : $record->update($user);
-
-    return $result > 0 ? (int) $record->id : -1;
+    return reedcrmFollowupBookEvent($db, $user, $target['line_id'], (int) $audit->fk_actioncomm, $rdvDate, [
+        // A DU audit is a day on site, not the generic one-hour slot.
+        'minutes'  => getDolGlobalInt('REEDCRM_DU_AUDIT_RDV_DURATION', 7 * 60),
+        'owner_id' => (int) $audit->fk_user_assign,
+        'label'    => $label,
+        'location' => reedcrmFollowupEventLocation($db, (int) $audit->fk_soc),
+    ]);
 }
 
 /**
- * Remove the intervention date (and its agenda event) planned for a DU audit appointment.
+ * Remove the event of an appointment.
  *
- * @param  DoliDB $db     Database handler.
- * @param  User   $user   User doing the action.
- * @param  int    $dateId Intervention date ID.
- * @return int            > 0 if OK, 0 if nothing to do, < 0 on error.
+ * @param  DoliDB $db      Database handler.
+ * @param  User   $user    User doing the action.
+ * @param  int    $eventId Event ID.
+ * @return int             > 0 if OK, 0 if nothing to do, < 0 on error.
  */
-function reedcrmFollowupDeleteAuditIntervention(DoliDB $db, User $user, int $dateId): int
+function reedcrmFollowupDeleteEvent(DoliDB $db, User $user, int $eventId): int
 {
-    require_once __DIR__ . '/../class/interventiondate.class.php';
+    require_once DOL_DOCUMENT_ROOT . '/comm/action/class/actioncomm.class.php';
 
-    if ($dateId <= 0) {
-        return 0;
-    }
-    $record = new InterventionDate($db);
-    if ($record->fetch($dateId) <= 0) {
+    $event = new ActionComm($db);
+    if ($eventId <= 0 || $event->fetch($eventId) <= 0) {
         return 0;
     }
 
-    return $record->delete($user);
+    return $event->delete($user);
 }
 
 /**
- * Mark the intervention date booked for a DU audit as carried out, so the calendar shows the slot
- * as done instead of still planned.
+ * Mark the event of an appointment as carried out, so the calendar shows the slot as done instead of
+ * still planned.
  *
- * @param  DoliDB $db     Database handler.
- * @param  User   $user   User doing the action.
- * @param  int    $dateId Intervention date ID.
- * @return int            > 0 if OK, 0 if nothing to do, < 0 on error.
+ * @param  DoliDB $db      Database handler.
+ * @param  User   $user    User doing the action.
+ * @param  int    $eventId Event ID.
+ * @return int             > 0 if OK, 0 if nothing to do, < 0 on error.
  */
-function reedcrmFollowupMarkAuditInterventionDone(DoliDB $db, User $user, int $dateId): int
+function reedcrmFollowupMarkEventDone(DoliDB $db, User $user, int $eventId): int
 {
-    require_once __DIR__ . '/../class/interventiondate.class.php';
+    require_once DOL_DOCUMENT_ROOT . '/comm/action/class/actioncomm.class.php';
 
-    if ($dateId <= 0) {
+    $event = new ActionComm($db);
+    if ($eventId <= 0 || $event->fetch($eventId) <= 0 || (int) $event->percentage === 100) {
         return 0;
     }
-    $record = new InterventionDate($db);
-    if ($record->fetch($dateId) <= 0 || (int) $record->status === InterventionDate::STATUS_DONE) {
-        return 0;
-    }
-    $record->status = InterventionDate::STATUS_DONE;
+    $event->oldcopy    = clone $event;
+    $event->percentage = 100;
 
-    return $record->update($user);
+    return $event->update($user);
+}
+
+/**
+ * URL of the event of an appointment: in the calendar of DoliCal, else on its native card.
+ *
+ * @param  int    $eventId Event ID.
+ * @return string          URL.
+ */
+function reedcrmFollowupEventUrl(int $eventId): string
+{
+    if (isModEnabled('dolical')) {
+        return dol_buildpath('/dolical/dolicalindex.php', 1) . '?event=' . $eventId;
+    }
+
+    return DOL_URL_ROOT . '/comm/action/card.php?id=' . $eventId;
 }
 
 /**
@@ -1369,15 +1393,15 @@ function reedcrmTrackingGetForMonth(DoliDB $db, int $periodStart, int $periodEnd
     $effectiveDate = 'COALESCE(t.date_rdv, t.date_planned)';
 
     $sql  = 'SELECT t.rowid, t.type, t.fk_soc, t.date_planned, t.date_rdv, t.date_done, t.label, t.montant, t.status,';
-    $sql .= ' t.fk_user_assign, t.fk_propal, t.fk_facture, t.fk_intervention_date,';
+    $sql .= ' t.fk_user_assign, t.fk_propal, t.fk_facture,';
     $sql .= ' pr.ref as propal_ref, pr.total_ttc as propal_ttc, pr.fk_statut as propal_statut,';
     $sql .= ' fa.ref as facture_ref, fa.total_ttc as facture_ttc, fa.paye as facture_paye, fa.fk_statut as facture_statut,';
-    $sql .= ' idt.date_intervention, s.nom as thirdparty_name, s.zip, s.town';
+    $sql .= ' ac.id as event_id, s.nom as thirdparty_name, s.zip, s.town';
     $sql .= ' FROM ' . MAIN_DB_PREFIX . 'reedcrm_client_tracking as t';
     $sql .= ' INNER JOIN ' . MAIN_DB_PREFIX . 'societe as s ON s.rowid = t.fk_soc';
     $sql .= ' LEFT JOIN ' . MAIN_DB_PREFIX . 'propal as pr ON pr.rowid = t.fk_propal';
     $sql .= ' LEFT JOIN ' . MAIN_DB_PREFIX . 'facture as fa ON fa.rowid = t.fk_facture';
-    $sql .= ' LEFT JOIN ' . MAIN_DB_PREFIX . 'reedcrm_intervention_date as idt ON idt.rowid = t.fk_intervention_date';
+    $sql .= ' LEFT JOIN ' . MAIN_DB_PREFIX . 'actioncomm as ac ON ac.id = t.fk_actioncomm';
     $sql .= ' WHERE t.entity IN (' . getEntity('reedcrm_client_tracking') . ')';
     $sql .= ' AND t.status >= 0';
     $sql .= ' AND ((' . $effectiveDate . " >= '" . $db->idate($periodStart) . "' AND " . $effectiveDate . " <= '" . $db->idate($periodEnd) . "')";
@@ -1412,8 +1436,7 @@ function reedcrmTrackingGetForMonth(DoliDB $db, int $periodStart, int $periodEnd
                 'facture_ref'       => $obj->facture_ref,
                 'facture_paye'      => (int) $obj->facture_paye,
                 'facture_statut'    => $obj->facture_statut !== null ? (int) $obj->facture_statut : null,
-                'intervention_id'   => (int) $obj->fk_intervention_date,
-                'intervention_date' => !empty($obj->date_intervention) ? $db->jdate($obj->date_intervention) : 0,
+                'event_id'          => (int) $obj->event_id,
             ];
         }
     }
@@ -1422,32 +1445,24 @@ function reedcrmTrackingGetForMonth(DoliDB $db, int $periodStart, int $periodEnd
 }
 
 /**
- * Plan — or move — the intervention date of a hand-added engagement, on the first line of the quote
- * it is linked to, so it shows up in the intervention calendar like the DU audits do.
+ * Plan — or move — the appointment of a hand-added engagement, on the first line of the quote
+ * it is linked to, so it shows up in the calendar of DoliCal like the DU audits do.
  *
  * @param  DoliDB         $db      Database handler.
  * @param  User           $user    User doing the action.
  * @param  ClientTracking $row     Engagement being planned.
  * @param  int            $rdvDate Appointment timestamp.
- * @return int                     Intervention date ID, 0 when the feature is off or forbidden,
+ * @return int                     Event ID, 0 when DoliCal is off or the user may not,
  *                                 -2 when no quote is linked, -1 on error.
  */
-function reedcrmTrackingSyncIntervention(DoliDB $db, User $user, ClientTracking $row, int $rdvDate): int
+function reedcrmTrackingPlan(DoliDB $db, User $user, ClientTracking $row, int $rdvDate): int
 {
-    global $conf, $langs;
-
     require_once DOL_DOCUMENT_ROOT . '/comm/propal/class/propal.class.php';
-    require_once __DIR__ . '/../class/interventiondate.class.php';
-    require_once __DIR__ . '/reedcrm_interventiondate.lib.php';
 
-    if (!reedcrmInterventionIsEnabled() || !$user->hasRight('reedcrm', 'followup', 'write')) {
-        return 0;
-    }
     // The calendar hangs off quote lines: without a linked quote there is nothing to plan on.
     if (empty($row->fk_propal)) {
         return -2;
     }
-
     $propal = new Propal($db);
     if ($propal->fetch((int) $row->fk_propal) <= 0) {
         return -1;
@@ -1456,37 +1471,13 @@ function reedcrmTrackingSyncIntervention(DoliDB $db, User $user, ClientTracking 
     if (empty($propal->lines)) {
         return -2;
     }
-    $lineId = (int) $propal->lines[0]->id;
 
-    $interventionDate = new InterventionDate($db);
-    $existingDates    = $interventionDate->fetchAllByLine('propal', $lineId);
-    $record           = $existingDates[1] ?? new InterventionDate($db);
-
-    $thirdparty = new Societe($db);
-    $thirdparty->fetch((int) $row->fk_soc);
-
-    $label = trim((string) $row->label) !== '' ? (string) $row->label : ClientTracking::typeLabel((string) $row->type);
-
-    $record->entity              = $conf->entity;
-    $record->element_type        = 'propal';
-    $record->element_id          = (int) $propal->id;
-    $record->fk_element_line     = $lineId;
-    $record->position            = 1;
-    $record->date_intervention   = $rdvDate;
-    $record->duration            = reedcrmInterventionDefaultDuration();
-    $record->fk_user_intervenant = (int) $row->fk_user_assign;
-    $record->location            = dol_trunc(trim(($thirdparty->zip ? $thirdparty->zip . ' ' : '') . (string) $thirdparty->town), 255, 'right', 'UTF-8', 1);
-    $record->status              = InterventionDate::STATUS_PLANNED;
-    if (empty($record->note)) {
-        $record->note = $label;
-    }
-
-    if ($record->syncEvent($user, $propal, $label) < 0) {
-        return -1;
-    }
-    $result = empty($record->id) ? $record->create($user) : $record->update($user);
-
-    return $result > 0 ? (int) $record->id : -1;
+    return reedcrmFollowupBookEvent($db, $user, (int) $propal->lines[0]->id, (int) $row->fk_actioncomm, $rdvDate, [
+        'minutes'  => 60,
+        'owner_id' => (int) $row->fk_user_assign,
+        'label'    => trim((string) $row->label) !== '' ? (string) $row->label : ClientTracking::typeLabel((string) $row->type),
+        'location' => reedcrmFollowupEventLocation($db, (int) $row->fk_soc),
+    ]);
 }
 
 /**

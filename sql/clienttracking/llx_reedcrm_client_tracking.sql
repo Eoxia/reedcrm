@@ -30,7 +30,7 @@ CREATE TABLE llx_reedcrm_client_tracking(
   fk_user_assign       integer DEFAULT NULL,
   fk_propal            integer DEFAULT NULL,
   fk_facture           integer DEFAULT NULL,
-  fk_intervention_date integer DEFAULT NULL,
+  fk_actioncomm     integer DEFAULT NULL,
   fk_user_creat        integer NOT NULL,
   fk_user_modif        integer
 ) ENGINE=innodb;
