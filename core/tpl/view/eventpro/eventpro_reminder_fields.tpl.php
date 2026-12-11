@@ -34,6 +34,8 @@
  *          - $reminderFieldPrefix      prefix of the ids and names of the fields (reminder_ by default): the quick
  *                                      close modal lies in the footer of pages holding a reminder form of their own
  *          - $reminderTitleMaxLength   most characters of the subject, counted under it rather than cut while typing
+ *          - $reminderMentionable      whether the subject takes "@" mentions and the "/" type (#851): only the forms
+ *                                      posting to eventpro_actions.tpl.php, which saves them
  */
 if (!defined('DOL_DOCUMENT_ROOT')) {
     exit;
@@ -68,7 +70,7 @@ $reminderShortcuts = [
     <span class="eventpro-field-title eventpro-app-only"><i class="fas fa-pen reedcrm-reminder-label-picto"></i><?php echo $langs->trans('RelaunchWhat'); ?></span>
     <label for="<?php echo $reminderTitleName; ?>" class="reedcrm-reminder-box">
         <span class="fas fa-pen reedcrm-reminder-box-picto"></span>
-        <input type="text" id="<?php echo $reminderTitleName; ?>" name="<?php echo $reminderTitleName; ?>" class="noborderfocus"<?php echo $reminderTitleMaxLength > 0 ? ' data-max-length="' . $reminderTitleMaxLength . '"' : ' maxlength="255"'; ?><?php echo !empty($reminderAutofocus) ? ' autofocus' : ''; ?>
+        <input type="text" id="<?php echo $reminderTitleName; ?>" name="<?php echo $reminderTitleName; ?>" class="noborderfocus<?php echo !empty($reminderMentionable) ? ' reedcrm-mention-field' : ''; ?>"<?php echo !empty($reminderMentionable) ? ' autocomplete="off"' : ''; ?><?php echo $reminderTitleMaxLength > 0 ? ' data-max-length="' . $reminderTitleMaxLength . '"' : ' maxlength="255"'; ?><?php echo !empty($reminderAutofocus) ? ' autofocus' : ''; ?>
                aria-label="<?php echo dol_escape_htmltag($langs->trans('RelaunchWhat')); ?>"
                placeholder="<?php echo dol_escape_htmltag($reminderTitlePlaceholder); ?>"
                value="<?php echo dol_escape_htmltag(GETPOSTISSET($reminderTitleName) ? GETPOST($reminderTitleName) : ''); ?>">
@@ -115,4 +117,4 @@ $reminderShortcuts = [
 
 <?php
 // The next form including these fields keeps the default ones
-unset($reminderFieldPrefix, $reminderTitleMaxLength);
+unset($reminderFieldPrefix, $reminderTitleMaxLength, $reminderMentionable);

@@ -1401,6 +1401,12 @@ class ActionsReedcrm
             require __DIR__ . '/../core/tpl/reedcrm_ticket_quick_close_modal.tpl.php';
         }
 
+        // Timelines of events (messaging.php tab of a project, a third party, a proposal..., and our calls tab): colleagues
+        // assigned to each event, that Dolibarr does not show there (#851)
+        if (in_array(basename($_SERVER['PHP_SELF']), ['messaging.php', 'thirdparty_calls.php'], true) && isModEnabled('agenda') && $user->hasRight('reedcrm', 'read')) {
+            require __DIR__ . '/../core/tpl/reedcrm_event_colleagues.tpl.php';
+        }
+
         // Opportunity without third party: the "+" next to "Assign a third party" in its banner creates one and links it (#634)
         if (strpos($parameters['context'], 'projectcard') !== false && is_object($object) && $object instanceof Project
             && $object->id > 0 && empty($object->socid) && isModEnabled('societe')) {

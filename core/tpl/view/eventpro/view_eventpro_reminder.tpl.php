@@ -59,6 +59,8 @@ $reminderDate      = GETPOSTISSET('reminder_year') ? dol_mktime(0, 0, 0, GETPOST
             <?php endif; ?>
         </div>
 
+        <?php // "@" mentions a colleague or a contact, "/" picks the type, in the reminder title (#851) ?>
+        <?php require __DIR__ . '/eventpro_mention_config.tpl.php'; ?>
         <?php require __DIR__ . '/eventpro_opportunity_context.tpl.php'; ?>
 
         <?php
@@ -68,6 +70,7 @@ $reminderDate      = GETPOSTISSET('reminder_year') ? dol_mktime(0, 0, 0, GETPOST
         $reminderTypeCode         = $selectedType;
         $reminderTitlePlaceholder = $langs->trans('RelaunchReminderTitlePlaceholder');
         $reminderAutofocus        = true;
+        $reminderMentionable      = true;
         require __DIR__ . '/eventpro_reminder_fields.tpl.php';
         ?>
 
