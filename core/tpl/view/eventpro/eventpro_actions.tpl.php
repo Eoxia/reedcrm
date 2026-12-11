@@ -47,6 +47,7 @@ if (empty($eventProRedirectAfterTicket)) {
         $contact->socid = GETPOSTINT('socid') ?: (isset($object->thirdparty->id) ? $object->thirdparty->id : 0);
         $contact->lastname = GETPOST('new_contact_lastname', 'alpha');
         $contact->firstname = GETPOST('new_contact_firstname', 'alpha');
+        $contact->poste = GETPOST('new_contact_job', 'alphanohtml');
         $contact->phone_pro = GETPOST('new_contact_phone_pro', 'alpha');
         $contact->email = GETPOST('new_contact_email', 'email');
         $contact->statut = 1; // Active

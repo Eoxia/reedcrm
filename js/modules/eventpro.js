@@ -664,6 +664,7 @@ window.reedcrm.eventpro.submitAddContact = function ($button) {
     socid: socid,
     new_contact_lastname: lastname,
     new_contact_firstname: $form.find('#new_contact_firstname').val().trim(),
+    new_contact_job: $form.find('#new_contact_job').val().trim(),
     new_contact_phone_pro: $form.find('#new_contact_phone_pro').val().trim(),
     new_contact_email: $form.find('#new_contact_email').val().trim()
   };

@@ -80,6 +80,8 @@ $thirdpartyId = !empty($object->thirdparty) ? $object->thirdparty->id : 0;
             <input type="text" id="new_contact_lastname" name="new_contact_lastname">
             <label for="new_contact_firstname"><?php echo $langs->trans('Firstname'); ?></label>
             <input type="text" id="new_contact_firstname" name="new_contact_firstname">
+            <label for="new_contact_job"><?php echo $langs->trans('PostOrFunction'); ?></label>
+            <input type="text" id="new_contact_job" name="new_contact_job" maxlength="255">
             <label for="new_contact_phone_pro"><?php echo $langs->trans('PhonePro'); ?></label>
             <input type="text" id="new_contact_phone_pro" name="new_contact_phone_pro">
             <label for="new_contact_email"><?php echo $langs->trans('Email'); ?></label>

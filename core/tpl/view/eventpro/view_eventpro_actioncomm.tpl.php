@@ -55,6 +55,12 @@
                     </div>
                     <div class="wpeo-grid grid-2">
                         <div>
+                            <label for="new_contact_job"><?php echo $langs->trans('PostOrFunction'); ?></label>
+                            <input type="text" id="new_contact_job" name="new_contact_job" class="maxwidth200" maxlength="255" />
+                        </div>
+                    </div>
+                    <div class="wpeo-grid grid-2">
+                        <div>
                             <label for="new_contact_phone_pro"><?php echo $langs->trans('PhonePro'); ?></label>
                             <input type="text" id="new_contact_phone_pro" name="new_contact_phone_pro" class="maxwidth200" />
                         </div>
