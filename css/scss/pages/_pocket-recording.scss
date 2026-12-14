@@ -617,23 +617,28 @@
     }
 }
 
-// "I just hung up" chip. It sits beside the title of the banner of the cards linked to Pocket and
-// wears the colours of the action buttons of the theme, in the size of a secondary control: the
-// title has to stay the loudest thing on the line.
+// "I just hung up" button. One look wherever it shows: in the call list or relaunch block of a card
+// (pocket_hangup.js moves it there), next to the title of a card without those blocks, and on the
+// Pocket tab of an object. A white button outlined in the green of ReedCRM, like the controls of the
+// call list block: the theme colour of the action buttons made a loud pill next to the title.
 // Written on the tag and not on the class alone: the banner colours every link of its title block,
-// and that rule would otherwise repaint the text of the chip.
+// and that rule would otherwise repaint the text of the button.
 a.reedcrm-pocket-hangup-button {
     display: inline-flex;
+    flex: none;
     align-items: center;
-    gap: 5px;
-    padding: 2px 11px;
+    gap: 6px;
+    box-sizing: border-box;
+    height: 26px;
+    padding: 0 9px;
     vertical-align: middle;
-    color: var(--textbutaction, #ffffff);
-    background: var(--butactionbg, #014751);
-    border-radius: 12px;
+    color: #014751;
+    background: #ffffff;
+    border: 1px solid #c2d3d0;
+    border-radius: 6px;
     font-size: 12px;
-    font-weight: 500;
-    line-height: 19px;
+    font-weight: 600;
+    line-height: 24px;
     white-space: nowrap;
     text-decoration: none;
 
@@ -642,27 +647,58 @@ a.reedcrm-pocket-hangup-button {
     &:hover,
     &:focus,
     &:active {
-        color: var(--textbutaction, #ffffff);
+        color: #014751;
         text-decoration: none;
     }
 
-    // Darkened the way the theme darkens its own action buttons, rather than with a second colour
     &:hover {
-        box-shadow: inset 0 0 200px rgba(0, 0, 0, 0.3);
+        background: #e6f3ee;
+        border-color: #014751;
     }
 
     i {
         font-size: 11px;
+        color: #014751;
     }
 }
 
-// The gap with the title belongs to the banner, the chip carries no margin of its own
-.refid a.reedcrm-pocket-hangup-button {
+// The gap with the title belongs to the banner, the button carries no margin of its own. Next to the
+// title only: the call list block it moves into is printed inside the same ref block
+.refid > a.reedcrm-pocket-hangup-button {
     margin-left: 10px;
 }
 
-// Row the chip lands in once it is moved under the relaunch block of the header
-.reedcrm-pocket-hangup-row {
-    clear: both;
-    margin-top: 6px;
+// Line between the controls of the block and the button moved in after them
+.reedcrm-pocket-hangup-separator {
+    flex: none;
+    align-self: stretch;
+    width: 1px;
+    margin: 2px;
+    background: #c2d3d0;
+}
+
+// Last of the call list block whatever comes in after it: the phone prompt of the block is appended at
+// its end and belongs next to the list it completes
+.reedcrm-add-to-call-list-wrapper {
+    > .reedcrm-pocket-hangup-separator,
+    > a.reedcrm-pocket-hangup-button {
+        order: 1;
+    }
+}
+
+// Narrow screen: the block no longer holds its controls and the button on one line, and widened the
+// page. The button goes on a line of its own under the controls, the separator drawn across
+@media (max-width: 768px) {
+    .reedcrm-pocket-hangup-host {
+        flex-wrap: wrap;
+        row-gap: 6px;
+
+        > .reedcrm-pocket-hangup-separator {
+            flex-basis: 100%;
+            align-self: auto;
+            width: auto;
+            height: 1px;
+            margin: 0;
+        }
+    }
 }

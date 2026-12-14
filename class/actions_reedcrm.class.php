@@ -1519,8 +1519,8 @@ class ActionsReedcrm
             self::$listCssLoaded = true;
         }
 
-        // The chip has to be moved under the relaunch block once that block is teleported into
-        // the header, which is what the script does
+        // The chip has to be moved into the call list block, or into the relaunch block once that block
+        // is teleported into the header, which is what the script does
         if ($needsHangupScript) {
             $this->resprints .= '<script nonce="' . getNonce() . '" src="' . dol_escape_htmltag(saturne_asset_full_url('/reedcrm/js/modules/pocket_hangup.js')) . '"></script>';
         }
@@ -3924,7 +3924,8 @@ class ActionsReedcrm
         }
 
         // "I just hung up" chip of the objects linked to Pocket, printed beside the title of the
-        // banner. The banner parameters are handed over by reference, so the chip is appended to
+        // banner, from where pocket_hangup.js moves it into the call list or relaunch block of the
+        // card. The banner parameters are handed over by reference, so the chip is appended to
         // the ref block rather than to resprints, which the branches above overwrite.
         if (is_object($object) && !empty($object->id) && !empty($parameters['context']) && isset($parameters['morehtmlref'])) {
             require_once __DIR__ . '/../lib/reedcrm_pocketrecording.lib.php';
