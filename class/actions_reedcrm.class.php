@@ -819,13 +819,16 @@ class ActionsReedcrm
                                 relaunchBlock.style.marginLeft = "0";
                                 relaunchBlock.style.marginBottom = "0";
                             } else {
+                                // At the end of the ref block, under the fields of the card and the call list
+                                // block: after it, the block went under the whole banner, below the photo and
+                                // below the status column when the card has a lifecycle timeline
                                 let refBlock = document.querySelector(".refid");
                                 if (refBlock && relaunchBlock) {
                                     let wrapper = document.createElement("div");
                                     wrapper.style.clear = "both";
                                     wrapper.style.marginTop = "6px";
                                     wrapper.appendChild(relaunchBlock);
-                                    refBlock.insertAdjacentElement("afterend", wrapper);
+                                    refBlock.appendChild(wrapper);
                                 }
                             }
                         }, 50); // slight delay to allow contact_inline.js to build the flex container
