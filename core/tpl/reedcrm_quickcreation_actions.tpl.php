@@ -137,23 +137,9 @@ if ($action == 'add') {
             $extrafields->fetch_name_optionals_label($project->table_element);
             $extrafields->setOptionalsFromPost([], $project);
 
-			switch ($project->opp_status) {
-				case 2:
-					$project->opp_percent = 20;
-					break;
-				case 3:
-					$project->opp_percent = 40;
-					break;
-				case 4:
-					$project->opp_percent = 60;
-					break;
-				case 5:
-					$project->opp_percent = 100;
-					break;
-				default:
-					$project->opp_percent = 0;
-					break;
-			}
+			// Probability of the status as set in the dictionary of opportunity statuses, as the project card of Dolibarr
+			// fills it: the row IDs and probabilities of the dictionary differ from one instance to the other
+			$project->opp_percent = $project->opp_status > 0 ? (float) getDictionaryValue('c_lead_status', 'percent', (int) $project->opp_status) : 0;
 
 			$project->opp_amount        = price2num(GETPOST('opp_amount'));
 			$project->date_c            = dol_now();
