@@ -853,6 +853,10 @@ window.reedcrm.eventpro.initRelaunchTooltips = function () {
 
   $(document).off('mouseenter', triggers).on('mouseenter.reedcrmRelaunchBtn', triggers, function () {
     var $button = $(this);
+    // Widget rendered without the panel (hoverPanel => false in reedcrm_render_relaunch_widget())
+    if ($button.hasClass('is-static')) {
+      return;
+    }
     var type = $button.data('relaunch-type');
     // #873: the two-button widget asks for a temporal bucket ('past' / 'upcoming') instead of a type
     var scope = $button.data('relaunch-scope') || '';
