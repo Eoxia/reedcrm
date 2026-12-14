@@ -219,6 +219,12 @@ class InterfaceReedCRMTriggers extends DolibarrTriggers
                 reedcrmTodoCloseSettledRelaunches($this->db, $user, 'invoice', (int) $object->id);
                 break;
 
+            // Somebody working on the invoice takes its relaunch out of the todo board
+            case 'BILL_MODIFY':
+                require_once __DIR__ . '/../../lib/reedcrm_todo.lib.php';
+                reedcrmTodoCloseModifiedObjectRelaunches($this->db, $user, 'invoice', (int) $object->id);
+                break;
+
             case 'USER_CREATE':
                 require_once __DIR__ . '/../../lib/reedcrm_call_list.lib.php';
                 // Employees only: an external user (client contact with a login) gets no call list
@@ -243,6 +249,9 @@ class InterfaceReedCRMTriggers extends DolibarrTriggers
             // Among others, the origin of the proposal changed on its card
             case 'PROPAL_MODIFY':
                 $this->syncPropalOrigin($object, $user, false);
+                // Somebody working on the proposal takes its relaunch out of the todo board
+                require_once __DIR__ . '/../../lib/reedcrm_todo.lib.php';
+                reedcrmTodoCloseModifiedObjectRelaunches($this->db, $user, 'propal', (int) $object->id);
                 break;
             case 'PROPAL_CLASSIFY_BILLED':
                 $this->tagStateEvent('propal', $object->id, 'propal_billed', $user, 'Proposition classée facturée');

@@ -140,6 +140,50 @@ function reedcrmTodoCloseSettledRelaunches(DoliDB $db, User $user, string $eleme
 }
 
 /**
+ * Close the relaunches of a proposal or an invoice somebody has just modified
+ *
+ * The cron raises a relaunch on an object nobody touched for the delay of the configuration.
+ * Changing the proposal or the invoice afterwards (its dates, its terms, its customer reference,
+ * one of its extra fields, back to draft...) is working on it: its relaunch is marked done
+ * instead of waiting on the board for somebody to move it by hand. The cron raises the next one
+ * a delay later if the object still waits, see ReedcrmTodoCron::relaunchExists().
+ *
+ * Only the relaunches still in their backlog are closed: one given a date has been planned by
+ * somebody, it stays where it stands.
+ *
+ * @param  DoliDB $db          Database handler
+ * @param  User   $user        User the relaunches are closed by
+ * @param  string $elementType 'propal' or 'invoice'
+ * @param  int    $elementId   Row ID of the proposal or the invoice
+ * @return int                 Number of relaunches closed, < 0 if KO
+ */
+function reedcrmTodoCloseModifiedObjectRelaunches(DoliDB $db, User $user, string $elementType, int $elementId): int
+{
+    $codes = ['propal' => REEDCRM_TODO_CODE_PROPAL_RELAUNCH, 'invoice' => REEDCRM_TODO_CODE_INVOICE_RELAUNCH];
+    if (empty($codes[$elementType]) || $elementId <= 0) {
+        return 0;
+    }
+
+    // The backlog condition of reedcrmTodoGetBacklogCondition(), without its alias: PostgreSQL
+    // refuses one on the table an UPDATE writes
+    $sql  = 'UPDATE ' . MAIN_DB_PREFIX . 'actioncomm';
+    $sql .= ' SET percent = 100, fk_user_mod = ' . ($user->id > 0 ? (int) $user->id : 'NULL');
+    $sql .= " WHERE code = '" . $db->escape($codes[$elementType]) . "'";
+    $sql .= " AND elementtype = '" . $db->escape($elementType) . "'";
+    $sql .= ' AND fk_element = ' . $elementId;
+    $sql .= ' AND entity IN (' . getEntity('agenda') . ')';
+    $sql .= ' AND percent >= 0 AND percent < 100 AND datep IS NULL';
+
+    $resql = $db->query($sql);
+    if (!$resql) {
+        dol_syslog(__FUNCTION__ . ': ' . $db->lasterror(), LOG_ERR);
+        return -1;
+    }
+
+    return (int) $db->affected_rows($resql);
+}
+
+/**
  * Return the session entry the criteria of the board are kept in
  *
  * Kept per entity: a user switching company must not find the criteria of the other one, the
