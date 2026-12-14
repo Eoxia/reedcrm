@@ -22,7 +22,8 @@
  *          formDolBanner hook. Expects $lifecycleSteps as returned by reedcrm_get_lifecycle_steps()
  *          and $lifecycleElement, the element of the object it describes. With $lifecycleCompact set,
  *          as in the rows of the opportunity list, only the dots are printed, the current step
- *          being written once underneath.
+ *          being written once underneath. The banner prints that caption too, with the overdue step:
+ *          it takes the place of the labels and dates on a narrow screen.
  */
 
 // The template is required from a hook method, the globals it leans on have to be imported first
@@ -93,19 +94,32 @@ $lifecycleCompact = !empty($lifecycleCompact);
             <?php endif; ?>
         </div>
     <?php endforeach; ?>
-    <?php if ($lifecycleCompact) :
-        $currentSteps = array_filter($lifecycleSteps, function ($lifecycleStep) {
-            return !empty($lifecycleStep['current']);
-        });
-        $currentStep = reset($currentSteps);
-        ?>
-        <div class="reedcrm-lifecycle-caption">
-            <?php if (!empty($currentStep)) : ?>
-                <span class="reedcrm-lifecycle-caption-label"><?php echo dol_escape_htmltag($currentStep['label']); ?></span>
-                <span class="reedcrm-lifecycle-caption-date"><?php echo dol_print_date($currentStep['date'], 'day'); ?></span>
-            <?php else : ?>
-                &ndash;
-            <?php endif; ?>
-        </div>
-    <?php endif; ?>
+    <?php
+    $currentSteps = array_filter($lifecycleSteps, function ($lifecycleStep) {
+        return !empty($lifecycleStep['current']);
+    });
+    $currentStep = reset($currentSteps);
+    // The banner also names the step whose date went by (due date, end of validity...): below 1500px its dot
+    // is the only trace of it left, a red ring among the others
+    $overdueStep = [];
+    if (!$lifecycleCompact) {
+        foreach ($lifecycleSteps as $lifecycleStep) {
+            if ($lifecycleStep['state'] == 'late' && empty($lifecycleStep['current'])) {
+                $overdueStep = $lifecycleStep;
+                break;
+            }
+        }
+    }
+    ?>
+    <div class="reedcrm-lifecycle-caption">
+        <?php if (!empty($currentStep)) : ?>
+            <span class="reedcrm-lifecycle-caption-label"><?php echo dol_escape_htmltag($currentStep['label']); ?></span>
+            <span class="reedcrm-lifecycle-caption-date"><?php echo dol_print_date($currentStep['date'], 'day'); ?></span>
+        <?php else : ?>
+            &ndash;
+        <?php endif; ?>
+        <?php if (!empty($overdueStep)) : ?>
+            <span class="reedcrm-lifecycle-caption-overdue"><?php echo dol_escape_htmltag($langs->transnoentities('LifecycleCaptionOverdue', $overdueStep['label'])) . ' ' . dol_print_date($overdueStep['date'], 'day'); ?></span>
+        <?php endif; ?>
+    </div>
 </div>

@@ -1475,6 +1475,7 @@ LifecycleStepFirstOrder = Commande
 LifecycleStepFirstInvoice = Facture
 LifecycleTooltipPending = Étape non atteinte
 LifecycleTooltipOverdue = Date dépassée
+LifecycleCaptionOverdue = %s dépassée
 LifecycleTooltipBy = Par %s
 LifecycleTooltipSentCount = %s envois par mail
 LifecycleTooltipLastSending = Dernier envoi le %s
