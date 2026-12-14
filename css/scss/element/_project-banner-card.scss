@@ -744,44 +744,16 @@ body.reedcrm-banner-card {
             order: 7;
         }
 
-        .reedcrm-pocket-hangup-row {
-            order: 8;
-            margin: 0;
-        }
-
         .reedcrm-timespent-block {
             order: 10;
         }
     }
 
-    // Pocket: a pale chip of the family of the relaunch buttons, rather than a plain purple pill
+    // Pocket: the button of every card, moved into the relaunch block, at the height of the relaunch buttons
     .reedcrm-card-header-blocks a.reedcrm-pocket-hangup-button {
-        gap: 7px;
         height: 30px;
         margin: 0;
-        padding: 0 11px;
-        font-size: 12.5px;
-        font-weight: 600;
-        line-height: 30px;
-        color: #4f3f9a;
-        background: #f3efff;
-        border-radius: 6px;
-
-        &:link,
-        &:visited,
-        &:focus,
-        &:active {
-            color: #4f3f9a;
-        }
-
-        &:hover {
-            color: #4f3f9a;
-            background: #f3efff;
-        }
-
-        i {
-            color: #7864c4;
-        }
+        line-height: 28px;
     }
 
     // Time entry on one line: list of the entries, note, minutes, save, total
