@@ -1703,6 +1703,14 @@ class modReedCRM extends DolibarrModules
             }
         }
 
+        // Backward compatibility: relaunch events used to be raised without any date, each one
+        // takes the day it was raised. The cron jobs do the same on their next run
+        require_once __DIR__ . '/../../class/reedcrmtodocron.class.php';
+
+        $todoCron = new ReedcrmTodoCron($this->db);
+        $todoCron->dateUndatedRelaunchEvents(REEDCRM_TODO_CODE_PROPAL_RELAUNCH);
+        $todoCron->dateUndatedRelaunchEvents(REEDCRM_TODO_CODE_INVOICE_RELAUNCH);
+
         // Ensure every active employee owns a default call list. External users (client contacts
         // holding a login) are skipped: nobody calls their list and they flood the PWA selector
         require_once DOL_DOCUMENT_ROOT . '/user/class/user.class.php';

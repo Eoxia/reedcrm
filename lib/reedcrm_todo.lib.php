@@ -57,9 +57,8 @@ function reedcrmTodoGetKanbanColumns(): array
 /**
  * Return the column an event belongs to
  *
- * A relaunch is raised without any date and waits in its own backlog: marking it done (100%)
- * or not applicable (-1) takes it out, and so does planning it. A relaunch carrying a date has
- * been taken in hand, it belongs to the column of its percentage like any other event.
+ * A relaunch waits in its own backlog until it is marked done (100%) or not applicable (-1),
+ * whatever its date: postponing it keeps it there, under its new date.
  *
  * @param  array $columns Columns from reedcrmTodoGetKanbanColumns()
  * @param  array $event   One enriched event of reedcrmTodoGetEvents()
@@ -71,8 +70,7 @@ function reedcrmTodoGetColumnForEvent(array $columns, array $event): array
 
     foreach ($columns as $column) {
         if (!empty($column['code'])) {
-            if (($event['code'] ?? '') === $column['code'] && $percent >= 0 && $percent < 100
-                && empty($event['date_start'])) {
+            if (($event['code'] ?? '') === $column['code'] && $percent >= 0 && $percent < 100) {
                 return $column;
             }
             continue;
@@ -148,8 +146,8 @@ function reedcrmTodoCloseSettledRelaunches(DoliDB $db, User $user, string $eleme
  * instead of waiting on the board for somebody to move it by hand. The cron raises the next one
  * a delay later if the object still waits, see ReedcrmTodoCron::relaunchExists().
  *
- * Only the relaunches still in their backlog are closed: one given a date has been planned by
- * somebody, it stays where it stands.
+ * Every relaunch still in its backlog is closed, that is every one neither done nor dropped,
+ * whatever its date.
  *
  * @param  DoliDB $db          Database handler
  * @param  User   $user        User the relaunches are closed by
@@ -172,7 +170,7 @@ function reedcrmTodoCloseModifiedObjectRelaunches(DoliDB $db, User $user, string
     $sql .= " AND elementtype = '" . $db->escape($elementType) . "'";
     $sql .= ' AND fk_element = ' . $elementId;
     $sql .= ' AND entity IN (' . getEntity('agenda') . ')';
-    $sql .= ' AND percent >= 0 AND percent < 100 AND datep IS NULL';
+    $sql .= ' AND percent >= 0 AND percent < 100';
 
     $resql = $db->query($sql);
     if (!$resql) {
@@ -313,7 +311,7 @@ function reedcrmTodoGetUserCondition(int $userId): string
  * resolve what their cards display in a single batch, rather than once per column.
  *
  * A status column sorted on its date is read in two passes. The events carrying a start date -
- * all but the relaunches - are read on the module index, which hands them over already ordered
+ * nearly all of them, relaunches included since they are dated - are read on the module index, which hands them over already ordered
  * on that date and lets the database stop at the page instead of sorting everything the
  * criteria matched. The few carrying none are read apart, on the same index, and ordered on the
  * object they were raised on; merging the two ordered lists gives back exactly the order a
@@ -702,8 +700,8 @@ function reedcrmTodoBuildEventsFrom(DoliDB $db, array $filters, array $options =
     if ($withProject) {
         $sql .= ' LEFT JOIN ' . MAIN_DB_PREFIX . 'projet as p ON p.rowid = a.fk_project';
     }
-    // A relaunch carries no start date: it is ordered on the date of the object it was raised
-    // on, the very one its note prints
+    // An event without a start date (a relaunch raised before they were dated) is ordered on the
+    // date of the object it was raised on, the very one its note prints
     if (!empty($options['origin'])) {
         $sql .= ' LEFT JOIN ' . MAIN_DB_PREFIX . "propal as rp ON a.elementtype = 'propal' AND rp.rowid = a.fk_element";
         $sql .= ' LEFT JOIN ' . MAIN_DB_PREFIX . "facture as rf ON a.elementtype = 'invoice' AND rf.rowid = a.fk_element";
@@ -717,7 +715,7 @@ function reedcrmTodoBuildEventsFrom(DoliDB $db, array $filters, array $options =
     if (!empty($filters['user'])) {
         $sql .= ' AND ' . reedcrmTodoGetUserCondition((int) $filters['user']);
     }
-    // The relaunch events carry no date on purpose: a period must never hide them
+    // An event without a date has nothing a period could be compared with: never hide it
     if (!empty($filters['date_start'])) {
         $sql .= " AND (a.datep IS NULL OR a.datep >= '" . $db->idate($filters['date_start']) . "')";
     }
@@ -754,9 +752,9 @@ function reedcrmTodoBuildEventsFrom(DoliDB $db, array $filters, array $options =
 /**
  * Date a column is ordered on, same cascade as the date_sort_ts of a card
  *
- * It is not only the relaunch backlogs that need the fallback: a relaunch marked done or
- * dropped leaves its backlog for a status column while still carrying no start date, and it
- * has to keep sorting on the object it was raised on rather than land at one end of the
+ * Relaunches are dated since the cron raises them on the day, the fallback only serves the ones
+ * raised before, until the cron or the module activation dates them too: an event without a
+ * start date keeps sorting on the object it was raised on rather than land at one end of the
  * column. Reaching that object costs the proposal and the invoice joins, which is why the
  * events that do carry a start date are read without this expression.
  *
@@ -770,14 +768,25 @@ function reedcrmTodoGetSortExpression(): string
 /**
  * Return the SQL condition an event still waiting in a relaunch backlog matches
  *
- * Mirrors reedcrmTodoGetColumnForEvent(): the cron raises a relaunch without any date, and
- * giving it one is what takes it out of its backlog, just like finishing or dropping it.
+ * Mirrors reedcrmTodoGetColumnForEvent(): a relaunch stays in its backlog, whatever its date,
+ * until it is finished or dropped.
  *
  * @return string SQL condition, on the alias of the events table
  */
 function reedcrmTodoGetBacklogCondition(): string
 {
-    return 'a.percent >= 0 AND a.percent < 100 AND a.datep IS NULL';
+    return 'a.percent >= 0 AND a.percent < 100';
+}
+
+/**
+ * Return the SQL condition matching the relaunch events the cron jobs raise
+ *
+ * @param  string $alias Alias of the events table
+ * @return string        SQL condition
+ */
+function reedcrmTodoGetRelaunchCodeCondition(string $alias = 'a'): string
+{
+    return $alias . ".code IN ('" . REEDCRM_TODO_CODE_PROPAL_RELAUNCH . "', '" . REEDCRM_TODO_CODE_INVOICE_RELAUNCH . "')";
 }
 
 /**
@@ -995,9 +1004,9 @@ function reedcrmTodoEnrichEvents(DoliDB $db, array $events): array
 
         $origin = $originInfos[$eventId] ?? [];
 
-        // Date the columns of the board are sorted on. A relaunch carries no start date on
-        // purpose, so that a period never hides it: it falls back on the date of the object
-        // it was raised on, the very one its note prints, then on its own creation date
+        // Date the columns of the board are sorted on. An event without a start date (a relaunch
+        // raised before they were dated) falls back on the date of the object it was raised on,
+        // the very one its note prints, then on its own creation date
         $dateSortTs = 0;
         if ($obj->datep) {
             $dateSortTs = (int) $db->jdate($obj->datep);

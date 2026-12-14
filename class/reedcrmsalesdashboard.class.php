@@ -26,6 +26,7 @@ require_once DOL_DOCUMENT_ROOT . '/comm/action/class/actioncomm.class.php';
 require_once DOL_DOCUMENT_ROOT . '/compta/facture/class/facture.class.php';
 
 // Load ReedCRM libraries
+require_once __DIR__ . '/../lib/reedcrm_todo.lib.php';
 require_once __DIR__ . '/reedcrmsalesindicators.class.php';
 require_once __DIR__ . '/calllist.class.php';
 require_once __DIR__ . '/calllistline.class.php';
@@ -209,8 +210,10 @@ class ReedcrmSalesDashboard extends ReedcrmSalesIndicators
     }
 
     /**
-     * Load the to-do events of the team: due today, late, or waiting without a date like the relaunches
+     * Load the to-do events of the team: due today, late, or waiting like the relaunches of the todo board
      *
+     * The relaunches the cron jobs raise are counted apart, whatever their date, as the todo board keeps them in
+     * their own columns: they stay out of the actions due today or late, and so do the events without a date.
      * The events Dolibarr logs by itself are left out, they are nothing anybody has to do. The rows of the list
      * are read for the selected scope only, the counters for everybody so the team board can show them.
      *
@@ -222,25 +225,26 @@ class ReedcrmSalesDashboard extends ReedcrmSalesIndicators
         $todayEnd   = "'" . $this->db->idate(dol_get_last_hour($this->now)) . "'";
         // An action is due on its end date when it has one, on its start date otherwise
         $dueDate    = 'COALESCE(a.datep2, a.datep)';
+        $isRelaunch = reedcrmTodoGetRelaunchCodeCondition('a');
 
         $from  = ' FROM ' . MAIN_DB_PREFIX . 'actioncomm AS a';
         $from .= ' LEFT JOIN ' . MAIN_DB_PREFIX . 'c_actioncomm AS ca ON ca.id = a.fk_action';
         $where  = ' WHERE a.entity IN (' . getEntity('agenda') . ')';
         $where .= ' AND a.percent >= 0 AND a.percent < 100';
         $where .= " AND (ca.type IS NULL OR ca.type <> 'systemauto')";
-        $where .= ' AND (a.datep IS NULL OR ' . $dueDate . ' <= ' . $todayEnd . ')';
+        $where .= ' AND (a.datep IS NULL OR ' . $dueDate . ' <= ' . $todayEnd . ' OR ' . $isRelaunch . ')';
 
         $sql  = 'SELECT a.fk_user_action,';
-        $sql .= ' SUM(CASE WHEN ' . $dueDate . ' >= ' . $todayStart . ' THEN 1 ELSE 0 END) AS nb_today,';
-        $sql .= ' SUM(CASE WHEN ' . $dueDate . ' < ' . $todayStart . ' THEN 1 ELSE 0 END) AS nb_late,';
-        $sql .= ' SUM(CASE WHEN a.datep IS NULL THEN 1 ELSE 0 END) AS nb_undated';
+        $sql .= ' SUM(CASE WHEN ' . $isRelaunch . ' THEN 0 WHEN ' . $dueDate . ' >= ' . $todayStart . ' THEN 1 ELSE 0 END) AS nb_today,';
+        $sql .= ' SUM(CASE WHEN ' . $isRelaunch . ' THEN 0 WHEN ' . $dueDate . ' < ' . $todayStart . ' THEN 1 ELSE 0 END) AS nb_late,';
+        $sql .= ' SUM(CASE WHEN ' . $isRelaunch . ' OR a.datep IS NULL THEN 1 ELSE 0 END) AS nb_waiting';
         $sql .= $from . $where;
         $sql .= ' GROUP BY a.fk_user_action';
 
         $resql = $this->db->query($sql);
         if ($resql) {
             while ($obj = $this->db->fetch_object($resql)) {
-                $this->todoPerUser[(int) $obj->fk_user_action] = ['today' => (int) $obj->nb_today, 'late' => (int) $obj->nb_late, 'undated' => (int) $obj->nb_undated];
+                $this->todoPerUser[(int) $obj->fk_user_action] = ['today' => (int) $obj->nb_today, 'late' => (int) $obj->nb_late, 'waiting' => (int) $obj->nb_waiting];
             }
             $this->db->free($resql);
         } else {
@@ -255,6 +259,7 @@ class ReedcrmSalesDashboard extends ReedcrmSalesIndicators
         $sql .= ' LEFT JOIN ' . MAIN_DB_PREFIX . 'projet AS p ON p.rowid = a.fk_project';
         $sql .= $where;
         $sql .= ' AND a.datep IS NOT NULL';
+        $sql .= ' AND (a.code IS NULL OR NOT ' . $isRelaunch . ')';
         if ($this->filterUserId > 0) {
             $sql .= ' AND a.fk_user_action = ' . $this->filterUserId;
         }
@@ -323,7 +328,7 @@ class ReedcrmSalesDashboard extends ReedcrmSalesIndicators
         $todayPace    = $this->getWorkdayElapsedRatio();
         $weekPace     = $weekDays > 0 ? max(0, $weekElapsed - 1 + $todayPace) / $weekDays : 1;
 
-        $todo = ['today' => 0, 'late' => 0, 'undated' => 0];
+        $todo = ['today' => 0, 'late' => 0, 'waiting' => 0];
         foreach ($this->todoPerUser as $userId => $counters) {
             if ($this->isInScope($userId)) {
                 foreach ($counters as $key => $value) {
@@ -368,7 +373,7 @@ class ReedcrmSalesDashboard extends ReedcrmSalesIndicators
             $this->countCalls($todayStart, $this->now, -1, true),
             $todo['today'],
             $todo['late'],
-            $todo['undated'],
+            $todo['waiting'],
             $callListLines
         ];
         $array['moreContent'] = [
@@ -377,7 +382,7 @@ class ReedcrmSalesDashboard extends ReedcrmSalesIndicators
             '',
             $todo['today'] > 0 ? $this->getListLink($todoUrl) : '',
             $todo['late'] > 0 ? $this->getListLink($todoUrl) : '',
-            $todo['undated'] > 0 ? $this->getListLink($todoUrl) : '',
+            $todo['waiting'] > 0 ? $this->getListLink($todoUrl) : '',
             $callListLines > 0 ? $this->getListLink(dol_buildpath('/saturne/view/saturne_list.php?object_type=call_list', 1)) : ''
         ];
 

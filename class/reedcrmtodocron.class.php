@@ -77,6 +77,11 @@ class ReedcrmTodoCron
             return -1;
         }
 
+        if ($this->dateUndatedRelaunchEvents(REEDCRM_TODO_CODE_PROPAL_RELAUNCH) < 0) {
+            $this->output = $this->db->lasterror();
+            return -1;
+        }
+
         $days      = getDolGlobalInt('REEDCRM_TODO_PROPAL_RELAUNCH_DAYS', 30);
         $threshold = dol_time_plus_duree(dol_now(), -$days, 'd');
 
@@ -133,6 +138,11 @@ class ReedcrmTodoCron
         // could not see, raised before it existed or on an invoice deleted or settled without it
         $closed = reedcrmTodoCloseSettledRelaunches($this->db, $user, 'invoice');
         if ($closed < 0) {
+            $this->output = $this->db->lasterror();
+            return -1;
+        }
+
+        if ($this->dateUndatedRelaunchEvents(REEDCRM_TODO_CODE_INVOICE_RELAUNCH) < 0) {
             $this->output = $this->db->lasterror();
             return -1;
         }
@@ -339,11 +349,59 @@ class ReedcrmTodoCron
     }
 
     /**
-     * Create a relaunch event to do, without any date.
+     * Give a date to the relaunch events raised without one.
      *
-     * ActionComm::create() always writes a start date, an event with none has to be saved
-     * once before its date can be cleared. The board reads those dateless events as a plain
-     * backlog: nothing to put in a calendar, only something waiting to be done.
+     * Relaunches used to be raised without any date. An event without a date shows an empty
+     * date wherever Dolibarr lists it, never lands in a calendar and sorts apart from all the
+     * others: each one now takes, as a whole day, the day it was raised.
+     *
+     * @param  string $code Code carried by the relaunch events
+     * @return int          Number of events dated, < 0 if KO
+     */
+    public function dateUndatedRelaunchEvents(string $code): int
+    {
+        $sql  = 'SELECT id, COALESCE(datec, tms) as date_raised FROM ' . MAIN_DB_PREFIX . 'actioncomm';
+        $sql .= " WHERE code = '" . $this->db->escape($code) . "'";
+        $sql .= ' AND entity IN (' . getEntity('agenda') . ')';
+        $sql .= ' AND datep IS NULL';
+
+        $resql = $this->db->query($sql);
+        if (!$resql) {
+            dol_syslog(__METHOD__ . ': ' . $this->db->lasterror(), LOG_ERR);
+            return -1;
+        }
+
+        $dated = 0;
+        while ($row = $this->db->fetch_object($resql)) {
+            $raisedAt = $this->db->jdate($row->date_raised);
+            if (empty($raisedAt)) {
+                $raisedAt = dol_now();
+            }
+
+            $sqlUpdate  = 'UPDATE ' . MAIN_DB_PREFIX . 'actioncomm';
+            $sqlUpdate .= " SET datep = '" . $this->db->idate(dol_get_first_hour($raisedAt)) . "'";
+            $sqlUpdate .= ", datep2 = '" . $this->db->idate(dol_get_last_hour($raisedAt)) . "'";
+            $sqlUpdate .= ', fulldayevent = 1';
+            // Nobody worked on the relaunch: its last change stays, or relaunchExists() would read a
+            // relaunch closed long ago as closed today and hold the next one back for a whole delay
+            $sqlUpdate .= ', tms = tms';
+            $sqlUpdate .= ' WHERE id = ' . ((int) $row->id) . ' AND datep IS NULL';
+            if ($this->db->query($sqlUpdate)) {
+                $dated++;
+            } else {
+                dol_syslog(__METHOD__ . ': ' . $this->db->lasterror(), LOG_ERR);
+            }
+        }
+        $this->db->free($resql);
+
+        return $dated;
+    }
+
+    /**
+     * Create a relaunch event to do, dated the day it is raised.
+     *
+     * The relaunch takes the whole day rather than the hour the cron runs at: it is something
+     * to do that day, not a meeting.
      *
      * @param  string $code        Code carried by the event
      * @param  string $elementType Element type the event is linked to
@@ -359,12 +417,17 @@ class ReedcrmTodoCron
 
         require_once DOL_DOCUMENT_ROOT . '/comm/action/class/actioncomm.class.php';
 
-        $event              = new ActionComm($this->db);
+        $now = dol_now();
+
+        $event               = new ActionComm($this->db);
         $event->type_code    = 'AC_OTH';
         $event->code         = $code;
         $event->label        = $label;
         $event->note_private = $note;
         $event->percentage   = 0;
+        $event->datep        = dol_get_first_hour($now);
+        $event->datef        = dol_get_last_hour($now);
+        $event->fulldayevent = 1;
         $event->userownerid  = $ownerId;
         $event->socid        = (int) $row->fk_soc;
         $event->fk_project   = (int) $row->fk_projet;
@@ -374,13 +437,6 @@ class ReedcrmTodoCron
         if ($event->create($user) <= 0) {
             dol_syslog(__METHOD__ . ': ' . $event->error . ' ' . implode(',', $event->errors), LOG_ERR);
             return false;
-        }
-
-        // Clear the start date create() had to write
-        $event->datep = null;
-        $event->datef = null;
-        if ($event->update($user, 1) <= 0) {
-            dol_syslog(__METHOD__ . ': could not clear the date of event ' . $event->id . ' - ' . $event->error, LOG_WARNING);
         }
 
         return true;
