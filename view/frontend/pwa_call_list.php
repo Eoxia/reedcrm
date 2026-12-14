@@ -401,6 +401,8 @@ if (empty($lines)) {
                 'canCreate'  => $canAddEvent,
                 // The event form keeps the way back to the call list in its header
                 'extraQuery' => '&call_list_id=' . (int) $object->id,
+                // Same buttons as the bar of the opportunity page, without the hover panel either
+                'hoverPanel' => false,
             ]);
         }
         if ($relaunchHtml !== '' || $canMove) {
