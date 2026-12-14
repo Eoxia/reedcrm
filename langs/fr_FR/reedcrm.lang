@@ -2485,6 +2485,7 @@ NewsletterTargetManualHelp = Une adresse par ligne : adresse;nom;prénom comme l
 NewsletterTargetFileHelp = Fichier .csv ou .txt, une ligne par destinataire : adresse;nom;prénom (séparateur « ; », « , » ou tabulation). La ligne d'en-tête est ignorée. %s au plus.
 NewsletterTargetsListTitle = Destinataires ajoutés
 NewsletterTargetsTotal = Au total, %s destinataire(s) recevront cette newsletter : la liste et les contacts des tags, adresses désinscrites exclues, chaque adresse une seule fois.
+NewsletterTargetsTotalPerProject = Au total, %s envoi(s) : la liste et les projets des tags, adresses désinscrites exclues, une fois par projet (une adresse liée à plusieurs projets reçoit un mail pour chacun).
 NewsletterTargetsHidden = %s destinataire(s) des tiers d'autres commerciaux ne sont pas affichés.
 NewsletterTargetsEmpty = Aucun destinataire ajouté pour le moment : choisissez une source ci-dessus.
 NewsletterTargetsEmptyReadOnly = Aucun destinataire ajouté.

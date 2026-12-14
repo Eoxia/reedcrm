@@ -1055,6 +1055,18 @@ class ReedcrmNewsletter extends SaturneObject
     }
 
     /**
+     * Whether a recipient gets one mail per project rather than one per address: a reminder on projects, as its text
+     * speaks of the project, and a newsletter on projects sent after the creation, as each project counts from its own
+     * creation. Else the new project of a customer would go unnoticed, its address taken by an older project
+     *
+     * @return bool
+     */
+    public function isPerProject(): bool
+    {
+        return $this->target_type === self::TARGET_PROJECT && ($this->mail_type === self::TYPE_REMINDER || $this->isAfterCreation());
+    }
+
+    /**
      * Whether the mail is sent again every period: a reminder with a frequency
      *
      * @return bool
@@ -1219,7 +1231,7 @@ class ReedcrmNewsletter extends SaturneObject
     /**
      * Recipients of the newsletter: the contacts carrying one of its tags, or the contacts of the projects carrying
      * one of its tags, then the recipients added by hand on its tab "Recipients". Unsubscribed addresses are left
-     * out, and an address gets one mail (a reminder on projects one per project, as its text speaks of the project)
+     * out, and an address gets one mail, or one per project, see isPerProject()
      *
      * @param  int   $limit 0 = all, else the number of recipients wanted
      * @return array        List of [email, firstname, lastname, civility, fk_contact, fk_soc, thirdparty_name, fk_project, project_ref, project_title, date_creation, dedupe_key]
@@ -1307,7 +1319,8 @@ class ReedcrmNewsletter extends SaturneObject
     }
 
     /**
-     * Key of a recipient in the log of the sendings
+     * Key of a recipient in the log of the sendings: its address, and its project when it gets one mail per project.
+     * sql/migration/llx_migration_reedcrm_newsletter_project_key.sql computes the same key in SQL
      *
      * @param  array  $recipient Recipient, see getRecipients()
      * @return string            md5
@@ -1315,7 +1328,7 @@ class ReedcrmNewsletter extends SaturneObject
     public function getDedupeKey(array $recipient): string
     {
         $key = dol_strtolower(trim($recipient['email']));
-        if ($this->mail_type === self::TYPE_REMINDER && $this->target_type === self::TARGET_PROJECT) {
+        if ($this->isPerProject()) {
             $key .= '|' . ((int) ($recipient['fk_project'] ?? 0));
         }
 
@@ -1963,8 +1976,8 @@ class ReedcrmNewsletter extends SaturneObject
             return ['state' => self::RECIPIENT_NO_DATE, 'date' => 0, 'next' => 0, 'sent_at' => 0];
         }
 
-        // Sent once: any line of the address counts, whatever date it was made for (the best one: sent before
-        // pending, pending before error). A reminder: the line of its date
+        // Sent once: any line of the address (of the address and project, see isPerProject()) counts, whatever date
+        // it was made for (the best one: sent before pending, pending before error). A reminder: the line of its date
         $lines = $sendLines[$recipient['dedupe_key'] ?? $this->getDedupeKey($recipient)] ?? [];
         $line  = null;
         if ($this->isRecurring()) {

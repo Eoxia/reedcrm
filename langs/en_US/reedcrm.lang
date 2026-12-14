@@ -2478,6 +2478,7 @@ NewsletterTargetManualHelp = One address per line: address;lastname;firstname as
 NewsletterTargetFileHelp = .csv or .txt file, one line per recipient: address;lastname;firstname (separated by ";", "," or a tab). The header line is ignored. %s at most.
 NewsletterTargetsListTitle = Recipients added
 NewsletterTargetsTotal = In all, %s recipient(s) will get this newsletter: the list and the contacts of the tags, unsubscribed addresses excluded, each address once.
+NewsletterTargetsTotalPerProject = In all, %s mail(s): the list and the projects of the tags, unsubscribed addresses excluded, once per project (an address linked to several projects gets one mail for each).
 NewsletterTargetsHidden = %s recipient(s) of the third parties of other sales representatives are not shown.
 NewsletterTargetsEmpty = No recipient added yet: choose a source above.
 NewsletterTargetsEmptyReadOnly = No recipient added.

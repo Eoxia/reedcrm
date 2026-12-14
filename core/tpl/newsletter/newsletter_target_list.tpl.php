@@ -58,7 +58,7 @@ if ($canEdit && $nbVisible > 0) {
     <?php print_barre_liste($langs->trans('NewsletterTargetsListTitle'), $page, $_SERVER['PHP_SELF'], '&id=' . $object->id . $param, '', '', '', count($listedLines), $nbFound, 'fontawesome_fa-users_fas', 0, $morehtmlright, '', $limit, 0, 0, 1); ?>
 
     <div class="opacitymedium reedcrm-newsletter-inline-help">
-        <?php echo $langs->trans('NewsletterTargetsTotal', '<a href="' . $cardUrl . '">' . $totalRecipients . '</a>'); ?>
+        <?php echo $langs->trans($object->isPerProject() ? 'NewsletterTargetsTotalPerProject' : 'NewsletterTargetsTotal', '<a href="' . $cardUrl . '">' . $totalRecipients . '</a>'); ?>
         <?php if ($hiddenListed > 0) : ?>
             <?php echo $langs->trans('NewsletterTargetsHidden', $hiddenListed); ?>
         <?php endif; ?>
