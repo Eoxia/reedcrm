@@ -105,9 +105,10 @@
         display: grid;
         grid-template-areas:
             "photo ref nav"
-            "photo ref status";
+            "photo ref status"
+            "photo ref statusbis";
         grid-template-columns: auto minmax(0, 1fr) auto;
-        grid-template-rows: auto 1fr;
+        grid-template-rows: auto auto 1fr;
         column-gap: 16px;
         align-items: start;
 
@@ -129,6 +130,16 @@
 
         > .statusref {
             grid-area: status;
+        }
+
+        // Second status block of Dolibarr, opened when the accounting module is on ("Not yet transferred in
+        // accounting"), the timeline printed after it by the hook. Sharing the cell of the badge, it was
+        // painted under it. Its own row puts it under the badge, as Dolibarr does; the margin of the badge
+        // already holds it clear, and the text ends on the right edge of the badge
+        > .statusref.statusrefbis {
+            grid-area: statusbis;
+            margin-top: 0;
+            padding-right: 0;
         }
 
         // Blocks moved in after the ref block by script (relaunch widget, Pocket chip): Dolibarr clears them
