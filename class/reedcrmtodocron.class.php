@@ -32,7 +32,8 @@ require_once __DIR__ . '/../lib/reedcrm_todo.lib.php';
  *
  * A proposal still waiting for its answer, and an invoice still waiting for its payment,
  * both become an event to do once the delay of the configuration has passed. The event is
- * marked done as soon as its object stops waiting, see reedcrmTodoCloseSettledRelaunches().
+ * marked done as soon as its object stops waiting, see reedcrmTodoCloseSettledRelaunches(),
+ * or as soon as somebody modifies it, see reedcrmTodoCloseModifiedObjectRelaunches().
  */
 class ReedcrmTodoCron
 {
@@ -273,9 +274,11 @@ class ReedcrmTodoCron
     /**
      * Tell whether an object already carries a relaunch that must not be doubled.
      *
-     * A relaunch still to be done blocks any new one, and so does one raised less than the
-     * delay ago: a relaunch closed or dropped today comes back on the board a delay later,
-     * as long as the object is still waiting.
+     * A relaunch still to be done blocks any new one, and so does one raised, closed or dropped
+     * less than the delay ago: a relaunch closed today, by hand or because its object was
+     * modified, comes back on the board a delay later, as long as the object is still waiting.
+     * The closing date is the last change of the event (tms): its creation date alone would let
+     * a relaunch left a long time on the board come back the night after it is closed.
      *
      * @param  string $elementType Element type the event is linked to
      * @param  int    $elementId   Row ID of the proposal or the invoice
@@ -292,7 +295,7 @@ class ReedcrmTodoCron
         $sql .= ' AND fk_element = ' . $elementId;
         $sql .= " AND code = '" . $this->db->escape($code) . "'";
         $sql .= ' AND entity IN (' . getEntity('agenda') . ')';
-        $sql .= " AND ((percent >= 0 AND percent < 100) OR datec >= '" . $this->db->idate($since) . "')";
+        $sql .= " AND ((percent >= 0 AND percent < 100) OR datec >= '" . $this->db->idate($since) . "' OR tms >= '" . $this->db->idate($since) . "')";
 
         $resql = $this->db->query($sql);
         if (!$resql) {
