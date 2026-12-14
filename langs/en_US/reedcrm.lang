@@ -1468,6 +1468,7 @@ LifecycleStepFirstOrder = Order
 LifecycleStepFirstInvoice = Invoice
 LifecycleTooltipPending = Step not reached yet
 LifecycleTooltipOverdue = Date is past
+LifecycleCaptionOverdue = %s overdue
 LifecycleTooltipBy = By %s
 LifecycleTooltipSentCount = %s mails sent
 LifecycleTooltipLastSending = Last sending on %s

@@ -1045,12 +1045,20 @@ body.reedcrm-banner-card tr.reedcrm-banner-shown-row {
             }
         }
 
+        // Named under every dot on this card, where the rail has the width of the time card: the dots-only form
+        // of the narrow banners and its caption are not needed
         .reedcrm-lifecycle-label {
+            display: block;
             font-size: 10px;
         }
 
         .reedcrm-lifecycle-date {
+            display: block;
             font-size: 9.5px;
+        }
+
+        .reedcrm-lifecycle-caption {
+            display: none;
         }
     }
 }

@@ -233,30 +233,62 @@
     }
 }
 
-// Below this width the banner no longer holds the ref block and a full rail side by side: the rail
-// would push the ref of the card down onto its own line. The steps fold into a narrow grid of chips
-// instead, which fits next to the ref, and the rail joining them goes. A Dolibarr card cannot scroll
-// sideways on its own, so folding is the only way out
+// Caption of the banner timeline: the labels and dates of the steps say it all on a wide screen
+.statusref .reedcrm-lifecycle-caption {
+    display: none;
+}
+
+// Below this width the banner no longer holds the ref block and a full rail with its labels side by
+// side: the rail would push the ref of the card down onto its own line. The rail stays on one line with
+// its dots only, the step reached written once under it (with the overdue one), the label and date of
+// every step in the tooltip of its dot, as the compact form of the lists does. The grid of chips it
+// replaces took three or four lines and stretched its last row out of the columns above it. A Dolibarr
+// card cannot scroll sideways on its own, so the band has to stay this narrow
 @media (max-width: 1499px) {
-    .reedcrm-lifecycle {
+    .statusref .reedcrm-lifecycle {
         flex-wrap: wrap;
-        row-gap: 6px;
-    }
+        // Right aligned under the status badge, as the steps of the wide rail are
+        justify-content: flex-end;
+        row-gap: 4px;
 
-    .reedcrm-lifecycle-step {
-        // 32% rather than 33%: three columns then always fit on a row, whatever the rounding
-        flex: 1 0 32%;
-        min-width: 74px;
-        max-width: none;
+        .reedcrm-lifecycle-step {
+            flex: 0 0 38px;
+            min-width: 0;
+            max-width: none;
+            padding: 0;
+        }
 
-        &::before {
+        .reedcrm-lifecycle-label,
+        .reedcrm-lifecycle-date {
             display: none;
         }
-    }
 
-    // Held narrow on purpose, so the ref of the card keeps its place on the left
+        .reedcrm-lifecycle-caption {
+            display: block;
+            text-align: right;
+        }
+    }
+}
+
+// Phone: Dolibarr holds the status column to 55% of the banner, where eight steps of 38px went on two lines.
+// The dots take the size of the compact form of the lists
+@media (max-width: 570px) {
     .statusref .reedcrm-lifecycle {
-        max-width: 250px;
+        .reedcrm-lifecycle-step {
+            flex-basis: 22px;
+
+            // Centred on a 16px dot, then held clear of it on both ends
+            &::before {
+                top: 7px;
+                margin: 0 8px;
+            }
+        }
+
+        .reedcrm-lifecycle-dot {
+            width: 16px;
+            height: 16px;
+            font-size: 8px;
+        }
     }
 }
 
@@ -309,6 +341,13 @@
 
 .reedcrm-lifecycle-caption-label {
     color: #173438;
+    font-weight: 600;
+}
+
+// Step whose date went by, on a line of its own under the step reached
+.reedcrm-lifecycle-caption-overdue {
+    display: block;
+    color: #e2574c;
     font-weight: 600;
 }
 
