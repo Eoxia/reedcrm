@@ -91,6 +91,32 @@ if (!window.reedcrm.moduleUrl) {
   })();
 }
 
+if (!window.reedcrm.reloadPage) {
+  /**
+   * Show the page again after a change saved in AJAX, keeping the project it shows.
+   *
+   * A project card displayed just after one of its own forms was posted (opportunity status, field)
+   * has no query string: reloading it asks /projet/card.php with neither id nor ref, which Dolibarr
+   * answers with « Access denied » although the change was saved (#1494). Any other page is
+   * reloaded as it is.
+   *
+   * @memberof ReedCRM_Init
+   *
+   * @since   23.6.0
+   * @version 23.6.0
+   *
+   * @param  {String|Number} projectId ID of the project shown, if any
+   * @return {void}
+   */
+  window.reedcrm.reloadPage = function(projectId) {
+    if (projectId && !window.location.search && /\/projet\/card\.php$/.test(window.location.pathname)) {
+      window.location.href = window.location.pathname + '?id=' + encodeURIComponent(projectId);
+      return;
+    }
+    window.location.reload();
+  };
+}
+
 if (!window.reedcrm.scriptsLoaded) {
   /**
    * ReedCRM init.

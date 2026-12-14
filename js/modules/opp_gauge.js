@@ -125,7 +125,9 @@ window.reedcrm.oppGauge = {
 
     if (gauge.getAttribute('data-state') !== 'open') {
       self.reopen(gauge, function() {
-        self.post(gauge, self.percentUrl(), data, self.reload);
+        self.post(gauge, self.percentUrl(), data, function() {
+          self.reload(gauge);
+        });
       });
       return;
     }
@@ -239,7 +241,9 @@ window.reedcrm.oppGauge = {
   close: function(gauge, data) {
     var self  = window.reedcrm.oppGauge;
     var close = function() {
-      self.post(gauge, self.closeUrl(), $.extend({ id: gauge.getAttribute('data-project-id'), type: 'project' }, data), self.reload);
+      self.post(gauge, self.closeUrl(), $.extend({ id: gauge.getAttribute('data-project-id'), type: 'project' }, data), function() {
+        self.reload(gauge);
+      });
     };
 
     if (gauge.getAttribute('data-state') !== 'open') {
@@ -331,12 +335,14 @@ window.reedcrm.oppGauge = {
   },
 
   /**
-   * Show the page again, its status and its timeline changed.
+   * Show the page again, its status and its timeline changed. The card of the project is asked by
+   * its ID: shown after a form of its own was posted, its address has lost it (#1494).
    *
+   * @param  {Element} gauge Probability line.
    * @return {void}
    */
-  reload: function() {
-    window.location.reload();
+  reload: function(gauge) {
+    window.reedcrm.reloadPage(gauge.getAttribute('data-project-id'));
   }
 
 };

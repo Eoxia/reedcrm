@@ -383,7 +383,7 @@ window.reedcrm.eventpro.bindModalContentEvents = function () {
  * @memberof ReedCRM_EventPro
  *
  * @since   1.0.0
- * @version 1.0.0
+ * @version 1.1.0
  *
  * @param {String|Number} projectId The project ID
  * @returns {void}
@@ -397,8 +397,9 @@ window.reedcrm.eventpro.refreshProjectRow = function (projectId) {
   var baseUrl = window.location.href.split('&action=')[0].split('#')[0];
   var curTr = $('tr[data-rowid="' + projectId + '"]');
 
+  // No row: the event was added from the card of the project, which a plain reload can lose (#1494)
   if (!curTr.length) {
-    window.location.reload();
+    window.reedcrm.reloadPage(projectId);
     return;
   }
 
