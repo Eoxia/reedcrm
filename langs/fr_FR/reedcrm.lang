@@ -76,6 +76,11 @@ ErrorQuickCreationReminderDateInPast = La date du rappel doit être dans le futu
 QuickCreationThirdPartyAddressDescription = Afficher l'adresse, le code postal, la ville et le pays du tiers
 QuickCreationDetectedAddress = Position détectée :
 QuickCreationUseDetectedAddress = Utiliser cette adresse
+QuickCreationThirdpartyMatches = Déjà dans Dolibarr
+QuickCreationThirdpartyMore = Et d'autres : précisez le nom
+QuickCreationThirdpartyUse = Utiliser
+QuickCreationThirdpartyExisting = (tiers existant : l'opportunité et le contact y sont rattachés)
+QuickCreationThirdpartyNew = Créer un nouveau tiers
 QuickCreationProjectAddress = Adresse du projet
 ErrorQuickCreationReminder = L'opportunité a bien été créée, mais pas son rappel
 

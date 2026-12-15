@@ -346,6 +346,11 @@ ErrorQuickCreationReminderDateInPast = The reminder date must be in the future
 QuickCreationThirdPartyAddressDescription = Show the address, zip code, town and country of the third party
 QuickCreationDetectedAddress = Detected location:
 QuickCreationUseDetectedAddress = Use this address
+QuickCreationThirdpartyMatches = Already in Dolibarr
+QuickCreationThirdpartyMore = And others: type more of the name
+QuickCreationThirdpartyUse = Use
+QuickCreationThirdpartyExisting = (existing third party: the opportunity and the contact join it)
+QuickCreationThirdpartyNew = Create a new third party
 QuickCreationProjectAddress = Project address
 ErrorQuickCreationReminder = The opportunity was created, but not its reminder
 
