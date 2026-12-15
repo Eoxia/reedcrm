@@ -19,8 +19,8 @@
 /**
  * \file    js/modules/event_quick_close.js
  * \ingroup reedcrm
- * \brief   Turns the status badge of every to-do event, listed by show_actions_done() or shown in the
- *          banner of its own card, into a quick close trigger : the event closed or only moved to a lower
+ * \brief   Turns the status badge of every to-do event, listed by show_actions_done(), dotted in the latest
+ *          events of a card or shown in the banner of its own card, into a quick close trigger : the event closed or only moved to a lower
  *          progress, renamed if needed, an optional comment, and an optional reminder: the event cloned,
  *          set with the same fields as the reminder of the event form (subject, type, date, user).
  */
@@ -139,8 +139,8 @@ window.reedcrm.eventQuickClose.decorateList = function () {
     }
 
     var $badge = $row.find('span[class*="badge-status"]').filter(function () {
-      var percent = $(this).text().trim().match(/^(\d{1,3})\s*%$/);
-      return percent !== null && parseInt(percent[1], 10) < 100;
+      var percent = window.reedcrm.eventQuickClose.getBadgePercentage($(this));
+      return percent !== null && percent < 100;
     }).first();
 
     if (!$badge.length) {
@@ -148,11 +148,45 @@ window.reedcrm.eventQuickClose.decorateList = function () {
     }
 
     $row.addClass('reedcrm-quick-close-row');
+
+    // The latest events of a card (FormActions::showactions()) show a bare dot, too small to take the
+    // icon: the trigger wraps the dot and the icon, which takes the place of the dot on hover only. The
+    // tooltip of the dot, read by the core on hover, gives its progress and then what a click does.
+    if ($badge.hasClass('badge-dot')) {
+      var hint = $('<span class="opacitymedium"></span>').text(window.reedcrm.eventQuickClose.config('trans-tooltip')).prop('outerHTML');
+      $badge.attr('title', ($badge.attr('title') || '') + '<br>' + hint)
+        .wrap('<span class="reedcrm-quick-close-trigger reedcrm-quick-close-trigger-dot"></span>')
+        .parent()
+        .attr('data-event-id', eventId)
+        .append('<i class="fas fa-check-circle reedcrm-quick-close-icon"></i>');
+      return;
+    }
+
     $badge.addClass('reedcrm-quick-close-trigger')
       .attr('data-event-id', eventId)
       .attr('title', window.reedcrm.eventQuickClose.config('trans-tooltip'))
       .append('<i class="fas fa-check-circle reedcrm-quick-close-icon"></i>');
   });
+};
+
+/**
+ * Read the progress of an event from its status badge: the percentage is the text of a badge, and only
+ * the accessible label of a dot, "To do (0%)", the long label of the core with the figure between brackets
+ *
+ * @memberof ReedCRM_EventQuickClose
+ *
+ * @since   1.0.0
+ * @version 1.0.0
+ *
+ * @param  {Object}      $badge The status badge
+ * @return {Number|null}        Percentage, null for a badge without one ("NA", system event)
+ */
+window.reedcrm.eventQuickClose.getBadgePercentage = function ($badge) {
+  var percent = $badge.hasClass('badge-dot')
+    ? ($badge.attr('aria-label') || '').match(/\((\d{1,3})\s*%\)/)
+    : $badge.text().trim().match(/^(\d{1,3})\s*%$/);
+
+  return percent === null ? null : parseInt(percent[1], 10);
 };
 
 /**
@@ -757,9 +791,17 @@ window.reedcrm.eventQuickClose.confirm = function ($button) {
         return;
       }
 
-      // The row is read before its cell is rewritten, the trigger is no longer in the page afterwards
+      // The row is read before its cell is rewritten, the trigger is no longer in the page afterwards.
+      // A dot is put back as a dot, the latest events of a card have no room for the badge of a list.
       var $row = $trigger.closest('tr');
-      $trigger.closest('td').html(response.status_html);
+      $trigger.each(function () {
+        var $cell = $(this).closest('td');
+        $cell.html($(this).hasClass('reedcrm-quick-close-trigger-dot') ? response.status_dot_html : response.status_html);
+        // The new badge gets the tooltip of the core (Dolibarr 22+), its title holds HTML
+        if (typeof window.initTooltips === 'function') {
+          window.initTooltips($cell);
+        }
+      });
       $row.removeClass('reedcrm-quick-close-row').addClass('reedcrm-quick-close-flash');
       // An event left in progress is still to do, its new badge opens the modal again
       if (percent < 100) {

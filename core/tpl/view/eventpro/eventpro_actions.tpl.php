@@ -132,6 +132,7 @@ if (empty($eventProRedirectAfterTicket)) {
         $project->status     = Project::STATUS_VALIDATED; // The project select disables draft projects: a draft could not be picked
         $project->usage_task = 1;
         if (getDolGlobalInt('PROJECT_USE_OPPORTUNITIES')) {
+            $project->usage_task = 0; // Followed from its first task on, see reedcrm_project_follow_tasks()
             // Same default opportunity status as the quick creation
             $project->usage_opportunity = 1;
             $project->opp_status        = getDolGlobalInt('REEDCRM_PROJECT_OPPORTUNITY_STATUS_VALUE');

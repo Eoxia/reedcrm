@@ -9,7 +9,10 @@ if ($action == 'add') {
 		}
 	}
 
-	if (empty(GETPOST('name')) && empty(GETPOST('title'))) {
+	// Existing third party picked among the matches of the name (quickcreation.js): joined as it is, none is created
+	$existingThirdpartyId = GETPOSTINT('socid');
+
+	if (empty(GETPOST('name')) && empty(GETPOST('title')) && $existingThirdpartyId <= 0) {
 		setEventMessages($langs->trans('ErrorNoProjectAndThirdpartyInformations'), [], 'errors');
 		$error++;
 	}
@@ -17,7 +20,18 @@ if ($action == 'add') {
 	if (!$error) {
 		$db->begin();
 
-		if (!empty(GETPOST('name'))) {
+		$thirdpartyReady = false;
+		if ($existingThirdpartyId > 0) {
+			// Only one the user may see, as in the matches
+			if ($thirdparty->fetch($existingThirdpartyId) > 0 && restrictedArea($user, 'societe', $existingThirdpartyId, '&societe', '', 'fk_soc', 'rowid', 0, 1)) {
+				$thirdpartyID    = (int) $thirdparty->id;
+				$backtopage      = dol_buildpath('/societe/card.php', 1) . '?id=' . $thirdpartyID;
+				$thirdpartyReady = true;
+			} else {
+				setEventMessages($langs->trans('ErrorRecordNotFound'), [], 'errors');
+				$error++;
+			}
+		} elseif (!empty(GETPOST('name'))) {
 			$thirdparty->code_client  = -1;
 			$thirdparty->client       = GETPOST('client');
 			$thirdparty->name         = GETPOST('name');
@@ -79,51 +93,57 @@ if ($action == 'add') {
 					}
 				}
 
-				// Contact identical to the third party: its phone, email and address, and its name when none is typed.
-				// A new contact gets the details typed in the contact block, and is created only when it has a name
-				$contactSame     = GETPOST('contact_mode', 'aZ09') === 'same';
-				$contactLastname = GETPOST('lastname', 'alpha');
-				if ($contactSame && dol_strlen($contactLastname) == 0) {
-					$contactLastname = dol_substr($thirdparty->name, 0, 50);
-				}
-				if ($permissiontoaddcontact && dol_strlen($contactLastname) > 0) {
-					$contact->socid     = $thirdpartyID;
-					$contact->lastname  = $contactLastname;
-					$contact->firstname = GETPOST('firstname', 'alpha');
-					$contact->poste     = GETPOST('job', 'alpha');
-					if ($contactSame) {
-						// The posted email, never the placeholder a third party without email is given
-						$contact->email      = trim(GETPOST('email_thirdparty', 'custom', 0, FILTER_SANITIZE_EMAIL));
-						$contact->phone_pro  = $thirdparty->phone;
-						$contact->address    = $thirdparty->address;
-						$contact->zip        = $thirdparty->zip;
-						$contact->town       = $thirdparty->town;
-						$contact->state_id   = $thirdparty->state_id;
-						$contact->country_id = $thirdparty->country_id;
-					} else {
-						$contact->email     = trim(GETPOST('email_contact', 'custom', 0, FILTER_SANITIZE_EMAIL));
-						$contact->phone_pro = GETPOST('phone_pro', 'alpha');
-					}
-
-					$contactID = $contact->create($user);
-					if ($contactID > 0) {
-						// Category association
-						$categories = GETPOST('categories_contact', 'array');
-						if (count($categories) > 0) {
-							$result = $contact->setCategories($categories);
-							if ($result < 0) {
-								setEventMessages($contact->error, $contact->errors, 'errors');
-								$error++;
-							}
-						}
-					} else {
-						setEventMessages($contact->error, $contact->errors, 'errors');
-						$error++;
-					}
-				}
+				$thirdpartyReady = true;
 			} else {
 				setEventMessages($thirdparty->error, $thirdparty->errors, 'errors');
 				$error++;
+			}
+		}
+
+		// The contact joins the third party, just created or picked among the existing ones. Identical to the third
+		// party: its phone, email and address, and its name when none is typed. A new contact gets the details typed in
+		// the contact block, and is created only when it has a name
+		if ($thirdpartyReady) {
+			$contactSame     = GETPOST('contact_mode', 'aZ09') === 'same';
+			$contactLastname = GETPOST('lastname', 'alpha');
+			if ($contactSame && dol_strlen($contactLastname) == 0) {
+				$contactLastname = dol_substr($thirdparty->name, 0, 50);
+			}
+			if ($permissiontoaddcontact && dol_strlen($contactLastname) > 0) {
+				$contact->socid     = $thirdpartyID;
+				$contact->lastname  = $contactLastname;
+				$contact->firstname = GETPOST('firstname', 'alpha');
+				$contact->poste     = GETPOST('job', 'alpha');
+				if ($contactSame) {
+					// Email of the existing third party, or the one posted for the new one: never the placeholder a
+					// third party without email is given (nomail@...)
+					$contact->email      = $existingThirdpartyId > 0 ? (strpos((string) $thirdparty->email, 'nomail@') === 0 ? '' : (string) $thirdparty->email) : trim(GETPOST('email_thirdparty', 'custom', 0, FILTER_SANITIZE_EMAIL));
+					$contact->phone_pro  = $thirdparty->phone;
+					$contact->address    = $thirdparty->address;
+					$contact->zip        = $thirdparty->zip;
+					$contact->town       = $thirdparty->town;
+					$contact->state_id   = $thirdparty->state_id;
+					$contact->country_id = $thirdparty->country_id;
+				} else {
+					$contact->email     = trim(GETPOST('email_contact', 'custom', 0, FILTER_SANITIZE_EMAIL));
+					$contact->phone_pro = GETPOST('phone_pro', 'alpha');
+				}
+
+				$contactID = $contact->create($user);
+				if ($contactID > 0) {
+					// Category association
+					$categories = GETPOST('categories_contact', 'array');
+					if (count($categories) > 0) {
+						$result = $contact->setCategories($categories);
+						if ($result < 0) {
+							setEventMessages($contact->error, $contact->errors, 'errors');
+							$error++;
+						}
+					}
+				} else {
+					setEventMessages($contact->error, $contact->errors, 'errors');
+					$error++;
+				}
 			}
 		}
 
@@ -146,7 +166,7 @@ if ($action == 'add') {
 			$project->date_start        = $date_start;
 			$project->status            = getDolGlobalString('PROJECT_CREATE_NO_DRAFT') ? Project::STATUS_VALIDATED : Project::STATUS_DRAFT;
 			$project->usage_opportunity = 1;
-			$project->usage_task        = 1;
+			$project->usage_task        = 0; // Followed from its first task on, see reedcrm_project_follow_tasks()
 
 			$projectID = $project->create($user);
 			if (!$error && $projectID > 0) {

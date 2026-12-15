@@ -895,14 +895,19 @@ body.reedcrm-banner-card {
                 }
             }
 
+            // As wide as its text ("Dans 2 listes d'appels"), which a fixed width cut
             .select2-container {
-                width: 170px !important;
+                width: auto !important;
+                min-width: 170px;
+                max-width: 280px;
             }
 
+            // A transparent border, which the theme colours on focus (its border rules win, being more specific): the
+            // select keeps its width, its text keeps its place
             .select2-container .select2-selection--single {
                 height: 30px;
                 background: $card-soft;
-                border: 0;
+                border: 1px solid transparent !important;
                 border-radius: 0 6px 6px 0;
             }
 
@@ -913,14 +918,22 @@ body.reedcrm-banner-card {
 
             .select2-selection__rendered {
                 padding-left: 4px;
+                padding-right: 26px;
                 font-size: 12.5px;
                 font-weight: 600;
-                line-height: 30px;
+                line-height: 28px;
                 color: $card-text;
             }
 
+            // Arrow on the line of the text, the star and the headset: select2 puts its box 1px down and its tip 2px
+            // under the middle
             .select2-selection__arrow {
+                top: 0;
                 height: 30px;
+
+                b {
+                    margin-top: -3px;
+                }
             }
         }
 
