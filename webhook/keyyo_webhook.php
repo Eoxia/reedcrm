@@ -105,8 +105,14 @@ if ($type !== '' && $type !== 'SETUP') {
     exit;
 }
 
-// Identifier l'utilisateur et le contact
-$result = get_and_show_contact($caller, $callee);
+// Seule la fenêtre d'appel ferme l'événement de l'appel, en l'affichant : désactivée, il resterait « à faire » dans
+// l'agenda de l'utilisateur appelé
+if (getDolGlobalInt('REEDCRM_CALL_NOTIFICATIONS_DISABLED')) {
+    log_to_file('Call notifications disabled, no call event stored');
+} else {
+    // Identifier l'utilisateur et le contact
+    get_and_show_contact($caller, $callee);
+}
 
 http_response_code(200);
 header('Content-Type: text/plain; charset=utf-8');
