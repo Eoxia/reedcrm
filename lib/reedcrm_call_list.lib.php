@@ -810,8 +810,13 @@ function reedcrm_add_element_to_call_list(DoliDB $db, User $user, int $callListI
         return ['success' => false, 'message' => $newLine->error ?: $langs->transnoentitiesnoconv('CallListWidgetError')];
     }
 
+    // The name of the list, not its ref (LA2606-0002), which tells nobody whose list it is
+    require_once __DIR__ . '/reedcrm_fields.lib.php';
+    $callListLink  = '<a href="' . dol_escape_htmltag(dol_buildpath('/reedcrm/view/call_list_card.php', 1) . '?id=' . (int) $callList->id) . '">';
+    $callListLink .= img_object('', $callList->picto, 'class="paddingright"') . dol_escape_htmltag(reedcrm_call_list_short_label($callList->label)) . '</a>';
+
     // The line id lets the call lists column of the opportunity list take the line off again
-    return ['success' => true, 'message' => $langs->transnoentitiesnoconv('CallListWidgetSuccess', $callList->getNomUrl(1)), 'line_id' => (int) $newLine->id];
+    return ['success' => true, 'message' => $langs->transnoentitiesnoconv('CallListWidgetSuccess', $callListLink), 'line_id' => (int) $newLine->id];
 }
 
 /**

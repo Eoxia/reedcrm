@@ -1431,26 +1431,259 @@ window.reedcrm.call_list_widget.initSelect2 = function() {
     if (typeof jQuery === 'undefined' || !jQuery.fn.select2) return;
     $('.reedcrm-call-list-select').each(function() {
         if (!$(this).hasClass('select2-hidden-accessible')) {
-            $(this).select2({ width: '200px', minimumResultsForSearch: Infinity });
-            // Prevent Dolibarr's select2:open handler from throwing a SyntaxError
-            // when id and name are both empty (querySelector receives invalid selector)
-            $(this).on('select2:open', function(e) { e.stopPropagation(); });
+            window.reedcrm.call_list_widget.buildSelect2($(this));
         }
     });
 };
 
-window.reedcrm.call_list_widget.event = function() {
-    $(document).off('click', '.reedcrm-call-list-add-btn', window.reedcrm.call_list_widget.handleAdd)
-               .on('click', '.reedcrm-call-list-add-btn', window.reedcrm.call_list_widget.handleAdd);
-    $(document).off('change', '.reedcrm-call-list-select', window.reedcrm.call_list_widget.onSelectChange)
-               .on('change', '.reedcrm-call-list-select', window.reedcrm.call_list_widget.onSelectChange);
-    $(document).off('click', '.reedcrm-call-list-default-btn', window.reedcrm.call_list_widget.handleAddDefault)
-               .on('click', '.reedcrm-call-list-default-btn', window.reedcrm.call_list_widget.handleAddDefault);
+/**
+ * Select2 of the widget, on the options grouped by groupOptions().
+ *
+ * @param  {jQuery} select Select of the widget, without its select2.
+ * @return {void}
+ */
+window.reedcrm.call_list_widget.buildSelect2 = function(select) {
+    window.reedcrm.call_list_widget.groupOptions(select);
+    select.select2({
+        width: '200px',
+        // A search field whatever the number of lists: there may be dozens of them
+        minimumResultsForSearch: 0,
+        // Messages in the language of the user ("No results found"), as Dolibarr's own select2
+        language: typeof select2arrayoflanguage === 'undefined' ? 'en' : select2arrayoflanguage,
+        dropdownCssClass: 'reedcrm-call-list-dropdown',
+        templateResult: window.reedcrm.call_list_widget.formatOption,
+        templateSelection: window.reedcrm.call_list_widget.formatSelection
+    });
+    // Dolibarr's select2:open handler is kept out: the field is focused here, once the dropdown is lined up
+    select.off('select2:open.reedcrmCallList').on('select2:open.reedcrmCallList', function(e) {
+        e.stopPropagation();
+        setTimeout(function() {
+            window.reedcrm.call_list_widget.alignDropdown(select);
+            // Native focus: jQuery's trigger('focus') leaves it on the select (the jQuery 3.6 bug Dolibarr's handler works around)
+            var field = document.querySelector('.select2-container--open .reedcrm-call-list-dropdown .select2-search__field');
+            if (field) {
+                field.focus();
+            }
+        }, 0);
+    });
 };
 
-window.reedcrm.call_list_widget.onSelectChange = function() {
-    var btn = $(this).closest('.reedcrm-add-to-call-list-wrapper').find('.reedcrm-call-list-add-btn');
-    btn.prop('disabled', !$(this).val());
+/**
+ * Line the dropdown up on the right edge of the select. The theme opens it wider than the select, from its left edge:
+ * the select of the project card sits at the right of the page, which the dropdown overflowed.
+ *
+ * @param  {jQuery} select Select of the widget, its dropdown open.
+ * @return {void}
+ */
+window.reedcrm.call_list_widget.alignDropdown = function(select) {
+    var container = select.next('.select2-container');
+    var dropdown  = $('.select2-container--open .reedcrm-call-list-dropdown');
+
+    if (!container.length || !dropdown.length) {
+        return;
+    }
+
+    dropdown.css('margin-left', '0px');
+    dropdown.css('margin-left', Math.min(0, container.outerWidth() - dropdown.outerWidth()) + 'px');
+};
+
+/**
+ * Group the options of the select: the lists the element is on first, under their title, then the lists to add it
+ * to; each group in the order of the call lists. The first option, shown while nothing is chosen, says how many
+ * lists the element is on, their names in its tooltip. Without any, the select stays as it was: one plain list.
+ *
+ * @param  {jQuery} select Select of the widget, without its select2.
+ * @return {void}
+ */
+window.reedcrm.call_list_widget.groupOptions = function(select) {
+    var byRank  = function(a, b) {
+        return (parseInt($(a).attr('data-rank'), 10) || 0) - (parseInt($(b).attr('data-rank'), 10) || 0);
+    };
+    var options = select.find('option').filter(function() {
+        return this.value !== '';
+    }).detach();
+    var inList  = options.filter('[data-in-list="1"]').sort(byRank);
+    // An archived list taken out of the element is no list to add to any more
+    var toAdd   = options.filter('[data-in-list="0"][data-addable="1"]').sort(byRank);
+
+    select.find('optgroup').remove();
+    if (inList.length) {
+        select.append($('<optgroup></optgroup>').attr('label', select.attr('data-group-in-label')).append(inList));
+        if (toAdd.length) {
+            select.append($('<optgroup></optgroup>').attr('label', select.attr('data-group-add-label')).append(toAdd));
+        }
+    } else {
+        select.append(toAdd);
+    }
+
+    var label = inList.length === 0 ? select.attr('data-select-label') : select.attr(inList.length === 1 ? 'data-in-one-label' : 'data-in-many-label').replace('%s', inList.length);
+    var names = inList.map(function() {
+        return $(this).attr('title');
+    }).get().join(', ');
+
+    select.find('option[value=""]').text(label).attr('title', names);
+};
+
+/**
+ * Line of the dropdown: a list of the element is ticked and opens, the first option only says how many lists the
+ * element is on and is left out.
+ *
+ * @param  {Object}             data Option of select2.
+ * @return {jQuery|string|null}      Content of the line, null to hide it.
+ */
+window.reedcrm.call_list_widget.formatOption = function(data) {
+    if (!data.element || data.element.tagName !== 'OPTION') {
+        return data.text;
+    }
+    if (data.id === '') {
+        return null;
+    }
+
+    var option = $(data.element);
+    var select = option.closest('select');
+    var inList = option.attr('data-in-list') === '1';
+    var line   = $('<span class="reedcrm-call-list-option"></span>').toggleClass('is-in-list', inList);
+
+    line.append(inList ? '<i class="fas fa-check reedcrm-call-list-option-mark"></i>' : '<span class="reedcrm-call-list-option-mark"></span>');
+    line.append($('<span class="reedcrm-call-list-option-label"></span>').text(data.text));
+    if (inList) {
+        line.append($('<i class="fas fa-external-link-alt reedcrm-call-list-option-open"></i>').attr('title', select.attr('data-open-label')));
+        if (select.attr('data-can-unlink') === '1' && parseInt(option.attr('data-line-id'), 10) > 0) {
+            // Select2 picks the line on mouseup: the icon keeps it for itself, the line would open the list
+            var unlink = $('<i class="fas fa-unlink reedcrm-call-list-option-unlink"></i>').attr('title', select.attr('data-unlink-label'));
+            unlink.on('mousedown click', function(e) {
+                e.preventDefault();
+                e.stopPropagation();
+            }).on('mouseup', function(e) {
+                e.preventDefault();
+                e.stopPropagation();
+                window.reedcrm.call_list_widget.unlinkList(select, option, unlink);
+            });
+            line.append(unlink);
+        }
+    }
+
+    return line;
+};
+
+/**
+ * Take the element off one of its lists from the dropdown, which opens again on the lists left.
+ *
+ * @param  {jQuery} select Select of the widget.
+ * @param  {jQuery} option Option of the list.
+ * @param  {jQuery} icon   Unlink icon of its line.
+ * @return {void}
+ */
+window.reedcrm.call_list_widget.unlinkList = function(select, option, icon) {
+    var wrapper = select.closest('.reedcrm-add-to-call-list-wrapper');
+    var star    = wrapper.find('.reedcrm-call-list-default-btn');
+    var fd      = new FormData();
+
+    if (icon.hasClass('is-busy')) {
+        return;
+    }
+    icon.addClass('is-busy');
+    fd.append('line_id', option.attr('data-line-id'));
+    fd.append('token', $('input[name="token"]').val() || '');
+
+    fetch(select.attr('data-unlink-url'), { method: 'POST', body: fd })
+        .then(function(r) { return r.json(); })
+        .then(function(res) {
+            if (!res.success) {
+                icon.removeClass('is-busy');
+                $.jnotify(res.error || select.attr('data-unlink-error'), 'error');
+                return;
+            }
+            // The default list of the user puts the star out with it
+            if (star.length && star.attr('data-call-list-id') === option.val()) {
+                window.reedcrm.call_list_widget.setDefaultStar(star, 0);
+            } else {
+                window.reedcrm.call_list_widget.setInList(wrapper, option.val(), false, 0);
+            }
+            select.select2('open');
+            $.jnotify(select.attr('data-unlinked-label'));
+        })
+        .catch(function() {
+            icon.removeClass('is-busy');
+            $.jnotify(select.attr('data-unlink-error'), 'error');
+        });
+};
+
+/**
+ * Text of the select: the count of the lists of the element under a headset, while nothing is chosen.
+ *
+ * @param  {Object}        data Option of select2.
+ * @return {jQuery|string}      Content of the select.
+ */
+window.reedcrm.call_list_widget.formatSelection = function(data) {
+    if (data.id !== '' || !data.element || !$(data.element).attr('title')) {
+        return data.text;
+    }
+
+    return $('<span class="reedcrm-call-list-in-lists"></span>')
+        .attr('title', $(data.element).attr('title'))
+        .append('<i class="fas fa-headset"></i>', document.createTextNode(data.text));
+};
+
+/**
+ * A list chosen in the dropdown, in one click: one of the element opens in a new tab, any other takes the element at
+ * once. The select goes back to its count.
+ */
+window.reedcrm.call_list_widget.onSelectOption = function(e) {
+    var select     = $(this);
+    var option     = $(e.params && e.params.data && e.params.data.element ? e.params.data.element : select.find('option:selected'));
+    var callListId = option.val();
+
+    // Once select2 is done with the choice
+    setTimeout(function() {
+        select.val('').trigger('change.select2');
+    }, 0);
+
+    if (!callListId) {
+        return;
+    }
+
+    if (option.attr('data-in-list') === '1') {
+        window.open(select.attr('data-card-url') + '?id=' + encodeURIComponent(callListId), '_blank');
+        return;
+    }
+
+    window.reedcrm.call_list_widget.addToList(select.closest('.reedcrm-add-to-call-list-wrapper'), callListId);
+};
+
+/**
+ * Move a list in or out of the lists of the element, once the element was added to it or taken off it.
+ *
+ * @param  {jQuery}        wrapper    Widget of the card.
+ * @param  {number|string} callListId Call list.
+ * @param  {boolean}       inList     Whether the element now is on it.
+ * @param  {number}        lineId     Line of the element in the list, 0 when it is off it.
+ * @return {void}
+ */
+window.reedcrm.call_list_widget.setInList = function(wrapper, callListId, inList, lineId) {
+    var select = wrapper.find('.reedcrm-call-list-select');
+    var option = select.find('option[value="' + (parseInt(callListId, 10) || 0) + '"]');
+
+    if (!option.length) {
+        return;
+    }
+
+    option.attr('data-in-list', inList ? '1' : '0').attr('data-line-id', inList ? (lineId || 0) : 0);
+    select.val('');
+    // Select2 keeps the text of the options it read: it is built again on the regrouped ones
+    if (select.hasClass('select2-hidden-accessible')) {
+        select.select2('destroy');
+        window.reedcrm.call_list_widget.buildSelect2(select);
+    } else {
+        window.reedcrm.call_list_widget.groupOptions(select);
+    }
+};
+
+window.reedcrm.call_list_widget.event = function() {
+    $(document).off('select2:select', '.reedcrm-call-list-select', window.reedcrm.call_list_widget.onSelectOption)
+               .on('select2:select', '.reedcrm-call-list-select', window.reedcrm.call_list_widget.onSelectOption);
+    $(document).off('click', '.reedcrm-call-list-default-btn', window.reedcrm.call_list_widget.handleAddDefault)
+               .on('click', '.reedcrm-call-list-default-btn', window.reedcrm.call_list_widget.handleAddDefault);
 };
 
 /**
@@ -1622,16 +1855,25 @@ window.reedcrm.call_list_widget.showPhonePrompt = function(wrapper, ajaxUrl, cal
     });
 };
 
-window.reedcrm.call_list_widget.handleAdd = function() {
-    if ($(this).prop('disabled')) return;
+/**
+ * Add the element to the list chosen in the dropdown.
+ *
+ * @param  {jQuery}        wrapper    Widget of the card.
+ * @param  {number|string} callListId Call list chosen.
+ * @return {void}
+ */
+window.reedcrm.call_list_widget.addToList = function(wrapper, callListId) {
+    window.reedcrm.call_list_widget.submitAdd(wrapper, wrapper.data('ajax-url'), callListId, '', function(res) {
+        var star   = wrapper.find('.reedcrm-call-list-default-btn');
+        var lineId = res && res.line_id ? res.line_id : 0;
 
-    var wrapper    = $(this).closest('.reedcrm-add-to-call-list-wrapper');
-    var ajaxUrl    = wrapper.data('ajax-url');
-    var callListId = wrapper.find('.reedcrm-call-list-select').val();
-
-    if (!callListId) return;
-
-    window.reedcrm.call_list_widget.submitAdd(wrapper, ajaxUrl, callListId, '');
+        // The default list chosen in the select lights the star, which moves the list among those of the element
+        if (parseInt(star.attr('data-call-list-id'), 10) === parseInt(callListId, 10)) {
+            window.reedcrm.call_list_widget.setDefaultStar(star, lineId);
+        } else {
+            window.reedcrm.call_list_widget.setInList(wrapper, callListId, true, lineId);
+        }
+    });
 };
 
 /**
@@ -1693,7 +1935,8 @@ window.reedcrm.call_list_widget.removeDefault = function(star, lineId) {
 };
 
 /**
- * Light the star (element in the list, with the id of its line) or put it out (line id 0), its tooltip with it.
+ * Light the star (element in the list, with the id of its line) or put it out (line id 0), its tooltip with it, and
+ * move the default list in or out of the lists of the element in the select.
  *
  * @param  {jQuery} star   Star of the widget.
  * @param  {number} lineId Line of the element in the default call list, 0 when it is not in it.
@@ -1703,4 +1946,6 @@ window.reedcrm.call_list_widget.setDefaultStar = function(star, lineId) {
     star.toggleClass('is-active', lineId > 0)
         .attr('data-line-id', lineId)
         .attr('title', star.data(lineId > 0 ? 'remove-label' : 'add-label') || star.attr('title'));
+
+    window.reedcrm.call_list_widget.setInList(star.closest('.reedcrm-add-to-call-list-wrapper'), star.attr('data-call-list-id'), lineId > 0, lineId);
 };

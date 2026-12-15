@@ -865,7 +865,7 @@ body.reedcrm-banner-card {
             display: none !important;
         }
 
-        // Call list: one soft button, the star then the list; save shows up once a list is chosen
+        // Call list: one soft button, the star then the list; a list chosen takes the project at once
         .reedcrm-add-to-call-list-wrapper {
             gap: 0;
             margin: 0 10px 0 0;
@@ -906,6 +906,11 @@ body.reedcrm-banner-card {
                 border-radius: 0 6px 6px 0;
             }
 
+            // Without the star (a reader, who may only open the lists of the project): rounded on both ends
+            &.reedcrm-call-list-widget-readonly .select2-container .select2-selection--single {
+                border-radius: 6px;
+            }
+
             .select2-selection__rendered {
                 padding-left: 4px;
                 font-size: 12.5px;
@@ -916,17 +921,6 @@ body.reedcrm-banner-card {
 
             .select2-selection__arrow {
                 height: 30px;
-            }
-
-            .reedcrm-call-list-add-btn {
-                height: 30px;
-                margin-left: 6px;
-                border: 0;
-                border-radius: 6px;
-
-                &:disabled {
-                    display: none;
-                }
             }
         }
 
