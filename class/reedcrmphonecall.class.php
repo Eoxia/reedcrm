@@ -1,0 +1,464 @@
+<?php
+/* Copyright (C) 2026 EVARISK <technique@evarisk.com>
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with this program.  If not, see <https://www.gnu.org/licenses/>.
+ */
+
+/**
+ * \file    class/reedcrmphonecall.class.php
+ * \ingroup reedcrm
+ * \brief   Class file for manage ReedcrmPhoneCall
+ */
+
+/**
+ * Class for ReedcrmPhoneCall
+ *
+ * Records the calls notified by Keyyo: one row per call and per telephone line, dated when it rings (SETUP), when
+ * somebody picks up (CONNECT) and when it ends (RELEASE). The dashboards read these rows, the agenda events feeding
+ * the incoming call popup stay apart: they belong to a user, a call belongs to a line.
+ */
+class ReedcrmPhoneCall
+{
+    /**
+     * @var string Direction of a call received by the line
+     */
+    public const DIRECTION_IN = 'in';
+
+    /**
+     * @var string Direction of a call made from the line
+     */
+    public const DIRECTION_OUT = 'out';
+
+    /**
+     * @var array<string,string> Column dated by each call state
+     */
+    public const STATE_COLUMNS = ['SETUP' => 'date_start', 'CONNECT' => 'date_connect', 'RELEASE' => 'date_end'];
+
+    /**
+     * @var string[] Fields read in a notification, the ones of the URL given to Keyyo
+     */
+    public const NOTIFICATION_FIELDS = ['account', 'caller', 'callee', 'callref', 'type', 'dref', 'drefreplace', 'session', 'redirecting'];
+
+    /**
+     * @var int Seconds within which a forwarded call still belongs to the call that rang the forwarding line
+     */
+    public const FORWARD_DELAY = 600;
+
+    /**
+     * @var int Number of last digits comparing a number typed by hand with a number sent by Keyyo
+     */
+    public const MATCH_DIGITS = 9;
+
+    /**
+     * @var DoliDB Database handler
+     */
+    public DoliDB $db;
+
+    /**
+     * @var string Last error
+     */
+    public string $error = '';
+
+    /**
+     * Constructor
+     *
+     * @param DoliDB $db Database handler
+     */
+    public function __construct(DoliDB $db)
+    {
+        $this->db = $db;
+    }
+
+    /**
+     * Get a phone number in international format, digits only, so the same number always compares equal
+     *
+     * @param  string $number   Number as sent by Keyyo or typed by hand
+     * @param  string $dialCode International dialing code a national number belongs to
+     * @return string           33467000000, the short number as is, empty for a hidden number
+     */
+    public static function normalizeNumber(string $number, string $dialCode = '33'): string
+    {
+        // The national prefix of +33 (0)4 67 is not dialed from abroad
+        $number = preg_replace('/\(0\)/', '', $number);
+        $digits = (string) preg_replace('/\D/', '', $number);
+
+        if (strpos($digits, '00') === 0) {
+            return substr($digits, 2);
+        }
+        if (strlen($digits) == 10 && $digits[0] == '0') {
+            return $dialCode . substr($digits, 1);
+        }
+
+        return $digits;
+    }
+
+    /**
+     * Record a notification of Keyyo
+     *
+     * @param  array<string,string> $notification Values of NOTIFICATION_FIELDS, missing ones allowed
+     * @param  int                  $date         Timestamp the notification was received at, Keyyo sends none
+     * @return int                                Row id of the call, 0 when the notification holds no call to record, < 0 on error
+     */
+    public function recordNotification(array $notification, int $date): int
+    {
+        global $conf;
+
+        $fields = [];
+        foreach (self::NOTIFICATION_FIELDS as $field) {
+            $value = trim((string) ($notification[$field] ?? ''));
+            // A keyword Keyyo does not know comes back as is: kept, it would gather every call under one reference
+            $fields[$field] = preg_match('/^_[A-Z_]+_$/', $value) ? '' : dol_substr(dol_string_nohtmltag($value), 0, 64);
+        }
+
+        $state  = dol_strtoupper($fields['type']);
+        $line   = substr(self::normalizeNumber($fields['account']), 0, 32);
+        $caller = substr(self::normalizeNumber($fields['caller']), 0, 32);
+        $callee = substr(self::normalizeNumber($fields['callee']), 0, 32);
+
+        // Without the line and the reference of the call, its states cannot be put together
+        if ($line === '' || $fields['callref'] === '' || !isset(self::STATE_COLUMNS[$state])) {
+            return 0;
+        }
+
+        $callId = $this->fetchCallId($line, $fields['callref']);
+        if ($callId == 0) {
+            $direction   = $caller === $line ? self::DIRECTION_OUT : self::DIRECTION_IN;
+            $otherNumber = $direction == self::DIRECTION_OUT ? $callee : $caller;
+            $forwarded   = substr(self::normalizeNumber($fields['redirecting']), 0, 32);
+
+            if ($this->createLine($line, $date) < 0) {
+                return -1;
+            }
+
+            $thirdParty = $this->findThirdParty($otherNumber);
+
+            $sql  = 'INSERT INTO ' . MAIN_DB_PREFIX . 'reedcrm_phone_call';
+            $sql .= ' (entity, call_ref, group_ref, dialog_ref, line_number, direction, other_number, forwarded_from, fk_soc, fk_contact, date_start)';
+            $sql .= ' VALUES (' . ((int) $conf->entity);
+            $sql .= ", '" . $this->db->escape($fields['callref']) . "'";
+            $sql .= ", '" . $this->db->escape($this->getGroupRef($fields, $otherNumber, $forwarded, $date)) . "'";
+            $sql .= ", '" . $this->db->escape($fields['dref']) . "'";
+            $sql .= ", '" . $this->db->escape($line) . "'";
+            $sql .= ", '" . $this->db->escape($direction) . "'";
+            $sql .= ", '" . $this->db->escape($otherNumber) . "'";
+            $sql .= ", '" . $this->db->escape($forwarded) . "'";
+            $sql .= ', ' . ($thirdParty['fk_soc'] > 0 ? $thirdParty['fk_soc'] : 'NULL');
+            $sql .= ', ' . ($thirdParty['fk_contact'] > 0 ? $thirdParty['fk_contact'] : 'NULL');
+            $sql .= ", '" . $this->db->idate($date) . "')";
+
+            if ($this->db->query($sql)) {
+                $callId = (int) $this->db->last_insert_id(MAIN_DB_PREFIX . 'reedcrm_phone_call');
+            } elseif ($this->db->lasterrno() == 'DB_ERROR_RECORD_ALREADY_EXISTS') {
+                // Another state of the same call was recorded in between
+                $callId = $this->fetchCallId($line, $fields['callref']);
+            }
+        }
+
+        if ($callId <= 0) {
+            $this->error = $this->db->lasterror();
+            dol_syslog(__METHOD__ . ' ' . $this->error, LOG_ERR);
+            return -1;
+        }
+
+        // The start is dated by the insert; a state notified twice keeps its first date
+        if ($state != 'SETUP') {
+            $column = self::STATE_COLUMNS[$state];
+
+            $sql  = 'UPDATE ' . MAIN_DB_PREFIX . 'reedcrm_phone_call';
+            $sql .= ' SET ' . $column . " = '" . $this->db->idate($date) . "'";
+            $sql .= ' WHERE rowid = ' . $callId . ' AND ' . $column . ' IS NULL';
+
+            if (!$this->db->query($sql)) {
+                $this->error = $this->db->lasterror();
+                dol_syslog(__METHOD__ . ' ' . $this->error, LOG_ERR);
+                return -1;
+            }
+        }
+
+        return $callId;
+    }
+
+    /**
+     * Get the row of a call on a line
+     *
+     * @param  string $line    Number of the line
+     * @param  string $callRef Reference of the call
+     * @return int             Row id, 0 when the call is not recorded yet, < 0 on error
+     */
+    protected function fetchCallId(string $line, string $callRef): int
+    {
+        global $conf;
+
+        $sql  = 'SELECT rowid FROM ' . MAIN_DB_PREFIX . 'reedcrm_phone_call';
+        $sql .= ' WHERE entity = ' . ((int) $conf->entity);
+        $sql .= " AND line_number = '" . $this->db->escape($line) . "'";
+        $sql .= " AND call_ref = '" . $this->db->escape($callRef) . "'";
+
+        return $this->fetchInt($sql);
+    }
+
+    /**
+     * Get the reference shared by every row of the same conversation
+     *
+     * A call to a group rings several lines, a forwarded or transferred call goes from one line to another: these rows
+     * are one call for the person who called.
+     *
+     * @param  array<string,string> $fields      Cleaned fields of the notification
+     * @param  string               $otherNumber Number of the correspondent
+     * @param  string               $forwarded   Number of the line the call was forwarded from
+     * @param  int                  $date        Timestamp of the notification
+     * @return string                            Reference of the group
+     */
+    protected function getGroupRef(array $fields, string $otherNumber, string $forwarded, int $date): string
+    {
+        global $conf;
+
+        if ($fields['session'] !== '') {
+            return $fields['session'];
+        }
+
+        $where = '';
+        if ($fields['drefreplace'] !== '') {
+            $where = " AND dialog_ref = '" . $this->db->escape($fields['drefreplace']) . "'";
+        } elseif ($forwarded !== '' && $otherNumber !== '') {
+            $where  = " AND line_number = '" . $this->db->escape($forwarded) . "'";
+            $where .= " AND other_number = '" . $this->db->escape($otherNumber) . "'";
+            $where .= " AND date_start >= '" . $this->db->idate($date - self::FORWARD_DELAY) . "'";
+        }
+
+        if ($where !== '') {
+            $sql  = 'SELECT group_ref FROM ' . MAIN_DB_PREFIX . 'reedcrm_phone_call';
+            $sql .= ' WHERE entity = ' . ((int) $conf->entity) . $where;
+            $sql .= ' ORDER BY rowid DESC' . $this->db->plimit(1);
+
+            $resql = $this->db->query($sql);
+            $obj   = $resql ? $this->db->fetch_object($resql) : null;
+            if ($obj) {
+                return $obj->group_ref;
+            }
+        }
+
+        return $fields['callref'];
+    }
+
+    /**
+     * Create a line at its first notification
+     *
+     * @param  string $line Number of the line
+     * @param  int    $date Timestamp of the notification
+     * @return int          1 if OK, < 0 on error
+     */
+    protected function createLine(string $line, int $date): int
+    {
+        global $conf;
+
+        $sql  = 'SELECT rowid FROM ' . MAIN_DB_PREFIX . 'reedcrm_phone_line';
+        $sql .= ' WHERE entity = ' . ((int) $conf->entity) . " AND line_number = '" . $this->db->escape($line) . "'";
+
+        $lineId = $this->fetchInt($sql);
+        if ($lineId != 0) {
+            return $lineId > 0 ? 1 : -1;
+        }
+
+        $sql  = 'INSERT INTO ' . MAIN_DB_PREFIX . 'reedcrm_phone_line (entity, line_number, date_creation)';
+        $sql .= ' VALUES (' . ((int) $conf->entity) . ", '" . $this->db->escape($line) . "', '" . $this->db->idate($date) . "')";
+
+        if (!$this->db->query($sql) && $this->db->lasterrno() != 'DB_ERROR_RECORD_ALREADY_EXISTS') {
+            $this->error = $this->db->lasterror();
+            dol_syslog(__METHOD__ . ' ' . $this->error, LOG_ERR);
+            return -1;
+        }
+
+        return 1;
+    }
+
+    /**
+     * Find the third party and the contact a number belongs to
+     *
+     * A number shared by several third parties is given to none of them: a wrong name is worse than a bare number.
+     *
+     * @param  string                              $number Number in international format
+     * @return array{fk_soc: int, fk_contact: int}         Ids, 0 when unknown or ambiguous
+     */
+    public function findThirdParty(string $number): array
+    {
+        $result = ['fk_soc' => 0, 'fk_contact' => 0];
+        if (strlen($number) < self::MATCH_DIGITS) {
+            return $result;
+        }
+
+        $socIds     = [];
+        $contactIds = [];
+
+        $sql  = 'SELECT sp.rowid, sp.fk_soc FROM ' . MAIN_DB_PREFIX . 'socpeople AS sp';
+        $sql .= ' WHERE sp.entity IN (' . getEntity('contact') . ') AND sp.statut = 1';
+        $sql .= ' AND ' . $this->getNumberMatchSql(['sp.phone', 'sp.phone_perso', 'sp.phone_mobile'], $number);
+
+        $resql = $this->db->query($sql);
+        while ($resql && ($obj = $this->db->fetch_object($resql))) {
+            $contactIds[] = (int) $obj->rowid;
+            if ($obj->fk_soc > 0) {
+                $socIds[(int) $obj->fk_soc] = (int) $obj->fk_soc;
+            }
+        }
+
+        $sql  = 'SELECT s.rowid FROM ' . MAIN_DB_PREFIX . 'societe AS s';
+        $sql .= ' WHERE s.entity IN (' . getEntity('societe') . ') AND s.status = 1';
+        $sql .= ' AND ' . $this->getNumberMatchSql(['s.phone', 's.phone_mobile'], $number);
+
+        $resql = $this->db->query($sql);
+        while ($resql && ($obj = $this->db->fetch_object($resql))) {
+            $socIds[(int) $obj->rowid] = (int) $obj->rowid;
+        }
+
+        if (count($socIds) == 1) {
+            $result['fk_soc'] = (int) reset($socIds);
+        }
+        if (count($contactIds) == 1 && count($socIds) <= 1) {
+            $result['fk_contact'] = $contactIds[0];
+        }
+
+        return $result;
+    }
+
+    /**
+     * Get the SQL condition matching a number against columns typed by hand: 04 67 00 00 00, 04.67.00.00.00, +33467000000
+     *
+     * @param  string[] $columns Columns to search
+     * @param  string   $number  Number in international format
+     * @return string            SQL condition, in brackets
+     */
+    protected function getNumberMatchSql(array $columns, string $number): string
+    {
+        $tail       = substr($number, -self::MATCH_DIGITS);
+        $conditions = [];
+        foreach ($columns as $column) {
+            $expression = $column;
+            foreach ([' ', '.', '-', '/', '(', ')'] as $separator) {
+                $expression = 'REPLACE(' . $expression . ", '" . $separator . "', '')";
+            }
+            $conditions[] = $expression . " LIKE '%" . $this->db->escape($tail) . "'";
+        }
+
+        return '(' . implode(' OR ', $conditions) . ')';
+    }
+
+    /**
+     * Get the telephone lines, with their last call
+     *
+     * @return stdClass[] Lines keyed by number: id, number, label, service, ring_group, active, last_call
+     */
+    public function getLines(): array
+    {
+        global $conf;
+
+        $sql  = 'SELECT l.rowid, l.line_number, l.label, l.service, l.ring_group, l.active, MAX(c.date_start) AS last_call';
+        $sql .= ' FROM ' . MAIN_DB_PREFIX . 'reedcrm_phone_line AS l';
+        $sql .= ' LEFT JOIN ' . MAIN_DB_PREFIX . 'reedcrm_phone_call AS c ON c.entity = l.entity AND c.line_number = l.line_number';
+        $sql .= ' WHERE l.entity = ' . ((int) $conf->entity);
+        $sql .= ' GROUP BY l.rowid, l.line_number, l.label, l.service, l.ring_group, l.active';
+        $sql .= ' ORDER BY l.service, l.label, l.line_number';
+
+        $resql = $this->db->query($sql);
+        if (!$resql) {
+            dol_syslog(__METHOD__ . ' ' . $this->db->lasterror(), LOG_ERR);
+            return [];
+        }
+
+        $lines = [];
+        while ($obj = $this->db->fetch_object($resql)) {
+            $lines[$obj->line_number] = (object) [
+                'id'         => (int) $obj->rowid,
+                'number'     => (string) $obj->line_number,
+                'label'      => (string) $obj->label,
+                'service'    => (string) $obj->service,
+                'ring_group' => (int) $obj->ring_group,
+                'active'     => (int) $obj->active,
+                'last_call'  => (int) $this->db->jdate($obj->last_call)
+            ];
+        }
+        $this->db->free($resql);
+
+        return $lines;
+    }
+
+    /**
+     * Get the date of the first call ever recorded, the one the statistics start at
+     *
+     * @return int Timestamp, 0 before any call
+     */
+    public function getFirstCallDate(): int
+    {
+        global $conf;
+
+        $sql  = 'SELECT MIN(date_start) AS first_call FROM ' . MAIN_DB_PREFIX . 'reedcrm_phone_call';
+        $sql .= ' WHERE entity = ' . ((int) $conf->entity);
+
+        $resql = $this->db->query($sql);
+        $obj   = $resql ? $this->db->fetch_object($resql) : null;
+
+        return $obj && $obj->first_call ? (int) $this->db->jdate($obj->first_call) : 0;
+    }
+
+    /**
+     * Update the settings of a line
+     *
+     * @param  int    $lineId    Row id of the line
+     * @param  string $label     Label
+     * @param  string $service   Service the line belongs to
+     * @param  bool   $ringGroup True for the number of a call group
+     * @param  bool   $active    True when the calls of the line feed the statistics
+     * @return int               1 if OK, < 0 on error
+     */
+    public function updateLine(int $lineId, string $label, string $service, bool $ringGroup, bool $active): int
+    {
+        global $conf;
+
+        $sql  = 'UPDATE ' . MAIN_DB_PREFIX . 'reedcrm_phone_line SET';
+        $sql .= " label = '" . $this->db->escape(dol_substr(trim($label), 0, 128)) . "'";
+        $sql .= ", service = '" . $this->db->escape(dol_substr(trim($service), 0, 128)) . "'";
+        $sql .= ', ring_group = ' . ($ringGroup ? 1 : 0);
+        $sql .= ', active = ' . ($active ? 1 : 0);
+        $sql .= ' WHERE rowid = ' . $lineId . ' AND entity = ' . ((int) $conf->entity);
+
+        if (!$this->db->query($sql)) {
+            $this->error = $this->db->lasterror();
+            dol_syslog(__METHOD__ . ' ' . $this->error, LOG_ERR);
+            return -1;
+        }
+
+        return 1;
+    }
+
+    /**
+     * Get the first column of the first row of a query as an integer
+     *
+     * @param  string $sql SQL query
+     * @return int         Value, 0 without any row, < 0 on error
+     */
+    protected function fetchInt(string $sql): int
+    {
+        $resql = $this->db->query($sql);
+        if (!$resql) {
+            $this->error = $this->db->lasterror();
+            dol_syslog(__METHOD__ . ' ' . $this->error, LOG_ERR);
+            return -1;
+        }
+
+        $row = $this->db->fetch_row($resql);
+        $this->db->free($resql);
+
+        return $row ? (int) $row[0] : 0;
+    }
+}

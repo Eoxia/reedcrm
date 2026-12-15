@@ -128,3 +128,25 @@ body.reedcrm-steering-dashboard .wpeo-infobox .body__row {
   justify-content: center;
   margin-top: 2px;
 }
+
+// Busy hours of the telephony dashboard: one hue, the darker the more calls
+$steering-heat: (
+  1: (#d5efea, #14393a),
+  2: (#a3dbd1, #14393a),
+  3: (#63bfb0, #0b2b2b),
+  4: (#1b8575, #fff),
+  5: (#0b5449, #fff)
+);
+
+.dashboard table.noborder td.reedcrm-heat {
+  border-left: 2px solid transparent;
+  background-clip: padding-box;
+  font-variant-numeric: tabular-nums;
+
+  @each $level, $colors in $steering-heat {
+    &.reedcrm-heat--#{$level} {
+      background-color: nth($colors, 1);
+      color: nth($colors, 2);
+    }
+  }
+}

@@ -36,6 +36,7 @@ global $db, $langs, $user, $conf;
 require_once DOL_DOCUMENT_ROOT . '/core/lib/admin.lib.php';
 require_once __DIR__ . '/../lib/reedcrm_function.lib.php';
 require_once __DIR__ . '/../lib/reedcrm.lib.php';
+require_once __DIR__ . '/../class/reedcrmphonecall.class.php';
 
 // Translations
 $langs->loadLangs(array("admin", "reedcrm@reedcrm"));
@@ -48,6 +49,10 @@ if (!$user->admin) {
 // Parameters
 $action = GETPOST('action', 'alpha');
 $backtopage = GETPOST('backtopage', 'alpha');
+
+// Initialize technical objects
+$form      = new Form($db);
+$phoneCall = new ReedcrmPhoneCall($db);
 
 /*
  * Actions
@@ -71,6 +76,31 @@ if ($action == 'updateconfig') {
     dolibarr_set_const($db, 'REEDCRM_KEYYO_EXPECTED_TOKEN', $keyyo_token, 'chaine', 0, '', $conf->entity);
 
     setEventMessages($langs->trans("SetupSaved"), null, 'mesgs');
+}
+
+if ($action == 'update_lines') {
+    // The lines come as lines[<row id>][<field>], an unchecked box is not posted
+    $postedLines = GETPOST('lines', 'array');
+    $error       = 0;
+    foreach ($phoneCall->getLines() as $line) {
+        $postedLine = $postedLines[$line->id] ?? null;
+        if (!is_array($postedLine)) {
+            continue;
+        }
+        $label   = dol_string_nohtmltag((string) ($postedLine['label'] ?? ''));
+        $service = dol_string_nohtmltag((string) ($postedLine['service'] ?? ''));
+        if ($phoneCall->updateLine($line->id, $label, $service, !empty($postedLine['ring_group']), !empty($postedLine['active'])) < 0) {
+            $error++;
+        }
+    }
+
+    if ($error > 0) {
+        setEventMessages($phoneCall->error, null, 'errors');
+    } else {
+        setEventMessages($langs->trans('SetupSaved'), null, 'mesgs');
+    }
+    header('Location: ' . $_SERVER['PHP_SELF']);
+    exit;
 }
 
 /*
@@ -161,12 +191,13 @@ print '</tr>';
 print '<tr class="oddeven">';
 print '<td><strong>' . $langs->trans('WebhookURL') . '</strong></td>';
 // URL to paste in the Keyyo Manager: Keyyo replaces the _KEYWORDS_ on each notification
-print '<td>' . dol_buildpath('/reedcrm/webhook/keyyo_webhook.php', 2) . '?';
+$webhookUrl = dol_buildpath('/reedcrm/webhook/keyyo_webhook.php', 2) . '?';
 if (getDolGlobalString('REEDCRM_KEYYO_EXPECTED_TOKEN')) {
-    print 'token=' . getDolGlobalString('REEDCRM_KEYYO_EXPECTED_TOKEN') . '&';
+    $webhookUrl .= 'token=' . urlencode(getDolGlobalString('REEDCRM_KEYYO_EXPECTED_TOKEN')) . '&';
 }
-print 'caller=_CALLER_&callee=_CALLEE_&type=_N_TYPE_';
-print '</td></tr>';
+$webhookUrl .= 'account=_ACCOUNT_&caller=_CALLER_&callee=_CALLEE_&callref=_CALLREF_&type=_N_TYPE_';
+$webhookUrl .= '&dref=_DREF_&drefreplace=_DREF_REPLACE_&session=_SESSION_ID_&redirecting=_REDIRECTING_NUMBER_';
+print '<td class="wordbreak">' . showValueWithClipboardCPButton($webhookUrl, 0) . '</td></tr>';
 
 print '<tr class="oddeven">';
 print '<td><strong>' . $langs->trans('Method') . '</strong></td>';
@@ -174,9 +205,60 @@ print '<td>POST ou GET</td></tr>';
 
 print '<tr class="oddeven">';
 print '<td><strong>' . $langs->trans('Parameters') . '</strong></td>';
-print '<td>caller (numéro appelant), callee (numéro appelé), type (état de l\'appel : seul SETUP crée un événement)</td></tr>';
+print '<td>' . $langs->trans('KeyyoWebhookParametersHelp') . '</td></tr>';
 
 print '</table>';
+
+// Telephone lines, created by their first notification
+print '<br>';
+print load_fiche_titre($langs->trans('TelephonyLines'), '', 'fontawesome_fa-phone_fas_#63ACC9');
+print '<div class="opacitymedium marginbottomonly">' . $langs->trans('TelephonyLinesHelp') . '</div>';
+
+$phoneLines = $phoneCall->getLines();
+if (empty($phoneLines)) {
+    print '<div class="info">' . $langs->trans('TelephonyNoLineYet') . '</div>';
+} else {
+    print '<form method="POST" action="' . $_SERVER['PHP_SELF'] . '">';
+    print '<input type="hidden" name="token" value="' . newToken() . '">';
+    print '<input type="hidden" name="action" value="update_lines">';
+
+    print '<datalist id="telephony-services">';
+    foreach (array_unique(array_filter(array_column($phoneLines, 'service'))) as $service) {
+        print '<option value="' . dol_escape_htmltag($service) . '"></option>';
+    }
+    print '</datalist>';
+
+    print '<div class="div-table-responsive-no-min">';
+    print '<table class="noborder centpercent">';
+    print '<tr class="liste_titre">';
+    print '<td>' . $langs->trans('TelephonyNumber') . '</td>';
+    print '<td>' . $langs->trans('Label') . '</td>';
+    print '<td>' . $langs->trans('TelephonyService') . '</td>';
+    print '<td class="center">' . $form->textwithpicto($langs->trans('TelephonyRingGroup'), $langs->trans('TelephonyRingGroupHelp')) . '</td>';
+    print '<td class="center">' . $form->textwithpicto($langs->trans('TelephonyLineCounted'), $langs->trans('TelephonyLineCountedHelp')) . '</td>';
+    print '<td class="center">' . $langs->trans('TelephonyLastCall') . '</td>';
+    print '</tr>';
+
+    foreach ($phoneLines as $line) {
+        $fieldName = 'lines[' . $line->id . ']';
+
+        print '<tr class="oddeven">';
+        print '<td class="nowraponall">+' . dol_escape_htmltag($line->number) . '</td>';
+        // The label is always posted, it tells the lines of the form from the ones created since it was displayed
+        print '<td><input type="text" class="minwidth200" maxlength="128" name="' . $fieldName . '[label]" value="' . dol_escape_htmltag($line->label) . '"></td>';
+        print '<td><input type="text" class="minwidth150" maxlength="128" list="telephony-services" name="' . $fieldName . '[service]" value="' . dol_escape_htmltag($line->service) . '"></td>';
+        print '<td class="center"><input type="checkbox" name="' . $fieldName . '[ring_group]" value="1"' . ($line->ring_group ? ' checked' : '') . '></td>';
+        print '<td class="center"><input type="checkbox" name="' . $fieldName . '[active]" value="1"' . ($line->active ? ' checked' : '') . '></td>';
+        print '<td class="center">' . ($line->last_call > 0 ? dol_print_date($line->last_call, 'dayhour', 'tzuserrel') : '-') . '</td>';
+        print '</tr>';
+    }
+
+    print '</table>';
+    print '</div>';
+
+    print '<div class="center"><input type="submit" class="button button-save" value="' . $langs->trans('Save') . '"></div>';
+    print '</form>';
+}
 
 // End of page
 llxFooter();

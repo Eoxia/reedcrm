@@ -11,8 +11,7 @@ if (file_exists(__DIR__ . '/../saturne/saturne.main.inc.php')) {
 global $conf, $db;
 
 require_once __DIR__ . '/../lib/reedcrm_function.lib.php';
-
-date_default_timezone_set('Europe/Paris');
+require_once __DIR__ . '/../class/reedcrmphonecall.class.php';
 
 function log_to_file($msg) {
     global $conf;
@@ -22,7 +21,9 @@ function log_to_file($msg) {
     } else {
         $reedcrmEntityDir = DOL_DATA_ROOT . '/reedcrm/' . $conf->entity;
     }
-    $line = '['.date('Y-m-d H:i:s').'] '.$msg.PHP_EOL;
+    // Only the log is in Paris time: the dates stored in database follow the time zone of the server, as everywhere else
+    $date = new DateTime('now', new DateTimeZone('Europe/Paris'));
+    $line = '['.$date->format('Y-m-d H:i:s').'] '.$msg.PHP_EOL;
     file_put_contents($reedcrmEntityDir .'/keyyo_webhook.log', $line, FILE_APPEND);
 }
 
@@ -79,6 +80,18 @@ if (json_last_error() === JSON_ERROR_NONE) {
     } else {
         log_to_file('No JSON / No POST fields');
     }
+}
+
+// Statistiques de téléphonie : chaque état de l'appel est enregistré, sur la ligne qui le notifie
+$notification = [];
+foreach (ReedcrmPhoneCall::NOTIFICATION_FIELDS as $field) {
+    $value = $data[$field] ?? $_POST[$field] ?? $_GET[$field] ?? '';
+    $notification[$field] = is_scalar($value) ? (string) $value : '';
+}
+$phoneCall   = new ReedcrmPhoneCall($db);
+$phoneCallId = $phoneCall->recordNotification($notification, dol_now());
+if ($phoneCallId < 0) {
+    log_to_file('Error recording the call: ' . $phoneCall->error);
 }
 
 // Keyyo notifie chaque appel à chaque changement d'état (SETUP, CONNECT puis RELEASE) :
