@@ -843,12 +843,25 @@ function reedcrm_call_list_short_label(string $label): string
 /**
  * Load, for a whole page of listed opportunities, the call lists each of them is on.
  *
- * One query for the page instead of one per row, like the tags. Only the lists the user may see
- * are kept (all of them, their subordinates' ones or their own, by right).
+ * One query for the page instead of one per row, like the tags.
  *
- * @return array Call lists by project id: [projectId => [['id', 'line_id', 'label', 'status'], ...]]
+ * @return array Call lists by project id: [projectId => [['id', 'line_id', 'label', 'title', 'status'], ...]]
  */
 function reedcrm_load_list_call_lists(): array
+{
+    return reedcrm_fetch_element_call_lists('project', reedcrm_load_list_page_ids());
+}
+
+/**
+ * Call lists some elements are on: a page of the opportunity list, or the object of a card.
+ *
+ * Only the lists the user may see are kept (all of them, their subordinates' ones or their own, by right).
+ *
+ * @param  string $elementType Type of the elements on the call list lines (project, propal, facture)
+ * @param  int[]  $elementIds  IDs of the elements
+ * @return array               Call lists by element id: [elementId => [['id', 'line_id', 'label', 'title', 'status'], ...]]
+ */
+function reedcrm_fetch_element_call_lists(string $elementType, array $elementIds): array
 {
     global $db, $user;
 
@@ -856,20 +869,20 @@ function reedcrm_load_list_call_lists(): array
     dol_include_once('/reedcrm/class/calllistline.class.php');
     dol_include_once('/reedcrm/lib/reedcrm_call_list.lib.php');
 
-    $objectIds = reedcrm_load_list_page_ids();
-    if (empty($objectIds)) {
+    $elementIds = array_filter(array_map('intval', $elementIds));
+    if (empty($elementType) || empty($elementIds)) {
         return [];
     }
 
     $sql   = 'SELECT line.rowid AS line_id, line.element_id, cl.rowid, cl.label, cl.status, cl.fk_user_assign';
     $sql  .= ' FROM ' . MAIN_DB_PREFIX . 'reedcrm_call_list_line AS line';
     $sql  .= ' INNER JOIN ' . MAIN_DB_PREFIX . 'reedcrm_call_list AS cl ON cl.rowid = line.fk_call_list';
-    $sql  .= " WHERE line.element_type = 'project'";
-    $sql  .= ' AND line.element_id IN (' . implode(',', $objectIds) . ')';
+    $sql  .= " WHERE line.element_type = '" . $db->escape($elementType) . "'";
+    $sql  .= ' AND line.element_id IN (' . implode(',', $elementIds) . ')';
     // An unlinked line stays in the table with the deleted status
     $sql  .= ' AND line.status != ' . CallListLine::STATUS_DELETED;
     $sql  .= ' AND cl.entity IN (' . getEntity('call_list') . ')';
-    $sql  .= ' ORDER BY cl.position ASC, cl.label ASC';
+    $sql  .= ' ORDER BY cl.position ASC, cl.label ASC, line.rowid ASC';
     $resql = $db->query($sql);
     if (!$resql) {
         return [];
@@ -879,14 +892,15 @@ function reedcrm_load_list_call_lists(): array
     $callLists = [];
     while ($obj = $db->fetch_object($resql)) {
         $callList->fk_user_assign = (int) $obj->fk_user_assign;
-        if (!reedcrm_call_list_user_can_read($user, $callList)) {
+        // Once per list: an element may have been put twice on the same list, its first line is kept
+        if (isset($callLists[(int) $obj->element_id][(int) $obj->rowid]) || !reedcrm_call_list_user_can_read($user, $callList)) {
             continue;
         }
-        $callLists[(int) $obj->element_id][] = ['id' => (int) $obj->rowid, 'line_id' => (int) $obj->line_id, 'label' => reedcrm_call_list_short_label($obj->label), 'title' => $obj->label, 'status' => (int) $obj->status];
+        $callLists[(int) $obj->element_id][(int) $obj->rowid] = ['id' => (int) $obj->rowid, 'line_id' => (int) $obj->line_id, 'label' => reedcrm_call_list_short_label($obj->label), 'title' => $obj->label, 'status' => (int) $obj->status];
     }
     $db->free($resql);
 
-    return $callLists;
+    return array_map('array_values', $callLists);
 }
 
 /**

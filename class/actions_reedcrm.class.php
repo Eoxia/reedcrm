@@ -3997,28 +3997,38 @@ class ActionsReedcrm
     /**
      * Renders the "Add to call list" widget HTML for a card banner.
      *
+     * Its select also tells the call lists the element already is on: "On 2 lists" in place of "Select a call list",
+     * and those lists first in its dropdown, ticked, a click opening them (call_list_widget.groupOptions()); a click on
+     * another list adds the element to it. Whoever may see these lists gets the select, the star and the lists to add
+     * to need the write right.
+     *
      * @param  string $elementType  'project', 'propal', or 'facture'
      * @param  int    $elementId    ID of the element
-     * @return string               HTML widget, or '' if no permission / no active lists
+     * @return string               HTML widget, or '' when there is neither a list to add to nor a list the element is on
      */
     private function renderCallListWidget(string $elementType, int $elementId): string
     {
         global $user, $langs;
 
-        if (!$user->hasRight('reedcrm', 'call_list', 'write')) {
-            return '';
-        }
-
         $langs->load('reedcrm@reedcrm');
 
         dol_include_once('/reedcrm/class/calllist.class.php');
+        require_once __DIR__ . '/../lib/reedcrm_fields.lib.php';
 
-        $callListObj = new CallList($this->db);
-        $callLists   = $callListObj->fetchAll('ASC', CallList::SORT_FIELDS, 0, 0, [
-            'customsql' => 'status IN (' . CallList::STATUS_DRAFT . ', ' . CallList::STATUS_ACTIVE . ')'
-        ]);
+        $elementCallLists = reedcrm_fetch_element_call_lists($elementType, [$elementId])[$elementId] ?? [];
 
-        if (empty($callLists) || !is_array($callLists)) {
+        $callLists = [];
+        if ($user->hasRight('reedcrm', 'call_list', 'write')) {
+            $callListObj = new CallList($this->db);
+            $callLists   = $callListObj->fetchAll('ASC', CallList::SORT_FIELDS, 0, 0, [
+                'customsql' => 'status IN (' . CallList::STATUS_DRAFT . ', ' . CallList::STATUS_ACTIVE . ')'
+            ]);
+            if (!is_array($callLists)) {
+                $callLists = [];
+            }
+        }
+
+        if (empty($callLists) && empty($elementCallLists)) {
             return '';
         }
 
@@ -4028,7 +4038,7 @@ class ActionsReedcrm
 
         $logoPath = dol_buildpath('/reedcrm/img/object_reedcrm_color.png', 1);
 
-        $html  = '<div class="reedcrm-add-to-call-list-wrapper"';
+        $html  = '<div class="reedcrm-add-to-call-list-wrapper' . (empty($callLists) ? ' reedcrm-call-list-widget-readonly' : '') . '"';
         $html .= ' data-element-type="' . dol_escape_htmltag($elementType) . '"';
         $html .= ' data-element-id="' . (int) $elementId . '"';
         $html .= ' data-ajax-url="' . dol_escape_htmltag($ajaxUrl) . '"';
@@ -4041,30 +4051,67 @@ class ActionsReedcrm
         $html .= ' data-cancel-label="' . dol_escape_htmltag($langs->trans('Cancel')) . '">';
         $html .= '<img src="' . dol_escape_htmltag($logoPath) . '" class="reedcrm-add-to-call-list-logo" width="18" height="18" alt="ReedCRM" />';
         $html .= '<i class="fas fa-phone" style="color:#4d6468;"></i>';
-        // Star lit when the element already is in the default call list of the user, as it is right after a click. It
-        // keeps the id of the line: a click on the lit star takes the element off the list, through the unlink
-        // endpoint of the call list card and of the App, with its right
-        $defaultCallListId = (int) ($user->conf->REEDCRM_DEFAULT_CALL_LIST ?? 0);
-        $defaultLineId     = 0;
-        if ($defaultCallListId > 0) {
-            dol_include_once('/reedcrm/class/calllistline.class.php');
-            $defaultLineId = (new CallListLine($this->db))->fetchIdByElement($defaultCallListId, $elementType, $elementId);
+        if (!empty($callLists)) {
+            // Star lit when the element already is in the default call list of the user, as it is right after a click. It
+            // keeps the id of the line: a click on the lit star takes the element off the list, through the unlink
+            // endpoint of the call list card and of the App, with its right
+            $defaultCallListId = (int) ($user->conf->REEDCRM_DEFAULT_CALL_LIST ?? 0);
+            $defaultLineId     = 0;
+            if ($defaultCallListId > 0) {
+                dol_include_once('/reedcrm/class/calllistline.class.php');
+                $defaultLineId = (new CallListLine($this->db))->fetchIdByElement($defaultCallListId, $elementType, $elementId);
+            }
+            $html .= '<i class="fas fa-star reedcrm-call-list-default-btn' . ($defaultLineId > 0 ? ' is-active' : '') . '"';
+            $html .= ' data-line-id="' . $defaultLineId . '"';
+            // The default list moves in or out of the lists of the element in the select along with the star
+            $html .= ' data-call-list-id="' . $defaultCallListId . '"';
+            $html .= ' data-unlink-url="' . dol_escape_htmltag(dol_buildpath('/reedcrm/ajax/unlink_call_list_line.php', 1)) . '"';
+            $html .= ' data-add-label="' . dol_escape_htmltag($langs->trans('AddToMyCallList')) . '"';
+            $html .= ' data-remove-label="' . dol_escape_htmltag($langs->trans('RemoveFromMyCallList')) . '"';
+            $html .= ' data-removed-label="' . dol_escape_htmltag($langs->trans('RemovedFromMyCallList')) . '"';
+            $html .= ' data-remove-error="' . dol_escape_htmltag($langs->trans('ErrorCallListLineUnlink')) . '"';
+            $html .= ' title="' . dol_escape_htmltag($langs->trans($defaultLineId > 0 ? 'RemoveFromMyCallList' : 'AddToMyCallList')) . '"></i>';
         }
-        $html .= '<i class="fas fa-star reedcrm-call-list-default-btn' . ($defaultLineId > 0 ? ' is-active' : '') . '"';
-        $html .= ' data-line-id="' . $defaultLineId . '"';
+
+        // Options: the lists of the element (also archived ones, which can only be opened), then the lists to add it to,
+        // each with its rank in the order of the call lists. The script groups them and words the first option
+        $elementInLabels = ['project' => 'CallListWidgetProjectIn', 'propal' => 'CallListWidgetPropalIn', 'facture' => 'CallListWidgetInvoiceIn'];
+        $cardUrl         = dol_buildpath('/reedcrm/view/call_list_card.php', 1);
+        $options         = [];
+        foreach ($elementCallLists as $rank => $elementCallList) {
+            // An archived list is not among the lists to add to: after them
+            $options[$elementCallList['id']] = ['label' => $elementCallList['label'], 'title' => $elementCallList['title'], 'rank' => count($callLists) + $rank, 'in' => 1, 'line' => $elementCallList['line_id'], 'addable' => (int) in_array($elementCallList['status'], [CallList::STATUS_DRAFT, CallList::STATUS_ACTIVE])];
+        }
+        foreach ($callLists as $rank => $cl) {
+            if (isset($options[(int) $cl->id])) {
+                $options[(int) $cl->id]['rank'] = $rank;
+            } else {
+                $options[(int) $cl->id] = ['label' => reedcrm_call_list_short_label($cl->label), 'title' => $cl->label, 'rank' => $rank, 'in' => 0, 'line' => 0, 'addable' => 1];
+            }
+        }
+
+        $html .= '<select id="reedcrm-call-list-select-' . dol_escape_htmltag($elementType) . '-' . (int) $elementId . '" class="reedcrm-call-list-select"';
+        $html .= ' data-card-url="' . dol_escape_htmltag($cardUrl) . '"';
+        $html .= ' data-select-label="' . dol_escape_htmltag($langs->trans('SelectCallList')) . '"';
+        // The count is put in by the script: the labels keep their %s
+        $html .= ' data-in-one-label="' . dol_escape_htmltag($langs->trans('CallListWidgetInOneList', '%s')) . '"';
+        $html .= ' data-in-many-label="' . dol_escape_htmltag($langs->trans('CallListWidgetInLists', '%s')) . '"';
+        $html .= ' data-group-in-label="' . dol_escape_htmltag($langs->trans($elementInLabels[$elementType] ?? 'CallListWidgetProjectIn')) . '"';
+        $html .= ' data-group-add-label="' . dol_escape_htmltag($langs->trans('CallListWidgetAddTo')) . '"';
+        $html .= ' data-open-label="' . dol_escape_htmltag($langs->trans('CallListWidgetOpenList')) . '"';
+        // Taking the element off one of its lists: the unlink of the call list card, with its right
+        $html .= ' data-can-unlink="' . ($user->hasRight('reedcrm', 'call_list', 'delete') ? 1 : 0) . '"';
         $html .= ' data-unlink-url="' . dol_escape_htmltag(dol_buildpath('/reedcrm/ajax/unlink_call_list_line.php', 1)) . '"';
-        $html .= ' data-add-label="' . dol_escape_htmltag($langs->trans('AddToMyCallList')) . '"';
-        $html .= ' data-remove-label="' . dol_escape_htmltag($langs->trans('RemoveFromMyCallList')) . '"';
-        $html .= ' data-removed-label="' . dol_escape_htmltag($langs->trans('RemovedFromMyCallList')) . '"';
-        $html .= ' data-remove-error="' . dol_escape_htmltag($langs->trans('ErrorCallListLineUnlink')) . '"';
-        $html .= ' title="' . dol_escape_htmltag($langs->trans($defaultLineId > 0 ? 'RemoveFromMyCallList' : 'AddToMyCallList')) . '"></i>';
-        $html .= '<select class="reedcrm-call-list-select">';
+        $html .= ' data-unlink-label="' . dol_escape_htmltag($langs->trans('CallListWidgetUnlink')) . '"';
+        $html .= ' data-unlinked-label="' . dol_escape_htmltag($langs->trans('CallListWidgetUnlinked')) . '"';
+        $html .= ' data-unlink-error="' . dol_escape_htmltag($langs->trans('ErrorCallListLineUnlink')) . '">';
         $html .= '<option value="">' . dol_escape_htmltag($langs->trans('SelectCallList')) . '</option>';
-        foreach ($callLists as $cl) {
-            $html .= '<option value="' . (int) $cl->id . '">' . dol_escape_htmltag($cl->label) . '</option>';
+        foreach ($options as $callListId => $option) {
+            $html .= '<option value="' . (int) $callListId . '" title="' . dol_escape_htmltag($option['title']) . '" data-rank="' . (int) $option['rank'] . '"';
+            $html .= ' data-in-list="' . $option['in'] . '" data-line-id="' . (int) $option['line'] . '" data-addable="' . $option['addable'] . '">' . dol_escape_htmltag($option['label']) . '</option>';
         }
+        // No save button: a list chosen in the dropdown takes the element at once (call_list_widget.onSelectOption())
         $html .= '</select>';
-        $html .= '<button type="button" class="reedcrm-call-list-add-btn" disabled><i class="fas fa-save"></i></button>';
         $html .= '</div>';
 
         return $html;
