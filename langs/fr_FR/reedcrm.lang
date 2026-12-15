@@ -136,6 +136,12 @@ ReedCRMPropalLabel = Libellé
 App = App
 AppCloseProjectOpportunityZero = Clôturer le projet
 AppCloseProjectOpportunityZeroDescription = Clôturer le projet quand l'opportunité est à 0
+PwaQuickCreationFieldsTitle = Ajout rapide d'opportunité
+PwaQuickCreationFieldsHelp = Champs du formulaire d'ajout rapide de l'App. Le libellé est toujours affiché et obligatoire, la probabilité toujours affichée. Un champ masqué n'est jamais obligatoire.
+PwaQuickCreationField = Champ
+PwaQuickCreationVisible = Visible
+PwaQuickCreationRequired = Obligatoire
+PwaQuickCreationSalesRepHelp = Laissé vide, l'opportunité prend les commerciaux du tiers si « Hériter l'assignation des commerciaux du tiers » est coché dans les réglages des ajouts rapides.
 
 # Product Kit - Produit Kit
 ProductKitConf = Compléter la description d'une ligne de devis avec la composition du kit

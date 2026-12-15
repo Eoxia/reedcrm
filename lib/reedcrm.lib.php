@@ -248,6 +248,81 @@ function reedcrm_get_readable_projects_sql(User $user): string
 }
 
 /**
+ * Extrafields of the project shown by the quick opportunity creation of the App, in their order: those of ReedCRM
+ * (contact of the opportunity) and the phone. The GravityForm link is filled in by the incoming form, never typed.
+ *
+ * @param  ExtraFields $extraFields Extrafields, those of the project loaded
+ * @return string[]                 Keys of the extrafields
+ */
+function reedcrm_pwa_quickcreation_extrafields(ExtraFields $extraFields): array
+{
+    $positions = $extraFields->attributes['projet']['pos'] ?? [];
+    asort($positions);
+
+    $keys = [];
+    foreach (array_keys($positions) as $key) {
+        if ((strpos($key, 'reedcrm') !== false || $key == 'projectphone') && $key != 'reedcrm_gravityform') {
+            $keys[] = (string) $key;
+        }
+    }
+
+    return $keys;
+}
+
+/**
+ * Fields of the quick opportunity creation of the App that its settings show, hide or make required. The label of
+ * the project is always shown and required; the probability is always shown, at 0 % it may close the project.
+ *
+ * @param  ExtraFields $extraFields Extrafields, those of the project loaded
+ * @return array<string,string>     Label of each field by its code, in the order of the form
+ */
+function reedcrm_pwa_quickcreation_fields(ExtraFields $extraFields): array
+{
+    global $langs;
+
+    $langs->loadLangs(['commercial', 'projects']);
+
+    $fields = [
+        'DESCRIPTION' => $langs->transnoentities('Description'),
+        'THIRDPARTY'  => $langs->transnoentities('ThirdParty'),
+    ];
+    foreach (reedcrm_pwa_quickcreation_extrafields($extraFields) as $key) {
+        $fields[strtoupper($key)] = $langs->transnoentities($extraFields->attributes['projet']['label'][$key]);
+    }
+    if (getDolGlobalString('PROJECT_USE_OPPORTUNITIES')) {
+        $fields['AMOUNT'] = $langs->transnoentities('OpportunityAmount');
+    }
+    $fields['SALESREP'] = $langs->transnoentities('SalesRepresentative');
+    if (isModEnabled('categorie')) {
+        $fields['CATEGORIES'] = $langs->transnoentities('Categories');
+    }
+
+    return $fields;
+}
+
+/**
+ * Whether a field of the quick opportunity creation of the App is shown: all of them, until hidden in its settings.
+ *
+ * @param  string $field Code of the field, see reedcrm_pwa_quickcreation_fields()
+ * @return bool          True when the field is shown
+ */
+function reedcrm_pwa_quickcreation_field_visible(string $field): bool
+{
+    return !getDolGlobalInt('REEDCRM_PWA_QUICKCREATION_' . $field . '_HIDDEN');
+}
+
+/**
+ * Whether a field of the quick opportunity creation of the App must be filled in. A hidden field never is.
+ *
+ * @param  string $field Code of the field, see reedcrm_pwa_quickcreation_fields()
+ * @return bool          True when the field is required
+ */
+function reedcrm_pwa_quickcreation_field_required(string $field): bool
+{
+    return reedcrm_pwa_quickcreation_field_visible($field) && getDolGlobalInt('REEDCRM_PWA_QUICKCREATION_' . $field . '_REQUIRED') > 0;
+}
+
+/**
  * Bulk fetch the documents of a list of project IDs, one query per document type.
  *
  * @param array $projectIds Array of project IDs

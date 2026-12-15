@@ -25,6 +25,12 @@ ReedCRMDescription = Simplification of CRM
 App = App
 AppCloseProjectOpportunityZero = Close project
 AppCloseProjectOpportunityZeroDescription = Close project when opportunity is at 0
+PwaQuickCreationFieldsTitle = Quick opportunity creation
+PwaQuickCreationFieldsHelp = Fields of the quick creation form of the App. The label is always shown and required, the probability always shown. A hidden field is never required.
+PwaQuickCreationField = Field
+PwaQuickCreationVisible = Visible
+PwaQuickCreationRequired = Required
+PwaQuickCreationSalesRepHelp = Left empty, the opportunity takes the sales representatives of the third party when "Inherit the sales representatives of the third party" is ticked in the quick creation settings.
 
 # Keyyo Calls
 IncomingCall = Incoming Call
