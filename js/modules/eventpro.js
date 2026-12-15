@@ -931,39 +931,48 @@ window.reedcrm.eventpro.initRelaunchTooltips = function () {
       }
     });
 
-    var buttonOffset = $button.offset();
-    var buttonHeight = $button.outerHeight();
+    // Under the button, or above it when the panel would leave the screen. Placed again once the list
+    // is loaded: measured while loading, the panel was short and its list ran off the bottom of a phone.
+    var $tooltip = $currentTooltip;
+    var placeTooltip = function () {
+      var hidden = !$tooltip.is(':visible');
+      if (hidden) {
+        $tooltip.css({ visibility: 'hidden', display: 'block' });
+      }
+      var tooltipWidth = $tooltip.outerWidth();
+      var tooltipHeight = $tooltip.outerHeight();
+      if (hidden) {
+        $tooltip.css({ visibility: 'visible', display: 'none' });
+      }
 
-    $currentTooltip.css({ visibility: 'hidden', display: 'block' });
-    var tooltipWidth = $currentTooltip.outerWidth();
-    var tooltipHeight = $currentTooltip.outerHeight();
-    $currentTooltip.css({ visibility: 'visible', display: 'none' });
+      var buttonOffset = $button.offset();
+      var left = buttonOffset.left;
+      var top = buttonOffset.top + $button.outerHeight() + 5;
 
-    var left = buttonOffset.left;
-    var top = buttonOffset.top + buttonHeight + 5;
+      var scrollLeft = $(window).scrollLeft();
+      var scrollTop = $(window).scrollTop();
+      var viewportWidth = $(window).width();
+      var viewportHeight = $(window).height();
 
-    var scrollLeft = $(window).scrollLeft();
-    var scrollTop = $(window).scrollTop();
-    var viewportWidth = $(window).width();
-    var viewportHeight = $(window).height();
+      if (left + tooltipWidth > scrollLeft + viewportWidth) {
+        left = scrollLeft + viewportWidth - tooltipWidth - 10;
+      }
+      if (left < scrollLeft + 10) {
+        left = scrollLeft + 10;
+      }
+      if (top + tooltipHeight > scrollTop + viewportHeight) {
+        top = buttonOffset.top - tooltipHeight - 5;
+      }
+      if (top < scrollTop + 10) {
+        top = scrollTop + 10;
+      }
 
-    if (left + tooltipWidth > scrollLeft + viewportWidth) {
-      left = scrollLeft + viewportWidth - tooltipWidth - 10;
-    }
-    if (left < scrollLeft + 10) {
-      left = scrollLeft + 10;
-    }
-    if (top + tooltipHeight > scrollTop + viewportHeight) {
-      top = buttonOffset.top - tooltipHeight - 5;
-    }
-    if (top < scrollTop + 10) {
-      top = scrollTop + 10;
-    }
-
-    $currentTooltip.css({
-      left: left + 'px',
-      top: top + 'px'
-    });
+      $tooltip.css({
+        left: left + 'px',
+        top: top + 'px'
+      });
+    };
+    placeTooltip();
 
     tooltipTimeout = setTimeout(function () {
       $currentTooltip.fadeIn(200);
@@ -994,6 +1003,7 @@ window.reedcrm.eventpro.initRelaunchTooltips = function () {
           loadingTooltip = false;
           if (response && response.success && response.html) {
             $currentTooltip.find('.reedcrm-relaunch-tooltip-content').html(response.html);
+            placeTooltip();
           } else {
             var errorMsg = (response && response.error) ? response.error : 'Erreur lors du chargement';
             $currentTooltip.find('.reedcrm-relaunch-tooltip-content').html('<div class="reedcrm-relaunch-tooltip-empty">' + errorMsg + '</div>');

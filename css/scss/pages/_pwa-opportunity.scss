@@ -75,15 +75,16 @@
     justify-content: space-between;
     gap: 10px;
 
+    // The name wraps next to the call buttons: on a flex box, the ellipsis never showed and a long
+    // name was cut mid-word ("Plain de Pe")
     .pwa-call-name {
         min-width: 0;
-        overflow: hidden;
-        text-overflow: ellipsis;
-        white-space: nowrap;
+        line-height: 1.15;
+        overflow-wrap: anywhere;
     }
 
     &--compact .pwa-call-name {
-        font-size: 28px;
+        font-size: 24px;
     }
 }
 
