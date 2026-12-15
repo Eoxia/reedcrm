@@ -301,7 +301,7 @@ class ReedcrmCallNotification
      *
      * @param  int  $eventId Id of the event
      * @param  User $user    User who was shown the call
-     * @return int           < 0 on error, > 0 on success
+     * @return int           Positive on success, negative on error
      */
     public function close(int $eventId, User $user): int
     {
