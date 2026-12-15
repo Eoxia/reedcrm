@@ -1,5 +1,5 @@
 <?php
-/* Copyright (C) 2025 EVARISK <technique@evarisk.com>
+/* Copyright (C) 2025-2026 EVARISK <technique@evarisk.com>
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -30,52 +30,54 @@ if (file_exists(__DIR__ . '/../saturne/saturne.main.inc.php')) {
     die('Include of saturne main fails: install Saturne next to this module (same parent folder, usually custom/; if this module is a symbolic link, next to its target)');
 }
 
-global $db, $langs, $user, $conf;
-
-// Libraries
+// Load Dolibarr libraries
 require_once DOL_DOCUMENT_ROOT . '/core/lib/admin.lib.php';
-require_once __DIR__ . '/../lib/reedcrm_function.lib.php';
+require_once DOL_DOCUMENT_ROOT . '/core/lib/security2.lib.php';
+
+// Load ReedCRM libraries
 require_once __DIR__ . '/../lib/reedcrm.lib.php';
+require_once __DIR__ . '/../class/reedcrmcallnotification.class.php';
 require_once __DIR__ . '/../class/reedcrmphonecall.class.php';
 
-// Translations
-$langs->loadLangs(array("admin", "reedcrm@reedcrm"));
+// Global variables definitions
+global $conf, $db, $langs, $user;
 
-// Access control
-if (!$user->admin) {
-    accessforbidden();
-}
+// Load translation files required by the page
+saturne_load_langs(['admin']);
 
-// Parameters
-$action = GETPOST('action', 'alpha');
+// Get parameters
+$action     = GETPOST('action', 'aZ09');
 $backtopage = GETPOST('backtopage', 'alpha');
 
 // Initialize technical objects
 $form      = new Form($db);
 $phoneCall = new ReedcrmPhoneCall($db);
 
+// Security check - Administrators only, the page shows the token of the webhook
+saturne_check_access(!empty($user->admin));
+
 /*
  * Actions
  */
 
-if ($action == 'updateconfig') {
-    $call_notifications_disabled = GETPOST('REEDCRM_CALL_NOTIFICATIONS_DISABLED', 'alpha') ? 1 : 0;
-    $call_check_frequency = GETPOSTINT('REEDCRM_CALL_CHECK_FREQUENCY');
-    $auto_open_contact = GETPOST('REEDCRM_AUTO_OPEN_CONTACT', 'alpha') ? 1 : 0;
-    $open_in_new_tab = GETPOST('REEDCRM_OPEN_IN_NEW_TAB', 'alpha') ? 1 : 0;
-    $keyyo_token = GETPOST('REEDCRM_KEYYO_EXPECTED_TOKEN', 'alpha');
+if ($action == 'update_webhook') {
+    dolibarr_set_const($db, 'REEDCRM_KEYYO_EXPECTED_TOKEN', trim(GETPOST('REEDCRM_KEYYO_EXPECTED_TOKEN', 'alphanohtml')), 'chaine', 0, '', $conf->entity);
 
-    // Validate frequency
-    if ($call_check_frequency < 2) $call_check_frequency = 2;
-    if ($call_check_frequency > 60) $call_check_frequency = 60;
+    setEventMessages($langs->trans('SetupSaved'), null, 'mesgs');
+    header('Location: ' . $_SERVER['PHP_SELF']);
+    exit;
+}
 
-    dolibarr_set_const($db, 'REEDCRM_CALL_NOTIFICATIONS_DISABLED', $call_notifications_disabled, 'int', 0, '', $conf->entity);
-    dolibarr_set_const($db, 'REEDCRM_CALL_CHECK_FREQUENCY', $call_check_frequency, 'int', 0, '', $conf->entity);
-    dolibarr_set_const($db, 'REEDCRM_AUTO_OPEN_CONTACT', $auto_open_contact, 'int', 0, '', $conf->entity);
-    dolibarr_set_const($db, 'REEDCRM_OPEN_IN_NEW_TAB', $open_in_new_tab, 'int', 0, '', $conf->entity);
-    dolibarr_set_const($db, 'REEDCRM_KEYYO_EXPECTED_TOKEN', $keyyo_token, 'chaine', 0, '', $conf->entity);
+if ($action == 'update_call_window') {
+    // The page asks whether the window is shown, the constant tells it is disabled
+    dolibarr_set_const($db, 'REEDCRM_CALL_NOTIFICATIONS_DISABLED', GETPOSTINT('call_window_shown') ? 0 : 1, 'integer', 0, '', $conf->entity);
+    dolibarr_set_const($db, 'REEDCRM_CALL_CHECK_FREQUENCY', ReedcrmCallNotification::boundFrequency(GETPOSTINT('REEDCRM_CALL_CHECK_FREQUENCY')), 'integer', 0, '', $conf->entity);
+    dolibarr_set_const($db, 'REEDCRM_AUTO_OPEN_CONTACT', GETPOSTINT('REEDCRM_AUTO_OPEN_CONTACT') ? 1 : 0, 'integer', 0, '', $conf->entity);
+    dolibarr_set_const($db, 'REEDCRM_OPEN_IN_NEW_TAB', GETPOSTINT('REEDCRM_OPEN_IN_NEW_TAB') ? 1 : 0, 'integer', 0, '', $conf->entity);
 
-    setEventMessages($langs->trans("SetupSaved"), null, 'mesgs');
+    setEventMessages($langs->trans('SetupSaved'), null, 'mesgs');
+    header('Location: ' . $_SERVER['PHP_SELF']);
+    exit;
 }
 
 if ($action == 'update_lines') {
@@ -107,9 +109,10 @@ if ($action == 'update_lines') {
  * View
  */
 
-$title = "ReedCRM - " . $langs->trans('CallNotifications');
-$help_url = 'EN:Module_ReedCRM|FR:Module_ReedCRM|ES:Módulo_ReedCRM';
-saturne_header(0,'', $title, $help_url);
+$title   = $langs->trans('ModuleSetup', 'ReedCRM');
+$helpUrl = 'FR:Module_ReedCRM';
+
+saturne_header(0, '', $title, $helpUrl);
 
 // Subheader
 $linkback = '<a href="' . ($backtopage ?: DOL_URL_ROOT . '/admin/modules.php?restore_lastsearch_values=1') . '">' . $langs->trans('BackToModuleList') . '</a>';
@@ -119,102 +122,96 @@ print load_fiche_titre($title, $linkback, 'reedcrm_color@reedcrm');
 $head = reedcrm_admin_prepare_head();
 print saturne_get_tabs_head($head, 'notifications', $title, 'reedcrm_color@reedcrm');
 
-// Configuration form
+$phoneLines   = $phoneCall->getLines();
+$lastCall     = empty($phoneLines) ? 0 : max(array_column($phoneLines, 'last_call'));
+$webhookToken = getDolGlobalString('REEDCRM_KEYYO_EXPECTED_TOKEN');
+
+// Webhook: what Keyyo needs to notify the calls
+print load_fiche_titre($langs->trans('KeyyoWebhook'), '', 'fontawesome_fa-link_fas_#63ACC9');
+if ($webhookToken === '') {
+    print info_admin($langs->trans('KeyyoWebhookNoToken'), 0, 0, '1', 'warning');
+}
+
 print '<form method="POST" action="' . $_SERVER['PHP_SELF'] . '">';
 print '<input type="hidden" name="token" value="' . newToken() . '">';
-print '<input type="hidden" name="action" value="updateconfig">';
+print '<input type="hidden" name="action" value="update_webhook">';
 
 print '<table class="noborder centpercent">';
 print '<tr class="liste_titre">';
-print '<td>' . $langs->trans("Parameter") . '</td>';
-print '<td>' . $langs->trans("Description") . '</td>';
-print '<td class="center">' . $langs->trans("Value") . '</td>';
-print '</tr>';
-
-// Call notifications disabled
-print '<tr class="oddeven">';
-print '<td>' . $langs->trans('CallNotificationsDisabled') . '</td>';
-print '<td>' . $langs->trans('CallNotificationsDisabledDesc') . '</td>';
-print '<td class="center">';
-print '<input type="checkbox" name="REEDCRM_CALL_NOTIFICATIONS_DISABLED" value="1"' . (getDolGlobalInt('REEDCRM_CALL_NOTIFICATIONS_DISABLED') ? ' checked' : '') . '>';
-print '</td></tr>';
-
-// Call check frequency
-print '<tr class="oddeven">';
-print '<td>' . $langs->trans('CallCheckFrequency') . '</td>';
-print '<td>' . $langs->trans('CallCheckFrequencyDesc') . '</td>';
-print '<td class="center">';
-print '<input type="number" name="REEDCRM_CALL_CHECK_FREQUENCY" min="2" max="60" value="' . getDolGlobalInt('REEDCRM_CALL_CHECK_FREQUENCY', 5) . '">';
-print '</td></tr>';
-
-// Auto open contact
-print '<tr class="oddeven">';
-print '<td>' . $langs->trans('AutoOpenContact') . '</td>';
-print '<td>' . $langs->trans('AutoOpenContactDesc') . '</td>';
-print '<td class="center">';
-print '<input type="checkbox" name="REEDCRM_AUTO_OPEN_CONTACT" value="1"' . (getDolGlobalInt('REEDCRM_AUTO_OPEN_CONTACT') ? ' checked' : '') . '>';
-print '</td></tr>';
-
-// Open in new tab
-print '<tr class="oddeven">';
-print '<td>' . $langs->trans('OpenInNewTab') . '</td>';
-print '<td>' . $langs->trans('OpenInNewTabDesc') . '</td>';
-print '<td class="center">';
-print '<input type="checkbox" name="REEDCRM_OPEN_IN_NEW_TAB" value="1"' . (getDolGlobalInt('REEDCRM_OPEN_IN_NEW_TAB', 1) ? ' checked' : '') . '>';
-print '</td></tr>';
-
-// Keyyo token
-print '<tr class="oddeven">';
-print '<td>' . $langs->trans('KeyyoWebhookToken') . '</td>';
-print '<td>' . $langs->trans('ReedCRMKeyyoSecurityToken') . '</td>';
-print '<td class="center">';
-print '<input type="text" name="REEDCRM_KEYYO_EXPECTED_TOKEN" value="' . getDolGlobalString('REEDCRM_KEYYO_EXPECTED_TOKEN') . '" size="30">';
-print '</td></tr>';
-
-print '</table>';
-
-print '<div class="center">';
-print '<input type="submit" class="button button-save" value="' . $langs->trans("Save") . '">';
-print '</div>';
-
-print '</form>';
-
-// Information section
-print '<br>';
-print load_fiche_titre($langs->trans('Information'), '', 'info');
-
-print '<table class="noborder centpercent">';
-print '<tr class="liste_titre">';
-print '<td colspan="2">' . $langs->trans("WebhookConfiguration") . '</td>';
+print '<td class="titlefieldmiddle">' . $langs->trans('Parameter') . '</td>';
+print '<td>' . $langs->trans('Value') . '</td>';
 print '</tr>';
 
 print '<tr class="oddeven">';
-print '<td><strong>' . $langs->trans('WebhookURL') . '</strong></td>';
-// URL to paste in the Keyyo Manager: Keyyo replaces the _KEYWORDS_ on each notification
-$webhookUrl = dol_buildpath('/reedcrm/webhook/keyyo_webhook.php', 2) . '?';
-if (getDolGlobalString('REEDCRM_KEYYO_EXPECTED_TOKEN')) {
-    $webhookUrl .= 'token=' . urlencode(getDolGlobalString('REEDCRM_KEYYO_EXPECTED_TOKEN')) . '&';
+print '<td>' . $form->textwithpicto($langs->trans('KeyyoWebhookToken'), $langs->trans('KeyyoWebhookTokenHelp')) . '</td>';
+print '<td><input type="text" class="minwidth300" id="REEDCRM_KEYYO_EXPECTED_TOKEN" name="REEDCRM_KEYYO_EXPECTED_TOKEN" value="' . dol_escape_htmltag($webhookToken) . '" autocomplete="off" spellcheck="false">';
+if (!empty($conf->use_javascript_ajax)) {
+    print ' ' . img_picto($langs->trans('Generate'), 'refresh', 'id="generate_token" class="linkobject"');
 }
-$webhookUrl .= 'account=_ACCOUNT_&caller=_CALLER_&callee=_CALLEE_&callref=_CALLREF_&type=_N_TYPE_';
-$webhookUrl .= '&dref=_DREF_&drefreplace=_DREF_REPLACE_&session=_SESSION_ID_&redirecting=_REDIRECTING_NUMBER_';
-print '<td class="wordbreak">' . showValueWithClipboardCPButton($webhookUrl, 0) . '</td></tr>';
+print '</td></tr>';
 
 print '<tr class="oddeven">';
-print '<td><strong>' . $langs->trans('Method') . '</strong></td>';
-print '<td>POST ou GET</td></tr>';
+print '<td>' . $form->textwithpicto($langs->trans('WebhookURL'), $langs->trans('KeyyoWebhookParametersHelp')) . '</td>';
+print '<td class="wordbreak">' . showValueWithClipboardCPButton(ReedcrmCallNotification::getWebhookUrl(), 0) . '</td>';
+print '</tr>';
 
 print '<tr class="oddeven">';
-print '<td><strong>' . $langs->trans('Parameters') . '</strong></td>';
-print '<td>' . $langs->trans('KeyyoWebhookParametersHelp') . '</td></tr>';
+print '<td>' . $langs->trans('TelephonyLastCall') . '</td>';
+print '<td>' . ($lastCall > 0 ? dol_print_date($lastCall, 'dayhour', 'tzuserrel') : '<span class="opacitymedium">' . $langs->trans('KeyyoWebhookNoCall') . '</span>') . '</td>';
+print '</tr>';
 
 print '</table>';
+print '<div class="center"><input type="submit" class="button button-save" value="' . $langs->trans('Save') . '"></div>';
+print '</form>';
+print dolJSToSetRandomPassword('REEDCRM_KEYYO_EXPECTED_TOKEN', 'generate_token');
+
+// Call window: what the called user sees
+print '<br>';
+print load_fiche_titre($langs->trans('CallWindow'), '', 'fontawesome_fa-bell_fas_#63ACC9');
+print '<div class="opacitymedium marginbottomonly">' . $langs->trans('CallWindowHelp') . '</div>';
+
+print '<form method="POST" action="' . $_SERVER['PHP_SELF'] . '">';
+print '<input type="hidden" name="token" value="' . newToken() . '">';
+print '<input type="hidden" name="action" value="update_call_window">';
+
+print '<table class="noborder centpercent">';
+print '<tr class="liste_titre">';
+print '<td>' . $langs->trans('Parameter') . '</td>';
+print '<td>' . $langs->trans('Description') . '</td>';
+print '<td class="center">' . $langs->trans('Value') . '</td>';
+print '</tr>';
+
+$callWindowBoxes = [
+    'call_window_shown'         => ['CallWindowShown', ReedcrmCallNotification::isEnabled()],
+    'REEDCRM_AUTO_OPEN_CONTACT' => ['CallWindowAutoOpen', getDolGlobalInt('REEDCRM_AUTO_OPEN_CONTACT') > 0],
+    'REEDCRM_OPEN_IN_NEW_TAB'   => ['CallWindowNewTab', getDolGlobalInt('REEDCRM_OPEN_IN_NEW_TAB', 1) > 0]
+];
+foreach ($callWindowBoxes as $fieldName => [$label, $checked]) {
+    print '<tr class="oddeven">';
+    print '<td><label for="' . $fieldName . '">' . $langs->trans($label) . '</label></td>';
+    print '<td>' . $langs->trans($label . 'Description') . '</td>';
+    print '<td class="center"><input type="checkbox" id="' . $fieldName . '" name="' . $fieldName . '" value="1"' . ($checked ? ' checked' : '') . '></td>';
+    print '</tr>';
+}
+
+$frequency       = ReedcrmCallNotification::boundFrequency(getDolGlobalInt('REEDCRM_CALL_CHECK_FREQUENCY'));
+$frequencyLimits = ReedcrmCallNotification::CHECK_FREQUENCY;
+
+print '<tr class="oddeven">';
+print '<td><label for="REEDCRM_CALL_CHECK_FREQUENCY">' . $langs->trans('CallCheckFrequency') . '</label></td>';
+print '<td>' . $langs->trans('CallCheckFrequencyDescription', $frequencyLimits['min'], $frequencyLimits['max']) . '</td>';
+print '<td class="center"><input type="number" class="width50 center" id="REEDCRM_CALL_CHECK_FREQUENCY" name="REEDCRM_CALL_CHECK_FREQUENCY" min="' . $frequencyLimits['min'] . '" max="' . $frequencyLimits['max'] . '" value="' . $frequency . '"></td>';
+print '</tr>';
+
+print '</table>';
+print '<div class="center"><input type="submit" class="button button-save" value="' . $langs->trans('Save') . '"></div>';
+print '</form>';
 
 // Telephone lines, created by their first notification
 print '<br>';
 print load_fiche_titre($langs->trans('TelephonyLines'), '', 'fontawesome_fa-phone_fas_#63ACC9');
 print '<div class="opacitymedium marginbottomonly">' . $langs->trans('TelephonyLinesHelp') . '</div>';
 
-$phoneLines = $phoneCall->getLines();
 if (empty($phoneLines)) {
     print '<div class="info">' . $langs->trans('TelephonyNoLineYet') . '</div>';
 } else {
@@ -260,5 +257,7 @@ if (empty($phoneLines)) {
     print '</form>';
 }
 
-// End of page
+// Page end
+print dol_get_fiche_end();
 llxFooter();
+$db->close();

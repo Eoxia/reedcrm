@@ -339,16 +339,17 @@ class ReedcrmPhoneCall
      * @param  string   $number  Number in international format
      * @return string            SQL condition, in brackets
      */
-    protected function getNumberMatchSql(array $columns, string $number): string
+    public function getNumberMatchSql(array $columns, string $number): string
     {
-        $tail       = substr($number, -self::MATCH_DIGITS);
+        // A short number, an extension, is the whole number: it ends dozens of others
+        $tail       = (strlen($number) < self::MATCH_DIGITS ? '' : '%') . $this->db->escape(substr($number, -self::MATCH_DIGITS));
         $conditions = [];
         foreach ($columns as $column) {
             $expression = $column;
             foreach ([' ', '.', '-', '/', '(', ')'] as $separator) {
                 $expression = 'REPLACE(' . $expression . ", '" . $separator . "', '')";
             }
-            $conditions[] = $expression . " LIKE '%" . $this->db->escape($tail) . "'";
+            $conditions[] = $expression . " LIKE '" . $tail . "'";
         }
 
         return '(' . implode(' OR ', $conditions) . ')';
