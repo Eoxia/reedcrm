@@ -195,11 +195,12 @@ function get_and_show_contact(string $caller, string $callee): array
     log_to_file("Searching for user with phone ending: " . $calleeTail);
     log_to_file("Searching for contact with phone ending: " . $callerTail);
 
-    // Recherche de l'utilisateur appelé
-    $userMatches = saturne_fetch_all_object_type('User', '', '', 0, 0, ['customsql' => 'office_phone LIKE "%'.$calleeTail.'" OR personal_mobile LIKE "%'.$calleeTail.'" OR user_mobile LIKE "%'.$calleeTail.'"'] );
+    // Sans chiffre à comparer, LIKE "%" ramènerait tous les utilisateurs
+    $userMatches = $calleeTail === '' ? [] : saturne_fetch_all_object_type('User', '', '', 0, 0, ['customsql' => 'office_phone LIKE "%'.$calleeTail.'" OR personal_mobile LIKE "%'.$calleeTail.'" OR user_mobile LIKE "%'.$calleeTail.'"'] );
 
-    // Recherche du contact appelant
-    $contactMatches = saturne_fetch_all_object_type('Contact', '', '', 0, 0, ['customsql' => 'phone LIKE "%'.$callerTail.'" OR phone_mobile LIKE "%'.$callerTail.'"' ] );
+    // Un numéro masqué (« anonymous ») n'a aucun chiffre, un numéro court finit comme des dizaines d'autres : aucun des
+    // deux ne désigne un contact
+    $contactMatches = strlen($callerTail) < 9 ? [] : saturne_fetch_all_object_type('Contact', '', '', 0, 0, ['customsql' => 'phone LIKE "%'.$callerTail.'" OR phone_mobile LIKE "%'.$callerTail.'"' ] );
 
     if (is_array($userMatches) && !empty($userMatches)) {
         $userMatch = array_shift($userMatches);
