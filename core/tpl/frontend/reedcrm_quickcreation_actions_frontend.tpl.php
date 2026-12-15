@@ -739,7 +739,7 @@ if ($action == 'add') {
     $project->date_start        = dol_now();
     $project->status            = getDolGlobalInt('REEDCRM_PWA_CLOSE_PROJECT_WHEN_OPPORTUNITY_ZERO') > 0 && $project->opp_percent == 0 ? Project::STATUS_CLOSED : Project::STATUS_VALIDATED;
     $project->usage_opportunity = 1;
-    $project->usage_task        = 1;
+    $project->usage_task        = 0; // Followed from its first task on, see reedcrm_project_follow_tasks()
 
     $extraFields->setOptionalsFromPost(null, $project);
 

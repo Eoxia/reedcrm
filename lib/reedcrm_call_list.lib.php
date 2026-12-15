@@ -1143,6 +1143,8 @@ function reedcrm_call_list_line_record_status_change(DoliDB $db, User $user, Cal
                 $task->add_contact($user->id, 'TASKEXECUTIVE', 'internal');
                 $project->array_options['options_commtask'] = $commTaskId;
                 $project->updateExtraField('commtask');
+                require_once __DIR__ . '/reedcrm_timespent.lib.php';
+                reedcrm_project_follow_tasks($user, $project);
             } else {
                 $warnings[] = $task->error ?: 'Task creation failed';
             }

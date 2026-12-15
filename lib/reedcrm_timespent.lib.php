@@ -176,8 +176,24 @@ function reedcrm_timespent_get_or_create_task(DoliDB $db, User $user, CommonObje
             return $task->error ?: 'Task creation failed';
         }
     }
+    reedcrm_project_follow_tasks($user, $project);
 
     return $task;
+}
+
+/**
+ * Tick "follow tasks or time spent" on a project ReedCRM has just created a task on. The quick creations leave it
+ * unticked, most opportunities never having any task; without it, the task would miss from the tasks box of the home page.
+ *
+ * @param  User    $user    User creating the task
+ * @param  Project $project Project of the task
+ * @return void
+ */
+function reedcrm_project_follow_tasks(User $user, Project $project): void
+{
+    if (empty($project->usage_task) && $project->setValueFrom('usage_task', 1, '', null, 'int', '', $user) > 0) {
+        $project->usage_task = 1;
+    }
 }
 
 /**

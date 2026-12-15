@@ -110,7 +110,7 @@ class ReedCRM extends DolibarrApi
 		$project->date_start        = $request_data['date_start'] ?? dol_now();
 		$project->status            = Project::STATUS_VALIDATED;
 		$project->usage_opportunity = 1;
-		$project->usage_task        = 1;
+		$project->usage_task        = 0; // Followed from its first task on, see reedcrm_project_follow_tasks()
 
 		$project->array_options = [
 			'options_reedcrm_lastname'    => $request_data['lastname'] ?? '',
