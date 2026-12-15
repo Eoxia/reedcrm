@@ -43,6 +43,9 @@ $eventStatusChecked = GETPOSTISSET('event_percentage') ? GETPOSTINT('event_perce
     <?php // Relaunches still to do of the object, ticked when the exchange dealt with their subject ?>
     <?php require __DIR__ . '/eventpro_close_todo_events.tpl.php'; ?>
 
+    <?php // Missed calls of the third party not dealt with yet, ticked when the event answers them ?>
+    <?php require __DIR__ . '/eventpro_missed_calls.tpl.php'; ?>
+
     <?php // A task is already what is left to do: a reminder would be a second card for the same thing ?>
     <?php if (empty($eventProTask)) : ?>
     <label class="eventpro-reminder-toggle">

@@ -34,6 +34,7 @@ global $conf, $langs, $user;
 
 $reminderProjectId = ($object->element === 'project') ? (int) $object->id : (int) GETPOSTINT('project_id');
 $reminderSocId     = ($object->element === 'societe') ? (int) $object->id : (int) ($object->socid ?? 0);
+$reminderContactId = (int) (GETPOST('contactid', 'array:int')[0] ?? 0); // Contact who called, when opened from the list of the missed calls
 $selectedType      = GETPOST('actioncode', 'aZ09') ?: 'AC_TEL';
 $reminderDate      = GETPOSTISSET('reminder_year') ? dol_mktime(0, 0, 0, GETPOSTINT('reminder_month'), GETPOSTINT('reminder_day'), GETPOSTINT('reminder_year')) : dol_time_plus_duree(dol_now(), 1, 'd');
 ?>
@@ -45,6 +46,10 @@ $reminderDate      = GETPOSTISSET('reminder_year') ? dol_mktime(0, 0, 0, GETPOST
     <input type="hidden" name="from_type" value="<?php echo dol_escape_htmltag($fromType); ?>">
     <input type="hidden" name="project_id" value="<?php echo $reminderProjectId; ?>">
     <input type="hidden" name="socid" value="<?php echo $reminderSocId; ?>">
+    <?php if (GETPOSTINT('phone_call_id') > 0) : ?>
+        <input type="hidden" name="phone_call_ids[]" value="<?php echo GETPOSTINT('phone_call_id'); ?>">
+        <input type="hidden" name="contactid" value="<?php echo $reminderContactId; ?>">
+    <?php endif; ?>
     <?php if (!empty($callListId)) : ?>
         <input type="hidden" name="call_list_id" value="<?php echo (int) $callListId; ?>">
     <?php endif; ?>

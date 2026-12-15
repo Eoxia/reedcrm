@@ -242,6 +242,12 @@ if (empty($eventProRedirectAfterTicket)) {
             $eventCreatedMessage .= '. ' . $langs->trans('RelaunchEventsClosed', $closedEvents);
         }
 
+        // Missed calls ticked under the note tab (eventpro_missed_calls.tpl.php): the event answers them
+        $linkedCalls = $result > 0 ? reedcrm_eventpro_link_missed_calls($db, $user, GETPOST('phone_call_ids', 'array:int'), $actionComm) : 0;
+        if ($linkedCalls > 0) {
+            $eventCreatedMessage .= '. ' . $langs->trans('TelephonyCallsLinked', $linkedCalls);
+        }
+
         // The duration of a done event is time spent on its project, logged on the commercial follow-up task.
         // An event still to do has not taken any time yet. REEDCRM_EVENT_TIMESPENT_DISABLED turns it off for the
         // companies not tracking their commercial time: no time spent, and no follow-up task created for it
@@ -344,6 +350,12 @@ if (empty($eventProRedirectAfterTicket)) {
         }
 
         if ($reminderId > 0) {
+            // Reminder added from the list of the missed calls: it is planned for that call
+            $actionComm->id         = $reminderId;
+            $actionComm->socid      = GETPOSTINT('socid');
+            $actionComm->contact_id = GETPOSTINT('contactid');
+            reedcrm_eventpro_link_missed_calls($db, $user, GETPOST('phone_call_ids', 'array:int'), $actionComm);
+
             if ($isModal) {
                 header('Content-Type: application/json');
                 echo json_encode(['success' => true, 'message' => $langs->trans('RelaunchReminderCreated')]);

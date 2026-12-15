@@ -18,3 +18,4 @@ ALTER TABLE llx_reedcrm_phone_call ADD UNIQUE INDEX uk_reedcrm_phone_call_ref (e
 ALTER TABLE llx_reedcrm_phone_call ADD INDEX idx_reedcrm_phone_call_date_start (entity, date_start);
 ALTER TABLE llx_reedcrm_phone_call ADD INDEX idx_reedcrm_phone_call_dialog_ref (dialog_ref);
 ALTER TABLE llx_reedcrm_phone_call ADD INDEX idx_reedcrm_phone_call_fk_soc (fk_soc);
+ALTER TABLE llx_reedcrm_phone_call ADD INDEX idx_reedcrm_phone_call_other_number (entity, other_number);

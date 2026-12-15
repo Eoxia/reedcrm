@@ -1846,3 +1846,8 @@ label > .reedcrm-event-duration {
         border: 0 !important;
     }
 }
+
+// Missed calls in the same block: a number ticked is answered, not crossed out
+.eventpro-close-todo.eventpro-missed-calls .is-checked .eventpro-close-todo__label {
+    text-decoration: none;
+}

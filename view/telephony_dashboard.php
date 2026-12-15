@@ -40,7 +40,7 @@ require_once __DIR__ . '/../class/reedcrmphonecall.class.php';
 global $conf, $db, $hookmanager, $langs, $moduleName, $moduleNameLowerCase, $user;
 
 // Load translation files required by the page
-saturne_load_langs(['companies', 'commercial']);
+saturne_load_langs(['agenda', 'companies', 'commercial']);
 
 // Get parameters
 $action = GETPOST('action', 'aZ09');
@@ -80,8 +80,9 @@ if (empty($resHook)) {
 $title   = $langs->transnoentities('TelephonyDashboard');
 $helpUrl = 'FR:Module_' . $moduleName;
 
-// The body class lets the wide lists of the dashboard scroll in their own box instead of stretching the page
-saturne_header(0, '', $title, $helpUrl, '', 0, 0, [], [], '', 'reedcrm-steering-dashboard');
+// The first body class lets the wide lists of the dashboard scroll in their own box instead of stretching the page, the
+// second one keeps the callers to call back on the first screen
+saturne_header(0, '', $title, $helpUrl, '', 0, 0, [], [], '', 'reedcrm-steering-dashboard reedcrm-telephony-dashboard');
 
 $morehtmlright = '';
 if ($user->admin) {
@@ -98,6 +99,11 @@ if (empty($phoneCall->getLines())) {
     print '<div class="info">' . $langs->trans('TelephonyNoLineYet') . '</div>';
 } else {
     $dashboard->show_dashboard(['LoadTelephonyDashboard' => 1]);
+
+    // Side modal the buttons of the missed calls open
+    if (isModEnabled('agenda')) {
+        require __DIR__ . '/../core/tpl/view/eventpro/eventpro_modal.tpl.php';
+    }
 }
 
 print '</div>';

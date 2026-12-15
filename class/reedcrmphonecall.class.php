@@ -333,6 +333,176 @@ class ReedcrmPhoneCall
     }
 
     /**
+     * Give the calls of these numbers to the third party and the contact they now belong to
+     *
+     * A number is often typed in Dolibarr after the call, when calling back: the calls already received follow it. The
+     * calls given to a third party or to a contact are left as they are.
+     *
+     * @param  string[] $numbers Numbers typed by hand on a third party or a contact
+     * @return int               Number of rows updated, < 0 on error
+     */
+    public function attachNumbers(array $numbers): int
+    {
+        global $conf;
+
+        $updated = 0;
+        foreach (array_unique(array_map([self::class, 'normalizeNumber'], array_filter($numbers))) as $number) {
+            if (strlen($number) < self::MATCH_DIGITS) {
+                continue;
+            }
+
+            $where  = ' WHERE entity = ' . ((int) $conf->entity) . " AND other_number = '" . $this->db->escape($number) . "'";
+            $where .= ' AND fk_soc IS NULL AND fk_contact IS NULL';
+
+            // Most numbers never called: the search among the third parties is only worth it for the others
+            if ($this->fetchInt('SELECT COUNT(*) FROM ' . MAIN_DB_PREFIX . 'reedcrm_phone_call' . $where) <= 0) {
+                continue;
+            }
+
+            $thirdParty = $this->findThirdParty($number);
+            if ($thirdParty['fk_soc'] <= 0 && $thirdParty['fk_contact'] <= 0) {
+                continue;
+            }
+
+            $sql  = 'UPDATE ' . MAIN_DB_PREFIX . 'reedcrm_phone_call';
+            $sql .= ' SET fk_soc = ' . ($thirdParty['fk_soc'] > 0 ? $thirdParty['fk_soc'] : 'NULL');
+            $sql .= ', fk_contact = ' . ($thirdParty['fk_contact'] > 0 ? $thirdParty['fk_contact'] : 'NULL');
+
+            $nb = $this->execute($sql . $where);
+            if ($nb < 0) {
+                return -1;
+            }
+            $updated += $nb;
+        }
+
+        return $updated;
+    }
+
+    /**
+     * Make the calls follow a third party or a contact merged into another one, or deleted
+     *
+     * @param  string $field  Column to update: fk_soc or fk_contact
+     * @param  int    $fromId Id the calls were given to
+     * @param  int    $toId   Id they are given to, 0 for none
+     * @return int            Number of rows updated, < 0 on error
+     */
+    public function replaceCaller(string $field, int $fromId, int $toId = 0): int
+    {
+        if ($fromId <= 0 || !in_array($field, ['fk_soc', 'fk_contact'], true)) {
+            return 0;
+        }
+
+        $sql  = 'UPDATE ' . MAIN_DB_PREFIX . 'reedcrm_phone_call';
+        $sql .= ' SET ' . $field . ' = ' . ($toId > 0 ? $toId : 'NULL') . ' WHERE ' . $field . ' = ' . $fromId;
+
+        return $this->execute($sql);
+    }
+
+    /**
+     * Link an event to the calls it answers
+     *
+     * @param  int[] $callIds   Row ids of the calls, one per conversation is enough
+     * @param  int   $eventId   Id of the event
+     * @param  int   $socId     Third party of the event, given to the calls that had none
+     * @param  int   $contactId Contact of the event, given to the calls that had none
+     * @return int              Number of links added, < 0 on error
+     */
+    public function linkEvent(array $callIds, int $eventId, int $socId = 0, int $contactId = 0): int
+    {
+        global $conf;
+
+        $callIds = array_filter(array_unique(array_map('intval', $callIds)));
+        if (empty($callIds) || $eventId <= 0) {
+            return 0;
+        }
+
+        $now = "'" . $this->db->idate(dol_now()) . "'";
+
+        // Read from the calls and the event: an id that is not a call of the entity links nothing. An event added once done
+        // tells what happened at its date, which may be past but not to come
+        $sql  = 'INSERT INTO ' . MAIN_DB_PREFIX . 'reedcrm_phone_call_event (entity, fk_phone_call, fk_actioncomm, date_done, date_creation)';
+        $sql .= ' SELECT c.entity, c.rowid, a.id, CASE WHEN a.percent >= 100 THEN LEAST(COALESCE(a.datep2, a.datep, ' . $now . '), ' . $now . ') ELSE NULL END, ' . $now;
+        $sql .= ' FROM ' . MAIN_DB_PREFIX . 'reedcrm_phone_call AS c';
+        $sql .= ' INNER JOIN ' . MAIN_DB_PREFIX . 'actioncomm AS a ON a.id = ' . $eventId;
+        $sql .= ' WHERE c.entity = ' . ((int) $conf->entity) . ' AND c.rowid IN (' . $this->db->sanitize(implode(',', $callIds)) . ')';
+        $sql .= ' AND NOT EXISTS (SELECT pe.rowid FROM ' . MAIN_DB_PREFIX . 'reedcrm_phone_call_event AS pe';
+        $sql .= ' WHERE pe.fk_phone_call = c.rowid AND pe.fk_actioncomm = ' . $eventId . ')';
+
+        $nb = $this->execute($sql);
+        if ($nb > 0 && $this->attachEventCaller($eventId, $socId, $contactId) < 0) {
+            return -1;
+        }
+
+        return $nb;
+    }
+
+    /**
+     * Give the calls linked to an event to its third party, when their number told none
+     *
+     * Only these calls: the number may be shared by several third parties, its other calls stay bare.
+     *
+     * @param  int $eventId   Id of the event
+     * @param  int $socId     Third party of the event
+     * @param  int $contactId Contact of the event
+     * @return int            Number of rows updated, < 0 on error
+     */
+    public function attachEventCaller(int $eventId, int $socId, int $contactId = 0): int
+    {
+        global $conf;
+
+        if ($eventId <= 0 || $socId <= 0) {
+            return 0;
+        }
+
+        $sql  = 'SELECT DISTINCT c.group_ref FROM ' . MAIN_DB_PREFIX . 'reedcrm_phone_call_event AS pe';
+        $sql .= ' INNER JOIN ' . MAIN_DB_PREFIX . 'reedcrm_phone_call AS c ON c.rowid = pe.fk_phone_call';
+        $sql .= ' WHERE pe.fk_actioncomm = ' . $eventId . ' AND c.entity = ' . ((int) $conf->entity) . ' AND c.fk_soc IS NULL';
+
+        $groupRefs = [];
+        $resql     = $this->db->query($sql);
+        while ($resql && ($obj = $this->db->fetch_object($resql))) {
+            $groupRefs[] = "'" . $this->db->escape($obj->group_ref) . "'";
+        }
+        if (empty($groupRefs)) {
+            return 0;
+        }
+
+        $sql  = 'UPDATE ' . MAIN_DB_PREFIX . 'reedcrm_phone_call SET fk_soc = ' . $socId;
+        $sql .= $contactId > 0 ? ', fk_contact = COALESCE(fk_contact, ' . $contactId . ')' : '';
+        $sql .= ' WHERE entity = ' . ((int) $conf->entity) . ' AND fk_soc IS NULL';
+        $sql .= ' AND group_ref IN (' . implode(', ', $groupRefs) . ')';
+
+        return $this->execute($sql);
+    }
+
+    /**
+     * Keep the date an event linked to calls was closed at, or forget it when the event is opened again
+     *
+     * @param  int  $eventId Id of the event
+     * @param  bool $isDone  Whether the event is done
+     * @return int           Number of links updated, < 0 on error
+     */
+    public function updateEventDone(int $eventId, bool $isDone): int
+    {
+        $sql  = 'UPDATE ' . MAIN_DB_PREFIX . 'reedcrm_phone_call_event';
+        $sql .= ' SET date_done = ' . ($isDone ? "'" . $this->db->idate(dol_now()) . "'" : 'NULL');
+        $sql .= ' WHERE fk_actioncomm = ' . $eventId . ' AND date_done IS ' . ($isDone ? 'NULL' : 'NOT NULL');
+
+        return $this->execute($sql);
+    }
+
+    /**
+     * Forget the links of a deleted event
+     *
+     * @param  int $eventId Id of the event
+     * @return int          Number of links removed, < 0 on error
+     */
+    public function unlinkEvent(int $eventId): int
+    {
+        return $this->execute('DELETE FROM ' . MAIN_DB_PREFIX . 'reedcrm_phone_call_event WHERE fk_actioncomm = ' . $eventId);
+    }
+
+    /**
      * Get the SQL condition matching a number against columns typed by hand: 04 67 00 00 00, 04.67.00.00.00, +33467000000
      *
      * @param  string[] $columns Columns to search
@@ -439,6 +609,24 @@ class ReedcrmPhoneCall
         }
 
         return 1;
+    }
+
+    /**
+     * Run a query writing in the database
+     *
+     * @param  string $sql SQL query
+     * @return int         Number of rows written, < 0 on error
+     */
+    protected function execute(string $sql): int
+    {
+        $resql = $this->db->query($sql);
+        if (!$resql) {
+            $this->error = $this->db->lasterror();
+            dol_syslog(__METHOD__ . ' ' . $this->error, LOG_ERR);
+            return -1;
+        }
+
+        return (int) $this->db->affected_rows($resql);
     }
 
     /**

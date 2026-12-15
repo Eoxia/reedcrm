@@ -1368,9 +1368,10 @@ class ActionsReedcrm
         }
 
         // Quick close of the to-do events listed by show_actions_done(), on every page displaying that list,
-        // of the event shown alone on its own card (actioncard), of the cards of the to-do board and
-        // of the events created from the action items of a Pocket recording
-        $quickCloseContexts = 'agenda|actioncard|thirdpartycomm|thirdpartysupplier|projectcardinfo|call_list_card|thirdpartycalls|address|reedcrmtodolist|pocketrecordingcard';
+        // of the event shown alone on its own card (actioncard), of the cards of the to-do board, of the events
+        // answering a missed call on the telephony dashboard and of the events created from the action items of a
+        // Pocket recording
+        $quickCloseContexts = 'agenda|actioncard|thirdpartycomm|thirdpartysupplier|projectcardinfo|call_list_card|thirdpartycalls|address|reedcrmtodolist|pocketrecordingcard|reedcrmtelephonydashboard';
         if (isModEnabled('agenda') && preg_match('/' . $quickCloseContexts . '/', $parameters['context'])
             && ($user->hasRight('agenda', 'myactions', 'create') || $user->hasRight('agenda', 'allactions', 'create'))) {
             $langs->load('reedcrm@reedcrm');
@@ -3309,6 +3310,27 @@ class ActionsReedcrm
         print '</td>';
         print '</tr>';
         print '</table>';
+
+        return 0;
+    }
+
+    /**
+     * Overloading the replaceThirdparty function: the calls follow a third party merged into another one
+     *
+     * @param  array        $parameters Hook metadatas: soc_origin, the third party about to be deleted, and soc_dest
+     * @param  CommonObject $object     Third party kept
+     * @param  string|null  $action     Current action
+     * @return int                      0 < on error, 0 on success
+     */
+    public function replaceThirdparty(array $parameters, $object, ?string $action): int
+    {
+        require_once __DIR__ . '/reedcrmphonecall.class.php';
+
+        $phoneCall = new ReedcrmPhoneCall($this->db);
+        if ($phoneCall->replaceCaller('fk_soc', (int) $parameters['soc_origin'], (int) $parameters['soc_dest']) < 0) {
+            $this->errors[] = $phoneCall->error;
+            return -1;
+        }
 
         return 0;
     }
