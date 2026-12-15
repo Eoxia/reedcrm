@@ -409,6 +409,67 @@ table.liste td[class*="tdoverflowmax"] {
         text-align: center;
     }
 
+    // Phone: the four fixed columns took 400 px of a 350 px panel and "what" fell to 0 px. Each
+    // relaunch becomes a card: date, type and status, then what, then who.
+    // .noborder in the selector: eldy borders the cells of every other line with (0,4,3)
+    @media (max-width: 600px) {
+        table.reedcrm-relaunch-panel-table.noborder {
+            display: block;
+
+            > tbody {
+                display: block;
+            }
+
+            > tbody > tr.liste_titre {
+                display: none;
+            }
+
+            > tbody > tr.oddeven {
+                display: grid;
+                grid-template-columns: auto auto 1fr;
+                grid-template-areas:
+                    "date type status"
+                    "what what what"
+                    "who who who";
+                align-items: center;
+                gap: 4px 10px;
+                padding: 10px 12px;
+                border-bottom: 1px solid #e1ebe8;
+
+                > td {
+                    display: block;
+                    width: auto;
+                    height: auto;
+                    padding: 0;
+                    border: 0;
+                }
+            }
+        }
+
+        .reedcrm-relaunch-panel-date {
+            grid-area: date;
+        }
+
+        .reedcrm-relaunch-panel-type {
+            grid-area: type;
+        }
+
+        .reedcrm-relaunch-panel-status {
+            grid-area: status;
+            justify-self: end;
+        }
+
+        .reedcrm-relaunch-panel-what {
+            grid-area: what;
+        }
+
+        .reedcrm-relaunch-panel-who {
+            grid-area: who;
+            color: #4a6266;
+            font-size: 12px;
+        }
+    }
+
     /* Badge opening the status selector */
     .reedcrm-relaunch-status {
         display: inline-flex;
