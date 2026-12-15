@@ -1149,10 +1149,9 @@ if ($object->id > 0) {
         }
 
         if (isModEnabled('projet')) {
-            require_once DOL_DOCUMENT_ROOT . '/core/class/html.formprojet.class.php';
-            $formprojet = new FormProjets($db);
+            // Not the selector of the core, which greys out the draft projects (most opportunities)
             print '<div id="call-line-project-wrap"' . ($propalVisible ? ' class="hidden"' : '') . '>';
-            $formprojet->select_projects(-1, '', 'project_id', 0, 0, 1, 0, 0, 0, 'minwidth200 flat');
+            print $form->selectarray('project_id', reedcrm_call_list_get_addable_projects($db, $user), '', 1, 0, 0, '', 0, 0, 0, '', 'minwidth200 flat');
             print ajax_combobox('project_id');
             print '</div>';
         }
