@@ -166,7 +166,7 @@ if ($action == 'add') {
 			$project->date_start        = $date_start;
 			$project->status            = getDolGlobalString('PROJECT_CREATE_NO_DRAFT') ? Project::STATUS_VALIDATED : Project::STATUS_DRAFT;
 			$project->usage_opportunity = 1;
-			$project->usage_task        = 1;
+			$project->usage_task        = 0; // Followed from its first task on, see reedcrm_project_follow_tasks()
 
 			$projectID = $project->create($user);
 			if (!$error && $projectID > 0) {
