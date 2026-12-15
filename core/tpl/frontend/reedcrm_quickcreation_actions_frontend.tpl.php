@@ -917,7 +917,13 @@ if ($action == 'add') {
             }
             $reminderContactID = $contactid > 0 ? $contactid : (!empty($contactID) && $contactID > 0 ? $contactID : 0);
 
-            $reminderID = reedcrm_create_call_reminder($db, $user, $reminderLabel, $reminderDate, $user->id, $projectID, max(0, (int) $project->socid), (int) $reminderContactID);
+            // Type chosen in the reminder block, "Other" when none or an unknown one
+            $reminderType = GETPOST('reminder_actioncode', 'aZ09');
+            if (!array_key_exists($reminderType, reedcrm_get_relaunch_type_options())) {
+                $reminderType = 'AC_OTH';
+            }
+
+            $reminderID = reedcrm_create_call_reminder($db, $user, $reminderLabel, $reminderDate, $user->id, $projectID, max(0, (int) $project->socid), (int) $reminderContactID, $reminderType);
             // The opportunity is already saved: a warning only, an error would keep the form filled and invite a duplicate
             if ($reminderID <= 0) {
                 setEventMessages($langs->trans('ErrorQuickCreationReminder'), null, 'warnings');
