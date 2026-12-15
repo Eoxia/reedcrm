@@ -1124,6 +1124,63 @@ function reedcrm_get_project_contact_details(Project $project): array
 }
 
 /**
+ * Existing third parties whose name or alias holds every word typed, for the quick creation (view/quickcreation.php):
+ * the user picks one instead of creating a duplicate. "AMARYS" finds "BEST WESTERN AMARYS", which the name check of
+ * the module Sirene misses, looking only for the names starting with what is typed. Active third parties the user may
+ * see only: without the right to see them all, those they are a sales representative of.
+ *
+ * @param  DoliDB $db    Database handler
+ * @param  User   $user  Current user
+ * @param  string $term  Name typed
+ * @param  int    $limit Number of third parties at most
+ * @return array{thirdparties: array<int, array{id: int, name: string, alias: string, town: string, url: string}>, more: bool}
+ */
+function reedcrm_quickcreation_find_thirdparties(DoliDB $db, User $user, string $term, int $limit = 6): array
+{
+    $found = ['thirdparties' => [], 'more' => false];
+    if (dol_strlen(trim($term)) < 2 || !$user->hasRight('societe', 'lire')) {
+        return $found;
+    }
+
+    $sql  = 'SELECT s.rowid, s.nom, s.name_alias, s.town';
+    $sql .= ' FROM ' . MAIN_DB_PREFIX . 'societe AS s';
+    if (!$user->hasRight('societe', 'client', 'voir')) {
+        $sql .= ' INNER JOIN ' . MAIN_DB_PREFIX . 'societe_commerciaux AS sc ON sc.fk_soc = s.rowid AND sc.fk_user = ' . (int) $user->id;
+    }
+    $sql .= ' WHERE s.entity IN (' . getEntity('societe') . ')';
+    $sql .= ' AND s.status = 1';
+    if ($user->socid > 0) {
+        $sql .= ' AND s.rowid = ' . (int) $user->socid;
+    }
+    $sql .= natural_search(['s.nom', 's.name_alias'], trim($term));
+    $sql .= ' ORDER BY s.nom ASC';
+    // One more than shown: tells there are others, to be narrowed down by typing more
+    $sql .= $db->plimit($limit + 1);
+
+    $resql = $db->query($sql);
+    if (!$resql) {
+        return $found;
+    }
+
+    while ($obj = $db->fetch_object($resql)) {
+        if (count($found['thirdparties']) >= $limit) {
+            $found['more'] = true;
+            break;
+        }
+        $found['thirdparties'][] = [
+            'id'    => (int) $obj->rowid,
+            'name'  => (string) $obj->nom,
+            'alias' => (string) $obj->name_alias,
+            'town'  => (string) $obj->town,
+            'url'   => dol_buildpath('/societe/card.php', 1) . '?socid=' . (int) $obj->rowid,
+        ];
+    }
+    $db->free($resql);
+
+    return $found;
+}
+
+/**
  * Relaunch types shown on the commercial relaunch widgets (project list, opportunity App page).
  *
  * The keys drive the CSS modifiers (reedcrm-plist-relaunch-btn-<key>) and every event whose

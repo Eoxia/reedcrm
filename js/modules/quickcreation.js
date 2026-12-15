@@ -80,6 +80,11 @@ window.reedcrm.quickcreation.event = function() {
   $(document).on('change', '.reedcrm-contact-mode', window.reedcrm.quickcreation.toggleContactMode);
   $(document).on('input', '#name', window.reedcrm.quickcreation.toggleContactMode);
 
+  // Existing third parties holding the name typed, one of them used instead of a new third party
+  $(document).on('input', '.reedcrm-thirdparty-quickcreation #name', window.reedcrm.quickcreation.searchThirdparties);
+  $(document).on('click', '.reedcrm-thirdparty-match-use', window.reedcrm.quickcreation.useThirdparty);
+  $(document).on('click', '.reedcrm-thirdparty-existing-reset', window.reedcrm.quickcreation.resetThirdparty);
+
   // Get current GPS position of navigator user
   window.reedcrm.quickcreation.getCurrentPosition();
 
@@ -327,6 +332,117 @@ window.reedcrm.quickcreation.toggleContactMode = function() {
   $('.reedcrm-contact-own-details').toggleClass('hideobject', same);
   $('.reedcrm-contact-same-help').toggleClass('hideobject', !same);
   $('#lastname').attr('placeholder', same ? ($('#name').val() || '') : '');
+};
+
+/**
+ * Timer of the search of the existing third parties, and number of the last search sent: an answer arriving after a
+ * later search is dropped
+ */
+window.reedcrm.quickcreation.thirdpartySearchTimer = null;
+window.reedcrm.quickcreation.thirdpartySearchSeq   = 0;
+
+/**
+ * Existing third parties whose name or alias holds what is typed in the name of the quick creation, shown under it
+ *
+ * @return {void}
+ */
+window.reedcrm.quickcreation.searchThirdparties = function() {
+  var $block   = $(this).closest('.reedcrm-thirdparty-quickcreation');
+  var $matches = $block.find('.reedcrm-thirdparty-matches');
+  var term     = $.trim($(this).val());
+
+  clearTimeout(window.reedcrm.quickcreation.thirdpartySearchTimer);
+  if (term.length < 2 || $block.hasClass('is-existing')) {
+    $matches.addClass('hideobject').empty();
+    return;
+  }
+
+  window.reedcrm.quickcreation.thirdpartySearchTimer = setTimeout(function() {
+    var seq = ++window.reedcrm.quickcreation.thirdpartySearchSeq;
+    $.getJSON($block.attr('data-search-url'), { term: term }).done(function(result) {
+      if (seq !== window.reedcrm.quickcreation.thirdpartySearchSeq) {
+        return;
+      }
+      window.reedcrm.quickcreation.renderThirdpartyMatches($block, result || {});
+    });
+  }, 250);
+};
+
+/**
+ * List of the existing third parties found: name (to its card), alias and town, and the button using it
+ *
+ * @param {jQuery} $block Third party block of the quick creation
+ * @param {Object} result Answer of ajax/search_thirdparties.php: thirdparties, more
+ *
+ * @return {void}
+ */
+window.reedcrm.quickcreation.renderThirdpartyMatches = function($block, result) {
+  var $matches     = $block.find('.reedcrm-thirdparty-matches').empty();
+  var thirdparties = result.thirdparties || [];
+
+  if (!thirdparties.length) {
+    $matches.addClass('hideobject');
+    return;
+  }
+
+  $matches.append($('<div class="reedcrm-thirdparty-matches-title"></div>').text($block.attr('data-matches-label')));
+  $.each(thirdparties, function(index, thirdparty) {
+    var details = [thirdparty.alias, thirdparty.town].filter(function(detail) {
+      return detail;
+    }).join(' · ');
+    var $line = $('<div class="reedcrm-thirdparty-match"></div>');
+    $line.append($('<a target="_blank"></a>').attr('href', thirdparty.url).text(thirdparty.name));
+    if (details) {
+      $line.append($('<span class="reedcrm-thirdparty-match-details"></span>').text(details));
+    }
+    $line.append($('<button type="button" class="reedcrm-thirdparty-match-use"></button>')
+      .attr({ 'data-id': thirdparty.id, 'data-name': thirdparty.name, 'data-url': thirdparty.url })
+      .text($block.attr('data-use-label')));
+    $matches.append($line);
+  });
+  if (result.more) {
+    $matches.append($('<div class="reedcrm-thirdparty-matches-more"></div>').text($block.attr('data-more-label')));
+  }
+  $matches.removeClass('hideobject');
+};
+
+/**
+ * Use an existing third party: the opportunity and the contact join it, the fields of a new third party give way
+ *
+ * @return {void}
+ */
+window.reedcrm.quickcreation.useThirdparty = function() {
+  var $button = $(this);
+  var $block  = $button.closest('.reedcrm-thirdparty-quickcreation');
+
+  $block.find('#reedcrm_existing_socid').val($button.attr('data-id'));
+  // Its name, for the placeholder of a contact identical to the third party
+  $block.find('#name').val($button.attr('data-name'));
+  $block.find('.reedcrm-thirdparty-existing-link').attr('href', $button.attr('data-url')).text($button.attr('data-name'));
+  $block.find('.reedcrm-thirdparty-matches').addClass('hideobject').empty();
+  $block.addClass('is-existing');
+  window.reedcrm.quickcreation.toggleContactMode();
+};
+
+/**
+ * Back to a new third party, typed from scratch
+ *
+ * @param {Event} event Click on the link
+ *
+ * @return {void}
+ */
+window.reedcrm.quickcreation.resetThirdparty = function(event) {
+  event.preventDefault();
+
+  var $block = $(this).closest('.reedcrm-thirdparty-quickcreation');
+  $block.removeClass('is-existing');
+  $block.find('#reedcrm_existing_socid').val('');
+  // Native focus: jQuery's trigger('focus') does not move it
+  var name = $block.find('#name').val('').get(0);
+  if (name) {
+    name.focus();
+  }
+  window.reedcrm.quickcreation.toggleContactMode();
 };
 
 /**
