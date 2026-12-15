@@ -820,6 +820,60 @@ function reedcrm_add_element_to_call_list(DoliDB $db, User $user, int $callListI
 }
 
 /**
+ * Projects offered by the "add a line" form of a call list. The selector of the core greys out the draft
+ * projects, and most opportunities are drafts: here they can be picked. Same projects and same labels as
+ * the core otherwise, closed ones included.
+ *
+ * @param  DoliDB $db   Database handler
+ * @param  User   $user Acting user: without "read all projects", only the projects he can read
+ * @return array<int,string> "Ref, title - third party" of each project by id, the status of a draft or closed one after it
+ */
+function reedcrm_call_list_get_addable_projects(DoliDB $db, User $user): array
+{
+    global $langs;
+
+    require_once DOL_DOCUMENT_ROOT . '/projet/class/project.class.php';
+
+    $sql  = 'SELECT p.rowid, p.ref, p.title, p.fk_statut, s.nom AS socname, s.name_alias';
+    $sql .= ' FROM ' . $db->prefix() . 'projet AS p';
+    $sql .= ' LEFT JOIN ' . $db->prefix() . 'societe AS s ON s.rowid = p.fk_soc';
+    $sql .= ' WHERE p.entity IN (' . getEntity('project') . ')';
+    if (!$user->hasRight('projet', 'all', 'lire')) {
+        $project    = new Project($db);
+        $authorized = $project->getProjectsAuthorizedForUser($user, 0, 1);
+        if (!is_string($authorized)) {
+            return [];
+        }
+        $sql .= ' AND p.rowid IN (' . $db->sanitize($authorized) . ')';
+    }
+    if (getDolGlobalInt('PROJECT_ALWAYS_DISCARD_CLOSED_PROJECTS_IN_SELECT')) {
+        $sql .= ' AND p.fk_statut <> ' . Project::STATUS_CLOSED;
+    }
+    $sql .= ' ORDER BY p.ref ASC';
+
+    $projects = [];
+    $resql    = $db->query($sql);
+    if (!$resql) {
+        return $projects;
+    }
+    while ($obj = $db->fetch_object($resql)) {
+        $label = dol_trunc($obj->ref, 18) . ', ' . $obj->title;
+        if (!empty($obj->socname)) {
+            $label .= ' - ' . $obj->socname . (!empty($obj->name_alias) ? ' (' . $obj->name_alias . ')' : '');
+        }
+        if ((int) $obj->fk_statut === Project::STATUS_DRAFT) {
+            $label .= ' - ' . $langs->transnoentitiesnoconv('Draft');
+        } elseif ((int) $obj->fk_statut === Project::STATUS_CLOSED) {
+            $label .= ' - ' . $langs->transnoentitiesnoconv('Closed');
+        }
+        $projects[(int) $obj->rowid] = $label;
+    }
+    $db->free($resql);
+
+    return $projects;
+}
+
+/**
  * Call lists the lines of a call list can be copied or moved to: the draft and active ones the user can see, but that one.
  *
  * @param  DoliDB $db         Database handler
