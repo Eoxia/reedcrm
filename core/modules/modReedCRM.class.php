@@ -759,6 +759,13 @@ class modReedCRM extends DolibarrModules
         $this->rights[$r][1] = $langs->transnoentities('NewsletterRightSend');
         $this->rights[$r][4] = 'newsletter';
         $this->rights[$r][5] = 'send';
+        $r++;
+
+        /* TELEPHONY PERMISSION */
+        $this->rights[$r][0] = $this->numero . sprintf('%02d', $r + 1);
+        $this->rights[$r][1] = $langs->transnoentities('ReadTelephonyDashboard');
+        $this->rights[$r][4] = 'dashboard';
+        $this->rights[$r][5] = 'telephony';
 
         /* END MODULEBUILDER PERMISSIONS */
 
@@ -1185,7 +1192,7 @@ class modReedCRM extends DolibarrModules
             'langs'    => 'reedcrm@reedcrm',
             'position' => 1000 + $r,
             'enabled'  => 'isModEnabled(\'reedcrm\')',
-            'perms'    => '$user->hasRight(\'reedcrm\', \'dashboard\', \'sales\') || $user->hasRight(\'reedcrm\', \'dashboard\', \'direction\')',
+            'perms'    => '$user->hasRight(\'reedcrm\', \'dashboard\', \'sales\') || $user->hasRight(\'reedcrm\', \'dashboard\', \'direction\') || $user->hasRight(\'reedcrm\', \'dashboard\', \'telephony\')',
             'target'   => '',
             'user'     => 0,
         ];
@@ -1218,6 +1225,22 @@ class modReedCRM extends DolibarrModules
             'position' => 1000 + $r,
             'enabled'  => 'isModEnabled(\'reedcrm\')',
             'perms'    => '$user->hasRight(\'reedcrm\', \'dashboard\', \'direction\')',
+            'target'   => '',
+            'user'     => 0,
+        ];
+
+        $this->menu[$r++] = [
+            'fk_menu'  => 'fk_mainmenu=reedcrm',
+            'type'     => 'left',
+            'titre'    => $langs->transnoentities('TelephonyDashboard'),
+            'prefix'   => '<i class="fas fa-phone-volume pictofixedwidth"></i>',
+            'mainmenu' => 'reedcrm',
+            'leftmenu' => 'reedcrmtelephonydashboard',
+            'url'      => '/reedcrm/view/telephony_dashboard.php',
+            'langs'    => 'reedcrm@reedcrm',
+            'position' => 1000 + $r,
+            'enabled'  => 'isModEnabled(\'reedcrm\')',
+            'perms'    => '$user->hasRight(\'reedcrm\', \'dashboard\', \'telephony\')',
             'target'   => '',
             'user'     => 0,
         ];
@@ -1825,6 +1848,7 @@ class modReedCRM extends DolibarrModules
             ['reedcrm', 'followup', 'read'],
             ['reedcrm', 'dashboard', 'sales_all'],
             ['reedcrm', 'dashboard', 'direction'],
+            ['reedcrm', 'dashboard', 'telephony'],
             ['reedcrm', 'newsletter', 'read'],
             ['reedcrm', 'newsletter', 'write'],
             ['reedcrm', 'newsletter', 'send']

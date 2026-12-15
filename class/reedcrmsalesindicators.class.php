@@ -975,11 +975,12 @@ abstract class ReedcrmSalesIndicators
     /**
      * Get the change of a figure against the comparison period, as a colored badge
      *
-     * @param  float  $value    Figure of the period
-     * @param  float  $previous Figure of the comparison period
-     * @return string           HTML of the change, empty when there is nothing to compare with
+     * @param  float  $value         Figure of the period
+     * @param  float  $previous      Figure of the comparison period
+     * @param  bool   $lowerIsBetter True for a figure to bring down, such as the missed calls: its rise is a bad news
+     * @return string                HTML of the change, empty when there is nothing to compare with
      */
-    protected function getEvolution(float $value, float $previous): string
+    protected function getEvolution(float $value, float $previous, bool $lowerIsBetter = false): string
     {
         global $langs;
 
@@ -988,7 +989,8 @@ abstract class ReedcrmSalesIndicators
         }
 
         $change = round(($value - $previous) / abs($previous) * 100);
-        $state  = $change > 0 ? 'up' : ($change < 0 ? 'down' : 'flat');
+        $trend  = $lowerIsBetter ? -$change : $change;
+        $state  = $trend > 0 ? 'up' : ($trend < 0 ? 'down' : 'flat');
 
         return ' <span class="reedcrm-evolution reedcrm-evolution--' . $state . '" title="' . dol_escape_htmltag($langs->transnoentities('SalesComparedWith', dol_print_date($this->comparisonStart, 'day'), dol_print_date($this->comparisonEnd, 'day'))) . '">' . ($change > 0 ? '+' : '') . $change . '&nbsp;%</span>';
     }
