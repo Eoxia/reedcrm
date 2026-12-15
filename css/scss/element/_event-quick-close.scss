@@ -29,6 +29,46 @@
   }
 }
 
+// Bare status dot of the latest events of a card (FormActions::showactions()): a single mark, the
+// icon lies over the dot and replaces it on hover. The dot stays under the pointer, hidden, so that
+// it keeps its tooltip and takes the click.
+.reedcrm-quick-close-trigger-dot {
+  position: relative;
+  display: inline-block;
+  line-height: 0;
+  vertical-align: middle;
+
+  &:hover {
+    box-shadow: none;
+    transform: none;
+  }
+
+  .badge-dot {
+    vertical-align: middle;
+    transition: opacity .15s ease;
+  }
+
+  .reedcrm-quick-close-icon {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    margin-left: 0;
+    font-size: 1.1em;
+    opacity: 0;
+    pointer-events: none;
+    transform: translate(-50%, -50%);
+    transition: opacity .15s ease;
+  }
+
+  &:hover .badge-dot {
+    opacity: 0;
+  }
+
+  &:hover .reedcrm-quick-close-icon {
+    opacity: 1;
+  }
+}
+
 // Short highlight of the row whose event has just been closed.
 tr.reedcrm-quick-close-flash > td {
   animation: reedcrm-quick-close-flash 1.6s ease-out;

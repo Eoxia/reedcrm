@@ -282,6 +282,8 @@ echo json_encode([
     'success'     => true,
     'percentage'  => $percentage,
     'status_html' => $actionComm->LibStatut($percentage, 2, 0, $actionComm->datep),
+    // The latest events of a card (FormActions::showactions()) show the status as a bare dot
+    'status_dot_html' => $actionComm->LibStatut($percentage, 3, 0, $actionComm->datep),
     // A renamed event still shows its former name wherever the closure repaints in place
     'label'       => $actionComm->label,
     'renamed'     => $actionComm->label !== $originalLabel ? 1 : 0,
