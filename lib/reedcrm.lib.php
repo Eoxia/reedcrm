@@ -43,11 +43,7 @@ function reedcrm_admin_prepare_head(): array
     $head[$h][2] = 'settings';
     $h++;
 
-    $head[$h][0] = dol_buildpath('/saturne/admin/pwa.php', 1). '?module_name=ReedCRM&start_url=' . dol_buildpath('/reedcrm/view/frontend/quickcreation.php?source=pwa', 3);
-    $head[$h][1] = $conf->browser->layout != 'phone' ? '<i class="fas fa-mobile pictofixedwidth"></i>' . $langs->trans('App') : '<i class="fas fa-mobile"></i>';
-    $head[$h][2] = 'pwa';
-    $h++;
-
+    // The settings of the App, its QR code included: the generic App page of Saturne (admin/pwa.php) only repeated them
     $head[$h][0] = dol_buildpath('/reedcrm/admin/App-ReedCRM.php', 1);
     $head[$h][1] = $conf->browser->layout != 'phone' ? '<i class="fas fa-mobile pictofixedwidth"></i>' . $langs->trans('App-ReedCRM') : '<i class="fas fa-mobile"></i>';
     $head[$h][2] = 'pwa_reedcrm';
@@ -102,11 +98,10 @@ function reedcrm_admin_prepare_head(): array
 
     complete_head_from_modules($conf, $langs, null, $head, $h, 'reedcrm@reedcrm', 'remove');
 
-    // One tab per group (#1402); the two apps join the settings and about tabs in the group that Saturne gives every
-    // module
+    // One tab per group (#1402); the app joins the settings and about tabs in the group that Saturne gives every module
     return saturne_admin_head_set_groups($head, [
         'settings' => [
-            'tabs' => ['settings', 'pwa', 'pwa_reedcrm', 'about'],
+            'tabs' => ['settings', 'pwa_reedcrm', 'about'],
         ],
         'calls' => [
             'label' => $langs->trans('TabGroupCalls'),
