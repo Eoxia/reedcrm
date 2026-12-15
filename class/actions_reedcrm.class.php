@@ -3318,7 +3318,8 @@ class ActionsReedcrm
      *
      * The core links the new proposal to its origin and copies its lines. A template is not the origin of the
      * proposals made from it, its card would list all of them, so the link goes. Its notes come along when the
-     * form gave none, as the core does for the other origins of a proposal
+     * form gave none, as the core does for the other origins of a proposal, and so does its label: the name
+     * the template is picked by
      *
      * @param  array        $parameters Hook metadata (context, objFrom)
      * @param  CommonObject $object     The proposal just created
@@ -3338,6 +3339,12 @@ class ActionsReedcrm
             if ($result > 0 && dol_strlen(GETPOST($noteField, 'restricthtml')) == 0 && dol_strlen($objFrom->$noteField) > 0) {
                 $result = $object->update_note($objFrom->$noteField, '_' . $noteType);
             }
+        }
+
+        $templateLabel = (string) ($objFrom->array_options['options_reedcrm_propal_label'] ?? '');
+        if ($result > 0 && dol_strlen(GETPOST('options_reedcrm_propal_label', 'alphanohtml')) == 0 && dol_strlen($templateLabel) > 0) {
+            $object->array_options['options_reedcrm_propal_label'] = $templateLabel;
+            $result = $object->updateExtraField('reedcrm_propal_label');
         }
         if ($result < 0) {
             $this->error  = $object->error;
