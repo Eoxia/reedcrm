@@ -43,11 +43,7 @@ function reedcrm_admin_prepare_head(): array
     $head[$h][2] = 'settings';
     $h++;
 
-    $head[$h][0] = dol_buildpath('/saturne/admin/pwa.php', 1). '?module_name=ReedCRM&start_url=' . dol_buildpath('/reedcrm/view/frontend/quickcreation.php?source=pwa', 3);
-    $head[$h][1] = $conf->browser->layout != 'phone' ? '<i class="fas fa-mobile pictofixedwidth"></i>' . $langs->trans('App') : '<i class="fas fa-mobile"></i>';
-    $head[$h][2] = 'pwa';
-    $h++;
-
+    // The settings of the App, its QR code included: the generic App page of Saturne (admin/pwa.php) only repeated them
     $head[$h][0] = dol_buildpath('/reedcrm/admin/App-ReedCRM.php', 1);
     $head[$h][1] = $conf->browser->layout != 'phone' ? '<i class="fas fa-mobile pictofixedwidth"></i>' . $langs->trans('App-ReedCRM') : '<i class="fas fa-mobile"></i>';
     $head[$h][2] = 'pwa_reedcrm';
@@ -102,11 +98,10 @@ function reedcrm_admin_prepare_head(): array
 
     complete_head_from_modules($conf, $langs, null, $head, $h, 'reedcrm@reedcrm', 'remove');
 
-    // One tab per group (#1402); the two apps join the settings and about tabs in the group that Saturne gives every
-    // module
+    // One tab per group (#1402); the app joins the settings and about tabs in the group that Saturne gives every module
     return saturne_admin_head_set_groups($head, [
         'settings' => [
-            'tabs' => ['settings', 'pwa', 'pwa_reedcrm', 'about'],
+            'tabs' => ['settings', 'pwa_reedcrm', 'about'],
         ],
         'calls' => [
             'label' => $langs->trans('TabGroupCalls'),
@@ -245,6 +240,81 @@ function reedcrm_get_readable_projects_sql(User $user): string
     $project = new Project($db);
 
     return 't.rowid IN (' . $db->sanitize($project->getProjectsAuthorizedForUser($user, 0, 1)) . ')';
+}
+
+/**
+ * Extrafields of the project shown by the quick opportunity creation of the App, in their order: those of ReedCRM
+ * (contact of the opportunity) and the phone. The GravityForm link is filled in by the incoming form, never typed.
+ *
+ * @param  ExtraFields $extraFields Extrafields, those of the project loaded
+ * @return string[]                 Keys of the extrafields
+ */
+function reedcrm_pwa_quickcreation_extrafields(ExtraFields $extraFields): array
+{
+    $positions = $extraFields->attributes['projet']['pos'] ?? [];
+    asort($positions);
+
+    $keys = [];
+    foreach (array_keys($positions) as $key) {
+        if ((strpos($key, 'reedcrm') !== false || $key == 'projectphone') && $key != 'reedcrm_gravityform') {
+            $keys[] = (string) $key;
+        }
+    }
+
+    return $keys;
+}
+
+/**
+ * Fields of the quick opportunity creation of the App that its settings show, hide or make required. The label of
+ * the project is always shown and required; the probability is always shown, at 0 % it may close the project.
+ *
+ * @param  ExtraFields $extraFields Extrafields, those of the project loaded
+ * @return array<string,string>     Label of each field by its code, in the order of the form
+ */
+function reedcrm_pwa_quickcreation_fields(ExtraFields $extraFields): array
+{
+    global $langs;
+
+    $langs->loadLangs(['commercial', 'projects']);
+
+    $fields = [
+        'DESCRIPTION' => $langs->transnoentities('Description'),
+        'THIRDPARTY'  => $langs->transnoentities('ThirdParty'),
+    ];
+    foreach (reedcrm_pwa_quickcreation_extrafields($extraFields) as $key) {
+        $fields[strtoupper($key)] = $langs->transnoentities($extraFields->attributes['projet']['label'][$key]);
+    }
+    if (getDolGlobalString('PROJECT_USE_OPPORTUNITIES')) {
+        $fields['AMOUNT'] = $langs->transnoentities('OpportunityAmount');
+    }
+    $fields['SALESREP'] = $langs->transnoentities('SalesRepresentative');
+    if (isModEnabled('categorie')) {
+        $fields['CATEGORIES'] = $langs->transnoentities('Categories');
+    }
+
+    return $fields;
+}
+
+/**
+ * Whether a field of the quick opportunity creation of the App is shown: all of them, until hidden in its settings.
+ *
+ * @param  string $field Code of the field, see reedcrm_pwa_quickcreation_fields()
+ * @return bool          True when the field is shown
+ */
+function reedcrm_pwa_quickcreation_field_visible(string $field): bool
+{
+    return !getDolGlobalInt('REEDCRM_PWA_QUICKCREATION_' . $field . '_HIDDEN');
+}
+
+/**
+ * Whether a field of the quick opportunity creation of the App must be filled in. A hidden field never is.
+ *
+ * @param  string $field Code of the field, see reedcrm_pwa_quickcreation_fields()
+ * @return bool          True when the field is required
+ */
+function reedcrm_pwa_quickcreation_field_required(string $field): bool
+{
+    return reedcrm_pwa_quickcreation_field_visible($field) && getDolGlobalInt('REEDCRM_PWA_QUICKCREATION_' . $field . '_REQUIRED') > 0;
 }
 
 /**

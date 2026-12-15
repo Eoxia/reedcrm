@@ -86,6 +86,16 @@ window.reedcrm.quickcreation.event = function() {
   // Third party address filled with the detected position, on demand
   $(document).on('click', '.reedcrm-detected-address-use', window.reedcrm.quickcreation.fillDetectedAddress);
 
+  // Required lists of the App form (third party, sales representative, tags), checked before the submit goes on. In the
+  // capture phase of the form: before its other submit listeners (the AJAX submit of quickcreation_form.initFormSubmit),
+  // and before the handlers of the document below (vibration, button turned into a loader)
+  var form = document.querySelector('.quickcreation-form');
+  if (form && !form.dataset.requiredListsChecked) {
+    form.dataset.requiredListsChecked = '1';
+    form.addEventListener('submit', window.reedcrm.quickcreation.checkRequiredLists, true);
+  }
+  $(document).on('change', '.quickcreation-required-missing', window.reedcrm.quickcreation.clearRequiredList);
+
   // Vibrate phone on submit form
   $(document).on('submit', '.quickcreation-form', window.reedcrm.quickcreation.vibratePhone);
 
@@ -510,6 +520,45 @@ window.reedcrm.quickcreation.setAddressBlockState = function(state, message) {
   }
 
   $text.text(message);
+};
+
+/**
+ * Stop the submit while a required list of the App form is empty. The browser checks the typed fields (required
+ * attribute), not these ones: select2 hides their select, and the third party may be a search field over a hidden input.
+ *
+ * @param {Event} event Submit of the form
+ *
+ * @return {void}
+ */
+window.reedcrm.quickcreation.checkRequiredLists = function(event) {
+  var $missing = $(this).find('.quickcreation-required[data-required-message]').filter(function() {
+    var value = $(this).find('[name="socid"], select').first().val();
+
+    return Array.isArray(value) ? value.length === 0 : (!value || value === '-1' || value === '0');
+  });
+
+  $(this).find('.quickcreation-required-missing').each(window.reedcrm.quickcreation.clearRequiredList);
+  if (!$missing.length) {
+    return;
+  }
+
+  event.preventDefault();
+  event.stopImmediatePropagation();
+
+  $missing.each(function() {
+    $(this).addClass('quickcreation-required-missing')
+      .append($('<div class="quickcreation-required-error"></div>').text($(this).attr('data-required-message')));
+  });
+  $missing.get(0).scrollIntoView({ block: 'center', behavior: 'smooth' });
+};
+
+/**
+ * Take the error off a required list once it is filled in
+ *
+ * @return {void}
+ */
+window.reedcrm.quickcreation.clearRequiredList = function() {
+  $(this).removeClass('quickcreation-required-missing').find('.quickcreation-required-error').remove();
 };
 
 /**

@@ -752,6 +752,27 @@ if ($action == 'add') {
         }
     }
 
+    // Fields made required in the App settings (admin/App-ReedCRM.php); a hidden field never is
+    require_once __DIR__ . '/../../../lib/reedcrm.lib.php';
+    $requiredValues = [
+        'DESCRIPTION' => GETPOST('description', 'restricthtml'),
+        'THIRDPARTY'  => GETPOSTINT('socid') > 0 ? GETPOSTINT('socid') : '',
+        'AMOUNT'      => GETPOST('opp_amount', 'alpha'),
+        'SALESREP'    => GETPOST('commercial_project', 'array'),
+        'CATEGORIES'  => GETPOST('categories', 'array:int'),
+    ];
+    foreach (reedcrm_pwa_quickcreation_extrafields($extraFields) as $extraFieldKey) {
+        // The website is posted with its protocol alone when nothing was typed
+        $requiredValues[strtoupper($extraFieldKey)] = preg_replace('/^https?:\/\/$/', '', GETPOST('options_' . $extraFieldKey, 'alphanohtml'));
+    }
+    foreach (reedcrm_pwa_quickcreation_fields($extraFields) as $field => $fieldLabel) {
+        $requiredValue = $requiredValues[$field] ?? '';
+        if (reedcrm_pwa_quickcreation_field_required($field) && (is_array($requiredValue) ? empty($requiredValue) : trim((string) $requiredValue) === '')) {
+            setEventMessages($langs->trans('ErrorFieldRequired', $fieldLabel), null, 'errors');
+            $error++;
+        }
+    }
+
     // Checked before creating anything: the opportunity must not be saved without the reminder the user asked for
     $reminderDate = 0;
     $reminderID   = 0;
@@ -813,6 +834,14 @@ if ($action == 'add') {
         $project->add_contact($user->id, 'PROJECTLEADER', 'internal');
 
         $salesRepsProject = GETPOST('commercial_project', 'array');
+        // Left empty: the sales representatives of the third party, when the quick creation inherits them (setup.php)
+        if (empty($salesRepsProject) && getDolGlobalInt('REEDCRM_PROJECT_COMMERCIAL_INHERIT') && $project->socid > 0) {
+            require_once DOL_DOCUMENT_ROOT . '/societe/class/societe.class.php';
+            $projectThirdparty = new Societe($db);
+            if ($projectThirdparty->fetch($project->socid) > 0) {
+                $salesRepsProject = $projectThirdparty->getSalesRepresentatives($user, 1);
+            }
+        }
         if (!empty($salesRepsProject) && is_array($salesRepsProject) && count($salesRepsProject) > 0) {
             foreach ($salesRepsProject as $salesrepId) {
                 $project->add_contact($salesrepId, 'SALESREPINTERNAL', 'internal');

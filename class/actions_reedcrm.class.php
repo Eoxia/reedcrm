@@ -3115,53 +3115,6 @@ class ActionsReedcrm
         return 0; // or return 1 to replace standard code
     }
 
-    /**
-     * Overloading the saturneAdminPWAAdditionalConfig function : replacing the parent's function with the one below
-     *
-     * @param  array $parameters Hook metadatas (context, etc...)
-     * @return int               0 < on error, 0 on success, 1 to replace standard code
-     */
-    public function saturneAdminPWAAdditionalConfig(array $parameters): int
-    {
-        global $langs;
-
-        if (GETPOST('module_name') == 'ReedCRM' && strpos($parameters['context'], 'pwaadmin') !== false) {
-            // App configuration
-            $out = load_fiche_titre($langs->trans('Config'), '', '');
-
-            $out .= '<table class="noborder centpercent">';
-            $out .= '<tr class="liste_titre">';
-            $out .= '<td>' . $langs->trans('Parameters') . '</td>';
-            $out .= '<td>' . $langs->trans('Description') . '</td>';
-            $out .= '<td class="center">' . $langs->trans('Status') . '</td>';
-            $out .= '</tr>';
-
-            // App close project when probability zero
-            $out .= '<tr class="oddeven"><td>';
-            $out .= $langs->trans('AppCloseProjectOpportunityZero');
-            $out .= '</td><td>';
-            $out .= $langs->trans('AppCloseProjectOpportunityZeroDescription');
-            $out .= '</td><td class="center">';
-            $out .= ajax_constantonoff('REEDCRM_PWA_CLOSE_PROJECT_WHEN_OPPORTUNITY_ZERO');
-            $out .= '</td></tr>';
-
-            // Create ActionComm on call list call button
-            $out .= '<tr class="oddeven"><td>';
-            $out .= $langs->transnoentities('CallListCreateActioncomm');
-            $out .= '</td><td>';
-            $out .= $langs->transnoentities('CallListCreateActioncommDesc');
-            $out .= '</td><td class="center">';
-            $out .= ajax_constantonoff('REEDCRM_CALL_LIST_CREATE_ACTIONCOMM');
-            $out .= '</td></tr>';
-
-            $out .= '</table>';
-
-            $this->resprints = $out;
-        }
-
-        return 0; // or return 1 to replace standard code
-    }
-
     public function tabContentCreateThirdparty($parameters, &$object, &$action, $hookmanager)
     {
         global $langs;
