@@ -260,7 +260,7 @@ class InterfaceReedCRMTriggers extends DolibarrTriggers
                 require_once __DIR__ . '/../../class/reedcrmphonecall.class.php';
                 $phoneCall = new ReedcrmPhoneCall($this->db);
                 $phoneCall->updateEventDone((int) $object->id, (int) $object->percentage >= 100);
-                $phoneCall->attachEventCaller((int) $object->id, (int) $object->socid, (int) ($object->contact_id ?? 0));
+                $phoneCall->attachEventCaller((int) $object->id, (int) $object->socid, (int) $object->contact_id);
                 break;
 
             case 'ACTION_DELETE':
