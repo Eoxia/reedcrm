@@ -201,6 +201,15 @@
             background: #dc2626;
         }
     }
+
+    // Without the hover panel (hoverPanel => false), the counters do nothing: no hand, no tint. The "+" keeps them
+    .reedcrm-relaunch-seg.is-static {
+        cursor: default;
+
+        .reedcrm-relaunch-btn-content:hover {
+            background: none;
+        }
+    }
 }
 
 /* List surfaces. Saturne flattens every div of a truncating list cell with

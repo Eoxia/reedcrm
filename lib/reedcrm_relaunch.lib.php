@@ -694,7 +694,8 @@ function reedcrm_get_relaunch_segments(array $counts): array
  *                       extraQuery appended to the creation urls, wrapperClass, fullEventFocus (selector
  *                       of the complete event form when the page already shows it, as the CardPro does:
  *                       the "+" of the left button goes to it instead of opening a second copy, with the
- *                       same ids, in the modal)
+ *                       same ids, in the modal), hoverPanel (false: hovering a button does not open the list
+ *                       of the relaunches, as in the App: opportunity page and call list)
  * @return string        HTML output
  */
 function reedcrm_render_relaunch_widget(array $params): string
@@ -707,6 +708,7 @@ function reedcrm_render_relaunch_widget(array $params): string
     $extraQuery     = (string) ($params['extraQuery'] ?? '');
     $wrapperClass   = (string) ($params['wrapperClass'] ?? '');
     $fullEventFocus = (string) ($params['fullEventFocus'] ?? '');
+    $hoverPanel     = (bool) ($params['hoverPanel'] ?? true);
     // The "+" open the CardPro form (view/procard.php, view/frontend/pwa_relaunch.php), refused without the
     // EventPro rights: an agenda right alone showed the access denied page inside the modal
     $canCreate    = array_key_exists('canCreate', $params)
@@ -751,16 +753,23 @@ function reedcrm_render_relaunch_widget(array $params): string
 
     foreach ($segments as $scope => $segment) {
         $classes = array_merge(['reedcrm-relaunch-button', 'reedcrm-relaunch-seg', 'reedcrm-relaunch-seg-' . $scope], $states[$scope]['classes']);
+        if (!$hoverPanel) {
+            // Skipped by the hover panel (eventpro.js) and drawn without the look of a clickable button
+            $classes[] = 'is-static';
+        }
 
         $out .= '<div class="' . implode(' ', $classes) . '"';
         $out .= ' data-relaunch-scope="' . $scope . '"';
-        // Kept for the hover panel, which still keys on the historical attribute
-        $out .= ' data-relaunch-type="all"';
         $out .= ' data-project-id="' . $projectId . '"';
         $out .= ' data-socid="' . $socid . '"';
-        $out .= ' data-dialog-url="' . dol_escape_htmltag($dialogUrl) . '"';
-        $out .= ' data-dialog-title="' . dol_escape_htmltag($segment['title']) . '"';
-        $out .= ' data-limit="20">';
+        if ($hoverPanel) {
+            // Kept for the hover panel, which still keys on the historical attribute
+            $out .= ' data-relaunch-type="all"';
+            $out .= ' data-dialog-url="' . dol_escape_htmltag($dialogUrl) . '"';
+            $out .= ' data-dialog-title="' . dol_escape_htmltag($segment['title']) . '"';
+            $out .= ' data-limit="20"';
+        }
+        $out .= '>';
 
         $out .= '<div class="reedcrm-relaunch-btn-content">' . $states[$scope]['content'] . '</div>';
 
