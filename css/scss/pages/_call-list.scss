@@ -337,6 +337,19 @@ tr.call-list-line-row {
         min-width: 160px;
     }
 
+    // As wide as its text ("Dans 2 listes d'appels"), which the 200px select2 cut
+    .select2-container {
+        width: auto !important;
+        min-width: 200px;
+        max-width: 320px;
+    }
+
+    // Text on the middle of the box, as the star and the arrow: select2 gives it the 28px of the box, borders included,
+    // which put it 1px down
+    .select2-container .select2-selection--single .select2-selection__rendered {
+        line-height: 26px;
+    }
+
     .reedcrm-call-list-phone-prompt {
         display: inline-flex;
         flex-direction: column;
@@ -385,10 +398,11 @@ tr.call-list-line-row {
 
 }
 
-// Select of the call list widget while nothing is chosen: the count of the lists of the element
+// Select of the call list widget while nothing is chosen: the count of the lists of the element. The headset at the size
+// of the text: on its baseline, smaller, it sat under the middle of the text and of the star
 .reedcrm-call-list-in-lists .fa-headset {
     margin-right: 5px;
-    font-size: 0.85em;
+    font-size: 1em;
     opacity: 0.7;
 }
 
