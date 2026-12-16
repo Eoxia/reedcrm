@@ -62,6 +62,7 @@ $stateClass  = in_array($pageState, ['already', 'done', 'undone'], true) ? 'done
     <?php elseif ($pageState === 'confirm') : ?>
         <p class="reedcrm-newsletter-unsubscribe__text"><?php echo $langs->trans('NewsletterUnsubscribeConfirm'); ?></p>
         <div class="reedcrm-newsletter-unsubscribe__email"><?php echo dol_escape_htmltag($email); ?></div>
+        <?php // csrf-exempt: public page, unsubscribe.php defines NOCSRFCHECK ?>
         <form method="POST" action="<?php echo dol_escape_htmltag($pageUrl); ?>">
             <input type="hidden" name="action" value="unsubscribe">
             <input type="hidden" name="email" value="<?php echo dol_escape_htmltag($email); ?>">
@@ -85,6 +86,7 @@ $stateClass  = in_array($pageState, ['already', 'done', 'undone'], true) ? 'done
         </p>
         <?php if ($pageState === 'done') : ?>
             <?php // A wrong click, just after: undone from here, see public/newsletter/unsubscribe.php ?>
+            <?php // csrf-exempt: public page, unsubscribe.php defines NOCSRFCHECK ?>
             <form method="POST" action="<?php echo dol_escape_htmltag($pageUrl); ?>" class="reedcrm-newsletter-unsubscribe__undo">
                 <input type="hidden" name="action" value="undo">
                 <input type="hidden" name="email" value="<?php echo dol_escape_htmltag($email); ?>">
