@@ -162,7 +162,7 @@ if ($action === 'source_count') {
     require_once __DIR__ . '/../lib/reedcrm_newsletter_target.lib.php';
 
     $source = GETPOST('source', 'aZ09');
-    if (!in_array($source, [ReedcrmNewsletter::SOURCE_CONTACT, ReedcrmNewsletter::SOURCE_THIRDPARTY, ReedcrmNewsletter::SOURCE_PROJECT], true)) {
+    if (!in_array($source, ReedcrmNewsletter::FILTERED_SOURCES, true)) {
         $respond(['error' => 'Unknown source'], 400);
     }
     $respond(['count' => reedcrm_newsletter_target_count($db, $user, $source, reedcrm_newsletter_target_filters_from_post($source))]);

@@ -19,7 +19,8 @@
  * \file    view/newsletter/newsletter_targets.php
  * \ingroup reedcrm
  * \brief   Tab "Recipients" of a newsletter, as the one of the emailings of Dolibarr: recipients added from contacts,
- *          third parties, a call list, addresses typed or a file, mailed beside the contacts of the tags
+ *          third parties, projects, invoices, recurring invoice templates, a call list, addresses typed or a file,
+ *          mailed beside the contacts of the tags
  */
 
 // Load ReedCRM environment
@@ -39,7 +40,7 @@ require_once __DIR__ . '/../../lib/reedcrm_newsletter_target.lib.php';
 
 global $conf, $db, $hookmanager, $langs, $user;
 
-saturne_load_langs(['mails', 'categories', 'companies', 'commercial', 'suppliers', 'projects']);
+saturne_load_langs(['mails', 'categories', 'companies', 'commercial', 'suppliers', 'projects', 'products', 'bills']);
 
 $id      = GETPOSTINT('id');
 $ref     = GETPOST('ref', 'alpha');
@@ -123,6 +124,8 @@ if (empty($resHook)) {
             $rows = reedcrm_newsletter_target_fetch_thirdparties($db, $user, reedcrm_newsletter_target_filters_from_post(ReedcrmNewsletter::SOURCE_THIRDPARTY), $max + 1);
         } elseif ($source === ReedcrmNewsletter::SOURCE_PROJECT && reedcrm_newsletter_target_projects_enabled($db, $user)) {
             $rows = reedcrm_newsletter_target_fetch_projects($db, $user, reedcrm_newsletter_target_filters_from_post(ReedcrmNewsletter::SOURCE_PROJECT), $max + 1);
+        } elseif (in_array($source, [ReedcrmNewsletter::SOURCE_INVOICE, ReedcrmNewsletter::SOURCE_INVOICEREC], true) && reedcrm_newsletter_target_invoices_enabled($user)) {
+            $rows = reedcrm_newsletter_target_fetch_invoice_clients($db, $user, $source, reedcrm_newsletter_target_filters_from_post($source), $ignored);
         } elseif ($source === ReedcrmNewsletter::SOURCE_CALLLIST) {
             $sourceId  = GETPOSTINT('fk_call_list');
             $callLists = $canReadCallList ? reedcrm_newsletter_target_call_lists($db) : [];
@@ -282,6 +285,14 @@ if ($canEdit) {
     if (reedcrm_newsletter_target_projects_enabled($db, $user)) {
         $projectChoices                              = reedcrm_newsletter_target_project_filter_choices($db, $user, $langs);
         $sources[ReedcrmNewsletter::SOURCE_PROJECT] = ['picto' => 'project', 'count' => reedcrm_newsletter_target_count($db, $user, ReedcrmNewsletter::SOURCE_PROJECT)];
+    }
+    // The clients who have some invoices, or some recurring invoice templates
+    $invoiceChoices = [];
+    if (reedcrm_newsletter_target_invoices_enabled($user)) {
+        foreach ([ReedcrmNewsletter::SOURCE_INVOICE => 'bill', ReedcrmNewsletter::SOURCE_INVOICEREC => 'recurring'] as $invoiceSource => $picto) {
+            $invoiceChoices[$invoiceSource] = reedcrm_newsletter_target_invoice_filter_choices($db, $user, $invoiceSource, $langs);
+            $sources[$invoiceSource]        = ['picto' => $picto, 'count' => reedcrm_newsletter_target_count($db, $user, $invoiceSource)];
+        }
     }
     if ($canReadCallList) {
         $sources[ReedcrmNewsletter::SOURCE_CALLLIST] = ['picto' => 'fontawesome_fa-phone_fas', 'count' => count($callLists)];
