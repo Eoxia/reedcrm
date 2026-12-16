@@ -1100,6 +1100,8 @@ class ReedcrmTelephonyDashboard extends ReedcrmSalesIndicators
     /**
      * Get the calls per service, shown from two services up
      *
+     * As for the lines, a service rung along with others neither answered nor missed the call one of them took.
+     *
      * @return array Graph
      */
     protected function getPerService(): array
@@ -1109,13 +1111,18 @@ class ReedcrmTelephonyDashboard extends ReedcrmSalesIndicators
         $calls = [];
         foreach ($this->getCalls($this->periodStart, $this->periodEnd) as $call) {
             $services = [];
-            foreach (array_keys($call->lines) as $number) {
+            foreach ($call->lines as $number => $answeredHere) {
                 if ($this->scopeLines === null || in_array((string) $number, $this->scopeLines, true)) {
-                    $services[$this->lines[$number]->service] = true;
+                    $line = $this->lines[$number];
+                    // The number of a group answers through the lines it rings
+                    $services[$line->service] = !empty($services[$line->service]) || $answeredHere || ($line->ring_group && $call->answered);
                 }
             }
-            foreach (array_keys($services) as $service) {
-                $calls[$service][] = $call;
+            foreach ($services as $service => $answered) {
+                $calls[$service] = $calls[$service] ?? [];
+                if ($answered || !$call->incoming || !$call->answered) {
+                    $calls[$service][] = $call;
+                }
             }
         }
         unset($calls['']);
