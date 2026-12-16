@@ -297,9 +297,42 @@ tr.reedcrm-quick-close-flash > td {
   // The box asking for the reminder, then its fields on the soft panel of the event form
   .eventpro-reminder-toggle {
     margin: 4px 0 0;
+    // In line with the boxes above: the box to tick under their picto, the bell under their text
+    padding-left: 11px;
+  }
 
-    input[type="checkbox"] {
-      accent-color: #014751;
+  // Drawn by hand, in the grey of the pictos: eldy blows the one of the browser up by 25%, out of line with the fields, and
+  // it comes in a grey of its own. !important: eldy and the theme of Saturne draw theirs with more specific selectors
+  .eventpro-reminder-toggle input[type="checkbox"],
+  .reedcrm-quick-close-toggle input[type="checkbox"] {
+    flex: 0 0 16px;
+    box-sizing: border-box;
+    width: 16px !important;
+    height: 16px !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    border: 1px solid #8aa0a2 !important;
+    border-radius: 4px !important;
+    background: #ffffff center / 10px no-repeat !important;
+    box-shadow: none !important;
+    cursor: pointer;
+    transform: none !important;
+    appearance: none;
+    transition: border-color .15s ease, background-color .15s ease;
+
+    &:hover {
+      border-color: #014751 !important;
+    }
+
+    &:focus-visible {
+      outline: 2px solid rgba(1, 71, 81, .3);
+      outline-offset: 2px;
+    }
+
+    &:checked {
+      border-color: #014751 !important;
+      background-color: #014751 !important;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10'%3E%3Cpath d='M1.5 5.2 4 7.6 8.5 2.6' fill='none' stroke='%23fff' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") !important;
     }
   }
 

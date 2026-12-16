@@ -128,7 +128,7 @@ if (is_object($object) && $object->element === 'action' && $object->id > 0
             </div>
 
             <label class="eventpro-reminder-toggle">
-                <input type="checkbox" id="reedcrm-quick-close-reschedule">
+                <input type="checkbox" id="reedcrm-quick-close-reschedule" class="noborderfocus">
                 <i class="far fa-bell"></i>
                 <?php echo dol_escape_htmltag($langs->trans('ScheduleReminder')); ?>
             </label>
