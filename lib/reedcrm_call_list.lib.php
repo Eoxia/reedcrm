@@ -1838,6 +1838,10 @@ function reedcrm_call_list_get_lines_standard_context(DoliDB $db, array $lines, 
             $label  = '<i class="fas ' . $origin['picto'] . ' paddingright"></i>' . $langs->trans('MissedCall');
             $label  = $origin['url'] !== '' ? '<a href="' . dol_escape_htmltag($origin['url']) . '">' . $label . '</a>' : $label;
             $links  = [$label . '<span class="call-list-source-title small opacitymedium">' . dol_print_date($caller->start, 'dayhour', 'tzuser') . '</span>'];
+            $badge  = ReedcrmPhoneCall::getMarketingBadge($caller->number);
+            if ($badge !== '') {
+                $links[] = $badge;
+            }
             if (isset($context['projects'][$origin['project']])) {
                 $links[] = $context['projects'][$origin['project']]->getNomUrl(1);
             }

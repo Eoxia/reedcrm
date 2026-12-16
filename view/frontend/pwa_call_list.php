@@ -332,6 +332,11 @@ if (empty($lines)) {
             print '<div class="pwa-call-added-date"><i class="far fa-calendar-plus"></i> ' . $langs->trans('CallListLineAddedOn', dol_print_date($line->date_creation, 'day', 'tzuser')) . '</div>';
         }
 
+        $marketingBadge = $line->element_type === 'phone_call' ? ReedcrmPhoneCall::getMarketingBadge(ReedcrmPhoneCall::normalizeNumber((string) $phone)) : '';
+        if ($marketingBadge !== '') {
+            print '<div>' . $marketingBadge . '</div>';
+        }
+
         // Last call made about the object or its project. Always rendered: tapping the number fills it (js/modules/pwa_call_list.js)
         $lastCallDate = $indicators['last_call_date'] ?? 0;
         print '<div class="pwa-call-last-call' . ($lastCallDate ? '' : ' hideobject') . '"' . ($lastCallDate ? ' title="' . dol_escape_htmltag($indicators['last_call_label']) . '"' : '') . '>';

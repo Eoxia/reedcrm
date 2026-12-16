@@ -1286,7 +1286,8 @@ class ReedcrmTelephonyDashboard extends ReedcrmSalesIndicators
      * @param  int        $callId Call the form was opened from, 0 for none
      * @param  string     $phone  Phone typed on the opportunity the event belongs to
      * @return stdClass[]         Callers: id of the last call, requested (the form was opened from one of its calls),
-     *                            number, contact, lines, nb, last, the latest first
+     *                            number, marketing (see ReedcrmPhoneCall::isMarketingNumber()), contact, lines, nb,
+     *                            last, the latest first
      */
     public function getMissedCallersOf(int $socId, int $callId = 0, string $phone = ''): array
     {
@@ -1336,6 +1337,7 @@ class ReedcrmTelephonyDashboard extends ReedcrmSalesIndicators
                 'id'        => $row->id,
                 'requested' => $numbers[$row->number],
                 'number'    => $this->getReadableNumber($row->number),
+                'marketing' => ReedcrmPhoneCall::isMarketingNumber($row->number),
                 'contact'   => trim($row->contact_firstname . ' ' . $row->contact_lastname),
                 'lines'     => $this->getLineLabels($row),
                 'nb'        => $row->nb,
@@ -1627,9 +1629,10 @@ class ReedcrmTelephonyDashboard extends ReedcrmSalesIndicators
             // the last column has the buttons for that
             $number = dol_print_phone($this->getDialedNumber($row->number), 'FR', 0, $row->fk_soc, 'AC_TEL');
             $number = preg_replace('#\s*<a href="[^"]*/comm/action/card\.php\?action=create[^"]*">.*?</a>#s', '', $number);
+            $badge  = ReedcrmPhoneCall::getMarketingBadge($row->number);
 
             $data[] = [
-                'Ref'        => ['value' => $number],
+                'Ref'        => ['value' => $number . ($badge !== '' ? '<br>' . $badge : '')],
                 'ThirdParty' => ['value' => $this->getCallerLinks($row), 'morecss' => 'left'],
                 'Lines'      => ['value' => $lines, 'morecss' => 'left', 'moreAttr' => ' title="' . $lines . '"'],
                 'Attempts'   => ['value' => $row->nb],

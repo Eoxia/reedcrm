@@ -81,6 +81,7 @@ $callTickedTpl = $langs->trans('TelephonyMissedCallsTicked', '%s');
         <?php foreach ($missedCallers as $missedCaller) :
             $ticked = in_array($missedCaller->id, $callTicked, true);
             $who    = implode(' - ', array_filter([
+                $missedCaller->marketing ? $langs->transnoentities('TelephonyMarketing') : '',
                 $missedCaller->contact,
                 $missedCaller->lines,
                 $missedCaller->nb > 1 ? $langs->trans('TelephonyMissedCallAttempts', $missedCaller->nb) : ''
