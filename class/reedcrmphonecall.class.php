@@ -61,6 +61,11 @@ class ReedcrmPhoneCall
     public const MATCH_DIGITS = 9;
 
     /**
+     * @var string[] First digits, after +33, of the numbers France keeps for the call centers selling by phone since 2023
+     */
+    public const MARKETING_PREFIXES = ['162', '163', '270', '271', '377', '378', '424', '425', '568', '569', '948', '949'];
+
+    /**
      * @var DoliDB Database handler
      */
     public DoliDB $db;
@@ -116,6 +121,36 @@ class ReedcrmPhoneCall
         }
 
         return (strlen($number) >= self::MATCH_DIGITS ? '+' : '') . $number;
+    }
+
+    /**
+     * Tell whether a number belongs to a range kept for the call centers selling by phone
+     *
+     * The other way round proves nothing: such a call may come from any other number, in breach of the rule.
+     *
+     * @param  string $number Number in international format, digits only
+     * @return bool           True for such a number
+     */
+    public static function isMarketingNumber(string $number): bool
+    {
+        return preg_match('/^33(?:' . implode('|', self::MARKETING_PREFIXES) . ')\d{6}$/', $number) === 1;
+    }
+
+    /**
+     * Get the badge telling that a caller most likely sells by phone
+     *
+     * @param  string $number Number in international format, digits only
+     * @return string         HTML, empty for any other number
+     */
+    public static function getMarketingBadge(string $number): string
+    {
+        global $langs;
+
+        if (!self::isMarketingNumber($number)) {
+            return '';
+        }
+
+        return '<span class="badge badge-status1" title="' . dol_escape_htmltag($langs->transnoentities('TelephonyMarketingHelp')) . '">' . $langs->trans('TelephonyMarketing') . '</span>';
     }
 
     /**
