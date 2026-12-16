@@ -279,6 +279,36 @@ $rtm-mute: #6b8184;
   font-weight: 600;
 }
 
+// Outstanding amount above the one allowed to the customer
+.rtm-over-limit {
+  color: $rtm-bad;
+  font-weight: 600;
+}
+
+// Tooltip of the overdue amount : one line per invoice, then the totals
+.rtm-tooltip {
+  border-collapse: collapse;
+
+  th,
+  td {
+    padding: 2px 14px 2px 0;
+    text-align: left;
+    white-space: nowrap;
+
+    &:last-child {
+      padding-right: 0;
+    }
+  }
+
+  .right {
+    text-align: right;
+  }
+
+  .rtm-tooltip-total td {
+    font-weight: 700;
+  }
+}
+
 .rtm-amount {
   font-size: 1.15em;
   font-weight: 800;
