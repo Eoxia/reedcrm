@@ -1421,7 +1421,8 @@ class ActionsReedcrm
     /**
      * Tell whether the page carries the ReedCRM brand charter: the pages of the module, its App, and the Dolibarr
      * pages opened from its menu. The public pages belong to the recipients of the user, and the charter has no dark
-     * mode: both keep their own colours.
+     * mode: both keep their own colours. So does the tab of the module on the card of another object (fromtype and
+     * fromid): it looks like the other tabs of this card.
      *
      * @return bool
      */
@@ -1431,7 +1432,13 @@ class ActionsReedcrm
             return false;
         }
 
-        return strpos($_SERVER['PHP_SELF'], dol_buildpath('/reedcrm/', 1)) === 0 || ($_SESSION['mainmenu'] ?? '') === 'reedcrm';
+        if (($_SESSION['mainmenu'] ?? '') === 'reedcrm') {
+            return true;
+        }
+
+        $isObjectTab = GETPOST('fromtype', 'alpha') !== '' && GETPOSTINT('fromid') > 0;
+
+        return !$isObjectTab && strpos($_SERVER['PHP_SELF'], dol_buildpath('/reedcrm/', 1)) === 0;
     }
 
     /**
