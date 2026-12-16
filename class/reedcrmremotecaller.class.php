@@ -231,8 +231,10 @@ class ReedcrmRemoteCaller
         if (!empty($response['curl_error_no']) || $status != 200 || !is_array($answer) || !isset($answer['callers']) || !is_array($answer['callers'])) {
             if (!empty($response['curl_error_no'])) {
                 $this->error = $langs->transnoentities('RemoteCallerUnreachable', (string) $response['curl_error_msg']);
-            } elseif (in_array($status, [401, 403])) {
-                $this->error = $langs->transnoentities('RemoteCallerRefused', $status);
+            } elseif ($status == 401) {
+                $this->error = $langs->transnoentities('RemoteCallerKeyRefused', $this->getName());
+            } elseif ($status == 403) {
+                $this->error = $langs->transnoentities('RemoteCallerRightMissing', $this->getName());
             } else {
                 $this->error = $langs->transnoentities('RemoteCallerBadAnswer', $status);
             }
