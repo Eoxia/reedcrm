@@ -115,6 +115,8 @@ if ($action == 'update_remote_caller') {
     } elseif ($remoteKey === '' && ($remoteUrl !== getDolGlobalString(ReedcrmRemoteCaller::PARAM_URL) || getDolGlobalString(ReedcrmRemoteCaller::PARAM_API_KEY) === '')) {
         // The key kept is for the address kept: it is not sent to another one
         setEventMessages($langs->trans('RemoteCallerKeyNeeded'), null, 'errors');
+    } elseif (strpos($remoteKey, '://') !== false) {
+        setEventMessages($langs->trans('RemoteCallerKeyIsAddress'), null, 'errors');
     } else {
         dolibarr_set_const($db, ReedcrmRemoteCaller::PARAM_URL, $remoteUrl, 'chaine', 0, '', $conf->entity);
         if ($remoteKey !== '') {
