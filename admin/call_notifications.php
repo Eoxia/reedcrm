@@ -37,6 +37,7 @@ require_once DOL_DOCUMENT_ROOT . '/core/lib/security2.lib.php';
 // Load ReedCRM libraries
 require_once __DIR__ . '/../lib/reedcrm.lib.php';
 require_once __DIR__ . '/../class/reedcrmcallnotification.class.php';
+require_once __DIR__ . '/../class/reedcrmkeyyomanager.class.php';
 require_once __DIR__ . '/../class/reedcrmmissedcalllist.class.php';
 require_once __DIR__ . '/../class/reedcrmphonecall.class.php';
 require_once __DIR__ . '/../class/reedcrmremotecaller.class.php';
@@ -50,10 +51,12 @@ saturne_load_langs(['admin']);
 // Get parameters
 $action     = GETPOST('action', 'aZ09');
 $backtopage = GETPOST('backtopage', 'alpha');
+$keyyoState = GETPOST('state', 'alphanohtml');
 
 // Initialize technical objects
-$form      = new Form($db);
-$phoneCall = new ReedcrmPhoneCall($db);
+$form         = new Form($db);
+$keyyoManager = new ReedcrmKeyyoManager($db);
+$phoneCall    = new ReedcrmPhoneCall($db);
 
 // Security check - Administrators only, the page shows the token of the webhook
 saturne_check_access(!empty($user->admin));
@@ -61,6 +64,73 @@ saturne_check_access(!empty($user->admin));
 /*
  * Actions
  */
+
+// Back from Keyyo, which knows nothing of our CSRF token: the state, used once, tells the answer is to our own request
+if ($action == '' && $keyyoState !== '') {
+    $expectedState = (string) ($_SESSION['reedcrm_keyyo_state'] ?? '');
+    unset($_SESSION['reedcrm_keyyo_state']);
+
+    if ($expectedState === '' || !hash_equals($expectedState, $keyyoState)) {
+        setEventMessages($langs->trans('KeyyoManagerBadState'), null, 'errors');
+    } elseif (GETPOST('code', 'alphanohtml') === '') {
+        setEventMessages($langs->trans('KeyyoManagerRefused', dol_trunc(GETPOST('error', 'alphanohtml'), 64)), null, 'errors');
+    } elseif (!$keyyoManager->connect(GETPOST('code', 'alphanohtml'), $keyyoState)) {
+        setEventMessages($keyyoManager->error, null, 'errors');
+    } else {
+        $action = 'read_keyyo_manager';
+    }
+    if ($action == '') {
+        header('Location: ' . $_SERVER['PHP_SELF'] . '#keyyo-manager');
+        exit;
+    }
+}
+
+if ($action == 'update_keyyo_manager') {
+    $clientId     = trim(GETPOST(ReedcrmKeyyoManager::PARAM_CLIENT_ID, 'alphanohtml'));
+    $clientSecret = trim(GETPOST(ReedcrmKeyyoManager::PARAM_CLIENT_SECRET, 'alphanohtml'));
+    $isSameClient = $clientId === getDolGlobalString(ReedcrmKeyyoManager::PARAM_CLIENT_ID);
+
+    if ($clientId === '') {
+        $keyyoManager->disconnect(true);
+        setEventMessages($langs->trans('SetupSaved'), null, 'mesgs');
+    } elseif ($clientSecret === '' && (!$isSameClient || getDolGlobalString(ReedcrmKeyyoManager::PARAM_CLIENT_SECRET) === '')) {
+        // The secret kept is the one of the application kept
+        setEventMessages($langs->trans('KeyyoManagerSecretNeeded'), null, 'errors');
+    } else {
+        if (!$isSameClient) {
+            $keyyoManager->disconnect();
+        }
+        dolibarr_set_const($db, ReedcrmKeyyoManager::PARAM_CLIENT_ID, $clientId, 'chaine', 0, '', $conf->entity);
+        if ($clientSecret !== '') {
+            dolibarr_set_const($db, ReedcrmKeyyoManager::PARAM_CLIENT_SECRET, $clientSecret, 'chaine', 0, '', $conf->entity);
+        }
+
+        $_SESSION['reedcrm_keyyo_state'] = bin2hex(random_bytes(24));
+        header('Location: ' . ReedcrmKeyyoManager::getAuthorizeUrl($_SESSION['reedcrm_keyyo_state']));
+        exit;
+    }
+    header('Location: ' . $_SERVER['PHP_SELF'] . '#keyyo-manager');
+    exit;
+}
+
+if ($action == 'disconnect_keyyo_manager') {
+    $keyyoManager->disconnect();
+
+    setEventMessages($langs->trans('KeyyoManagerDisconnected'), null, 'mesgs');
+    header('Location: ' . $_SERVER['PHP_SELF'] . '#keyyo-manager');
+    exit;
+}
+
+if ($action == 'read_keyyo_manager') {
+    $nbRecorded = ReedcrmKeyyoManager::isConnected() ? $keyyoManager->sync() : 0;
+    if ($nbRecorded < 0) {
+        setEventMessages($keyyoManager->error, null, 'errors');
+    } else {
+        setEventMessages($langs->trans('KeyyoManagerCallsRecorded', $nbRecorded), null, 'mesgs');
+    }
+    header('Location: ' . $_SERVER['PHP_SELF'] . '#keyyo-manager');
+    exit;
+}
 
 if ($action == 'update_webhook') {
     dolibarr_set_const($db, 'REEDCRM_KEYYO_EXPECTED_TOKEN', trim(GETPOST('REEDCRM_KEYYO_EXPECTED_TOKEN', 'alphanohtml')), 'chaine', 0, '', $conf->entity);
@@ -222,6 +292,65 @@ print '<div class="center"><input type="submit" class="button button-save" value
 print '</form>';
 print dolJSToSetRandomPassword('REEDCRM_KEYYO_EXPECTED_TOKEN', 'generate_token');
 
+// Records of the calls, read in the Keyyo Manager: the only place telling a call was answered outside Keyyo
+$keyyoSecretSaved = getDolGlobalString(ReedcrmKeyyoManager::PARAM_CLIENT_SECRET) !== '';
+$keyyoLastRead    = getDolGlobalInt(ReedcrmKeyyoManager::PARAM_LAST_READ);
+
+print '<br>';
+print '<div id="keyyo-manager"></div>';
+print load_fiche_titre($langs->trans('KeyyoManager'), '', 'fontawesome_fa-mobile-alt_fas_#63ACC9');
+print '<div class="opacitymedium marginbottomonly">' . $langs->trans('KeyyoManagerHelp') . '</div>';
+if (ReedcrmKeyyoManager::isLate()) {
+    print info_admin($langs->trans('KeyyoManagerLate'), 0, 0, '1', 'warning');
+}
+
+print '<form method="POST" action="' . $_SERVER['PHP_SELF'] . '">';
+print '<input type="hidden" name="token" value="' . newToken() . '">';
+
+print '<table class="noborder centpercent">';
+print '<tr class="liste_titre">';
+print '<td class="titlefieldmiddle">' . $langs->trans('Parameter') . '</td>';
+print '<td>' . $langs->trans('Value') . '</td>';
+print '</tr>';
+
+print '<tr class="oddeven">';
+print '<td>' . $form->textwithpicto($langs->trans('KeyyoManagerRedirectUrl'), $langs->trans('KeyyoManagerRedirectUrlHelp')) . '</td>';
+print '<td class="wordbreak">' . showValueWithClipboardCPButton(ReedcrmKeyyoManager::getRedirectUrl(), 0) . '</td>';
+print '</tr>';
+
+print '<tr class="oddeven">';
+print '<td><label for="' . ReedcrmKeyyoManager::PARAM_CLIENT_ID . '">' . $langs->trans('KeyyoManagerClientId') . '</label></td>';
+print '<td><input type="text" class="minwidth300" id="' . ReedcrmKeyyoManager::PARAM_CLIENT_ID . '" name="' . ReedcrmKeyyoManager::PARAM_CLIENT_ID . '" value="' . dol_escape_htmltag(getDolGlobalString(ReedcrmKeyyoManager::PARAM_CLIENT_ID)) . '" autocomplete="off" spellcheck="false"></td>';
+print '</tr>';
+
+// As for the key of another Dolibarr, the secret is never shown again
+print '<tr class="oddeven">';
+print '<td><label for="' . ReedcrmKeyyoManager::PARAM_CLIENT_SECRET . '">' . $langs->trans('KeyyoManagerClientSecret') . '</label></td>';
+print '<td><input type="password" class="minwidth300" id="' . ReedcrmKeyyoManager::PARAM_CLIENT_SECRET . '" name="' . ReedcrmKeyyoManager::PARAM_CLIENT_SECRET . '" autocomplete="new-password" placeholder="' . ($keyyoSecretSaved ? dol_escape_htmltag($langs->transnoentities('KeyyoManagerSecretSaved')) : '') . '"></td>';
+print '</tr>';
+
+print '<tr class="oddeven">';
+print '<td>' . $langs->trans('Status') . '</td>';
+print '<td>' . (ReedcrmKeyyoManager::isConnected() ? '<span class="badge badge-status4">' . $langs->trans('KeyyoManagerConnected') . '</span>' : '<span class="badge badge-status5">' . $langs->trans('KeyyoManagerNotConnected') . '</span>') . '</td>';
+print '</tr>';
+
+if (ReedcrmKeyyoManager::isConnected()) {
+    print '<tr class="oddeven">';
+    print '<td>' . $langs->trans('KeyyoManagerLastRead') . '</td>';
+    print '<td>' . ($keyyoLastRead > 0 ? dol_print_date($keyyoLastRead, 'dayhour', 'tzuserrel') : '-') . '</td>';
+    print '</tr>';
+}
+
+print '</table>';
+print '<div class="center">';
+print '<button type="submit" class="button button-save" name="action" value="update_keyyo_manager">' . $langs->trans('KeyyoManagerConnect') . '</button>';
+if (ReedcrmKeyyoManager::isConnected()) {
+    print '<button type="submit" class="button" name="action" value="read_keyyo_manager">' . $langs->trans('KeyyoManagerReadNow') . '</button>';
+    print '<button type="submit" class="button button-cancel" name="action" value="disconnect_keyyo_manager">' . $langs->trans('KeyyoManagerDisconnect') . '</button>';
+}
+print '</div>';
+print '</form>';
+
 // Call list the missed calls go to
 $missedCallList     = new ReedcrmMissedCallList($db);
 $missedCallListId   = $missedCallList->getListId();
@@ -335,7 +464,7 @@ if (empty($phoneLines)) {
         $fieldName = 'lines[' . $line->id . ']';
 
         print '<tr class="oddeven">';
-        print '<td class="nowraponall">+' . dol_escape_htmltag($line->number) . '</td>';
+        print '<td class="nowraponall">' . ($line->number === ReedcrmPhoneCall::EXTERNAL_LINE ? $form->textwithpicto($langs->trans('TelephonyExternalLine'), $langs->trans('TelephonyExternalLineHelp')) : '+' . dol_escape_htmltag($line->number)) . '</td>';
         // The label is always posted, it tells the lines of the form from the ones created since it was displayed
         print '<td><input type="text" class="minwidth200" maxlength="128" name="' . $fieldName . '[label]" value="' . dol_escape_htmltag($line->label) . '"></td>';
         print '<td><input type="text" class="minwidth150" maxlength="128" list="telephony-services" name="' . $fieldName . '[service]" value="' . dol_escape_htmltag($line->service) . '"></td>';

@@ -31,6 +31,17 @@
 class ReedcrmPhoneCall
 {
     /**
+     * @var string Line of the calls answered on a phone Keyyo notifies nothing of. One for all of them, without their
+     *             numbers: such a phone is often somebody's own mobile, and the statistics are never per person
+     */
+    public const EXTERNAL_LINE = 'external';
+
+    /**
+     * @var int Seconds within which the call answered on another phone rang our lines
+     */
+    public const EXTERNAL_DELAY = 3600;
+
+    /**
      * @var string Direction of a call received by the line
      */
     public const DIRECTION_IN = 'in';
@@ -237,6 +248,92 @@ class ReedcrmPhoneCall
         }
 
         return $callId;
+    }
+
+    /**
+     * Record a call answered on a phone Keyyo notifies nothing of, from the record of the switchboard that rang it
+     *
+     * The reference of the record is the one of the notifications. Its first part is shared by every phone the call rang:
+     * the call joins the lines that rang along, which then read answered elsewhere.
+     *
+     * @param  array<string,mixed> $record Call detail record of the Keyyo Manager
+     * @return int                         Row id of the call, 0 when there is nothing to record or when it already is, < 0 on error
+     */
+    public function recordExternalAnswer(array $record): int
+    {
+        global $conf;
+
+        $callRef  = dol_substr(dol_string_nohtmltag(trim((string) ($record['call_id'] ?? ''))), 0, 64);
+        $answered = (int) ($record['start_time'] ?? 0);
+        $duration = (int) ($record['quantity'] ?? 0);
+
+        // A phone that rang in vain has a record too, of no duration. The other units count messages
+        if ($callRef === '' || $answered <= 0 || $duration <= 0 || ($record['unit'] ?? '') !== 'second') {
+            return 0;
+        }
+        $callId = $this->fetchCallId(self::EXTERNAL_LINE, $callRef);
+        if ($callId != 0) {
+            return min(0, $callId);
+        }
+
+        $sharedRef = explode(';', $callRef)[0];
+
+        $sql  = 'SELECT group_ref, other_number, fk_soc, fk_contact, date_start FROM ' . MAIN_DB_PREFIX . 'reedcrm_phone_call';
+        $sql .= ' WHERE entity = ' . ((int) $conf->entity) . " AND direction = '" . $this->db->escape(self::DIRECTION_IN) . "'";
+        $sql .= " AND date_start >= '" . $this->db->idate($answered - self::EXTERNAL_DELAY) . "'";
+        $sql .= " AND date_start <= '" . $this->db->idate($answered + self::EXTERNAL_DELAY) . "'";
+        $sql .= " AND (call_ref = '" . $this->db->escape($sharedRef) . "' OR call_ref LIKE '" . $this->db->escape($this->db->escapeforlike($sharedRef)) . ";%')";
+        $sql .= ' ORDER BY date_start, rowid' . $this->db->plimit(1);
+
+        $resql = $this->db->query($sql);
+        if (!$resql) {
+            $this->error = $this->db->lasterror();
+            dol_syslog(__METHOD__ . ' ' . $this->error, LOG_ERR);
+            return -1;
+        }
+
+        $rung = $this->db->fetch_object($resql);
+        if ($rung) {
+            $groupRef    = (string) $rung->group_ref;
+            $otherNumber = (string) $rung->other_number;
+            $thirdParty  = ['fk_soc' => (int) $rung->fk_soc, 'fk_contact' => (int) $rung->fk_contact];
+            $start       = min($answered, (int) $this->db->jdate($rung->date_start));
+        } else {
+            // No line rang along: this record is all there is to know of the call
+            $groupRef    = $sharedRef;
+            $otherNumber = substr(self::normalizeNumber((string) ($record['caller_presentation_raw'] ?? '')), 0, 32);
+            $thirdParty  = $this->findThirdParty($otherNumber);
+            $start       = $answered;
+        }
+
+        if ($this->createLine(self::EXTERNAL_LINE, $answered) < 0) {
+            return -1;
+        }
+
+        $sql  = 'INSERT INTO ' . MAIN_DB_PREFIX . 'reedcrm_phone_call';
+        $sql .= ' (entity, call_ref, group_ref, line_number, direction, other_number, forwarded_from, fk_soc, fk_contact, date_start, date_connect, date_end)';
+        $sql .= ' VALUES (' . ((int) $conf->entity);
+        $sql .= ", '" . $this->db->escape($callRef) . "'";
+        $sql .= ", '" . $this->db->escape($groupRef) . "'";
+        $sql .= ", '" . $this->db->escape(self::EXTERNAL_LINE) . "'";
+        $sql .= ", '" . $this->db->escape(self::DIRECTION_IN) . "'";
+        $sql .= ", '" . $this->db->escape($otherNumber) . "'";
+        $sql .= ", '" . $this->db->escape(substr(self::normalizeNumber((string) ($record['caller_raw'] ?? '')), 0, 32)) . "'";
+        $sql .= ', ' . ($thirdParty['fk_soc'] > 0 ? $thirdParty['fk_soc'] : 'NULL');
+        $sql .= ', ' . ($thirdParty['fk_contact'] > 0 ? $thirdParty['fk_contact'] : 'NULL');
+        $sql .= ", '" . $this->db->idate($start) . "', '" . $this->db->idate($answered) . "', '" . $this->db->idate($answered + $duration) . "')";
+
+        if (!$this->db->query($sql)) {
+            // Recorded by another reading in between
+            if ($this->db->lasterrno() == 'DB_ERROR_RECORD_ALREADY_EXISTS') {
+                return 0;
+            }
+            $this->error = $this->db->lasterror();
+            dol_syslog(__METHOD__ . ' ' . $this->error, LOG_ERR);
+            return -1;
+        }
+
+        return (int) $this->db->last_insert_id(MAIN_DB_PREFIX . 'reedcrm_phone_call');
     }
 
     /**

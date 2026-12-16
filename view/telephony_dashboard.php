@@ -34,6 +34,7 @@ if (file_exists('../reedcrm.main.inc.php')) {
 dol_include_once('/saturne/class/saturnedashboard.class.php');
 
 // Load ReedCRM libraries
+require_once __DIR__ . '/../class/reedcrmkeyyomanager.class.php';
 require_once __DIR__ . '/../class/reedcrmmissedcalllist.class.php';
 require_once __DIR__ . '/../class/reedcrmphonecall.class.php';
 require_once __DIR__ . '/../lib/reedcrm_call_list.lib.php';
@@ -101,6 +102,11 @@ if ($user->admin) {
 }
 
 print load_fiche_titre($title, $morehtmlright, 'fontawesome_fa-phone-volume_fas_#63ACC9');
+
+// Told where the calls wrongly shown as missed are: nobody looks at the scheduled jobs
+if (ReedcrmKeyyoManager::isLate()) {
+    print info_admin($langs->trans('KeyyoManagerLate'), 0, 0, '1', 'warning');
+}
 
 print '<div class="fichecenter">';
 
