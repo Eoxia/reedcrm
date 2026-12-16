@@ -33,6 +33,8 @@ require_once DOL_DOCUMENT_ROOT . '/contact/class/contact.class.php';
 require_once DOL_DOCUMENT_ROOT . '/comm/action/class/actioncomm.class.php';
 require_once __DIR__ . '/../class/calllist.class.php';
 require_once __DIR__ . '/../class/calllistline.class.php';
+require_once __DIR__ . '/../lib/reedcrm_call_list.lib.php';
+require_once __DIR__ . '/../lib/reedcrm_function.lib.php';
 
 global $db, $langs, $user;
 
@@ -100,6 +102,15 @@ if ($line->element_type === 'propal' && !empty($line->element_id)) {
 } elseif ($line->element_type === 'facture' && !empty($line->element_id)) {
     $actioncomm->fk_element  = $line->element_id;
     $actioncomm->elementtype = 'invoice';
+} elseif ($line->element_type === 'phone_call' && !empty($line->element_id)) {
+    $missedCaller = reedcrm_call_list_get_missed_callers($db, [(int) $line->element_id])[(int) $line->element_id] ?? null;
+    if ($missedCaller !== null) {
+        $actioncomm->label      .= ' - ' . reedcrm_format_phone($missedCaller->phone);
+        $actioncomm->socid       = $actioncomm->socid ?: $missedCaller->soc_id;
+        $actioncomm->fk_project  = $missedCaller->project_id;
+        $actioncomm->fk_element  = $callList->id;
+        $actioncomm->elementtype = 'call_list@reedcrm';
+    }
 }
 
 $result = $actioncomm->create($user);
@@ -107,6 +118,12 @@ $result = $actioncomm->create($user);
 if ($result <= 0) {
     echo json_encode(['success' => false, 'error' => $actioncomm->error]);
     exit;
+}
+
+// Called back from a mobile phone, which Keyyo knows nothing of: the caller leaves the missed calls to call back
+if (!empty($missedCaller)) {
+    $phoneCall = new ReedcrmPhoneCall($db);
+    $phoneCall->linkEvent([(int) $line->element_id], (int) $actioncomm->id, (int) $actioncomm->socid, (int) $line->fk_contact);
 }
 
 // Shown at once on the card as its last call (view/frontend/pwa_call_list.php)

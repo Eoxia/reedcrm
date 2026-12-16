@@ -583,11 +583,7 @@ class ReedcrmTelephonyDashboard extends ReedcrmSalesIndicators
      */
     protected function getDialedNumber(string $number): string
     {
-        if (strlen($number) == 11 && strpos($number, '33') === 0) {
-            return '0' . substr($number, 2);
-        }
-
-        return (strlen($number) >= ReedcrmPhoneCall::MATCH_DIGITS ? '+' : '') . $number;
+        return ReedcrmPhoneCall::getDialedNumber($number);
     }
 
     /**
@@ -1346,6 +1342,81 @@ class ReedcrmTelephonyDashboard extends ReedcrmSalesIndicators
                 'last'      => $row->last
             ];
         }, $this->getNumbersToCallBack()));
+    }
+
+    /**
+     * Get what the incoming calls became, for the call list of the missed calls: the lines never disagree with this page
+     *
+     * @param  int      $from    Timestamp of the first call read
+     * @param  string[] $numbers Numbers of the callers, all of them when empty
+     * @return array{callers: stdClass[], states: string[]} Callers to call back, see getNumbersToCallBack(), and state of
+     *                                                      each call by id: open, missed or answered
+     */
+    public function getMissedCallsOutcome(int $from, array $numbers = []): array
+    {
+        $phoneCall         = new ReedcrmPhoneCall($this->db);
+        $this->lines       = $phoneCall->getLines();
+        $this->periodStart = $from;
+        $this->periodEnd   = $this->now;
+        $this->loadPhoneCalls($from, $numbers);
+
+        $states = [];
+        foreach ($this->phoneCalls as $call) {
+            $states[$call->id] = $call->open ? 'open' : ($call->missed ? 'missed' : 'answered');
+        }
+
+        return ['callers' => $this->getNumbersToCallBack(), 'states' => $states];
+    }
+
+    /**
+     * Get who made these calls, named as the callers to call back are, for the lines of a call list
+     *
+     * @param  int[]      $callIds Row ids of the calls
+     * @return stdClass[]          Callers keyed by call id: number, start, fk_soc, soc_name, fk_contact, contact_lastname,
+     *                             contact_firstname, opportunity (see loadCallerOpportunities()), remote (see loadRemoteCallers())
+     */
+    public function getCallersOf(array $callIds): array
+    {
+        global $conf;
+
+        $callIds = array_filter(array_map('intval', $callIds));
+        if (empty($callIds)) {
+            return [];
+        }
+
+        $sql  = 'SELECT c.rowid, c.other_number, c.date_start, c.fk_soc, s.nom AS soc_name';
+        $sql .= ', sp.rowid AS fk_contact, sp.lastname AS contact_lastname, sp.firstname AS contact_firstname';
+        $sql .= ' FROM ' . MAIN_DB_PREFIX . 'reedcrm_phone_call AS c';
+        $sql .= ' LEFT JOIN ' . MAIN_DB_PREFIX . 'societe AS s ON s.rowid = c.fk_soc';
+        $sql .= ' LEFT JOIN ' . MAIN_DB_PREFIX . 'socpeople AS sp ON sp.rowid = c.fk_contact';
+        $sql .= ' WHERE c.entity = ' . ((int) $conf->entity) . ' AND c.rowid IN (' . implode(',', $callIds) . ')';
+
+        $resql = $this->db->query($sql);
+        if (!$resql) {
+            dol_syslog(__METHOD__ . ' ' . $this->db->lasterror(), LOG_ERR);
+            return [];
+        }
+
+        $callers = [];
+        while ($obj = $this->db->fetch_object($resql)) {
+            $callers[(int) $obj->rowid] = (object) [
+                'number'            => (string) $obj->other_number,
+                'start'             => (int) $this->db->jdate($obj->date_start),
+                'fk_soc'            => (int) $obj->fk_soc,
+                'soc_name'          => (string) $obj->soc_name,
+                'fk_contact'        => (int) $obj->fk_contact,
+                'contact_lastname'  => (string) $obj->contact_lastname,
+                'contact_firstname' => (string) $obj->contact_firstname,
+                'opportunity'       => null,
+                'remote'            => null
+            ];
+        }
+        $this->db->free($resql);
+
+        $this->loadCallerOpportunities($callers);
+        $this->loadRemoteCallers($callers);
+
+        return $callers;
     }
 
     /**

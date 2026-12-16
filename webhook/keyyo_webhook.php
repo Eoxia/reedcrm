@@ -18,8 +18,8 @@
 /**
  * \file    webhook/keyyo_webhook.php
  * \ingroup reedcrm
- * \brief   Receives the calls Keyyo notifies, each time their state changes: they feed the statistics, and the call window
- *          of the called user
+ * \brief   Receives the calls Keyyo notifies, each time their state changes: they feed the statistics, the call list of the
+ *          missed calls, and the call window of the called user
  */
 
 if (!defined('NOCSRFCHECK')) {
@@ -40,6 +40,7 @@ if (file_exists(__DIR__ . '/../saturne/saturne.main.inc.php')) {
 
 // Load ReedCRM libraries
 require_once __DIR__ . '/../class/reedcrmcallnotification.class.php';
+require_once __DIR__ . '/../class/reedcrmmissedcalllist.class.php';
 require_once __DIR__ . '/../class/reedcrmphonecall.class.php';
 
 // Global variables definitions
@@ -47,6 +48,7 @@ global $db;
 
 // Initialize technical objects
 $callNotification = new ReedcrmCallNotification($db);
+$missedCallList   = new ReedcrmMissedCallList($db);
 $phoneCall        = new ReedcrmPhoneCall($db);
 
 /*
@@ -69,6 +71,11 @@ $outcome      = [];
 $phoneCallId = $phoneCall->recordNotification($notification, dol_now());
 if ($phoneCallId > 0) {
     $outcome[] = 'call ' . $phoneCallId;
+
+    // Call list: the caller enters it once the call is missed, and is told called once reached
+    if ($missedCallList->syncCall($phoneCallId) < 0) {
+        $outcome[] = 'call list not updated: ' . $missedCallList->error;
+    }
 } else {
     $outcome[] = $phoneCallId < 0 ? 'call not recorded: ' . $phoneCall->error : 'no line or no reference, call not recorded';
 }

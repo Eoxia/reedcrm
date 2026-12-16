@@ -37,6 +37,7 @@ require_once DOL_DOCUMENT_ROOT . '/core/lib/security2.lib.php';
 // Load ReedCRM libraries
 require_once __DIR__ . '/../lib/reedcrm.lib.php';
 require_once __DIR__ . '/../class/reedcrmcallnotification.class.php';
+require_once __DIR__ . '/../class/reedcrmmissedcalllist.class.php';
 require_once __DIR__ . '/../class/reedcrmphonecall.class.php';
 require_once __DIR__ . '/../class/reedcrmremotecaller.class.php';
 
@@ -77,6 +78,25 @@ if ($action == 'update_call_window') {
     dolibarr_set_const($db, 'REEDCRM_OPEN_IN_NEW_TAB', GETPOSTINT('REEDCRM_OPEN_IN_NEW_TAB') ? 1 : 0, 'integer', 0, '', $conf->entity);
 
     setEventMessages($langs->trans('SetupSaved'), null, 'mesgs');
+    header('Location: ' . $_SERVER['PHP_SELF']);
+    exit;
+}
+
+if ($action == 'update_missed_call_list') {
+    $postedListId = GETPOSTINT(ReedcrmMissedCallList::PARAM);
+    if ($postedListId == 0) {
+        dolibarr_del_const($db, ReedcrmMissedCallList::PARAM, $conf->entity);
+    } else {
+        dolibarr_set_const($db, ReedcrmMissedCallList::PARAM, $postedListId, 'integer', 0, '', $conf->entity);
+    }
+
+    // The callers waiting go to the list at once
+    $missedCallList = new ReedcrmMissedCallList($db);
+    if ($missedCallList->sync() < 0) {
+        setEventMessages($missedCallList->error, null, 'errors');
+    } else {
+        setEventMessages($langs->trans('SetupSaved'), null, 'mesgs');
+    }
     header('Location: ' . $_SERVER['PHP_SELF']);
     exit;
 }
@@ -199,6 +219,44 @@ print '</table>';
 print '<div class="center"><input type="submit" class="button button-save" value="' . $langs->trans('Save') . '"></div>';
 print '</form>';
 print dolJSToSetRandomPassword('REEDCRM_KEYYO_EXPECTED_TOKEN', 'generate_token');
+
+// Call list the missed calls go to
+$missedCallList     = new ReedcrmMissedCallList($db);
+$missedCallListId   = $missedCallList->getListId();
+$missedCallListNone = $missedCallListId == 0 && getDolGlobalInt(ReedcrmMissedCallList::PARAM) != 0;
+
+$callList    = new CallList($db);
+$callLists   = $callList->fetchAll('ASC', CallList::SORT_FIELDS, 0, 0, ['customsql' => 't.status IN (' . CallList::STATUS_DRAFT . ', ' . CallList::STATUS_ACTIVE . ')']);
+$listOptions = [ReedcrmMissedCallList::NO_LIST => $langs->transnoentities('MissedCallListNone')];
+if ($missedCallListId == 0) {
+    $listOptions[0] = $langs->transnoentities('MissedCallListNew', $langs->transnoentities('MissedCallList'));
+}
+foreach (is_array($callLists) ? $callLists : [] as $optionList) {
+    $listOptions[(int) $optionList->id] = $optionList->label;
+}
+
+print '<br>';
+print load_fiche_titre($langs->trans('MissedCallList'), '', 'fontawesome_fa-phone-slash_fas_#63ACC9');
+print '<div class="opacitymedium marginbottomonly">' . $langs->trans('MissedCallListHelp', ReedcrmMissedCallList::CALLED_DAYS) . '</div>';
+
+print '<form method="POST" action="' . $_SERVER['PHP_SELF'] . '">';
+print '<input type="hidden" name="token" value="' . newToken() . '">';
+print '<input type="hidden" name="action" value="update_missed_call_list">';
+
+print '<table class="noborder centpercent">';
+print '<tr class="liste_titre">';
+print '<td class="titlefieldmiddle">' . $langs->trans('Parameter') . '</td>';
+print '<td>' . $langs->trans('Value') . '</td>';
+print '</tr>';
+
+print '<tr class="oddeven">';
+print '<td><label for="' . ReedcrmMissedCallList::PARAM . '">' . $langs->trans('CallList') . '</label></td>';
+print '<td>' . $form->selectarray(ReedcrmMissedCallList::PARAM, $listOptions, $missedCallListNone ? ReedcrmMissedCallList::NO_LIST : $missedCallListId, 0, 0, 0, '', 0, 0, 0, '', 'minwidth300') . '</td>';
+print '</tr>';
+
+print '</table>';
+print '<div class="center"><input type="submit" class="button button-save" value="' . $langs->trans('Save') . '"></div>';
+print '</form>';
 
 // Call window: what the called user sees
 print '<br>';

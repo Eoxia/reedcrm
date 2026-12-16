@@ -298,14 +298,52 @@ function reedcrm_call_list_collect_contact_ids(CommonObject $element): array
 }
 
 /**
+ * Who made the missed calls the lines of a call list are about, read once per page.
+ *
+ * @param  DoliDB $db      Database handler
+ * @param  int[]  $callIds Row ids of the calls, the element ids of the lines
+ * @return stdClass[]      Callers keyed by call id, see ReedcrmTelephonyDashboard::getCallersOf(), with their phone as it
+ *                         is dialed, their lastname and firstname (the company, the opportunity or the name another
+ *                         Dolibarr gives when no contact is known), soc_id and project_id (0 for none)
+ */
+function reedcrm_call_list_get_missed_callers(DoliDB $db, array $callIds): array
+{
+    static $callers = [];
+
+    require_once __DIR__ . '/../class/reedcrmtelephonydashboard.class.php';
+
+    $missing = array_diff(array_map('intval', $callIds), array_keys($callers));
+    if (!empty($missing)) {
+        $telephonyDashboard = new ReedcrmTelephonyDashboard($db);
+        foreach ($telephonyDashboard->getCallersOf($missing) as $callId => $caller) {
+            $opportunity = $caller->opportunity;
+
+            $caller->phone      = ReedcrmPhoneCall::getDialedNumber($caller->number);
+            $caller->soc_id     = $caller->fk_soc ?: ($opportunity->fk_soc ?? 0);
+            $caller->soc_name   = $caller->soc_name ?: ($opportunity->soc_name ?? '');
+            $caller->project_id = $opportunity->id ?? 0;
+            $caller->lastname   = $caller->contact_lastname;
+            $caller->firstname  = $caller->contact_firstname;
+            if ($caller->lastname === '' && $caller->firstname === '') {
+                $caller->lastname = ($opportunity->contact ?? '') ?: ($caller->soc_name ?: ($opportunity->title ?? ($caller->remote->label ?? '')));
+            }
+            $callers[$callId] = $caller;
+        }
+    }
+
+    return array_intersect_key($callers, array_flip($callIds));
+}
+
+/**
  * Resolve contact and phone number for an element following the call-list fallback chain:
  *   1. Opportunity (Project) phone extrafield (options_projectphone)
  *   2. Associated contact on the element (or its linked project / projectaddress)
  *   3. Thirdparty phone (Societe::$phone)
  *   4. Active contacts of the thirdparty having a phone number
+ * A missed call has its own number, the one to call back.
  *
  * @param  DoliDB $db          Database handler
- * @param  string $elementType 'project' | 'propal' | 'facture'
+ * @param  string $elementType 'project' | 'propal' | 'facture' | 'phone_call'
  * @param  int    $elementId   Element id
  * @return array               Resolution payload
  */
@@ -328,6 +366,22 @@ function reedcrm_call_list_resolve_element_contact(DoliDB $db, string $elementTy
         'thirdparty_contacts' => [],
         'phone_choices'       => [],
     ];
+
+    if ($elementType === 'phone_call') {
+        $caller = reedcrm_call_list_get_missed_callers($db, [$elementId])[$elementId] ?? null;
+        if ($caller !== null && $caller->phone !== '') {
+            $result['found']      = true;
+            $result['contact_id'] = $caller->fk_contact;
+            $result['lastname']   = $caller->lastname;
+            $result['firstname']  = $caller->firstname;
+            $result['phone']      = $caller->phone;
+            $result['source']     = 'phone_call';
+            $result['project_id'] = $caller->project_id;
+            $result['socid']      = $caller->soc_id;
+        }
+
+        return $result;
+    }
 
     $element = reedcrm_call_list_fetch_element($db, $elementType, $elementId);
     if ($element === null) {
@@ -670,7 +724,8 @@ function reedcrm_call_list_get_line_contact_display(DoliDB $db, CallListLine $li
     $firstname = '';
     $phone     = '';
 
-    if (!empty($line->fk_contact)) {
+    // The number that called is the one to call back, whatever the numbers of the contact
+    if (!empty($line->fk_contact) && $line->element_type !== 'phone_call') {
         $contact = new Contact($db);
         if ($contact->fetch((int) $line->fk_contact) > 0) {
             $lastname  = (string) $contact->lastname;
@@ -1016,7 +1071,10 @@ function reedcrm_call_list_line_record_status_change(DoliDB $db, User $user, Cal
 
     $warnings = [];
 
-    $createActioncomm = getDolGlobalInt('REEDCRM_CALL_LIST_STATUS_CREATE_ACTIONCOMM') && isModEnabled('agenda');
+    // Only a done event takes a caller out of the missed calls to call back: "called" always records one for them
+    $missedCaller     = $line->element_type === 'phone_call' ? (reedcrm_call_list_get_missed_callers($db, [(int) $line->element_id])[(int) $line->element_id] ?? null) : null;
+    $answersCall      = $missedCaller !== null && $status === CallListLine::STATUS_CALLED;
+    $createActioncomm = ($answersCall || getDolGlobalInt('REEDCRM_CALL_LIST_STATUS_CREATE_ACTIONCOMM')) && isModEnabled('agenda');
     $createTask       = getDolGlobalInt('REEDCRM_CALL_LIST_STATUS_CREATE_TASK') && isModEnabled('project');
 
     if (!$createActioncomm && !$createTask) {
@@ -1047,6 +1105,8 @@ function reedcrm_call_list_line_record_status_change(DoliDB $db, User $user, Cal
         $projectId = (int) $line->element_id;
     } elseif ($propal !== null && $propal->fk_project > 0) {
         $projectId = (int) $propal->fk_project;
+    } elseif ($missedCaller !== null) {
+        $projectId = (int) $missedCaller->project_id;
     }
 
     $project = null;
@@ -1064,6 +1124,11 @@ function reedcrm_call_list_line_record_status_change(DoliDB $db, User $user, Cal
     $statusLabel = getDolGlobalString('REEDCRM_CALL_LIST_EVENT_LABEL_' . $status) ?: $langs->transnoentities('CallListLineStatus' . $status);
 
     $eventLabel = $langs->transnoentities('CallFrom') . ' ' . $callList->label . ' - ' . $statusLabel;
+    if ($missedCaller !== null) {
+        // Nothing else may tell who was called
+        require_once __DIR__ . '/reedcrm_function.lib.php';
+        $eventLabel .= ' - ' . reedcrm_format_phone($missedCaller->phone);
+    }
 
     // Phone event in the agenda
     if ($createActioncomm) {
@@ -1092,6 +1157,8 @@ function reedcrm_call_list_line_record_status_change(DoliDB $db, User $user, Cal
                 $actioncomm->socid = $propal->socid;
             } elseif ($project !== null && $project->socid > 0) {
                 $actioncomm->socid = $project->socid;
+            } elseif ($missedCaller !== null && $missedCaller->soc_id > 0) {
+                $actioncomm->socid = $missedCaller->soc_id;
             }
         }
 
@@ -1105,6 +1172,11 @@ function reedcrm_call_list_line_record_status_change(DoliDB $db, User $user, Cal
 
         if ($actioncomm->create($user) <= 0) {
             $warnings[] = $actioncomm->error ?: 'ActionComm creation failed';
+        } elseif ($answersCall) {
+            $phoneCall = new ReedcrmPhoneCall($db);
+            if ($phoneCall->linkEvent([(int) $line->element_id], (int) $actioncomm->id, (int) $actioncomm->socid, (int) $line->fk_contact) < 0) {
+                $warnings[] = $phoneCall->error;
+            }
         }
     }
 
@@ -1206,7 +1278,7 @@ function reedcrm_call_list_get_line_sources(): array
  */
 function reedcrm_call_list_get_line_indicators(DoliDB $db, array $lines): array
 {
-    global $conf, $langs;
+    global $conf, $langs, $user;
 
     require_once __DIR__ . '/reedcrm_todo.lib.php';
 
@@ -1255,6 +1327,37 @@ function reedcrm_call_list_get_line_indicators(DoliDB $db, array $lines): array
             }
         }
         $db->free($resql);
+    }
+
+    // Lines about a missed call: no amount, the third party and the opportunity are the ones of the caller
+    $missedCallIds = [];
+    foreach ($lines as $line) {
+        if ($line->element_type === 'phone_call') {
+            $missedCallIds[(int) $line->id] = (int) $line->element_id;
+        }
+    }
+    if (!empty($missedCallIds)) {
+        $missedCallers = reedcrm_call_list_get_missed_callers($db, $missedCallIds);
+        $telephonyUrl  = $user->hasRight('reedcrm', 'dashboard', 'telephony') ? dol_buildpath('/reedcrm/view/telephony_dashboard.php', 1) : '';
+        foreach ($missedCallIds as $lineId => $callId) {
+            if (!isset($missedCallers[$callId])) {
+                continue;
+            }
+            $origins[$lineId] = [
+                'type'            => 'phone_call',
+                'id'              => $callId,
+                'ref'             => $langs->transnoentities('MissedCallOf', dol_print_date($missedCallers[$callId]->start, 'dayhour', 'tzuser')),
+                'url'             => $telephonyUrl,
+                'picto'           => 'fa-phone-slash',
+                'event_element'   => '',
+                'amount_ht'       => 0,
+                'amount_ht_short' => '',
+                'amount_ht_full'  => '',
+                'soc_id'          => $missedCallers[$callId]->soc_id,
+                'project'         => $missedCallers[$callId]->project_id,
+            ];
+            $socNames[$lineId] = $missedCallers[$callId]->soc_name;
+        }
     }
 
     if (empty($origins)) {
@@ -1580,6 +1683,8 @@ function reedcrm_call_list_get_closest_events(DoliDB $db, array $origins, string
  */
 function reedcrm_call_list_get_lines_standard_context(DoliDB $db, array $lines, array $lineIndicators): array
 {
+    global $langs;
+
     require_once __DIR__ . '/reedcrm_fields.lib.php';
     require_once __DIR__ . '/reedcrm_lifecycle.lib.php';
 
@@ -1726,6 +1831,20 @@ function reedcrm_call_list_get_lines_standard_context(DoliDB $db, array $lines, 
             $context['sources'][$lid] = $propalsById[$eid]->getNomUrl(1);
         } elseif ($line->element_type === 'facture' && isset($facturesById[$eid])) {
             $context['sources'][$lid] = $facturesById[$eid]->getNomUrl(1);
+        } elseif ($line->element_type === 'phone_call' && isset($lineIndicators[$lid]['origin'])) {
+            // The date under the picto, as the title of an opportunity is: on one line, they would run over the next column
+            $origin = $lineIndicators[$lid]['origin'];
+            $caller = reedcrm_call_list_get_missed_callers($db, [$eid])[$eid];
+            $label  = '<i class="fas ' . $origin['picto'] . ' paddingright"></i>' . $langs->trans('MissedCall');
+            $label  = $origin['url'] !== '' ? '<a href="' . dol_escape_htmltag($origin['url']) . '">' . $label . '</a>' : $label;
+            $links  = [$label . '<span class="call-list-source-title small opacitymedium">' . dol_print_date($caller->start, 'dayhour', 'tzuser') . '</span>'];
+            if (isset($context['projects'][$origin['project']])) {
+                $links[] = $context['projects'][$origin['project']]->getNomUrl(1);
+            }
+            if ($caller->remote !== null) {
+                $links[] = '<a href="' . dol_escape_htmltag($caller->remote->url) . '" target="_blank" rel="noopener noreferrer">' . img_picto('', 'fa-external-link-alt', 'class="paddingright"') . $langs->trans('RemoteCallerKnownBy', $caller->remote->name) . '</a>';
+            }
+            $context['sources'][$lid] = '<div>' . implode('</div><div>', $links) . '</div>';
         } else {
             $context['sources'][$lid] = '';
         }

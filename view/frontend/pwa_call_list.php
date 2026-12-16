@@ -37,6 +37,7 @@ require_once __DIR__ . '/../../lib/reedcrm_call_list.lib.php';
 require_once __DIR__ . '/../../lib/reedcrm_relaunch.lib.php';
 require_once __DIR__ . '/../../class/calllist.class.php';
 require_once __DIR__ . '/../../class/calllistline.class.php';
+require_once __DIR__ . '/../../class/reedcrmmissedcalllist.class.php';
 
 global $conf, $db, $langs, $user;
 
@@ -77,6 +78,9 @@ if (!reedcrm_call_list_user_can_read($user, $object)) {
 }
 
 reedcrm_call_list_set_last_opened($db, $user, (int) $object->id);
+
+$missedCallList = new ReedcrmMissedCallList($db);
+$missedCallList->syncList((int) $object->id);
 
 $lines = $lineObject->fetchAllByCallList($object->id);
 
@@ -164,12 +168,13 @@ print '<div class="pwa-call-list-header">';
 
 // Only employees' lists are offered: a default call list is created for every user, external
 // users (client contacts with a login) included, which floods the selector with lists nobody calls.
-// The current user's own lists and the list being displayed always stay reachable.
+// The current user's own lists, the ones assigned to nobody (the missed calls) and the list being displayed always
+// stay reachable.
 $sqlLists = "SELECT cl.rowid, cl.label, cl.fk_user_assign FROM " . MAIN_DB_PREFIX . "reedcrm_call_list cl";
 $sqlLists .= " LEFT JOIN " . MAIN_DB_PREFIX . "user u ON u.rowid = cl.fk_user_assign";
 $sqlLists .= " WHERE cl.entity IN (" . getEntity('call_list') . ")";
 $sqlLists .= " AND cl.status = " . CallList::STATUS_ACTIVE;
-$sqlLists .= " AND (u.employee = 1 OR cl.fk_user_assign = " . ((int) $user->id) . " OR cl.rowid = " . ((int) $object->id) . ")";
+$sqlLists .= " AND (u.employee = 1 OR cl.fk_user_assign IS NULL OR cl.fk_user_assign = 0 OR cl.fk_user_assign = " . ((int) $user->id) . " OR cl.rowid = " . ((int) $object->id) . ")";
 // Same order as the list and the selectors of the cards, see CallList::SORT_FIELDS
 $sqlLists .= " ORDER BY cl.position ASC, cl.label ASC";
 $resqlLists = $db->query($sqlLists);
@@ -269,6 +274,15 @@ if (empty($lines)) {
                     $oppProjectId = $project->id;
                 }
             }
+        } elseif ($line->element_type === 'phone_call' && !empty($lineIndicators[(int) $line->id]['origin']['project']) && isModEnabled('projet')) {
+            // Opportunity the number that called was typed on
+            require_once DOL_DOCUMENT_ROOT . '/projet/class/project.class.php';
+            $project = new Project($db);
+            if ($project->fetch($lineIndicators[(int) $line->id]['origin']['project']) > 0) {
+                $sourceTitleHtml = $project->title;
+                $oppPercent = $project->opp_percent;
+                $oppProjectId = $project->id;
+            }
         } elseif ($line->element_type === 'project' && isModEnabled('projet')) {
             require_once DOL_DOCUMENT_ROOT . '/projet/class/project.class.php';
             $project = new Project($db);
@@ -339,8 +353,10 @@ if (empty($lines)) {
             $originCounted = !empty($origin['amount_ht']) || !empty($origin['relaunch_count']);
             print '<div class="pwa-call-indicators">';
             print '<span class="todo-origin-wrapper">';
-            print '<a class="todo-link-badge todo-link-origin' . ($originCounted ? ' todo-link-origin-counted' : '') . '" href="' . dol_escape_htmltag($origin['url']) . '">';
-            print '<i class="fas ' . $origin['picto'] . '"></i> ' . dol_escape_htmltag($origin['ref']) . '</a>';
+            // The page of a missed call has its own right
+            $originTag = $origin['url'] !== '' ? 'a' : 'span';
+            print '<' . $originTag . ' class="todo-link-badge todo-link-origin' . ($originCounted ? ' todo-link-origin-counted' : '') . '"' . ($origin['url'] !== '' ? ' href="' . dol_escape_htmltag($origin['url']) . '"' : '') . '>';
+            print '<i class="fas ' . $origin['picto'] . '"></i> ' . dol_escape_htmltag($origin['ref']) . '</' . $originTag . '>';
             if (!empty($origin['amount_ht'])) {
                 print '<span class="todo-origin-amount" title="' . dol_escape_htmltag($origin['amount_ht_full']) . '">' . dol_escape_htmltag($origin['amount_ht_short']) . '</span>';
             }
