@@ -28,6 +28,97 @@ require_once __DIR__ . '/reedcrm_function.lib.php';
 const REEDCRM_TODO_CODE_PROPAL_RELAUNCH  = 'AC_REEDCRM_PROPAL_RELAUNCH';
 const REEDCRM_TODO_CODE_INVOICE_RELAUNCH = 'AC_REEDCRM_INVOICE_RELAUNCH';
 
+// Length in minutes of a relaunch put into the calendar, and how many a day takes at most when
+// many are put at once, until the setup says otherwise
+const REEDCRM_TODO_RELAUNCH_DEFAULT_DURATION = 15;
+const REEDCRM_TODO_RELAUNCH_DEFAULT_PER_DAY  = 8;
+
+/**
+ * Tell whether the relaunches can be put into the calendar: DoliCal knows the free time of a user,
+ * DoliSIRH his working hours
+ *
+ * @return bool False when one of them is off, or DoliCal older than its search of the free time
+ */
+function reedcrmTodoCanScheduleRelaunches(): bool
+{
+    if (!isModEnabled('dolical') || !isModEnabled('dolisirh')) {
+        return false;
+    }
+    dol_include_once('/dolical/lib/dolical_booking.lib.php');
+
+    return function_exists('dolical_booking_quiet_times');
+}
+
+/**
+ * Read the working hours of users, as typed in the "Working hours" tab of DoliSIRH
+ *
+ * Read with a query of our own: Workinghours::fetchCurrentWorkingHours() searches the user with a
+ * LIKE, and gives the hours of the user 16 for the user 6.
+ *
+ * @param  DoliDB $db      Database handler
+ * @param  int[]  $userIds Row IDs of the users
+ * @return array           [user ID => [ISO day, 1 monday to 7 sunday => "9-12 14-18"]], the days
+ *                         not worked and the users without any hours left out
+ */
+function reedcrmTodoGetWorkingHours(DoliDB $db, array $userIds): array
+{
+    if (empty($userIds)) {
+        return [];
+    }
+
+    $columns = [1 => 'schedule_monday', 2 => 'schedule_tuesday', 3 => 'schedule_wednesday', 4 => 'schedule_thursday', 5 => 'schedule_friday', 6 => 'schedule_saturday', 7 => 'schedule_sunday'];
+
+    $sql  = 'SELECT element_id, ' . implode(', ', $columns) . ' FROM ' . MAIN_DB_PREFIX . 'element_workinghours';
+    $sql .= " WHERE element_type = 'user' AND status = 1 AND entity IN (" . getEntity('element_workinghours') . ')';
+    $sql .= ' AND element_id IN (' . $db->sanitize(implode(',', array_map('intval', $userIds))) . ')';
+    $sql .= ' ORDER BY rowid ASC';
+
+    $resql = $db->query($sql);
+    if (!$resql) {
+        dol_syslog(__FUNCTION__ . ': ' . $db->lasterror(), LOG_ERR);
+        return [];
+    }
+
+    $workingHours = [];
+    while ($obj = $db->fetch_object($resql)) {
+        $week = [];
+        foreach ($columns as $isoDay => $column) {
+            // "Closed", or an empty day, has no hour in it
+            if (preg_match('/\d/', (string) $obj->$column)) {
+                $week[$isoDay] = (string) $obj->$column;
+            }
+        }
+        if (!empty($week)) {
+            $workingHours[(int) $obj->element_id] = $week;
+        }
+    }
+    $db->free($resql);
+
+    return $workingHours;
+}
+
+/**
+ * Return the names of users, as a message shows them
+ *
+ * @param  DoliDB   $db      Database handler
+ * @param  int[]    $userIds Row IDs of the users
+ * @return string[]          Full names, the login of a user without any
+ */
+function reedcrmTodoGetUserNames(DoliDB $db, array $userIds): array
+{
+    $sql  = 'SELECT firstname, lastname, login FROM ' . MAIN_DB_PREFIX . 'user';
+    $sql .= ' WHERE rowid IN (' . $db->sanitize(implode(',', array_map('intval', $userIds))) . ')';
+    $sql .= ' ORDER BY lastname, firstname';
+
+    $names = [];
+    $resql = $db->query($sql);
+    while ($resql && ($obj = $db->fetch_object($resql))) {
+        $names[] = trim(dolGetFirstLastname((string) $obj->firstname, (string) $obj->lastname)) ?: $obj->login;
+    }
+
+    return $names;
+}
+
 /**
  * Return the Kanban columns of the todo board.
  *

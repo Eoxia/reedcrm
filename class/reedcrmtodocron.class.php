@@ -119,7 +119,7 @@ class ReedcrmTodoCron
 
         $this->output = $langs->transnoentities('TodoPropalRelaunchCronResult', $created, $closed);
 
-        return 0;
+        return $this->scheduleRelaunchEvents(REEDCRM_TODO_CODE_PROPAL_RELAUNCH) < 0 ? -1 : 0;
     }
 
     /**
@@ -189,7 +189,7 @@ class ReedcrmTodoCron
 
         $this->output = $langs->transnoentities('TodoInvoiceRelaunchCronResult', $created, $closed);
 
-        return 0;
+        return $this->scheduleRelaunchEvents(REEDCRM_TODO_CODE_INVOICE_RELAUNCH) < 0 ? -1 : 0;
     }
 
     /**
@@ -398,10 +398,89 @@ class ReedcrmTodoCron
     }
 
     /**
+     * Put the relaunches still on a whole day into the calendar of their owner, with DoliCal and
+     * DoliSIRH.
+     *
+     * Each one takes the next time of the working hours of its owner where his calendar is empty,
+     * out of the hours opened to the online booking: a customer never loses a slot to a relaunch.
+     * Only the ones nobody started yet, whose day has come: a relaunch postponed by hand to a later
+     * day stays there.
+     *
+     * The backlog left by the first runs may hold hundreds of relaunches of a same user: they are
+     * spread over the days to come, the oldest first, so many a day at most. The limit only counts
+     * the relaunches put at once: the few ones raised later take the next free time rather than
+     * waiting behind the whole backlog.
+     *
+     * The relaunches of a user without working hours keep their whole day, and the output of the job
+     * names this user. They are tried again on the next run.
+     *
+     * @param  string $code Code carried by the relaunch events
+     * @return int          Number of events put into the calendar, < 0 if KO
+     */
+    public function scheduleRelaunchEvents(string $code): int
+    {
+        global $langs;
+
+        $duration = getDolGlobalInt('REEDCRM_TODO_RELAUNCH_DURATION', REEDCRM_TODO_RELAUNCH_DEFAULT_DURATION);
+        if ($duration <= 0 || !reedcrmTodoCanScheduleRelaunches() || !function_exists('dolical_booking_quiet_times')) {
+            return 0;
+        }
+
+        $sql  = 'SELECT id, fk_user_action FROM ' . MAIN_DB_PREFIX . 'actioncomm';
+        $sql .= " WHERE code = '" . $this->db->escape($code) . "'";
+        $sql .= ' AND entity IN (' . getEntity('agenda') . ')';
+        $sql .= ' AND percent = 0 AND fulldayevent = 1 AND fk_user_action > 0';
+        $sql .= " AND datep <= '" . $this->db->idate(dol_get_last_hour(dol_now())) . "'";
+        $sql .= ' ORDER BY datep ASC, id ASC';
+
+        $resql = $this->db->query($sql);
+        if (!$resql) {
+            $this->output = $this->db->lasterror();
+            dol_syslog(__METHOD__ . ': ' . $this->db->lasterror(), LOG_ERR);
+            return -1;
+        }
+
+        $eventsByOwner = [];
+        while ($row = $this->db->fetch_object($resql)) {
+            $eventsByOwner[(int) $row->fk_user_action][] = (int) $row->id;
+        }
+        $this->db->free($resql);
+
+        $workingHours = reedcrmTodoGetWorkingHours($this->db, array_keys($eventsByOwner));
+        $perDay       = getDolGlobalInt('REEDCRM_TODO_RELAUNCH_PER_DAY', REEDCRM_TODO_RELAUNCH_DEFAULT_PER_DAY);
+        $scheduled    = 0;
+        foreach (array_intersect_key($eventsByOwner, $workingHours) as $ownerId => $eventIds) {
+            foreach (dolical_booking_quiet_times($ownerId, $duration, count($eventIds), $workingHours[$ownerId], $perDay) as $index => $start) {
+                $sqlUpdate  = 'UPDATE ' . MAIN_DB_PREFIX . 'actioncomm';
+                $sqlUpdate .= " SET datep = '" . $this->db->idate($start) . "'";
+                $sqlUpdate .= ", datep2 = '" . $this->db->idate($start + $duration * 60) . "'";
+                $sqlUpdate .= ', durationp = ' . ($duration * 60) . ', fulldayevent = 0';
+                $sqlUpdate .= ' WHERE id = ' . $eventIds[$index];
+                if ($this->db->query($sqlUpdate)) {
+                    $scheduled++;
+                } else {
+                    dol_syslog(__METHOD__ . ': ' . $this->db->lasterror(), LOG_ERR);
+                }
+            }
+        }
+
+        if ($scheduled > 0) {
+            $this->output .= ' - ' . $langs->transnoentities('TodoRelaunchCronScheduled', $scheduled);
+        }
+        $withoutHours = array_diff_key($eventsByOwner, $workingHours);
+        if (!empty($withoutHours)) {
+            $names         = reedcrmTodoGetUserNames($this->db, array_keys($withoutHours));
+            $this->output .= ' - ' . $langs->transnoentities('TodoRelaunchCronWithoutHours', array_sum(array_map('count', $withoutHours)), implode(', ', $names));
+        }
+
+        return $scheduled;
+    }
+
+    /**
      * Create a relaunch event to do, dated the day it is raised.
      *
      * The relaunch takes the whole day rather than the hour the cron runs at: it is something
-     * to do that day, not a meeting.
+     * to do that day, not a meeting. scheduleRelaunchEvents() then gives it an hour when it can.
      *
      * @param  string $code        Code carried by the event
      * @param  string $elementType Element type the event is linked to
