@@ -1168,7 +1168,7 @@ function reedcrmTodoGetOriginInfos(DoliDB $db, array $events): array
  * @param  string $table      Table of the lines, without prefix
  * @param  string $parentKey  Column of the lines pointing to their object
  * @param  array  $objectIds  IDs of the objects
- * @return array              [object id => ['lines' => [['label' => , 'amount' => ]], 'more' => ]]
+ * @return array              [object id => ['lines' => [['label' => , 'amount' => , 'total_ht' => ]], 'more' => ]]
  */
 function reedcrmTodoGetOriginLines(DoliDB $db, string $table, string $parentKey, array $objectIds): array
 {
@@ -1208,8 +1208,9 @@ function reedcrmTodoGetOriginLines(DoliDB $db, string $table, string $parentKey,
         }
 
         $linesByObject[$objectId]['lines'][] = [
-            'label'  => dol_trunc($label, 90),
-            'amount' => price((float) $obj->total_ht, 0, $langs, 1, -1, -1, $conf->currency),
+            'label'    => dol_trunc($label, 90),
+            'amount'   => price((float) $obj->total_ht, 0, $langs, 1, -1, -1, $conf->currency),
+            'total_ht' => (float) $obj->total_ht,
         ];
     }
     $db->free($resql);

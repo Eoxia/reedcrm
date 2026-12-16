@@ -13,6 +13,8 @@ if (file_exists('../reedcrm.main.inc.php')) {
     die('Include of reedcrm main fails');
 }
 
+require_once __DIR__ . '/../../lib/reedcrm_pwa_list.lib.php';
+
 global $conf, $db, $hookmanager, $langs, $user;
 
 saturne_load_langs(['projects', 'users', 'companies']);
@@ -32,15 +34,23 @@ if (!$user->hasRight('societe', 'contact', 'lire')) {
     exit;
 }
 
+$criteria = reedcrm_pwa_list_get_criteria();
+$list     = reedcrm_pwa_list_fetch_contacts($db, $user, $criteria);
+
+$listPicto   = 'fa-address-book';
+$listSummary = $langs->transnoentities($list['pagination']['total'] > 1 ? 'PwaListContactsSummary' : 'PwaListContactSummary', $list['pagination']['total']);
+$listFilters = [];
+
 llxHeader('', $title, $help_url, '', 0, 0, $moreJS, $moreCSS, '', 'template-pwa pwa-contacts-list');
 
-// Define specific indicators for this page (optional)
-$pwaHeaderCenterHtml = '<div style="background: #dde8e5; padding: 4px 10px; border-radius: 12px; font-size: 13px; font-weight: bold; color: #325054;"><i class="fas fa-address-book"></i> 99 Contacts</div>';
-require_once __DIR__ . '/../../core/tpl/frontend/reedcrm_pwa_header.tpl.php';
+require_once __DIR__ . '/../../core/tpl/frontend/reedcrm_pwa_list_toolbar.tpl.php';
 
-print '<div class="pwa-container" style="padding: 15px;">';
-print '  <h2><i class="fas fa-address-book" style="color: #4d6468;"></i> ' . $langs->trans('Contacts') . '</h2>';
-print '  <p style="color: #4d6468;">La liste optimisée App sera développée ici lors de la prochaine étape !</p>';
+print '<div class="pwa-list-container">';
+
+require_once __DIR__ . '/../../core/tpl/frontend/reedcrm_pwa_list_head.tpl.php';
+require_once __DIR__ . '/../../core/tpl/frontend/reedcrm_pwa_list_contacts.tpl.php';
+require __DIR__ . '/../../core/tpl/frontend/reedcrm_pwa_list_pages.tpl.php';
+
 print '</div>';
 
 // Include the Bottom Navigation Bar for App

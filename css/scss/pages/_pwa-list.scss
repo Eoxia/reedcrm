@@ -1,0 +1,603 @@
+/* Proposal, contact and third party lists of the App (view/frontend/pwa_devis.php, pwa_contacts.php, pwa_tiers.php):
+   same cards as the call list, with less height each, a list being browsed rather than called from top to bottom */
+
+.pwa-list-container {
+    max-width: 1000px;
+    margin: 0 auto;
+    /* The last card clears the fixed bottom navigation */
+    padding: 15px 15px 90px;
+    box-sizing: border-box;
+}
+
+/* Search, in the fixed header */
+.pwa-list-toolbar {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    width: 100%;
+    min-width: 0;
+
+    .pwa-list-search-input {
+        width: 100%;
+        height: 38px;
+        margin: 0;
+        padding: 0 36px 0 32px;
+        background: #ffffff;
+        border: 1px solid #c2d3d0;
+        border-radius: 20px;
+        box-sizing: border-box;
+        color: #102b2f;
+        /* Under 16px, Safari zooms in on the field when it is tapped */
+        font-size: 16px;
+        outline: none;
+        appearance: none;
+
+        &:focus {
+            border-color: #014751;
+            box-shadow: 0 0 0 3px rgba(1, 71, 81, 0.2);
+        }
+
+        /* The list has its own cross, which also reloads it */
+        &::-webkit-search-cancel-button {
+            display: none;
+        }
+    }
+}
+
+.pwa-list-search {
+    position: relative;
+    flex: 1;
+    max-width: 400px;
+    /* Narrower, Chrome puts the caret back at the start after each character typed, see _pwa-projects.scss */
+    min-width: 90px;
+    margin: 0;
+}
+
+/* Drawn over the field: taps must go through it */
+.pwa-list-search-icon {
+    position: absolute;
+    top: 50%;
+    left: 12px;
+    transform: translateY(-50%);
+    color: #8aa0a2;
+    font-size: 13px;
+    pointer-events: none;
+}
+
+.pwa-list-search-clear {
+    position: absolute;
+    top: 0;
+    right: 0;
+    width: 36px;
+    height: 38px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #4d6468;
+}
+
+/* Pages, beside the total then under the last card */
+.pwa-list-pages {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+    flex-shrink: 0;
+}
+
+.pwa-list-pages-range {
+    margin-right: 4px;
+    color: #325054;
+    font-size: 13px;
+    font-weight: 500;
+    white-space: nowrap;
+}
+
+.pwa-list-page-btn {
+    width: 44px;
+    height: 44px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 50%;
+    color: #014751;
+    font-size: 16px;
+
+    &:hover {
+        background: #dde8e5;
+    }
+
+    &--disabled,
+    &--disabled:hover {
+        background: none;
+        color: #c2d3d0;
+    }
+}
+
+/* Total and pages, then filters */
+.pwa-list-head {
+    margin-bottom: 14px;
+}
+
+.pwa-list-head-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 4px 10px;
+
+    /* Arrows aligned on the edge of the cards */
+    .pwa-list-pages {
+        margin: -8px -12px -8px 0;
+    }
+}
+
+.pwa-list-summary {
+    color: #325054;
+    font-size: 15px;
+    font-weight: 600;
+
+    i {
+        margin-right: 4px;
+        color: #4d6468;
+    }
+}
+
+.pwa-list-filters {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 10px;
+}
+
+.pwa-list-filter {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 36px;
+    padding: 0 14px;
+    background: #ffffff;
+    border: 1px solid #c3d4d1;
+    border-radius: 18px;
+    box-sizing: border-box;
+    color: #325054;
+    font-size: 14px;
+    font-weight: 600;
+    text-decoration: none !important;
+
+    &.active {
+        background: #014751;
+        border-color: #014751;
+        color: #ffffff;
+    }
+}
+
+.pwa-list-filter-count {
+    font-weight: 400;
+    opacity: 0.8;
+}
+
+.pwa-list-empty {
+    padding: 50px 20px;
+    color: #8aa0a2;
+    font-size: 17px;
+    text-align: center;
+
+    i {
+        display: block;
+        margin-bottom: 12px;
+        color: #c2d3d0;
+        font-size: 40px;
+    }
+}
+
+/* Card */
+.pwa-list-card {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    margin-bottom: 12px;
+    padding: 14px;
+    background: #ffffff;
+    border-radius: 12px;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+
+    /* Row leading to the opportunity, styled in _pwa-call-list.scss */
+    .pwa-call-opp-link {
+        margin-bottom: 0;
+    }
+
+    .pwa-call-opp-link-title {
+        display: block;
+        font-size: 15px;
+        overflow-wrap: anywhere;
+    }
+}
+
+.pwa-list-card-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px 10px;
+    color: #4d6468;
+    font-size: 14px;
+}
+
+.pwa-list-card-ref {
+    color: #014751;
+    font-weight: 700;
+}
+
+.pwa-list-card-date {
+    white-space: nowrap;
+}
+
+.pwa-list-author {
+    width: 24px;
+    height: 24px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: #014751;
+    border-radius: 50%;
+    color: #ffffff;
+    font-size: 10px;
+    font-weight: 700;
+}
+
+.pwa-list-card-status {
+    margin-left: auto;
+}
+
+.pwa-list-card-main {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 12px;
+}
+
+.pwa-list-card-names {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 4px;
+    min-width: 0;
+}
+
+.pwa-list-card-title {
+    color: #102b2f;
+    font-size: 18px;
+    font-weight: 700;
+    line-height: 1.25;
+    overflow-wrap: anywhere;
+}
+
+.pwa-list-card-line {
+    /* A text on several lines stays on the right of its picto */
+    display: flex;
+    align-items: baseline;
+    gap: 6px;
+    color: #4d6468;
+    font-size: 14px;
+    line-height: 1.35;
+    overflow-wrap: anywhere;
+
+    i {
+        flex-shrink: 0;
+        width: 16px;
+        color: #8aa0a2;
+        text-align: center;
+    }
+
+}
+
+.pwa-list-card-amount {
+    flex-shrink: 0;
+    text-align: right;
+    color: #014751;
+    font-size: 18px;
+    font-weight: 700;
+    white-space: nowrap;
+}
+
+.pwa-list-card-ht {
+    color: #4d6468;
+    font-size: 12px;
+    font-weight: 500;
+}
+
+.pwa-list-card-ttc {
+    display: block;
+    margin-top: 2px;
+    color: #4d6468;
+    font-size: 13px;
+    font-weight: 500;
+}
+
+/* What a proposal sells */
+.pwa-list-lines {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    padding: 8px 10px;
+    background: #f4f8f6;
+    border-radius: 8px;
+}
+
+.pwa-list-product {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 12px;
+    color: #102b2f;
+    font-size: 14px;
+    line-height: 1.35;
+}
+
+.pwa-list-product-label {
+    overflow-wrap: anywhere;
+    hyphens: auto;
+}
+
+.pwa-list-product-amount {
+    flex-shrink: 0;
+    white-space: nowrap;
+}
+
+.pwa-list-lines-foot {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    color: #4d6468;
+    font-size: 13px;
+}
+
+.pwa-list-pdf {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 36px;
+    margin-left: auto;
+    color: #014751;
+    font-size: 14px;
+    font-weight: 700;
+}
+
+/* Key figures of a third party: as many columns as they need, two by two on a phone */
+.pwa-list-figures {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(110px, 1fr));
+    gap: 8px;
+}
+
+.pwa-list-figure {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    padding: 8px 10px;
+    background: #f4f8f6;
+    border-radius: 8px;
+    color: #4d6468;
+    font-size: 13px;
+    line-height: 1.35;
+
+    &--late {
+        background: #fdeeee;
+        color: #a82a2a;
+    }
+}
+
+.pwa-list-figure-value {
+    color: #014751;
+    font-size: 17px;
+    font-weight: 700;
+    white-space: nowrap;
+
+    .pwa-list-figure--late & {
+        color: #a82a2a;
+    }
+}
+
+/* Labelled information */
+.pwa-list-details {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    margin: 0;
+}
+
+.pwa-list-detail {
+    display: flex;
+    align-items: baseline;
+    gap: 12px;
+    font-size: 14px;
+    line-height: 1.35;
+
+    dt {
+        flex: 0 0 38%;
+        max-width: 180px;
+        color: #4d6468;
+        font-weight: 400;
+    }
+
+    dd {
+        flex: 1;
+        min-width: 0;
+        margin: 0;
+        color: #102b2f;
+        font-weight: 600;
+        overflow-wrap: anywhere;
+    }
+
+    &--late dt,
+    &--late dd {
+        color: #a82a2a;
+    }
+}
+
+.pwa-list-detail-note {
+    display: block;
+    color: #4d6468;
+    font-size: 13px;
+    font-weight: 400;
+}
+
+.pwa-list-detail-badge {
+    display: inline-block;
+    padding: 1px 8px;
+    background: #ffeeb4;
+    border-radius: 10px;
+    color: #102b2f;
+    font-size: 12px;
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+/* Customer, prospect, supplier */
+.pwa-list-kinds {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: 6px;
+    flex-shrink: 0;
+    max-width: 45%;
+}
+
+.pwa-list-kind {
+    padding: 3px 10px;
+    border-radius: 12px;
+    color: #102b2f;
+    font-size: 12px;
+    font-weight: 600;
+
+    &--customer {
+        background: #94ecbe;
+    }
+
+    &--prospect {
+        background: #ffeeb4;
+    }
+
+    &--supplier {
+        background: #d2c4fb;
+    }
+}
+
+/* Call, copy the number, write */
+.pwa-list-actions {
+    display: flex;
+    align-items: stretch;
+    gap: 8px;
+}
+
+.pwa-list-call {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    min-height: 44px;
+    background: #014751;
+    border-radius: 10px;
+    color: #ffffff !important;
+    font-size: 16px;
+    font-weight: 700;
+    text-decoration: none !important;
+
+    /* Eldy fades its phone pictos */
+    i {
+        color: #ffffff;
+        opacity: 1;
+    }
+
+    &:active {
+        background: #012a30;
+    }
+}
+
+.pwa-list-call-text {
+    min-width: 0;
+    text-align: center;
+}
+
+/* Whose number it is, when it is not the one of the company */
+.pwa-list-call-name {
+    display: block;
+    font-size: 12px;
+    font-weight: 500;
+    line-height: 1.2;
+}
+
+.pwa-list-btn {
+    width: 48px;
+    min-height: 44px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    padding: 0;
+    background: #eff6f3;
+    border: 1px solid #c3d4d1;
+    border-radius: 10px;
+    box-sizing: border-box;
+    color: #325054;
+    font-size: 17px;
+    cursor: pointer;
+
+    &:active {
+        background: #dde8e5;
+    }
+
+    /* Number copied, see js/modules/pwa_call_list.js */
+    &.is-copied {
+        background: #e6f9ef;
+        border-color: #1f8a5f;
+        color: #1f8a5f;
+    }
+}
+
+.pwa-list-no-phone {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    color: #8aa0a2;
+    font-size: 14px;
+}
+
+/* A wide card is read across: its information on two columns, figures and call button at their own width */
+@media (min-width: 900px) {
+    .pwa-list-details {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 6px 32px;
+    }
+
+    .pwa-list-figures {
+        grid-template-columns: repeat(auto-fill, 200px);
+    }
+
+    .pwa-list-call {
+        flex: 0 1 320px;
+    }
+}
+
+/* On a phone the total is right beside the arrows of the top: the range is only written under the last card */
+@media (max-width: 600px) {
+    .pwa-list-head-row .pwa-list-pages-range {
+        display: none;
+    }
+}
+
+/* Smallest phones: the number to call stays on one line */
+@media (max-width: 360px) {
+    .pwa-list-call {
+        gap: 6px;
+        font-size: 14px;
+    }
+
+    .pwa-list-btn {
+        width: 40px;
+    }
+}
