@@ -1,3 +1,6 @@
+@use "../variables/variables" as *;
+@use "opp-gauge" as *;
+
 // =============================================================================
 // Quick close of a to-do event
 // The status badge of every unfinished event, listed by show_actions_done() or
@@ -85,6 +88,25 @@ tr.reedcrm-quick-close-flash > td {
     max-width: 520px;
     height: auto;
     max-height: 90vh;
+    color: #102b2f;
+    font-family: $font__interface;
+    font-size: 14px;
+    line-height: 1.4;
+
+    // Fields and buttons do not inherit the font by default
+    input,
+    select,
+    textarea,
+    button {
+      font-family: inherit;
+    }
+  }
+
+  // Written as the title of the event form. !important: Saturne writes the modal titles in capitals
+  .modal-container .modal-header .modal-title {
+    color: #012a30;
+    font-size: 17px;
+    text-transform: none !important;
   }
 
   .modal-container .modal-header,
@@ -102,64 +124,121 @@ tr.reedcrm-quick-close-flash > td {
     padding: 14px 24px 0;
   }
 
-  // Name of the event being closed: it recalls which one is on the table, and stays editable
-  .reedcrm-quick-close-event-label {
-    width: 100%;
-    box-sizing: border-box;
-    margin-bottom: 14px;
-    font-weight: 600;
-  }
+  // Name of the event being closed, which recalls the one on the table and stays editable, then what is added to its
+  // description: the card of the event form (pages/_event-pro.scss), over two lines only
+  .eventpro-note-card {
+    margin-bottom: 10px;
 
-  // Progress the event is left at, a slider and the exact figure kept in step. A secondary setting,
-  // closing being what the modal is opened for: it holds on a single compact row
-  .reedcrm-quick-close-percentage {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    font-size: 12px;
+    > textarea {
+      min-height: 60px;
+    }
 
-    .reedcrm-quick-close-label {
-      margin: 0;
+    > input::placeholder,
+    > textarea::placeholder {
+      color: #8aa0a2;
+      font-weight: 400;
+      opacity: 1;
     }
   }
 
-  // The padding, border and rounded white box Dolibarr gives every input would frame the slider:
-  // the thumb then stops short of the end, with a bit of that box left showing past it
+  // Progress the event is left at, in a box of the reminder fields (pages/_relaunch-widget.scss): the exact figure, then
+  // the gauge of the probability of a project, over the rest of the line
+  .reedcrm-quick-close-gauge {
+    .reedcrm-reminder-box-picto {
+      color: #014751;
+    }
+
+    > label {
+      margin: 0;
+      white-space: nowrap;
+    }
+  }
+
+  @include opp-gauge-bar('.reedcrm-quick-close-gauge');
+
+  .reedcrm-opp-gauge-bar {
+    flex: 1 1 auto;
+    width: auto;
+    min-width: 0;
+    margin: 0 6px;
+  }
+
+  // The slider itself lies over the bar, unseen: it takes the mouse, the touch and the keyboard. Half a thumb wider on
+  // each side, so that its thumb stays under the knob. !important: eldy and the theme of Saturne frame every input
   .reedcrm-quick-close-percentage-range {
-    width: 140px;
-    height: 14px;
-    margin: 0;
-    padding: 0;
-    border: 0;
-    border-radius: 0;
-    background: transparent;
-    accent-color: #014751;
+    position: absolute;
+    top: -10px;
+    left: -6px;
+    z-index: 3;
+    width: calc(100% + 12px) !important;
+    max-width: none !important;
+    height: 28px;
+    margin: 0 !important;
+    padding: 0 !important;
+    border: 0 !important;
+    opacity: 0;
+    cursor: pointer;
+    appearance: none;
+
+    &::-webkit-slider-thumb {
+      width: 12px;
+      height: 28px;
+      appearance: none;
+    }
+
+    &::-moz-range-thumb {
+      width: 12px;
+      height: 28px;
+      border: 0;
+    }
   }
 
+  .reedcrm-opp-gauge-bar:has(input:hover, input:focus-visible) .reedcrm-opp-gauge-fill::after {
+    box-shadow: 0 0 0 4px rgba(1, 71, 81, .14);
+  }
+
+  // The knob sticks to the mouse while it is dragged
+  .reedcrm-opp-gauge-bar:has(input:active) .reedcrm-opp-gauge-fill {
+    transition: none;
+  }
+
+  .reedcrm-quick-close-percentage-figure {
+    display: flex;
+    flex: 0 0 auto;
+    align-items: center;
+    gap: 3px;
+    color: #012a30;
+    font-weight: 700;
+  }
+
+  // !important: eldy and the theme of Saturne frame every field. Once focused, its class noborderfocus keeps eldy off
   .reedcrm-quick-close-percentage-value {
-    width: 52px;
-    height: 24px;
-    padding: 0 4px;
-    font-size: 12px;
-  }
+    width: 28px;
+    margin: 0 !important;
+    padding: 8px 0 !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+    background: transparent !important;
+    box-shadow: none !important;
+    outline: none;
+    color: inherit;
+    font-size: 14px;
+    font-weight: inherit;
+    text-align: right;
+    // Without its arrows, the slider beside it does their job
+    appearance: textfield;
 
-  .reedcrm-quick-close-percentage-help {
-    display: block;
-    margin: 2px 0 12px;
-    color: #4d6468;
-    font-size: 11px;
+    &::-webkit-inner-spin-button,
+    &::-webkit-outer-spin-button {
+      margin: 0;
+      appearance: none;
+    }
   }
 
   .reedcrm-quick-close-label {
     display: block;
     margin-bottom: 5px;
     font-weight: 600;
-  }
-
-  .reedcrm-quick-close-comment {
-    width: 100%;
-    box-sizing: border-box;
-    resize: vertical;
   }
 
   // Pills of the ticket modal (core/tpl/reedcrm_ticket_quick_close_modal.tpl.php), which shares this look
@@ -217,7 +296,46 @@ tr.reedcrm-quick-close-flash > td {
 
   // The box asking for the reminder, then its fields on the soft panel of the event form
   .eventpro-reminder-toggle {
+    display: flex;
+    width: fit-content;
     margin: 12px 0 0;
+    // A whole number of pixels: at 19.6px, the text sat 1px under the box to tick and the bell
+    line-height: 20px;
+  }
+
+  // Drawn by hand, in the grey of the pictos: eldy blows the one of the browser up by 25%, out of line with the fields, and
+  // it comes in a grey of its own. !important: eldy and the theme of Saturne draw theirs with more specific selectors
+  .eventpro-reminder-toggle input[type="checkbox"],
+  .reedcrm-quick-close-toggle input[type="checkbox"] {
+    flex: 0 0 16px;
+    box-sizing: border-box;
+    width: 16px !important;
+    height: 16px !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    border: 1px solid #8aa0a2 !important;
+    border-radius: 4px !important;
+    background: #ffffff center / 10px no-repeat !important;
+    box-shadow: none !important;
+    cursor: pointer;
+    transform: none !important;
+    appearance: none;
+    transition: border-color .15s ease, background-color .15s ease;
+
+    &:hover {
+      border-color: #014751 !important;
+    }
+
+    &:focus-visible {
+      outline: 2px solid rgba(1, 71, 81, .3);
+      outline-offset: 2px;
+    }
+
+    &:checked {
+      border-color: #014751 !important;
+      background-color: #014751 !important;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10'%3E%3Cpath d='M1.5 5.2 4 7.6 8.5 2.6' fill='none' stroke='%23fff' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") !important;
+    }
   }
 
   #reedcrm-quick-close-reminder {
@@ -229,5 +347,39 @@ tr.reedcrm-quick-close-flash > td {
     display: flex;
     justify-content: flex-end;
     gap: 10px;
+
+    // The button of the event form, in its teal rather than the blue of the framework
+    .wpeo-button {
+      padding: 8px 16px;
+      border-width: 1px;
+      border-radius: 6px;
+      font-size: 13px;
+      font-weight: 600;
+      line-height: 1.3;
+    }
+
+    .wpeo-button.button-grey {
+      border-color: #c3d4d1;
+      background: #ffffff;
+      color: #325054;
+
+      &:hover {
+        border-color: #8aa0a2;
+        background: #f6faf8;
+        box-shadow: none;
+      }
+    }
+
+    .wpeo-button.button-blue {
+      border-color: #014751;
+      background: #014751;
+      color: #ffffff;
+
+      &:hover {
+        border-color: #012a30;
+        background: #012a30;
+        box-shadow: none;
+      }
+    }
   }
 }

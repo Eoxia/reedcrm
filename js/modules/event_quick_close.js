@@ -400,6 +400,10 @@ window.reedcrm.eventQuickClose.setPercentage = function (value, keepTyping) {
   var closing = percent === 100;
 
   $('#reedcrm-quick-close-percentage-range').val(percent);
+
+  // The gauge takes its colour from the step reached, as the one of a project (opp_gauge.js)
+  $('#reedcrm-quick-close-modal .reedcrm-quick-close-gauge').attr('data-level', Math.floor(percent / 20) * 20)
+    .find('.reedcrm-opp-gauge-fill').css('width', percent + '%');
   if (!keepTyping) {
     $('#reedcrm-quick-close-percentage').val(percent);
   }

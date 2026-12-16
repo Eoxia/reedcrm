@@ -1,3 +1,5 @@
+@use "../variables/variables" as *;
+
 // The event form of the relaunch widget opens in the side modal and on the CardPro page (view/procard.php). Its rules
 // are scoped by both hosts, two ids each, so that it reads the same in both whatever the page around it: eldy on the
 // native cards and lists, the theme of Saturne on its own pages, css/temp.css on the CardPro page
@@ -8,7 +10,7 @@ $eventpro-quick-close-host: '#reedcrm-quick-close-modal #reedcrm-quick-close-rem
 $eventpro-reminder-hosts: '#{$eventpro-form-hosts}, #{$eventpro-quick-close-host}';
 
 // The font of the theme of Saturne, which draws the CardPro page and the other pages of the module
-$eventpro-font: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+$eventpro-font: $font__interface;
 
 #eventproCardModal {
     z-index: 1003 !important;
