@@ -466,15 +466,27 @@ tr.call-list-line-row {
         white-space: nowrap;
     }
 
+    .reedcrm-call-list-option-open {
+        margin-left: auto;
+        font-size: 11px;
+        color: #8aa0a2 !important;
+    }
+
+    // Ref of the project, proposal or invoice that puts the third party on the list, beside its icon
+    .reedcrm-call-list-option-documents {
+        flex: none;
+        margin-left: auto;
+        font-size: 11px;
+        color: #8aa0a2 !important;
+
+        + .reedcrm-call-list-option-open {
+            margin-left: 0;
+        }
+    }
+
     .is-in-list {
         .reedcrm-call-list-option-mark {
             color: #1f8a5f !important;
-        }
-
-        .reedcrm-call-list-option-open {
-            margin-left: auto;
-            font-size: 11px;
-            color: #8aa0a2 !important;
         }
 
         // Takes the element off the list (call_list_widget.unlinkList()), the rest of the line opens it
