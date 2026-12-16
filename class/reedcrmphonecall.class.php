@@ -411,6 +411,69 @@ class ReedcrmPhoneCall
     }
 
     /**
+     * Name whom these numbers belong to, for another Dolibarr: see ReedCRM::identifyCallers()
+     *
+     * @param  string[]                                                             $numbers Numbers in any format
+     * @param  User                                                                 $user    User reading the names
+     * @return array<int,array{number:string,type:string,id:int,label:string}>               Known ones only: number as it was
+     *                                                                                       asked, type contact, thirdparty or opportunity
+     */
+    public function identifyNumbers(array $numbers, User $user): array
+    {
+        $callers = [];
+        $unknown = [];
+        foreach ($numbers as $asked) {
+            $number     = self::normalizeNumber((string) $asked);
+            $thirdParty = $this->findThirdParty($number);
+
+            // Same rule as the cards of Dolibarr: a private contact is for its author only
+            $contact = null;
+            if ($thirdParty['fk_contact'] > 0 && $user->hasRight('societe', 'contact', 'lire')) {
+                $sql     = 'SELECT lastname, firstname FROM ' . MAIN_DB_PREFIX . 'socpeople WHERE rowid = ' . $thirdParty['fk_contact'];
+                $sql    .= ' AND (priv = 0 OR priv IS NULL OR fk_user_creat = ' . ((int) $user->id) . ')';
+                $resql   = $this->db->query($sql);
+                $contact = $resql ? $this->db->fetch_object($resql) : null;
+            }
+            $company = '';
+            if ($thirdParty['fk_soc'] > 0) {
+                $resql   = $this->db->query('SELECT nom FROM ' . MAIN_DB_PREFIX . 'societe WHERE rowid = ' . $thirdParty['fk_soc']);
+                $obj     = $resql ? $this->db->fetch_object($resql) : null;
+                $company = $obj ? (string) $obj->nom : '';
+            }
+
+            $person = $contact ? trim($contact->firstname . ' ' . $contact->lastname) : '';
+            if ($person !== '') {
+                $callers[] = [
+                    'number' => (string) $asked,
+                    'type'   => 'contact',
+                    'id'     => $thirdParty['fk_contact'],
+                    'label'  => $person . ($company !== '' ? ' (' . $company . ')' : '')
+                ];
+            } elseif ($company !== '') {
+                $callers[] = ['number' => (string) $asked, 'type' => 'thirdparty', 'id' => $thirdParty['fk_soc'], 'label' => $company];
+            } else {
+                $unknown[$number][] = (string) $asked;
+            }
+        }
+
+        if (!empty($unknown) && $user->hasRight('projet', 'lire')) {
+            require_once __DIR__ . '/../lib/reedcrm.lib.php';
+            foreach ($this->findOpportunities(array_map('strval', array_keys($unknown)), reedcrm_get_readable_projects_sql($user)) as $number => $opportunity) {
+                foreach ($unknown[$number] as $asked) {
+                    $callers[] = [
+                        'number' => $asked,
+                        'type'   => 'opportunity',
+                        'id'     => $opportunity->id,
+                        'label'  => ($opportunity->contact !== '' ? $opportunity->contact : $opportunity->title) . ' (' . $opportunity->ref . ')'
+                    ];
+                }
+            }
+        }
+
+        return $callers;
+    }
+
+    /**
      * Give the calls of these numbers to the third party and the contact they now belong to
      *
      * A number is often typed in Dolibarr after the call, when calling back: the calls already received follow it. The

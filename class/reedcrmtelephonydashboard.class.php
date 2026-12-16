@@ -30,6 +30,7 @@ require_once __DIR__ . '/../lib/reedcrm.lib.php';
 require_once __DIR__ . '/../lib/reedcrm_relaunch.lib.php';
 require_once __DIR__ . '/reedcrmsalesindicators.class.php';
 require_once __DIR__ . '/reedcrmphonecall.class.php';
+require_once __DIR__ . '/reedcrmremotecaller.class.php';
 
 /**
  * Class for ReedcrmTelephonyDashboard
@@ -1175,7 +1176,8 @@ class ReedcrmTelephonyDashboard extends ReedcrmSalesIndicators
      * Get the numbers not reached since their last missed call of the period
      *
      * @return stdClass[] Numbers: id of the last call, number, fk_soc, soc_name, fk_contact, contact_lastname,
-     *                    contact_firstname, lines, nb, last, events, opportunity (see loadCallerOpportunities()), the latest first
+     *                    contact_firstname, lines, nb, last, events, opportunity (see loadCallerOpportunities()), remote (see
+     *                    loadRemoteCallers()), the latest first
      */
     protected function getNumbersToCallBack(): array
     {
@@ -1197,7 +1199,8 @@ class ReedcrmTelephonyDashboard extends ReedcrmSalesIndicators
                     'nb'                => 0,
                     'last'              => 0,
                     'events'            => [],
-                    'opportunity'       => null
+                    'opportunity'       => null,
+                    'remote'            => null
                 ];
             }
             $row = $numbers[$call->number];
@@ -1249,6 +1252,33 @@ class ReedcrmTelephonyDashboard extends ReedcrmSalesIndicators
             // The opportunity of another third party would contradict the one the number belongs to
             if ($opportunity !== null && ($row->fk_soc <= 0 || in_array($opportunity->fk_soc, [0, $row->fk_soc]))) {
                 $row->opportunity = $opportunity;
+            }
+        }
+    }
+
+    /**
+     * Ask another Dolibarr for the callers nothing is known of here
+     *
+     * @param  stdClass[] $rows Numbers of getNumbersToCallBack(), their opportunities loaded
+     * @return void
+     */
+    protected function loadRemoteCallers(array $rows): void
+    {
+        global $user;
+
+        $remoteCaller = new ReedcrmRemoteCaller();
+        if (!$remoteCaller->isEnabled() || !$user->hasRight('societe', 'lire') || !$user->hasRight('societe', 'client', 'voir')) {
+            return;
+        }
+
+        $unknown = array_filter($rows, function (stdClass $row): bool {
+            return $row->fk_soc <= 0 && $row->fk_contact <= 0 && $row->opportunity === null;
+        });
+        $callers = $remoteCaller->find(array_column($unknown, 'number'));
+        foreach ($unknown as $row) {
+            if (isset($callers[$row->number])) {
+                $row->remote       = $callers[$row->number];
+                $row->remote->name = $remoteCaller->getName();
             }
         }
     }
@@ -1388,14 +1418,15 @@ class ReedcrmTelephonyDashboard extends ReedcrmSalesIndicators
     }
 
     /**
-     * Get the third party and the contact a number belongs to, or the opportunity it was typed on
+     * Get the third party and the contact a number belongs to, or the opportunity it was typed on, or who another Dolibarr
+     * says it is
      *
      * @param  stdClass $row Number of getNumbersToCallBack()
      * @return string        HTML, '-' for an unknown number
      */
     protected function getCallerLinks(stdClass $row): string
     {
-        global $user;
+        global $langs, $user;
 
         $links = [];
         if ($row->fk_soc > 0 && $user->hasRight('societe', 'lire')) {
@@ -1414,6 +1445,10 @@ class ReedcrmTelephonyDashboard extends ReedcrmSalesIndicators
                 $links[] = $this->getSocietyLink($row->opportunity->fk_soc, $row->opportunity->soc_name);
             }
             $links = array_merge($links, $this->getOpportunityLinks($row->opportunity));
+        }
+        if ($row->remote !== null) {
+            $links[] = '<a href="' . dol_escape_htmltag($row->remote->url) . '" target="_blank" rel="noopener noreferrer" title="' . dol_escape_htmltag($row->remote->label) . '">' . img_picto('', 'fa-external-link-alt', 'class="paddingright"') . dol_escape_htmltag(dol_trunc($row->remote->label, 28)) . '</a>';
+            $links[] = '<span class="opacitymedium">' . $langs->trans('RemoteCallerKnownBy', $row->remote->name) . '</span>';
         }
 
         return empty($links) ? '-' : implode('<br>', $links);
@@ -1512,6 +1547,7 @@ class ReedcrmTelephonyDashboard extends ReedcrmSalesIndicators
     {
         $rows = array_slice($this->getNumbersToCallBack(), 0, self::CALL_BACK_LIMIT, true);
         $this->loadCallerOpportunities($rows);
+        $this->loadRemoteCallers($rows);
 
         $data = [];
         foreach ($rows as $row) {

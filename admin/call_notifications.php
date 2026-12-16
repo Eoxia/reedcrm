@@ -38,6 +38,7 @@ require_once DOL_DOCUMENT_ROOT . '/core/lib/security2.lib.php';
 require_once __DIR__ . '/../lib/reedcrm.lib.php';
 require_once __DIR__ . '/../class/reedcrmcallnotification.class.php';
 require_once __DIR__ . '/../class/reedcrmphonecall.class.php';
+require_once __DIR__ . '/../class/reedcrmremotecaller.class.php';
 
 // Global variables definitions
 global $conf, $db, $langs, $user;
@@ -76,6 +77,40 @@ if ($action == 'update_call_window') {
     dolibarr_set_const($db, 'REEDCRM_OPEN_IN_NEW_TAB', GETPOSTINT('REEDCRM_OPEN_IN_NEW_TAB') ? 1 : 0, 'integer', 0, '', $conf->entity);
 
     setEventMessages($langs->trans('SetupSaved'), null, 'mesgs');
+    header('Location: ' . $_SERVER['PHP_SELF']);
+    exit;
+}
+
+if ($action == 'update_remote_caller') {
+    $postedUrl = trim(GETPOST(ReedcrmRemoteCaller::PARAM_URL, 'alphanohtml'));
+    $remoteUrl = ReedcrmRemoteCaller::cleanUrl($postedUrl);
+    $remoteKey = trim(GETPOST(ReedcrmRemoteCaller::PARAM_API_KEY, 'alphanohtml'));
+
+    if ($postedUrl === '') {
+        dolibarr_del_const($db, ReedcrmRemoteCaller::PARAM_URL, $conf->entity);
+        dolibarr_del_const($db, ReedcrmRemoteCaller::PARAM_API_KEY, $conf->entity);
+        setEventMessages($langs->trans('SetupSaved'), null, 'mesgs');
+    } elseif ($remoteUrl === '') {
+        setEventMessages($langs->trans('RemoteCallerBadUrl'), null, 'errors');
+    } elseif ($remoteKey === '' && ($remoteUrl !== getDolGlobalString(ReedcrmRemoteCaller::PARAM_URL) || getDolGlobalString(ReedcrmRemoteCaller::PARAM_API_KEY) === '')) {
+        // The key kept is for the address kept: it is not sent to another one
+        setEventMessages($langs->trans('RemoteCallerKeyNeeded'), null, 'errors');
+    } else {
+        dolibarr_set_const($db, ReedcrmRemoteCaller::PARAM_URL, $remoteUrl, 'chaine', 0, '', $conf->entity);
+        if ($remoteKey !== '') {
+            dolibarr_set_const($db, ReedcrmRemoteCaller::PARAM_API_KEY, $remoteKey, 'chaine', 0, '', $conf->entity);
+        }
+
+        // Said right away: a wrong key would only show as a name missing in the list
+        ReedcrmRemoteCaller::forgetAnswers();
+        $remoteCaller = new ReedcrmRemoteCaller();
+        if ($remoteCaller->ask([]) === null) {
+            setEventMessages($langs->trans('SetupSaved'), null, 'mesgs');
+            setEventMessages($remoteCaller->error, null, 'errors');
+        } else {
+            setEventMessages($langs->trans('RemoteCallerWorks', $remoteCaller->getName()), null, 'mesgs');
+        }
+    }
     header('Location: ' . $_SERVER['PHP_SELF']);
     exit;
 }
@@ -256,6 +291,38 @@ if (empty($phoneLines)) {
     print '<div class="center"><input type="submit" class="button button-save" value="' . $langs->trans('Save') . '"></div>';
     print '</form>';
 }
+
+// Another Dolibarr, asked for the callers nothing is known of here
+$remoteKeySaved = getDolGlobalString(ReedcrmRemoteCaller::PARAM_API_KEY) !== '';
+
+print '<br>';
+print load_fiche_titre($langs->trans('RemoteCaller'), '', 'fontawesome_fa-address-book_fas_#63ACC9');
+print '<div class="opacitymedium marginbottomonly">' . $langs->trans('RemoteCallerHelp') . '</div>';
+
+print '<form method="POST" action="' . $_SERVER['PHP_SELF'] . '">';
+print '<input type="hidden" name="token" value="' . newToken() . '">';
+print '<input type="hidden" name="action" value="update_remote_caller">';
+
+print '<table class="noborder centpercent">';
+print '<tr class="liste_titre">';
+print '<td class="titlefieldmiddle">' . $langs->trans('Parameter') . '</td>';
+print '<td>' . $langs->trans('Value') . '</td>';
+print '</tr>';
+
+print '<tr class="oddeven">';
+print '<td><label for="' . ReedcrmRemoteCaller::PARAM_URL . '">' . $form->textwithpicto($langs->trans('RemoteCallerUrl'), $langs->trans('RemoteCallerUrlHelp')) . '</label></td>';
+print '<td><input type="url" class="minwidth300" id="' . ReedcrmRemoteCaller::PARAM_URL . '" name="' . ReedcrmRemoteCaller::PARAM_URL . '" value="' . dol_escape_htmltag(getDolGlobalString(ReedcrmRemoteCaller::PARAM_URL)) . '" placeholder="https://"></td>';
+print '</tr>';
+
+// The key is never shown again, a left empty field keeps it
+print '<tr class="oddeven">';
+print '<td><label for="' . ReedcrmRemoteCaller::PARAM_API_KEY . '">' . $form->textwithpicto($langs->trans('RemoteCallerKey'), $langs->trans('RemoteCallerKeyHelp')) . '</label></td>';
+print '<td><input type="password" class="minwidth300" id="' . ReedcrmRemoteCaller::PARAM_API_KEY . '" name="' . ReedcrmRemoteCaller::PARAM_API_KEY . '" autocomplete="new-password" placeholder="' . ($remoteKeySaved ? dol_escape_htmltag($langs->transnoentities('RemoteCallerKeySaved')) : '') . '"></td>';
+print '</tr>';
+
+print '</table>';
+print '<div class="center"><input type="submit" class="button button-save" value="' . $langs->trans('RemoteCallerSaveAndTest') . '"></div>';
+print '</form>';
 
 // Page end
 print dol_get_fiche_end();
