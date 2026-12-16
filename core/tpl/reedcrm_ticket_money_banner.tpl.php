@@ -41,6 +41,7 @@ if (empty($conf) || !is_object($conf)) {
 
 // saturne_asset_full_url() used by the stylesheet printed below: without a version, the browser keeps serving the previous release
 require_once __DIR__ . '/../../lib/reedcrm_function.lib.php';
+require_once __DIR__ . '/../../lib/reedcrm_ticket_money.lib.php';
 
 $currency = $conf->currency;
 $token    = newToken();
@@ -54,8 +55,7 @@ $token    = newToken();
             <span class="rtm-badge warn"><?php echo $langs->trans('TicketMoneyNoThirdparty'); ?></span>
             <a class="rtm-action warn" href="<?php echo dol_escape_htmltag($moneyCardUrl . '&action=editcustomer&token=' . $token); ?>"><i class="fas fa-building paddingright"></i><?php echo $langs->trans('TicketMoneyActionAttachThirdparty'); ?></a>
         <?php elseif ($moneySociety->overdue > 0) : ?>
-            <span class="rtm-badge bad"><?php echo $langs->trans('TicketMoneyOverdue', price($moneySociety->overdue, 0, $langs, 1, 0, 0, $currency)); ?></span>
-            <span class="rtm-meta"><?php echo $langs->trans('TicketMoneyOverdueTooltip', $moneySociety->overdue_count, dol_print_date($moneySociety->overdue_oldest, 'day')); ?></span>
+            <?php echo reedcrm_ticket_money_payment_state($moneySociety); ?>
             <a class="rtm-action bad" href="<?php echo dol_escape_htmltag(DOL_URL_ROOT . '/compta/facture/list.php?socid=' . $moneyTicket->fk_soc . '&search_status=1&search_option=late'); ?>"><i class="fas fa-bell paddingright"></i><?php echo $langs->trans('TicketMoneyActionRelaunchShort'); ?></a>
             <?php if ($moneyInReserve) : ?>
                 <span class="rtm-badge warn"><?php echo $langs->trans('TicketMoneyReserveUntil', dol_print_date($moneyTicket->reserve_until, 'day')); ?></span>
@@ -66,7 +66,7 @@ $token    = newToken();
                 <a class="rtm-action warn rtm-action-small" href="<?php echo dol_escape_htmltag($moneyCardUrl . '&action=reedcrm_money_reserve&token=' . $token); ?>" title="<?php echo dol_escape_htmltag($langs->trans('TicketMoneyActionReserveHelp', ReedcrmTicketMoney::getReserveDays())); ?>"><i class="fas fa-hand-holding-usd paddingright"></i><?php echo $langs->trans('TicketMoneyActionReserve'); ?></a>
             <?php endif; ?>
         <?php else : ?>
-            <span class="rtm-badge good"><?php echo $langs->trans('TicketMoneyUpToDate'); ?></span>
+            <?php echo reedcrm_ticket_money_payment_state($moneySociety); ?>
         <?php endif; ?>
     </div>
 

@@ -398,14 +398,7 @@ foreach ($groups as $action => $groupRows) {
             $societyStatic->name   = $row->soc_name;
             $societyStatic->status = $row->soc_status;
             print $societyStatic->getNomUrl(1, '', 28);
-            print '<div class="rtm-line">';
-            if ($society->overdue > 0) {
-                print '<span class="rtm-badge bad classfortooltip" title="' . dol_escape_htmltag($langs->trans('TicketMoneyOverdueTooltip', $society->overdue_count, dol_print_date($society->overdue_oldest, 'day'))) . '">';
-                print $langs->trans('TicketMoneyOverdue', price($society->overdue, 0, $langs, 1, 0, 0, $currency)) . '</span>';
-            } else {
-                print '<span class="rtm-badge good">' . $langs->trans('TicketMoneyUpToDate') . '</span>';
-            }
-            print '</div>';
+            print reedcrm_ticket_money_payment_state($society);
         }
         print '</td>';
 
