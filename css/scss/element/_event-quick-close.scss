@@ -296,9 +296,11 @@ tr.reedcrm-quick-close-flash > td {
 
   // The box asking for the reminder, then its fields on the soft panel of the event form
   .eventpro-reminder-toggle {
-    margin: 4px 0 0;
-    // In line with the boxes above: the box to tick under their picto, the bell under their text
-    padding-left: 11px;
+    display: flex;
+    width: fit-content;
+    margin: 12px 0 0;
+    // A whole number of pixels: at 19.6px, the text sat 1px under the box to tick and the bell
+    line-height: 20px;
   }
 
   // Drawn by hand, in the grey of the pictos: eldy blows the one of the browser up by 25%, out of line with the fields, and
