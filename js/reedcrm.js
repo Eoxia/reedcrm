@@ -1469,8 +1469,8 @@ window.reedcrm.call_list_widget.buildSelect2 = function(select) {
 };
 
 /**
- * Line the dropdown up on the right edge of the select. The theme opens it wider than the select, from its left edge:
- * the select of the project card sits at the right of the page, which the dropdown overflowed.
+ * Keep the dropdown in the window. The theme opens it wider than the select, from its left edge: a select close to the
+ * right of the page, on a phone, has it overflow.
  *
  * @param  {jQuery} select Select of the widget, its dropdown open.
  * @return {void}
@@ -1483,8 +1483,8 @@ window.reedcrm.call_list_widget.alignDropdown = function(select) {
         return;
     }
 
-    dropdown.css('margin-left', '0px');
-    dropdown.css('margin-left', Math.min(0, container.outerWidth() - dropdown.outerWidth()) + 'px');
+    var room = document.documentElement.clientWidth - 8 - container[0].getBoundingClientRect().left;
+    dropdown.css('margin-left', Math.min(0, room - dropdown.outerWidth()) + 'px');
 };
 
 /**

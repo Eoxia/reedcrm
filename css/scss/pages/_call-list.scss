@@ -415,6 +415,12 @@ tr.call-list-line-row {
     box-shadow: 0 8px 24px rgba(1, 42, 48, 0.12);
     overflow: hidden;
 
+    // Under the select of the project card, halfway down the screen: the 400px of the theme had it open upwards, its
+    // search field out of the window
+    .select2-results > .select2-results__options {
+        max-height: min(320px, 40vh);
+    }
+
     .select2-results__group {
         padding: 8px 12px 4px;
         font-size: 10.5px;

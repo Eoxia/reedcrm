@@ -3,8 +3,8 @@
 // The blocks are still mounted by their own scripts (contact_inline.js, the inline scripts of the hook,
 // pocket_hangup.js, timespent_block.js): this file only lays them out. Left column: one card under one
 // logo, the title on top, the fields in two columns (Contact | Deal, filled by project_banner_card.js),
-// a dashed line, then the actions. Right column: call list and status on one line, the lifecycle timeline
-// on one line under them, the time card with the time entry at its bottom. Below 1280px the right column goes under
+// a dashed line, then the actions (relaunches, call list, Pocket). Right column: the status, the lifecycle timeline
+// on one line under it, the time card with the time entry at its bottom. Below 1280px the right column goes under
 // the card (see the end of the file).
 // Most blocks carry inline styles, hence the !important.
 
@@ -749,11 +749,103 @@ body.reedcrm-banner-card {
         }
     }
 
-    // Pocket: the button of every card, moved into the relaunch block, at the height of the relaunch buttons
+    // Pocket: the button of every card, moved into the call list block, at the height of the relaunch buttons
     .reedcrm-card-header-blocks a.reedcrm-pocket-hangup-button {
         height: 30px;
         margin: 0;
-        line-height: 28px;
+    }
+
+    // Call list: one button, the star then the list, in the look of the Pocket one after it; a list chosen takes the
+    // project at once
+    .reedcrm-card-header-blocks .reedcrm-add-to-call-list-wrapper {
+        order: 8;
+        flex-wrap: wrap;
+        gap: 6px 0;
+        box-sizing: border-box;
+        max-width: 100%;
+        // As tall as the relaunch buttons, which a narrow card puts above it
+        margin: 3px 0;
+        padding: 0;
+        font-size: 13px;
+        background: none;
+        border: 0;
+
+        > .fa-phone,
+        > .reedcrm-pocket-hangup-separator {
+            display: none;
+        }
+
+        .reedcrm-call-list-default-btn {
+            display: inline-flex;
+            align-items: center;
+            box-sizing: border-box;
+            width: 27px;
+            height: 30px;
+            padding: 0 4px 0 9px;
+            font-size: 12px;
+            color: #c2d3d0;
+            background: #ffffff;
+            border: 1px solid #c2d3d0;
+            border-right: 0;
+            border-radius: 6px 0 0 6px;
+
+            // In my call list once clicked (call_list_widget.handleAddDefault): stays yellow
+            &:hover,
+            &.is-active {
+                color: #dfb32f;
+            }
+        }
+
+        // As wide as its text ("Dans 2 listes d'appels"), which a fixed width cut, and never parted from its star
+        .select2-container {
+            width: auto !important;
+            min-width: 0;
+            max-width: min(280px, calc(100% - 35px));
+            margin-right: 8px;
+        }
+
+        .select2-container .select2-selection--single {
+            height: 30px;
+            background: #ffffff;
+            border: 1px solid #c2d3d0 !important;
+            border-left: 0 !important;
+            border-radius: 0 6px 6px 0;
+        }
+
+        // Number asked when the project has none, between the list and the Pocket button
+        .reedcrm-call-list-phone-prompt {
+            margin: 0 8px 0 0;
+        }
+
+        .select2-selection__rendered {
+            padding-left: 4px;
+            padding-right: 26px;
+            font-size: 12px;
+            font-weight: 600;
+            line-height: 28px;
+            color: $card-accent;
+        }
+
+        // Without the star (a reader, who may only open the lists of the project): framed and rounded on both ends
+        &.reedcrm-call-list-widget-readonly .select2-container .select2-selection--single {
+            border-left: 1px solid #c2d3d0 !important;
+            border-radius: 6px;
+
+            .select2-selection__rendered {
+                padding-left: 9px;
+            }
+        }
+
+        // Arrow on the line of the text, the star and the headset: select2 puts its box 1px down and its tip 2px
+        // under the middle
+        .select2-selection__arrow {
+            top: 0;
+            height: 30px;
+
+            b {
+                margin-top: -3px;
+            }
+        }
     }
 
     // Time entry on one line: list of the entries, note, minutes, save, total
@@ -859,82 +951,9 @@ body.reedcrm-banner-card {
     // ---- Right column ----
 
     .statusref {
-        // Probability and amount moved to the Deal column of the card. The block stays in the page, hidden: the call
-        // list widget is mounted after it
+        // Probability and amount moved to the Deal column of the card
         .reedcrm-header-stats {
             display: none !important;
-        }
-
-        // Call list: one soft button, the star then the list; a list chosen takes the project at once
-        .reedcrm-add-to-call-list-wrapper {
-            gap: 0;
-            margin: 0 10px 0 0;
-            padding: 0;
-            background: none;
-            border: 0;
-
-            .reedcrm-add-to-call-list-logo,
-            > .fa-phone {
-                display: none;
-            }
-
-            .reedcrm-call-list-default-btn {
-                display: inline-flex;
-                align-items: center;
-                height: 30px;
-                padding: 0 4px 0 10px;
-                font-size: 12px;
-                color: #c2d3d0;
-                background: $card-soft;
-                border-radius: 6px 0 0 6px;
-
-                // In my call list once clicked (call_list_widget.handleAddDefault): stays yellow
-                &:hover,
-                &.is-active {
-                    color: #dfb32f;
-                }
-            }
-
-            // As wide as its text ("Dans 2 listes d'appels"), which a fixed width cut
-            .select2-container {
-                width: auto !important;
-                min-width: 170px;
-                max-width: 280px;
-            }
-
-            // A transparent border, which the theme colours on focus (its border rules win, being more specific): the
-            // select keeps its width, its text keeps its place
-            .select2-container .select2-selection--single {
-                height: 30px;
-                background: $card-soft;
-                border: 1px solid transparent !important;
-                border-radius: 0 6px 6px 0;
-            }
-
-            // Without the star (a reader, who may only open the lists of the project): rounded on both ends
-            &.reedcrm-call-list-widget-readonly .select2-container .select2-selection--single {
-                border-radius: 6px;
-            }
-
-            .select2-selection__rendered {
-                padding-left: 4px;
-                padding-right: 26px;
-                font-size: 12.5px;
-                font-weight: 600;
-                line-height: 28px;
-                color: $card-text;
-            }
-
-            // Arrow on the line of the text, the star and the headset: select2 puts its box 1px down and its tip 2px
-            // under the middle
-            .select2-selection__arrow {
-                top: 0;
-                height: 30px;
-
-                b {
-                    margin-top: -3px;
-                }
-            }
         }
 
         // Timeline: steps passed in pale teal, the current one in plain teal

@@ -617,12 +617,13 @@
     }
 }
 
-// "I just hung up" button. One look wherever it shows: in the call list or relaunch block of a card
-// (pocket_hangup.js moves it there), next to the title of a card without those blocks, and on the
-// Pocket tab of an object. A white button outlined in the green of ReedCRM, like the controls of the
-// call list block: the theme colour of the action buttons made a loud pill next to the title.
+// "I just hung up" button: a hung up phone, the microphone and the name of Pocket. One look wherever
+// it shows: in the call list or relaunch block of a card (pocket_hangup.js moves it there), next to the
+// title of a card without those blocks, and on the Pocket tab of an object. A white button outlined in
+// the green of ReedCRM, like the controls of the call list block: the theme colour of the action buttons
+// made a loud pill next to the title.
 // Written on the tag and not on the class alone: the banner colours every link of its title block,
-// and that rule would otherwise repaint the text of the button.
+// and that rule would otherwise repaint the button.
 a.reedcrm-pocket-hangup-button {
     display: inline-flex;
     flex: none;
@@ -638,7 +639,7 @@ a.reedcrm-pocket-hangup-button {
     border-radius: 6px;
     font-size: 12px;
     font-weight: 600;
-    line-height: 24px;
+    line-height: 1;
     white-space: nowrap;
     text-decoration: none;
 
@@ -657,7 +658,7 @@ a.reedcrm-pocket-hangup-button {
     }
 
     i {
-        font-size: 11px;
+        font-size: 13px;
         color: #014751;
     }
 }
@@ -686,19 +687,15 @@ a.reedcrm-pocket-hangup-button {
     }
 }
 
-// Narrow screen: the block no longer holds its controls and the button on one line, and widened the
-// page. The button goes on a line of its own under the controls, the separator drawn across
+// Narrow screen: short of room, the button goes under the controls rather than widening the page. No
+// separator, which would be left alone at the end of their line
 @media (max-width: 768px) {
     .reedcrm-pocket-hangup-host {
         flex-wrap: wrap;
         row-gap: 6px;
 
         > .reedcrm-pocket-hangup-separator {
-            flex-basis: 100%;
-            align-self: auto;
-            width: auto;
-            height: 1px;
-            margin: 0;
+            display: none;
         }
     }
 }
