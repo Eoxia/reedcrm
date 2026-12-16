@@ -104,6 +104,15 @@ body.reedcrm-steering-dashboard #graph-filters {
   select {
     min-width: 240px;
   }
+
+  // Saturne aligns the button on the bottom of the filters: as tall as a list, its picto faces the last one
+  #dashboard-graph-filter-submit {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 35px;
+    min-height: 35px;
+  }
 }
 
 // A widget figure can be a sentence, the effort left: it wraps instead of pushing the widget out of a phone screen
@@ -168,6 +177,10 @@ body.reedcrm-telephony-dashboard {
 
         select {
           min-width: 180px;
+        }
+
+        #dashboard-graph-filter-submit {
+          align-self: center;
         }
       }
     }
