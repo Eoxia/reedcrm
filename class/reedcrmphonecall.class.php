@@ -286,7 +286,8 @@ class ReedcrmPhoneCall
     /**
      * Find the third party and the contact a number belongs to
      *
-     * A number shared by several third parties is given to none of them: a wrong name is worse than a bare number.
+     * A number shared by several third parties is given to none of them: a wrong name is worse than a bare number. The
+     * number typed on an opportunity only tells when no third party and no contact has it.
      *
      * @param  string                              $number Number in international format
      * @return array{fk_soc: int, fk_contact: int}         Ids, 0 when unknown or ambiguous
@@ -322,6 +323,19 @@ class ReedcrmPhoneCall
             $socIds[(int) $obj->rowid] = (int) $obj->rowid;
         }
 
+        if (empty($socIds) && empty($contactIds) && isModEnabled('project')) {
+            $sql  = 'SELECT DISTINCT s.rowid FROM ' . MAIN_DB_PREFIX . 'projet AS p';
+            $sql .= ' INNER JOIN ' . MAIN_DB_PREFIX . 'projet_extrafields AS pe ON pe.fk_object = p.rowid';
+            $sql .= ' INNER JOIN ' . MAIN_DB_PREFIX . 'societe AS s ON s.rowid = p.fk_soc';
+            $sql .= ' WHERE p.entity IN (' . getEntity('project') . ') AND s.entity IN (' . getEntity('societe') . ') AND s.status = 1';
+            $sql .= ' AND ' . $this->getNumberMatchSql(['pe.projectphone'], $number);
+
+            $resql = $this->db->query($sql);
+            while ($resql && ($obj = $this->db->fetch_object($resql))) {
+                $socIds[(int) $obj->rowid] = (int) $obj->rowid;
+            }
+        }
+
         if (count($socIds) == 1) {
             $result['fk_soc'] = (int) reset($socIds);
         }
@@ -333,12 +347,76 @@ class ReedcrmPhoneCall
     }
 
     /**
+     * Find the opportunities these numbers were typed on
+     *
+     * A prospect is often an opportunity long before being a third party or a contact: its phone is only there.
+     *
+     * @param  string[]                   $numbers     Numbers in international format
+     * @param  string                     $readableSql Condition on the projects the user may read, alias t, empty for all
+     * @return array<int|string,stdClass>              Keyed by number, the latest opportunity still open, else the latest:
+     *                                                 id, ref, title, status, public, fk_soc, soc_name, contact, nb (opportunities)
+     */
+    public function findOpportunities(array $numbers, string $readableSql = ''): array
+    {
+        $tails = [];
+        foreach ($numbers as $number) {
+            if (strlen($number) >= self::MATCH_DIGITS) {
+                $tails[substr($number, -self::MATCH_DIGITS)][] = $number;
+            }
+        }
+        if (empty($tails) || !isModEnabled('project')) {
+            return [];
+        }
+
+        $tailSql = 'RIGHT(' . $this->getBareNumberSql('ef.projectphone') . ', ' . self::MATCH_DIGITS . ')';
+
+        $sql  = 'SELECT t.rowid, t.ref, t.title, t.fk_statut, t.public, t.fk_soc, s.nom AS soc_name, ef.reedcrm_lastname, ef.reedcrm_firstname, ' . $tailSql . ' AS tail';
+        $sql .= ' FROM ' . MAIN_DB_PREFIX . 'projet AS t';
+        $sql .= ' INNER JOIN ' . MAIN_DB_PREFIX . 'projet_extrafields AS ef ON ef.fk_object = t.rowid';
+        $sql .= ' LEFT JOIN ' . MAIN_DB_PREFIX . 'societe AS s ON s.rowid = t.fk_soc';
+        $sql .= ' WHERE t.entity IN (' . getEntity('project') . ')';
+        $sql .= ' AND ' . $tailSql . " IN ('" . implode("', '", array_map([$this->db, 'escape'], array_map('strval', array_keys($tails)))) . "')";
+        $sql .= $readableSql !== '' ? ' AND ' . $readableSql : '';
+        $sql .= ' ORDER BY CASE WHEN t.fk_statut = 1 THEN 0 ELSE 1 END, t.datec DESC, t.rowid DESC';
+
+        $resql = $this->db->query($sql);
+        if (!$resql) {
+            dol_syslog(__METHOD__ . ' ' . $this->db->lasterror(), LOG_ERR);
+            return [];
+        }
+
+        $opportunities = [];
+        while ($obj = $this->db->fetch_object($resql)) {
+            foreach ($tails[$obj->tail] ?? [] as $number) {
+                if (isset($opportunities[$number])) {
+                    $opportunities[$number]->nb++;
+                    continue;
+                }
+                $opportunities[$number] = (object) [
+                    'id'       => (int) $obj->rowid,
+                    'ref'      => (string) $obj->ref,
+                    'title'    => (string) $obj->title,
+                    'status'   => (int) $obj->fk_statut,
+                    'public'   => (int) $obj->public,
+                    'fk_soc'   => (int) $obj->fk_soc,
+                    'soc_name' => (string) $obj->soc_name,
+                    'contact'  => trim($obj->reedcrm_firstname . ' ' . $obj->reedcrm_lastname),
+                    'nb'       => 1
+                ];
+            }
+        }
+        $this->db->free($resql);
+
+        return $opportunities;
+    }
+
+    /**
      * Give the calls of these numbers to the third party and the contact they now belong to
      *
      * A number is often typed in Dolibarr after the call, when calling back: the calls already received follow it. The
      * calls given to a third party or to a contact are left as they are.
      *
-     * @param  string[] $numbers Numbers typed by hand on a third party or a contact
+     * @param  string[] $numbers Numbers typed by hand on a third party, a contact or an opportunity
      * @return int               Number of rows updated, < 0 on error
      */
     public function attachNumbers(array $numbers): int
@@ -515,14 +593,25 @@ class ReedcrmPhoneCall
         $tail       = (strlen($number) < self::MATCH_DIGITS ? '' : '%') . $this->db->escape(substr($number, -self::MATCH_DIGITS));
         $conditions = [];
         foreach ($columns as $column) {
-            $expression = $column;
-            foreach ([' ', '.', '-', '/', '(', ')'] as $separator) {
-                $expression = 'REPLACE(' . $expression . ", '" . $separator . "', '')";
-            }
-            $conditions[] = $expression . " LIKE '" . $tail . "'";
+            $conditions[] = $this->getBareNumberSql($column) . " LIKE '" . $tail . "'";
         }
 
         return '(' . implode(' OR ', $conditions) . ')';
+    }
+
+    /**
+     * Get the SQL expression of a number typed by hand, without its separators
+     *
+     * @param  string $column Column holding the number
+     * @return string         SQL expression
+     */
+    protected function getBareNumberSql(string $column): string
+    {
+        foreach ([' ', '.', '-', '/', '(', ')'] as $separator) {
+            $column = 'REPLACE(' . $column . ", '" . $separator . "', '')";
+        }
+
+        return $column;
     }
 
     /**

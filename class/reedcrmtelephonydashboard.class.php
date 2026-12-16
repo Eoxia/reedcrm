@@ -23,8 +23,10 @@
 
 // Load Dolibarr libraries
 require_once DOL_DOCUMENT_ROOT . '/contact/class/contact.class.php';
+require_once DOL_DOCUMENT_ROOT . '/projet/class/project.class.php';
 
 // Load ReedCRM libraries
+require_once __DIR__ . '/../lib/reedcrm.lib.php';
 require_once __DIR__ . '/../lib/reedcrm_relaunch.lib.php';
 require_once __DIR__ . '/reedcrmsalesindicators.class.php';
 require_once __DIR__ . '/reedcrmphonecall.class.php';
@@ -1173,7 +1175,7 @@ class ReedcrmTelephonyDashboard extends ReedcrmSalesIndicators
      * Get the numbers not reached since their last missed call of the period
      *
      * @return stdClass[] Numbers: id of the last call, number, fk_soc, soc_name, fk_contact, contact_lastname,
-     *                    contact_firstname, lines, nb, last, events, the latest first
+     *                    contact_firstname, lines, nb, last, events, opportunity (see loadCallerOpportunities()), the latest first
      */
     protected function getNumbersToCallBack(): array
     {
@@ -1194,7 +1196,8 @@ class ReedcrmTelephonyDashboard extends ReedcrmSalesIndicators
                     'lines'             => [],
                     'nb'                => 0,
                     'last'              => 0,
-                    'events'            => []
+                    'events'            => [],
+                    'opportunity'       => null
                 ];
             }
             $row = $numbers[$call->number];
@@ -1223,14 +1226,43 @@ class ReedcrmTelephonyDashboard extends ReedcrmSalesIndicators
     }
 
     /**
-     * Get the callers an event of a third party may answer, for the event form
+     * Load the opportunity of the callers who are not a contact: it tells who calls, alone or under the third party
+     *
+     * @param  stdClass[] $rows Numbers of getNumbersToCallBack()
+     * @return void
+     */
+    protected function loadCallerOpportunities(array $rows): void
+    {
+        global $user;
+
+        $unknown = array_filter($rows, function (stdClass $row): bool {
+            return $row->fk_contact <= 0;
+        });
+        if (empty($unknown) || !isModEnabled('project') || !$user->hasRight('projet', 'lire')) {
+            return;
+        }
+
+        $phoneCall     = new ReedcrmPhoneCall($this->db);
+        $opportunities = $phoneCall->findOpportunities(array_column($unknown, 'number'), reedcrm_get_readable_projects_sql($user));
+        foreach ($unknown as $row) {
+            $opportunity = $opportunities[$row->number] ?? null;
+            // The opportunity of another third party would contradict the one the number belongs to
+            if ($opportunity !== null && ($row->fk_soc <= 0 || in_array($opportunity->fk_soc, [0, $row->fk_soc]))) {
+                $row->opportunity = $opportunity;
+            }
+        }
+    }
+
+    /**
+     * Get the callers an event of a third party or of an opportunity may answer, for the event form
      *
      * @param  int        $socId  Third party the event belongs to, 0 for none
      * @param  int        $callId Call the form was opened from, 0 for none
+     * @param  string     $phone  Phone typed on the opportunity the event belongs to
      * @return stdClass[]         Callers: id of the last call, requested (the form was opened from one of its calls),
      *                            number, contact, lines, nb, last, the latest first
      */
-    public function getMissedCallersOf(int $socId, int $callId = 0): array
+    public function getMissedCallersOf(int $socId, int $callId = 0, string $phone = ''): array
     {
         global $conf;
 
@@ -1240,6 +1272,10 @@ class ReedcrmTelephonyDashboard extends ReedcrmSalesIndicators
         $scope = [];
         if ($socId > 0) {
             $scope[] = '(fk_soc = ' . $socId . " AND date_start >= '" . $this->db->idate($this->periodStart) . "')";
+        }
+        $number = ReedcrmPhoneCall::normalizeNumber($phone);
+        if (strlen($number) >= ReedcrmPhoneCall::MATCH_DIGITS) {
+            $scope[] = "(other_number = '" . $this->db->escape($number) . "' AND date_start >= '" . $this->db->idate($this->periodStart) . "')";
         }
         if ($callId > 0) {
             $scope[] = 'rowid = ' . $callId;
@@ -1352,7 +1388,7 @@ class ReedcrmTelephonyDashboard extends ReedcrmSalesIndicators
     }
 
     /**
-     * Get the third party and the contact a number belongs to
+     * Get the third party and the contact a number belongs to, or the opportunity it was typed on
      *
      * @param  stdClass $row Number of getNumbersToCallBack()
      * @return string        HTML, '-' for an unknown number
@@ -1373,15 +1409,49 @@ class ReedcrmTelephonyDashboard extends ReedcrmSalesIndicators
 
             $links[] = $contact->getNomUrl(1, '', 0, '', -1, 24);
         }
+        if ($row->opportunity !== null) {
+            if ($row->fk_soc <= 0 && $row->opportunity->fk_soc > 0 && $user->hasRight('societe', 'lire')) {
+                $links[] = $this->getSocietyLink($row->opportunity->fk_soc, $row->opportunity->soc_name);
+            }
+            $links = array_merge($links, $this->getOpportunityLinks($row->opportunity));
+        }
 
         return empty($links) ? '-' : implode('<br>', $links);
     }
 
     /**
+     * Get the links of the opportunity a number was typed on, with who it is about
+     *
+     * @param  stdClass $opportunity Opportunity of ReedcrmPhoneCall::findOpportunities()
+     * @return string[]              HTML of each line
+     */
+    protected function getOpportunityLinks(stdClass $opportunity): array
+    {
+        global $langs;
+
+        $project         = new Project($this->db);
+        $project->id     = $opportunity->id;
+        $project->ref    = $opportunity->ref;
+        $project->title  = $opportunity->title;
+        $project->public = $opportunity->public;
+        $project->status = $opportunity->status;
+        $project->statut = $opportunity->status;
+
+        $who    = $opportunity->contact !== '' ? $opportunity->contact : $opportunity->title;
+        $others = $opportunity->nb > 1 ? ' <span class="opacitymedium" title="' . dol_escape_htmltag($langs->transnoentities('TelephonyOtherOpportunities', $opportunity->nb - 1)) . '">+' . ($opportunity->nb - 1) . '</span>' : '';
+
+        return [
+            '<span title="' . dol_escape_htmltag($who) . '">' . dol_escape_htmltag(dol_trunc($who, 28)) . '</span>',
+            $project->getNomUrl(1) . $others
+        ];
+    }
+
+    /**
      * Get what was done and what is planned for a missed caller, with the buttons adding an event
      *
-     * A known third party gets the relaunch widget of the lists and of the cards, an unknown number the button of the
-     * todo board: a task to do, tied to nothing yet. Both open the quick event form in the side modal of the page.
+     * A known third party or opportunity gets the relaunch widget of the lists and of the cards, an unknown number the
+     * button of the todo board: a task to do, tied to nothing yet. Both open the quick event form in the side modal of
+     * the page.
      *
      * @param  stdClass $row Number of getNumbersToCallBack()
      * @return string        HTML, empty without the rights
@@ -1402,11 +1472,16 @@ class ReedcrmTelephonyDashboard extends ReedcrmSalesIndicators
             $query['contactid'] = [$row->fk_contact];
         }
 
+        $target = [];
         if ($row->fk_soc > 0 && $user->hasRight('societe', 'lire')) {
+            $target = ['socid' => $row->fk_soc];
+        } elseif ($row->opportunity !== null) {
+            $target = ['projectId' => $row->opportunity->id];
+        }
+        if (!empty($target)) {
             $subject = $langs->transnoentities('TelephonyCallBackSubject', $lastCall);
 
-            return $planned . reedcrm_render_relaunch_widget([
-                'socid'      => $row->fk_soc,
+            return $planned . reedcrm_render_relaunch_widget($target + [
                 'extraQuery' => '&' . http_build_query($query + ['title' => $subject, 'reminder_title' => $subject])
             ]);
         }
@@ -1435,8 +1510,11 @@ class ReedcrmTelephonyDashboard extends ReedcrmSalesIndicators
      */
     protected function getToCallBackList(): array
     {
+        $rows = array_slice($this->getNumbersToCallBack(), 0, self::CALL_BACK_LIMIT, true);
+        $this->loadCallerOpportunities($rows);
+
         $data = [];
-        foreach (array_slice($this->getNumbersToCallBack(), 0, self::CALL_BACK_LIMIT, true) as $row) {
+        foreach ($rows as $row) {
             $lines = dol_escape_htmltag($this->getLineLabels($row));
             // AC_TEL dials the number. The shortcut the core may add beside it creates an event the call knows nothing of:
             // the last column has the buttons for that
@@ -1456,7 +1534,7 @@ class ReedcrmTelephonyDashboard extends ReedcrmSalesIndicators
 
         return $this->getList('TelephonyToCallBack', 'phone-slash', [
             'Ref'        => 'TelephonyNumber',
-            'ThirdParty' => 'ThirdParty',
+            'ThirdParty' => 'TelephonyKnownCaller',
             'Lines'      => 'TelephonyLineCalled',
             'Attempts'   => 'TelephonyAttempts',
             'LastCall'   => 'TelephonyLastCall',
