@@ -3845,31 +3845,19 @@ class ActionsReedcrm
                     $assetsHtml .= '<script>
                         (function() {
                             var clWidget = ' . json_encode($callListWidgetHtml) . ';
-                            function mountClWidget() {
+                            // Among the actions of the card, with the same delay as the relaunch block (printCommonFooter):
+                            // the time for contact_inline.js to build the card
+                            jQuery(function() {
                                 setTimeout(function() {
                                     if (document.querySelector(".reedcrm-add-to-call-list-wrapper")) return;
-                                    var t = document.createElement("div");
-                                    t.innerHTML = clWidget;
-                                    var node = t.firstElementChild;
-                                    var statsBlock = document.querySelector(".reedcrm-header-stats");
-                                    if (statsBlock) {
-                                        statsBlock.insertAdjacentElement("afterend", node);
-                                    } else {
-                                        var row = document.querySelector(".rcrm-co-org-row");
-                                        var container = row || document.querySelector(".reedcrm-card-header-blocks") || document.querySelector("div.arearefonsamedir > div:first-child");
-                                        if (!container) return;
-                                        container.appendChild(node);
-                                    }
+                                    var container = document.querySelector(".reedcrm-card-header-blocks") || document.querySelector(".refid");
+                                    if (!container) return;
+                                    container.insertAdjacentHTML("beforeend", clWidget);
                                     if (window.reedcrm && window.reedcrm.call_list_widget) {
                                         window.reedcrm.call_list_widget.initSelect2();
                                     }
-                                }, 300);
-                            }
-                            if (document.readyState === "loading") {
-                                document.addEventListener("DOMContentLoaded", mountClWidget);
-                            } else {
-                                mountClWidget();
-                            }
+                                }, 50);
+                            });
                         })();
                     </script>';
                 }

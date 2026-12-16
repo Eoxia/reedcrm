@@ -29,14 +29,13 @@ if (!window.reedcrm) {
 /**
  * The chip is printed server side next to the title of the banner, because that is the only slot a
  * card offers. It belongs with the other telephone actions of the card: in the call list block when
- * the card has one (proposal, invoice), else in the relaunch block (thirdparty, project card), and a
- * card with neither keeps it next to its title. The relaunch block is printed hidden at the bottom of
- * the page and teleported into the header by its own script, so the final place can only be settled
- * here, once that block has landed.
+ * the card has one, else in the relaunch block, and a card with neither keeps it next to its title. The
+ * relaunch block, and the call list block of a project, are put in the header by their own scripts, so
+ * the final place can only be settled here, once one of them has landed.
  */
 window.reedcrm.pocketHangup = {
 
-  // The relaunch block is teleported on a timer, give it room without watching the page forever
+  // The blocks land on a timer, give them room without watching the page forever
   watchDuration: 5000,
 
   // Blocks the chip may join, in the order they are preferred
@@ -68,15 +67,11 @@ window.reedcrm.pocketHangup = {
   /**
    * The call list block of the card, or its relaunch block once it left the hidden row it is printed in.
    *
-   * The call list block of the project card sits in the status column, a soft button beside the badge
-   * with no room for a second one: the relaunch block of that card, among the actions of the card,
-   * takes the chip there.
-   *
    * @return {Element|null} Block the chip joins, null while none has landed.
    */
   host: function() {
     var callList = document.querySelector('.reedcrm-add-to-call-list-wrapper');
-    if (callList && !callList.closest('.statusref')) {
+    if (callList) {
       return callList;
     }
 
