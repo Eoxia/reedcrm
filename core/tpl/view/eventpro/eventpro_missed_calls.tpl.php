@@ -18,7 +18,7 @@
 /**
  * \file    core/tpl/view/eventpro/eventpro_missed_calls.tpl.php
  * \ingroup reedcrm
- * \brief   Missed calls of the third party not dealt with yet, under the complete event form (desktop card, its modal
+ * \brief   Missed calls of the third party or of the opportunity not dealt with yet, under the complete event form (desktop card, its modal
  *          and the App): the user ticks the ones the event answers, and they are linked when the event is added
  *          (add_event, eventpro_actions.tpl.php). Once the event is done, they leave the callers to call back of the
  *          telephony dashboard. Expects $object, $db, $user and $langs.
@@ -34,7 +34,11 @@ if (!$user->hasRight('reedcrm', 'dashboard', 'telephony')) {
 require_once __DIR__ . '/../../../../class/reedcrmtelephonydashboard.class.php';
 
 $telephonyDashboard = new ReedcrmTelephonyDashboard($db);
-$missedCallers      = $telephonyDashboard->getMissedCallersOf($object->element === 'societe' ? (int) $object->id : (int) $object->socid, GETPOSTINT('phone_call_id'));
+$missedCallers      = $telephonyDashboard->getMissedCallersOf(
+    $object->element === 'societe' ? (int) $object->id : (int) $object->socid,
+    GETPOSTINT('phone_call_id'),
+    $object->element === 'project' ? (string) ($object->array_options['options_projectphone'] ?? '') : ''
+);
 if (empty($missedCallers)) {
     return;
 }

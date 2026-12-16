@@ -248,6 +248,14 @@ class InterfaceReedCRMTriggers extends DolibarrTriggers
                 ]);
                 break;
 
+            // Same for the phone of an opportunity which has a third party. Its creation is too early: the extrafields are
+            // written after the trigger, the list of the missed calls reads the opportunity by itself until then
+            case 'PROJECT_MODIFY':
+                require_once __DIR__ . '/../../class/reedcrmphonecall.class.php';
+                $phoneCall = new ReedcrmPhoneCall($this->db);
+                $phoneCall->attachNumbers([(string) ($object->array_options['options_projectphone'] ?? '')]);
+                break;
+
             case 'COMPANY_DELETE':
             case 'CONTACT_DELETE':
                 require_once __DIR__ . '/../../class/reedcrmphonecall.class.php';
