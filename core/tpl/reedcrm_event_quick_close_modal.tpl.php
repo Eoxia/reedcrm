@@ -103,23 +103,29 @@ if (is_object($object) && $object->element === 'action' && $object->id > 0
             <div class="modal-close"><i class="fas fa-times"></i></div>
         </div>
         <div class="modal-content">
-            <?php // The name of the event being closed both recalls which one it is and stays editable:
-                  // a name is often only settled once the call is over ?>
-            <label class="reedcrm-quick-close-label" for="reedcrm-quick-close-event-label"><?php echo dol_escape_htmltag($langs->trans('QuickCloseEventCurrentLabel')); ?></label>
-            <input type="text" id="reedcrm-quick-close-event-label" class="reedcrm-quick-close-event-label" maxlength="255" placeholder="<?php echo dol_escape_htmltag($langs->trans('QuickCloseEventCurrentLabelPlaceholder')); ?>">
-
-            <?php // 100% closes the event, which is what the modal is opened for. A lower percentage only
-                  // records how far it went, the event stays to do ?>
-            <div class="reedcrm-quick-close-percentage">
-                <label class="reedcrm-quick-close-label" for="reedcrm-quick-close-percentage"><?php echo dol_escape_htmltag($langs->trans('QuickCloseEventPercentage')); ?></label>
-                <input type="range" id="reedcrm-quick-close-percentage-range" class="reedcrm-quick-close-percentage-range" min="0" max="100" step="5" value="100">
-                <input type="number" id="reedcrm-quick-close-percentage" class="reedcrm-quick-close-percentage-value" min="0" max="100" step="1" value="100">
-                <span>%</span>
+            <?php // The card of the event form (view_eventpro_actioncomm_note.tpl.php). The name of the event being closed
+                  // both recalls which one it is and stays editable: a name is often only settled once the call is over ?>
+            <div class="eventpro-note-card">
+                <input type="text" id="reedcrm-quick-close-event-label" class="noborderfocus" maxlength="255" aria-label="<?php echo dol_escape_htmltag($langs->trans('QuickCloseEventCurrentLabel')); ?>" placeholder="<?php echo dol_escape_htmltag($langs->trans('QuickCloseEventCurrentLabelPlaceholder')); ?>">
+                <textarea id="reedcrm-quick-close-comment" rows="2" aria-label="<?php echo dol_escape_htmltag($langs->trans('QuickCloseEventDescription')); ?>" placeholder="<?php echo dol_escape_htmltag($langs->trans('QuickCloseEventDescriptionPlaceholder')); ?>"></textarea>
             </div>
-            <span class="reedcrm-quick-close-percentage-help"><?php echo dol_escape_htmltag($langs->trans('QuickCloseEventPercentageHelp')); ?></span>
 
-            <label class="reedcrm-quick-close-label" for="reedcrm-quick-close-comment"><?php echo dol_escape_htmltag($langs->trans('QuickCloseEventDescription')); ?></label>
-            <textarea id="reedcrm-quick-close-comment" class="reedcrm-quick-close-comment" rows="2" placeholder="<?php echo dol_escape_htmltag($langs->trans('QuickCloseEventDescriptionPlaceholder')); ?>"></textarea>
+            <?php // 100% closes the event, which is what the modal is opened for. A lower percentage only records how
+                  // far it went, the event stays to do. On the gauge of the probability of a project ?>
+            <div class="reedcrm-reminder-field">
+                <div class="reedcrm-reminder-box reedcrm-quick-close-gauge" data-level="100">
+                    <span class="fas fa-chart-line reedcrm-reminder-box-picto"></span>
+                    <label for="reedcrm-quick-close-percentage"><?php echo dol_escape_htmltag($langs->trans('QuickCloseEventPercentage')); ?></label>
+                    <span class="reedcrm-quick-close-percentage-figure">
+                        <input type="number" id="reedcrm-quick-close-percentage" class="noborderfocus reedcrm-quick-close-percentage-value" min="0" max="100" step="1" value="100">
+                        <span>%</span>
+                    </span>
+                    <span class="reedcrm-opp-gauge-bar">
+                        <span class="reedcrm-opp-gauge-fill"></span>
+                        <input type="range" id="reedcrm-quick-close-percentage-range" class="reedcrm-quick-close-percentage-range" min="0" max="100" step="5" value="100" aria-label="<?php echo dol_escape_htmltag($langs->trans('QuickCloseEventPercentage')); ?>">
+                    </span>
+                </div>
+            </div>
 
             <label class="eventpro-reminder-toggle">
                 <input type="checkbox" id="reedcrm-quick-close-reschedule">
