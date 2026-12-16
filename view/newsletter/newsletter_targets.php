@@ -245,20 +245,8 @@ $totalRecipients = count($recipients);
 // After the creation, each recipient leaves at its own date: the one of each line of the page, as on the card
 $lineStates      = $object->isAfterCreation() ? $object->getListedRecipientStates($listedLines, $recipients, dol_now()) : [];
 
-// Refs of the call lists the lines of the page come from
-$callListRefs = [];
-$callListIds  = array_filter(array_map(function ($line) {
-    return $line['source_type'] === ReedcrmNewsletter::SOURCE_CALLLIST ? $line['source_id'] : 0;
-}, $listedLines));
-if (!empty($callListIds)) {
-    $resql = $db->query('SELECT rowid, ref FROM ' . MAIN_DB_PREFIX . 'reedcrm_call_list WHERE rowid IN (' . $db->sanitize(implode(',', array_unique($callListIds))) . ')');
-    if ($resql) {
-        while ($obj = $db->fetch_object($resql)) {
-            $callListRefs[(int) $obj->rowid] = (string) $obj->ref;
-        }
-        $db->free($resql);
-    }
-}
+// Call lists, invoices and templates the lines of the page come from
+$sourceNames = reedcrm_newsletter_target_source_names($db, $listedLines);
 
 if ($action === 'clear_recipients') {
     print $form->formconfirm($selfUrl, $langs->trans('NewsletterTargetsClear'), $langs->trans('NewsletterTargetsClearConfirm', $nbVisible), 'confirm_clear_recipients', '', 'no', 1);

@@ -1710,10 +1710,11 @@ class ReedcrmNewsletter extends SaturneObject
     /**
      * Add recipients by hand. An address already in the list, unsubscribed or not valid is not added
      *
-     * @param  array  $rows       Rows of a source: [email, firstname, lastname, fk_contact, fk_soc, fk_project]
+     * @param  array  $rows       Rows of a source: [email, firstname, lastname, fk_contact, fk_soc, fk_project], and
+     *                            source_id for the invoice or the template a recipient comes from
      * @param  User   $user       User adding
      * @param  string $sourceType SOURCE_*
-     * @param  int    $sourceId   The call list for SOURCE_CALLLIST
+     * @param  int    $sourceId   What all the rows come from: the call list for SOURCE_CALLLIST
      * @return array              [added, already, unsubscribed, invalid], or [error] when the list cannot be written
      */
     public function addListedRecipients(array $rows, User $user, string $sourceType, int $sourceId = 0): array
@@ -1762,7 +1763,7 @@ class ReedcrmNewsletter extends SaturneObject
             $sql .= ', ' . (!empty($row['fk_soc']) ? (int) $row['fk_soc'] : 'NULL');
             $sql .= ', ' . (!empty($row['fk_project']) ? (int) $row['fk_project'] : 'NULL');
             $sql .= ", '" . $this->db->escape($sourceType) . "'";
-            $sql .= ', ' . ($sourceId > 0 ? $sourceId : 'NULL');
+            $sql .= ', ' . ((int) ($row['source_id'] ?? $sourceId) ?: 'NULL');
             $sql .= ", '" . $now . "', " . ((int) $user->id) . ')';
             if (!$this->db->query($sql)) {
                 $this->error = $this->db->lasterror();
