@@ -17,7 +17,7 @@
 -- parties, projects, invoices, recurring invoice templates, a call list, addresses typed or a file. They are mailed
 -- beside the recipients of the tags.
 -- source_type = contact, thirdparty, project, invoice, invoicerec, calllist, manual or file; source_id = the call
--- list for calllist
+-- list, the invoice or the recurring invoice template the recipient comes from
 CREATE TABLE llx_reedcrm_newsletter_target(
     rowid         integer AUTO_INCREMENT PRIMARY KEY NOT NULL,
     entity        integer DEFAULT 1 NOT NULL,

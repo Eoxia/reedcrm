@@ -39,13 +39,11 @@
  * @var int               $hiddenListed    Recipients added of the third parties of the others, not shown
  * @var array             $listedLines     Lines of the page, see ReedcrmNewsletter::fetchListedRecipients()
  * @var array             $unsubscribed    [lowercase email => true] of the page
- * @var array             $callListRefs    [call list id => ref]
+ * @var array             $sourceNames     Names of the call lists, invoices and templates, see reedcrm_newsletter_target_source_names()
  * @var int               $totalRecipients Recipients of the sending, tags and list together
  * @var array             $lineStates      After the creation: [line id => state], see ReedcrmNewsletter::getListedRecipientStates()
  */
 
-$canReadCallList = $user->hasRight('reedcrm', 'call_list', 'read');
-$canReadProjects = isModEnabled('project') && $user->hasRight('projet', 'lire');
 $isAfterCreation = $object->isAfterCreation();
 $nbColumns       = 5 + ($isAfterCreation ? 1 : 0);
 $morehtmlright   = '';
@@ -134,19 +132,9 @@ if ($canEdit && $nbVisible > 0) {
                             <?php echo $canOpen ? '<a href="' . DOL_URL_ROOT . '/societe/card.php?socid=' . $line['fk_soc'] . '">' . $thirdpartyLabel . '</a>' : $thirdpartyLabel; ?>
                         <?php endif; ?>
                     </td>
-                    <td class="tdoverflowmax200 hideonsmartphone">
+                    <td class="tdoverflowmax250 hideonsmartphone">
                         <?php echo $langs->trans('NewsletterTargetSource_' . $line['source_type']); ?>
-                        <?php if ($line['source_type'] === ReedcrmNewsletter::SOURCE_CALLLIST && isset($callListRefs[$line['source_id']])) : ?>
-                            <?php if ($canReadCallList) : ?>
-                                <a class="paddingleft" href="<?php echo dol_buildpath('/reedcrm/view/call_list_card.php', 1) . '?id=' . $line['source_id']; ?>"><?php echo dol_escape_htmltag($callListRefs[$line['source_id']]); ?></a>
-                            <?php else : ?>
-                                <span class="paddingleft"><?php echo dol_escape_htmltag($callListRefs[$line['source_id']]); ?></span>
-                            <?php endif; ?>
-                        <?php elseif ($line['source_type'] === ReedcrmNewsletter::SOURCE_PROJECT && $line['project_ref'] !== '') : ?>
-                            <?php // The project the name and the address were read on ?>
-                            <?php $projectLabel = img_picto('', 'project', 'class="pictofixedwidth"') . dol_escape_htmltag($line['project_ref']); ?>
-                            <span class="paddingleft"><?php echo $canReadProjects && $canOpen ? '<a href="' . DOL_URL_ROOT . '/projet/card.php?id=' . $line['fk_project'] . '">' . $projectLabel . '</a>' : $projectLabel; ?></span>
-                        <?php endif; ?>
+                        <?php echo reedcrm_newsletter_target_source_html($line, $sourceNames, $user, $canOpen); ?>
                     </td>
                     <td class="nowraponall hideonsmartphone"><?php echo dol_print_date($line['date_creation'], 'day'); ?></td>
                     <td class="right nowraponall">
