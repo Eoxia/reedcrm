@@ -32,6 +32,7 @@
  * @var array             $thirdpartyTagChoices Customer and supplier tags, see reedcrm_newsletter_target_thirdparty_tag_choices()
  * @var string            $langSelect           Select of the language of the contacts, '' when Dolibarr has one language
  * @var array             $projectChoices       Choices of the project filters, see reedcrm_newsletter_target_project_filter_choices()
+ * @var array             $invoiceChoices       [source => choices of its filters], see reedcrm_newsletter_target_invoice_filter_choices()
  * @var array             $callLists            Call lists, see reedcrm_newsletter_target_call_lists()
  */
 
@@ -82,7 +83,7 @@ $tagOptions = function (array $tags): array {
         </div>
 
         <?php foreach ($sources as $source => $sourceData) : ?>
-            <form class="oddeven trforbreakperms trforbreaknobg tagtr reedcrm-newsletter-source" action="<?php echo $selfUrl; ?>" method="POST" enctype="multipart/form-data" data-source="<?php echo $source; ?>">
+            <form class="oddeven trforbreakperms trforbreaknobg tagtr reedcrm-newsletter-source" action="<?php echo $selfUrl; ?>" method="POST" enctype="multipart/form-data" data-source="<?php echo $source; ?>"<?php echo in_array($source, ReedcrmNewsletter::FILTERED_SOURCES, true) ? ' data-live-count="1"' : ''; ?>>
                 <input type="hidden" name="token" value="<?php echo newToken(); ?>">
                 <input type="hidden" name="action" value="add_recipients">
                 <input type="hidden" name="id" value="<?php echo $object->id; ?>">
@@ -156,6 +157,23 @@ $tagOptions = function (array $tags): array {
                         echo $filterSelect('filter_category_project', 'filter_category_project', $langs->trans('ProjectCategories'), $tagOptions($projectChoices['project_tags'])) . ' ';
                         echo $filterSelect('filter_opp_status', 'filter_opp_status', $langs->trans('OpportunityStatusShort'), $tagOptions($projectChoices['opp_statuses'])) . ' ';
                         echo $filterSelect('filter_status_project', 'filter_status_project', $langs->trans('ProjectStatus'), $tagOptions($projectChoices['statuses']), '', 'minwidth100');
+                        ?>
+                    <?php elseif ($source === ReedcrmNewsletter::SOURCE_INVOICE) : ?>
+                        <?php
+                        // Each choice with its number of clients
+                        echo $filterSelect('filter_product_invoice', 'filter_product_invoice', $langs->trans('ProductOrService'), $invoiceChoices[$source]['products'], $langs->trans('None')) . ' ';
+                        echo $filterSelect('filter_status_invoice', 'filter_status_invoice', $langs->trans('Status'), $invoiceChoices[$source]['statuses'], '', 'minwidth100') . ' ';
+                        echo $filterSelect('filter_year_invoice', 'filter_year_invoice', $langs->trans('Year'), $invoiceChoices[$source]['years'], '', 'minwidth100');
+                        echo $form->textwithpicto('', $langs->trans('NewsletterTargetInvoiceHelp'));
+                        ?>
+                    <?php elseif ($source === ReedcrmNewsletter::SOURCE_INVOICEREC) : ?>
+                        <?php // The title of a template is unique, often with the name of its client: searched, not chosen ?>
+                        <input type="text" name="filter_title_invoicerec" class="flat maxwidth150" placeholder="<?php echo dol_escape_htmltag($langs->trans('NewsletterTargetInvoiceRecTitle')); ?>">
+                        <?php
+                        echo $filterSelect('filter_product_invoicerec', 'filter_product_invoicerec', $langs->trans('ProductOrService'), $invoiceChoices[$source]['products'], $langs->trans('None')) . ' ';
+                        echo $filterSelect('filter_frequency_invoicerec', 'filter_frequency_invoicerec', $langs->trans('NewsletterFrequency'), $invoiceChoices[$source]['frequencies'], '', 'minwidth100') . ' ';
+                        echo $filterSelect('filter_state_invoicerec', 'filter_state_invoicerec', $langs->trans('Status'), $invoiceChoices[$source]['states'], '', 'minwidth100');
+                        echo $form->textwithpicto('', $langs->trans('NewsletterTargetInvoiceRecHelp'));
                         ?>
                     <?php elseif ($source === ReedcrmNewsletter::SOURCE_CALLLIST) : ?>
                         <?php

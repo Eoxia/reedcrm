@@ -102,9 +102,17 @@ class ReedcrmNewsletter extends SaturneObject
     public const SOURCE_THIRDPARTY = 'thirdparty';
     // The name, first name and email typed on the ReedCRM projects (opportunities), not their contacts
     public const SOURCE_PROJECT    = 'project';
+    // The clients of the invoices, the ones of the recurring invoice templates
+    public const SOURCE_INVOICE    = 'invoice';
+    public const SOURCE_INVOICEREC = 'invoicerec';
     public const SOURCE_CALLLIST   = 'calllist';
     public const SOURCE_MANUAL     = 'manual';
     public const SOURCE_FILE       = 'file';
+
+    /**
+     * Sources whose number of emails is counted again when their filters change
+     */
+    public const FILTERED_SOURCES = [self::SOURCE_CONTACT, self::SOURCE_THIRDPARTY, self::SOURCE_PROJECT, self::SOURCE_INVOICE, self::SOURCE_INVOICEREC];
 
     /**
      * Most recipients added at once: beyond, the page would run out of time
