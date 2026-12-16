@@ -39,7 +39,8 @@ require_once __DIR__ . '/reedcrmremotecaller.class.php';
  * A call is what the correspondent lived: five lines ringing together, or a call forwarded to another line, are one
  * call, answered as soon as one of the lines picked up. The calls between two of our own lines are left out.
  *
- * Keyyo has no notification for a missed call: it is an incoming call that ended and that nobody picked up.
+ * Keyyo has no notification for a missed call: it is an incoming call that ended and that nobody picked up. Answered on a
+ * phone which is not a line of Keyyo, it looks the same until ReedcrmKeyyoManager reads the records of the switchboard.
  */
 class ReedcrmTelephonyDashboard extends ReedcrmSalesIndicators
 {
@@ -594,9 +595,14 @@ class ReedcrmTelephonyDashboard extends ReedcrmSalesIndicators
      */
     protected function getLineLabel(string $number): string
     {
+        global $langs;
+
         $label = $this->lines[$number]->label ?? '';
         if ($label !== '') {
             return $label;
+        }
+        if ($number === ReedcrmPhoneCall::EXTERNAL_LINE) {
+            return $langs->transnoentities('TelephonyExternalLine');
         }
 
         $dialedNumber = $this->getDialedNumber($number);

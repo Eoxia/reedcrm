@@ -603,6 +603,22 @@ class modReedCRM extends DolibarrModules
                 'status'        => 1,
                 'test'          => 'isModEnabled(\'saturne\') && isModEnabled(\'reedcrm\')',
                 'priority'      => 60
+            ],
+            13 => [
+                'label'         => 'KeyyoManagerCronLabel:reedcrm@reedcrm',
+                'jobtype'       => 'method',
+                'class'         => '/reedcrm/class/reedcrmkeyyomanager.class.php',
+                'objectname'    => 'ReedcrmKeyyoManager',
+                'method'        => 'readCallRecords',
+                'parameters'    => '',
+                'comment'       => $langs->transnoentities('KeyyoManagerCronComment'),
+                // A call answered outside Keyyo shows as missed until its record is read. Does nothing without access to Keyyo
+                'frequency'     => 10,
+                'unitfrequency' => 60,
+                'datenextrun'   => dol_mktime(0, 0, 0, (int) date('m'), (int) date('d'), (int) date('Y'), 'tzserver'),
+                'status'        => 1,
+                'test'          => 'isModEnabled(\'saturne\') && isModEnabled(\'reedcrm\')',
+                'priority'      => 61
             ]
         ];
         /* END MODULEBUILDER CRON */
