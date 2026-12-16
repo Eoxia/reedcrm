@@ -18,19 +18,13 @@
 /**
  * \file    lib/reedcrm_pwa_nav.lib.php
  * \ingroup reedcrm
- * \brief   Library functions for the PWA bottom navigation (items definition + per-user favorites + badges).
+ * \brief   Library functions for the PWA bottom navigation (items definition + badges).
  */
-
-// Maximum number of favorite items displayed in the bottom bar
-if (!defined('REEDCRM_PWA_NAV_MAX_FAVORITES')) {
-    define('REEDCRM_PWA_NAV_MAX_FAVORITES', 5);
-}
 
 /**
  * Return the canonical list of PWA bottom nav items.
  *
- * Keys are stable slugs persisted in the user conf (REEDCRM_PWA_NAV_FAVORITES),
- * array order is the display order in both the favorites bar and the burger drawer.
+ * Keys are stable slugs (data-nav-slug), array order is the display order in the bar.
  *
  * @return array<string,array{url:string,page:string,icon:string,label:string}>
  */
@@ -48,37 +42,6 @@ function reedcrm_pwa_nav_get_items(): array
         'contacts'      => ['url' => $urlBase . 'pwa_contacts.php?source=pwa', 'page' => 'pwa_contacts.php', 'icon' => 'fa-address-book', 'label' => 'Contacts'],
         'tiers'         => ['url' => $urlBase . 'pwa_tiers.php?source=pwa', 'page' => 'pwa_tiers.php', 'icon' => 'fa-building', 'label' => 'Tiers'],
     ];
-}
-
-/**
- * Return the user's favorite nav slugs, in canonical item order.
- *
- * Stored in the user personal conf (llx_user_param) under key
- * REEDCRM_PWA_NAV_FAVORITES as a CSV of slugs. The literal value 'none'
- * means "no favorite at all": an empty value would make dol_set_user_param
- * delete the param and silently bring the defaults back.
- *
- * @param  User  $user User to read the personal conf from
- * @return string[]    Favorite slugs (possibly empty)
- */
-function reedcrm_pwa_nav_get_favorites(User $user): array
-{
-    $items    = reedcrm_pwa_nav_get_items();
-    $defaults = ['quickcreation', 'projets', 'call_list', 'devis'];
-
-    $raw = isset($user->conf->REEDCRM_PWA_NAV_FAVORITES) ? trim((string) $user->conf->REEDCRM_PWA_NAV_FAVORITES) : '';
-    if ($raw === '') {
-        return $defaults;
-    }
-    if ($raw === 'none') {
-        return [];
-    }
-
-    // Keep only known slugs, in canonical order, capped at the bar capacity
-    $wanted    = array_map('trim', explode(',', $raw));
-    $favorites = array_values(array_intersect(array_keys($items), $wanted));
-
-    return array_slice($favorites, 0, REEDCRM_PWA_NAV_MAX_FAVORITES);
 }
 
 /**
