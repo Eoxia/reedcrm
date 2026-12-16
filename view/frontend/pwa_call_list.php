@@ -360,7 +360,7 @@ if (empty($lines)) {
             print '<span class="todo-origin-wrapper">';
             // The page of a missed call has its own right
             $originTag = $origin['url'] !== '' ? 'a' : 'span';
-            print '<' . $originTag . ' class="todo-link-badge todo-link-origin' . ($originCounted ? ' todo-link-origin-counted' : '') . '"' . ($origin['url'] !== '' ? ' href="' . dol_escape_htmltag($origin['url']) . '"' : '') . '>';
+            print '<' . $originTag . ' class="todo-link-badge todo-link-origin' . ($origin['type'] === 'societe' ? ' todo-link-origin-soc' : '') . ($originCounted ? ' todo-link-origin-counted' : '') . '"' . ($origin['url'] !== '' ? ' href="' . dol_escape_htmltag($origin['url']) . '"' : '') . '>';
             print '<i class="fas ' . $origin['picto'] . '"></i> ' . dol_escape_htmltag($origin['ref']) . '</' . $originTag . '>';
             if (!empty($origin['amount_ht'])) {
                 print '<span class="todo-origin-amount" title="' . dol_escape_htmltag($origin['amount_ht_full']) . '">' . dol_escape_htmltag($origin['amount_ht_short']) . '</span>';
@@ -369,7 +369,8 @@ if (empty($lines)) {
                 print '<span class="todo-relaunch-count" title="' . dol_escape_htmltag($langs->trans('TodoRelaunchCount', $origin['relaunch_count'])) . '"><i class="fas fa-headset"></i> ' . $origin['relaunch_count'] . '</span>';
             }
             print '</span>';
-            if (!empty($indicators['soc_name'])) {
+            // The chip of a third party already is its name
+            if (!empty($indicators['soc_name']) && $origin['type'] !== 'societe') {
                 print '<span class="todo-link-badge todo-link-soc" title="' . dol_escape_htmltag($indicators['soc_name']) . '"><i class="fas fa-building"></i> ' . dol_escape_htmltag($indicators['soc_name']) . '</span>';
             }
             if ($oppPercent !== null) {

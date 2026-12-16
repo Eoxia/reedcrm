@@ -178,7 +178,7 @@ class CallListLine extends SaturneObject
      * Check whether an element is already in the call list.
      *
      * @param  int    $fkCallList   ID of the parent CallList
-     * @param  string $elementType  'propal' or 'project'
+     * @param  string $elementType  'propal', 'project', 'facture' or 'societe'
      * @param  int    $elementId    ID of the element
      * @return bool                 true if a line with the same element already exists
      */
@@ -191,7 +191,7 @@ class CallListLine extends SaturneObject
      * Id of the line of an element in a call list, the lines taken off the list left aside.
      *
      * @param  int    $fkCallList  ID of the parent CallList
-     * @param  string $elementType 'propal' or 'project'
+     * @param  string $elementType 'propal', 'project', 'facture' or 'societe'
      * @param  int    $elementId   ID of the element
      * @return int                 Id of the line, 0 when the element is not in the list
      */

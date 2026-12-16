@@ -757,9 +757,10 @@ function reedcrm_pocket_can_hangup(): bool
 /**
  * Build the "I just hung up" button of a business object.
  *
- * Deliberately not an action button of the card: the sentence is long enough to push the whole
- * action row out of the screen. It is a small inline chip printed beside the title of the banner,
- * and it stays inline, since the banner puts anything starting with a div on its own line.
+ * Deliberately not an action button of the card: it is a small inline chip, a hung up phone then the
+ * microphone of the Pocket recordings menu and its name, the sentence being in its tooltip. Printed
+ * beside the title of the banner, it stays inline, since the banner puts anything starting with a div
+ * on its own line.
  *
  * @param  CommonObject $object  Object the recording will be attached to.
  * @param  string       $baseUrl Page the action is sent to, current page when empty.
@@ -775,19 +776,22 @@ function reedcrm_pocket_hangup_button(CommonObject $object, string $baseUrl = ''
 
     $langs->load('reedcrm@reedcrm');
 
-    // The name of the correspondent lives in the tooltip: printed, it would make the chip as wide
-    // as the title it sits next to. The folder is named too, the call has to be filed there first.
+    // What the button does lives in the tooltip, with the name of the correspondent: printed, they
+    // would make the chip as wide as the title it sits next to. The folder is named too, the call has
+    // to be filed there first.
     $pocketAccount = PocketAccount::getForUser($db, $user);
     $hangupHelp    = $langs->trans('PocketHangupHelp', $pocketAccount->folderLabel ?: $pocketAccount->folderId);
     $targetName    = reedcrm_pocket_get_hangup_target_name($object);
-    $tooltip       = !empty($targetName) ? $langs->trans('PocketHangupWith', $targetName) . ' - ' . $hangupHelp : $hangupHelp;
+    $label         = !empty($targetName) ? $langs->trans('PocketHangupWith', $targetName) : $langs->trans('PocketHangup');
+    $tooltip       = $label . ' - ' . $hangupHelp;
 
     $url  = !empty($baseUrl) ? $baseUrl : reedcrm_pocket_url_without_action();
     $url .= (strpos($url, '?') === false ? '?' : '&') . 'action=add_pocket_hangup&token=' . newToken();
 
-    $button  = '<a class="reedcrm-pocket-hangup-button classfortooltip" href="' . dol_escape_htmltag($url) . '" title="' . dol_escape_htmltag($tooltip) . '">';
+    $button  = '<a class="reedcrm-pocket-hangup-button classfortooltip" href="' . dol_escape_htmltag($url) . '" title="' . dol_escape_htmltag($tooltip) . '" aria-label="' . dol_escape_htmltag($label) . '">';
     $button .= '<i class="fas fa-phone-slash"></i>';
-    $button .= '<span>' . dol_escape_htmltag($langs->trans('PocketHangup')) . '</span>';
+    $button .= '<i class="fas fa-microphone"></i>';
+    $button .= '<span>' . dol_escape_htmltag($langs->trans('Pocket')) . '</span>';
     $button .= '</a>';
 
     return $button;

@@ -283,6 +283,12 @@
         font-size: 15px;
     }
 
+    // Name of the third party called: whole, on two lines when it is long
+    .todo-link-origin-soc {
+        white-space: normal;
+        overflow-wrap: anywhere;
+    }
+
     .pwa-call-percent {
         margin-left: auto;
     }

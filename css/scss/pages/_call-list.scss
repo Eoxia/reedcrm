@@ -415,6 +415,12 @@ tr.call-list-line-row {
     box-shadow: 0 8px 24px rgba(1, 42, 48, 0.12);
     overflow: hidden;
 
+    // Under the select of the project card, halfway down the screen: the 400px of the theme had it open upwards, its
+    // search field out of the window
+    .select2-results > .select2-results__options {
+        max-height: min(320px, 40vh);
+    }
+
     .select2-results__group {
         padding: 8px 12px 4px;
         font-size: 10.5px;
@@ -466,15 +472,27 @@ tr.call-list-line-row {
         white-space: nowrap;
     }
 
+    .reedcrm-call-list-option-open {
+        margin-left: auto;
+        font-size: 11px;
+        color: #8aa0a2 !important;
+    }
+
+    // Ref of the project, proposal or invoice that puts the third party on the list, beside its icon
+    .reedcrm-call-list-option-documents {
+        flex: none;
+        margin-left: auto;
+        font-size: 11px;
+        color: #8aa0a2 !important;
+
+        + .reedcrm-call-list-option-open {
+            margin-left: 0;
+        }
+    }
+
     .is-in-list {
         .reedcrm-call-list-option-mark {
             color: #1f8a5f !important;
-        }
-
-        .reedcrm-call-list-option-open {
-            margin-left: auto;
-            font-size: 11px;
-            color: #8aa0a2 !important;
         }
 
         // Takes the element off the list (call_list_widget.unlinkList()), the rest of the line opens it

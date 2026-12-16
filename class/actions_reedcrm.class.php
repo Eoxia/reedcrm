@@ -3845,31 +3845,19 @@ class ActionsReedcrm
                     $assetsHtml .= '<script>
                         (function() {
                             var clWidget = ' . json_encode($callListWidgetHtml) . ';
-                            function mountClWidget() {
+                            // Among the actions of the card, with the same delay as the relaunch block (printCommonFooter):
+                            // the time for contact_inline.js to build the card
+                            jQuery(function() {
                                 setTimeout(function() {
                                     if (document.querySelector(".reedcrm-add-to-call-list-wrapper")) return;
-                                    var t = document.createElement("div");
-                                    t.innerHTML = clWidget;
-                                    var node = t.firstElementChild;
-                                    var statsBlock = document.querySelector(".reedcrm-header-stats");
-                                    if (statsBlock) {
-                                        statsBlock.insertAdjacentElement("afterend", node);
-                                    } else {
-                                        var row = document.querySelector(".rcrm-co-org-row");
-                                        var container = row || document.querySelector(".reedcrm-card-header-blocks") || document.querySelector("div.arearefonsamedir > div:first-child");
-                                        if (!container) return;
-                                        container.appendChild(node);
-                                    }
+                                    var container = document.querySelector(".reedcrm-card-header-blocks") || document.querySelector(".refid");
+                                    if (!container) return;
+                                    container.insertAdjacentHTML("beforeend", clWidget);
                                     if (window.reedcrm && window.reedcrm.call_list_widget) {
                                         window.reedcrm.call_list_widget.initSelect2();
                                     }
-                                }, 300);
-                            }
-                            if (document.readyState === "loading") {
-                                document.addEventListener("DOMContentLoaded", mountClWidget);
-                            } else {
-                                mountClWidget();
-                            }
+                                }, 50);
+                            });
                         })();
                     </script>';
                 }
@@ -3890,6 +3878,18 @@ class ActionsReedcrm
 
         if (strpos($parameters['context'], 'invoicecard') !== false) {
             $widgetHtml = $this->renderCallListWidget('facture', (int) $object->id);
+            if (!empty($widgetHtml)) {
+                $cssPath = saturne_asset_full_url('/reedcrm/css/reedcrm.min.css');
+                $jsPath  = saturne_asset_full_url('/reedcrm/js/reedcrm.min.js');
+                $this->resprints .= '<link href="' . $cssPath . '" rel="stylesheet">';
+                $this->resprints .= '<script src="' . $jsPath . '"></script>';
+                $this->resprints .= $widgetHtml;
+            }
+        }
+
+        // The third party itself, from its card and its customer tab
+        if (preg_match('/thirdpartycard|thirdpartycomm/', $parameters['context']) && is_object($object) && $object->element == 'societe') {
+            $widgetHtml = $this->renderCallListWidget('societe', (int) $object->id);
             if (!empty($widgetHtml)) {
                 $cssPath = saturne_asset_full_url('/reedcrm/css/reedcrm.min.css');
                 $jsPath  = saturne_asset_full_url('/reedcrm/js/reedcrm.min.js');
@@ -3968,7 +3968,10 @@ class ActionsReedcrm
      * another list adds the element to it. Whoever may see these lists gets the select, the star and the lists to add
      * to need the write right.
      *
-     * @param  string $elementType  'project', 'propal', or 'facture'
+     * A third party also has a group with the lists where it is to be called about one of its projects, proposals or
+     * invoices: they open too, rather than take it a second time.
+     *
+     * @param  string $elementType  'project', 'propal', 'facture' or 'societe'
      * @param  int    $elementId    ID of the element
      * @return string               HTML widget, or '' when there is neither a list to add to nor a list the element is on
      */
@@ -3981,7 +3984,8 @@ class ActionsReedcrm
         dol_include_once('/reedcrm/class/calllist.class.php');
         require_once __DIR__ . '/../lib/reedcrm_fields.lib.php';
 
-        $elementCallLists = reedcrm_fetch_element_call_lists($elementType, [$elementId])[$elementId] ?? [];
+        $elementCallLists  = reedcrm_fetch_element_call_lists($elementType, [$elementId])[$elementId] ?? [];
+        $documentCallLists = $elementType === 'societe' ? reedcrm_fetch_thirdparty_document_call_lists($elementId) : [];
 
         $callLists = [];
         if ($user->hasRight('reedcrm', 'call_list', 'write')) {
@@ -3994,7 +3998,7 @@ class ActionsReedcrm
             }
         }
 
-        if (empty($callLists) && empty($elementCallLists)) {
+        if (empty($callLists) && empty($elementCallLists) && empty($documentCallLists)) {
             return '';
         }
 
@@ -4041,7 +4045,7 @@ class ActionsReedcrm
 
         // Options: the lists of the element (also archived ones, which can only be opened), then the lists to add it to,
         // each with its rank in the order of the call lists. The script groups them and words the first option
-        $elementInLabels = ['project' => 'CallListWidgetProjectIn', 'propal' => 'CallListWidgetPropalIn', 'facture' => 'CallListWidgetInvoiceIn'];
+        $elementInLabels = ['project' => 'CallListWidgetProjectIn', 'propal' => 'CallListWidgetPropalIn', 'facture' => 'CallListWidgetInvoiceIn', 'societe' => 'CallListWidgetThirdpartyIn'];
         $cardUrl         = dol_buildpath('/reedcrm/view/call_list_card.php', 1);
         $options         = [];
         foreach ($elementCallLists as $rank => $elementCallList) {
@@ -4055,6 +4059,13 @@ class ActionsReedcrm
                 $options[(int) $cl->id] = ['label' => reedcrm_call_list_short_label($cl->label), 'title' => $cl->label, 'rank' => $rank, 'in' => 0, 'line' => 0, 'addable' => 1];
             }
         }
+        // Without the write right, they are not among the lists to add to
+        foreach ($documentCallLists as $callListId => $documentCallList) {
+            if (!isset($options[$callListId])) {
+                $options[$callListId] = ['label' => $documentCallList['label'], 'title' => $documentCallList['title'], 'rank' => count($options), 'in' => 0, 'line' => 0, 'addable' => 0];
+            }
+            $options[$callListId]['documents'] = implode(', ', $documentCallList['refs']);
+        }
 
         $html .= '<select id="reedcrm-call-list-select-' . dol_escape_htmltag($elementType) . '-' . (int) $elementId . '" class="reedcrm-call-list-select"';
         $html .= ' data-card-url="' . dol_escape_htmltag($cardUrl) . '"';
@@ -4063,6 +4074,7 @@ class ActionsReedcrm
         $html .= ' data-in-one-label="' . dol_escape_htmltag($langs->trans('CallListWidgetInOneList', '%s')) . '"';
         $html .= ' data-in-many-label="' . dol_escape_htmltag($langs->trans('CallListWidgetInLists', '%s')) . '"';
         $html .= ' data-group-in-label="' . dol_escape_htmltag($langs->trans($elementInLabels[$elementType] ?? 'CallListWidgetProjectIn')) . '"';
+        $html .= ' data-group-documents-label="' . dol_escape_htmltag($langs->trans('CallListWidgetDocumentsIn')) . '"';
         $html .= ' data-group-add-label="' . dol_escape_htmltag($langs->trans('CallListWidgetAddTo')) . '"';
         $html .= ' data-open-label="' . dol_escape_htmltag($langs->trans('CallListWidgetOpenList')) . '"';
         // Taking the element off one of its lists: the unlink of the call list card, with its right
@@ -4074,7 +4086,8 @@ class ActionsReedcrm
         $html .= '<option value="">' . dol_escape_htmltag($langs->trans('SelectCallList')) . '</option>';
         foreach ($options as $callListId => $option) {
             $html .= '<option value="' . (int) $callListId . '" title="' . dol_escape_htmltag($option['title']) . '" data-rank="' . (int) $option['rank'] . '"';
-            $html .= ' data-in-list="' . $option['in'] . '" data-line-id="' . (int) $option['line'] . '" data-addable="' . $option['addable'] . '">' . dol_escape_htmltag($option['label']) . '</option>';
+            $html .= ' data-in-list="' . $option['in'] . '" data-line-id="' . (int) $option['line'] . '" data-addable="' . $option['addable'] . '"';
+            $html .= ' data-documents="' . dol_escape_htmltag($option['documents'] ?? '') . '">' . dol_escape_htmltag($option['label']) . '</option>';
         }
         // No save button: a list chosen in the dropdown takes the element at once (call_list_widget.onSelectOption())
         $html .= '</select>';

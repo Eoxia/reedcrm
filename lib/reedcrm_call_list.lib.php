@@ -191,12 +191,12 @@ function reedcrm_call_list_set_last_opened(DoliDB $db, User $user, int $callList
 }
 
 /**
- * Fetch a supported call-list source element (project, propal or facture).
+ * Fetch a supported call-list source element (project, propal, facture or societe).
  *
- * @param  DoliDB                    $db          Database handler
- * @param  string                    $elementType 'project' | 'propal' | 'facture'
- * @param  int                       $elementId   Element id
- * @return Project|Propal|Facture|null            Loaded object, or null if unsupported / not found
+ * @param  DoliDB                            $db          Database handler
+ * @param  string                            $elementType 'project' | 'propal' | 'facture' | 'societe'
+ * @param  int                               $elementId   Element id
+ * @return Project|Propal|Facture|Societe|null            Loaded object, or null if unsupported / not found
  */
 function reedcrm_call_list_fetch_element(DoliDB $db, string $elementType, int $elementId)
 {
@@ -214,6 +214,9 @@ function reedcrm_call_list_fetch_element(DoliDB $db, string $elementType, int $e
     } elseif ($elementType === 'facture' && isModEnabled('facture')) {
         require_once DOL_DOCUMENT_ROOT . '/compta/facture/class/facture.class.php';
         $element = new Facture($db);
+    } elseif ($elementType === 'societe' && isModEnabled('societe')) {
+        require_once DOL_DOCUMENT_ROOT . '/societe/class/societe.class.php';
+        $element = new Societe($db);
     }
 
     if ($element === null || $element->fetch($elementId) <= 0) {
@@ -246,7 +249,7 @@ function reedcrm_call_list_pick_contact_phone(Contact $contact): string
  *
  * @param  DoliDB       $db          Database handler
  * @param  CommonObject $element     Loaded element
- * @param  string       $elementType 'project' | 'propal' | 'facture'
+ * @param  string       $elementType 'project' | 'propal' | 'facture' | 'societe'
  * @return Project|null              Loaded project with optionals, or null
  */
 function reedcrm_call_list_resolve_project(DoliDB $db, CommonObject $element, string $elementType): ?Project
@@ -338,12 +341,13 @@ function reedcrm_call_list_get_missed_callers(DoliDB $db, array $callIds): array
  * Resolve contact and phone number for an element following the call-list fallback chain:
  *   1. Opportunity (Project) phone extrafield (options_projectphone)
  *   2. Associated contact on the element (or its linked project / projectaddress)
- *   3. Thirdparty phone (Societe::$phone)
+ *   3. Thirdparty phone (Societe::$phone, else its mobile)
  *   4. Active contacts of the thirdparty having a phone number
- * A missed call has its own number, the one to call back.
+ * A missed call has its own number, the one to call back. A thirdparty has no opportunity of its own: it starts at
+ * its own phone.
  *
  * @param  DoliDB $db          Database handler
- * @param  string $elementType 'project' | 'propal' | 'facture' | 'phone_call'
+ * @param  string $elementType 'project' | 'propal' | 'facture' | 'societe' | 'phone_call'
  * @param  int    $elementId   Element id
  * @return array               Resolution payload
  */
@@ -390,7 +394,11 @@ function reedcrm_call_list_resolve_element_contact(DoliDB $db, string $elementTy
 
     $project   = reedcrm_call_list_resolve_project($db, $element, $elementType);
     $projectId = $project !== null ? (int) $project->id : 0;
-    $socid     = !empty($element->socid) ? (int) $element->socid : ($project !== null && !empty($project->socid) ? (int) $project->socid : 0);
+    if ($elementType === 'societe') {
+        $socid = (int) $element->id;
+    } else {
+        $socid = !empty($element->socid) ? (int) $element->socid : ($project !== null && !empty($project->socid) ? (int) $project->socid : 0);
+    }
 
     $result['project_id']          = $projectId;
     $result['socid']               = $socid;
@@ -431,7 +439,7 @@ function reedcrm_call_list_resolve_element_contact(DoliDB $db, string $elementTy
 
     $projectPhone            = $project !== null ? trim((string) ($project->array_options['options_projectphone'] ?? '')) : '';
     $result['project_phone'] = $projectPhone;
-    $thirdpartyPhone         = $thirdparty !== null ? trim((string) $thirdparty->phone) : '';
+    $thirdpartyPhone         = $thirdparty !== null ? (trim((string) $thirdparty->phone) ?: trim((string) $thirdparty->phone_mobile)) : '';
 
     // Collect all contacts with a phone (element contacts first, then thirdparty contacts), deduplicated by contact id
     $seenContactIds  = [];
@@ -639,11 +647,12 @@ function reedcrm_call_list_is_valid_phone(DoliDB $db, string $phone): bool
 
 /**
  * Save a manually entered phone number on the element's opportunity (options_projectphone),
- * or fallback to its first associated contact / thirdparty when no project is linked.
+ * or fallback to its first associated contact / thirdparty when no project is linked. The phone typed for a
+ * thirdparty is its own, kept on its card: the user needs the right to edit it.
  *
  * @param  DoliDB $db          Database handler
  * @param  User   $user        Acting user
- * @param  string $elementType 'project' | 'propal' | 'facture'
+ * @param  string $elementType 'project' | 'propal' | 'facture' | 'societe'
  * @param  int    $elementId   Element id
  * @param  string $phone       Phone number to store
  * @return array               ['success' => bool, 'saved_on' => string, 'message' => string]
@@ -677,8 +686,12 @@ function reedcrm_call_list_save_element_phone(DoliDB $db, User $user, string $el
         return ['success' => false, 'saved_on' => '', 'message' => $project->error ?: $langs->transnoentitiesnoconv('CallListWidgetError')];
     }
 
+    if ($elementType === 'societe' && !$user->hasRight('societe', 'creer')) {
+        return ['success' => false, 'saved_on' => '', 'message' => $langs->transnoentitiesnoconv('NotEnoughPermissions')];
+    }
+
     // Orphan propal/facture without a linked project: persist on its first external contact or thirdparty
-    $contactIds = reedcrm_call_list_collect_contact_ids($element);
+    $contactIds = $elementType === 'societe' ? [] : reedcrm_call_list_collect_contact_ids($element);
     if (!empty($contactIds)) {
         require_once DOL_DOCUMENT_ROOT . '/contact/class/contact.class.php';
         $contact = new Contact($db);
@@ -692,10 +705,11 @@ function reedcrm_call_list_save_element_phone(DoliDB $db, User $user, string $el
         }
     }
 
-    if (!empty($element->socid)) {
+    $socid = $elementType === 'societe' ? (int) $element->id : (int) $element->socid;
+    if ($socid > 0) {
         require_once DOL_DOCUMENT_ROOT . '/societe/class/societe.class.php';
         $soc = new Societe($db);
-        if ($soc->fetch((int) $element->socid) > 0) {
+        if ($soc->fetch($socid) > 0) {
             $soc->phone = $cleanPhone;
             if ($soc->update($soc->id, $user) > 0) {
                 return ['success' => true, 'saved_on' => 'thirdparty', 'message' => ''];
@@ -753,7 +767,7 @@ function reedcrm_call_list_get_line_contact_display(DoliDB $db, CallListLine $li
 }
 
 /**
- * Add an element (project / propal / facture) to a call list.
+ * Add an element (project / propal / facture / societe) to a call list.
  *
  * Shared business core used by the card form, select widget endpoint, default-list star endpoint
  * and list mass actions. Resolves phone/contact via the fallback chain (opportunity -> element contact
@@ -763,7 +777,7 @@ function reedcrm_call_list_get_line_contact_display(DoliDB $db, CallListLine $li
  * @param  DoliDB $db                Database handler
  * @param  User   $user              Acting user
  * @param  int    $callListId        Target call list id
- * @param  string $elementType       'project' | 'propal' | 'facture'
+ * @param  string $elementType       'project' | 'propal' | 'facture' | 'societe'
  * @param  int    $elementId         Element id
  * @param  string $manualPhone       Optional phone entered when none was found or when editing opportunity phone
  * @param  int    $selectedContactId Optional explicit contact id (e.g. chosen from thirdparty contacts)
@@ -1159,6 +1173,8 @@ function reedcrm_call_list_line_record_status_change(DoliDB $db, User $user, Cal
                 $actioncomm->socid = $project->socid;
             } elseif ($missedCaller !== null && $missedCaller->soc_id > 0) {
                 $actioncomm->socid = $missedCaller->soc_id;
+            } elseif ($line->element_type === 'societe') {
+                $actioncomm->socid = (int) $line->element_id;
             }
         }
 
@@ -1242,15 +1258,20 @@ function reedcrm_call_list_line_record_status_change(DoliDB $db, User $user, Cal
 /**
  * Return the objects the lines of a call list can be about, those of the enabled modules only.
  *
- * @return array [element type of the line => ['table' => , 'fk_project' => column of the project of the object, 'amount' => ,
- *               'url' => , 'picto' => , 'event_element' => element type of the events of the object, 'module' => ]]
+ * A third party has neither project nor amount, and its events carry it as their third party: the ones of its
+ * projects, proposals and invoices are its own too.
+ *
+ * @return array [element type of the line => ['table' => , 'ref' => column, 'fk_soc' => column of the third party of the object,
+ *               'fk_project' => column of its project, '' without any, 'amount' => column, '' without any, 'url' => , 'picto' => ,
+ *               'event_element' => element type of the events of the object, 'module' => ]]
  */
 function reedcrm_call_list_get_line_sources(): array
 {
     $sources = [
-        'propal'  => ['table' => 'propal',  'fk_project' => 'fk_projet', 'amount' => 'total_ht',   'url' => '/comm/propal/card.php?id=',    'picto' => 'fa-file-signature',      'event_element' => 'propal',  'module' => 'propale'],
-        'facture' => ['table' => 'facture', 'fk_project' => 'fk_projet', 'amount' => 'total_ht',   'url' => '/compta/facture/card.php?id=', 'picto' => 'fa-file-invoice-dollar', 'event_element' => 'invoice', 'module' => 'facture'],
-        'project' => ['table' => 'projet',  'fk_project' => 'rowid',     'amount' => 'opp_amount', 'url' => '/projet/card.php?id=',         'picto' => 'fa-project-diagram',     'event_element' => '',        'module' => 'project'],
+        'propal'  => ['table' => 'propal',  'ref' => 'ref', 'fk_soc' => 'fk_soc', 'fk_project' => 'fk_projet', 'amount' => 'total_ht',   'url' => '/comm/propal/card.php?id=',    'picto' => 'fa-file-signature',      'event_element' => 'propal',  'module' => 'propale'],
+        'facture' => ['table' => 'facture', 'ref' => 'ref', 'fk_soc' => 'fk_soc', 'fk_project' => 'fk_projet', 'amount' => 'total_ht',   'url' => '/compta/facture/card.php?id=', 'picto' => 'fa-file-invoice-dollar', 'event_element' => 'invoice', 'module' => 'facture'],
+        'project' => ['table' => 'projet',  'ref' => 'ref', 'fk_soc' => 'fk_soc', 'fk_project' => 'rowid',     'amount' => 'opp_amount', 'url' => '/projet/card.php?id=',         'picto' => 'fa-project-diagram',     'event_element' => '',        'module' => 'project'],
+        'societe' => ['table' => 'societe', 'ref' => 'nom', 'fk_soc' => 'rowid',  'fk_project' => '',          'amount' => '',           'url' => '/societe/card.php?socid=',     'picto' => 'fa-building',            'event_element' => '',        'module' => 'societe'],
     ];
 
     return array_filter($sources, static function (array $source): bool {
@@ -1297,9 +1318,11 @@ function reedcrm_call_list_get_line_indicators(DoliDB $db, array $lines): array
     foreach ($lineIdsByElement as $elementType => $lineIdsByObject) {
         $source = $sources[$elementType];
 
-        $sql  = 'SELECT t.rowid, t.ref, t.fk_soc, t.' . $source['fk_project'] . ' as fk_project, t.' . $source['amount'] . ' as amount, s.nom as soc_name';
+        $sql  = 'SELECT t.rowid, t.' . $source['ref'] . ' as ref, t.' . $source['fk_soc'] . ' as fk_soc,';
+        $sql .= ' ' . ($source['fk_project'] !== '' ? 't.' . $source['fk_project'] : '0') . ' as fk_project,';
+        $sql .= ' ' . ($source['amount'] !== '' ? 't.' . $source['amount'] : '0') . ' as amount, s.nom as soc_name';
         $sql .= ' FROM ' . $db->prefix() . $source['table'] . ' as t';
-        $sql .= ' LEFT JOIN ' . $db->prefix() . 'societe as s ON s.rowid = t.fk_soc';
+        $sql .= ' LEFT JOIN ' . $db->prefix() . 'societe as s ON s.rowid = t.' . $source['fk_soc'];
         $sql .= ' WHERE t.rowid IN (' . implode(',', array_keys($lineIdsByObject)) . ')';
 
         $resql = $db->query($sql);
@@ -1480,7 +1503,12 @@ function reedcrm_call_list_get_last_call_sql(DoliDB $db, string $alias): string
         $from .= ' INNER JOIN ' . $db->prefix() . 'actioncomm as a ON ';
         $where = ' WHERE ' . reedcrm_call_list_get_lines_condition_sql($alias) . " AND cll.element_type = '" . $db->escape($elementType) . "' AND " . $eventCondition;
 
-        $queries[] = $select . $from . 'a.fk_project = o.' . $source['fk_project'] . $where;
+        if ($elementType === 'societe') {
+            $queries[] = $select . $from . 'a.fk_soc = o.rowid' . $where;
+        }
+        if ($source['fk_project'] !== '') {
+            $queries[] = $select . $from . 'a.fk_project = o.' . $source['fk_project'] . $where;
+        }
         if ($source['event_element'] !== '') {
             $queries[] = $select . $from . "a.fk_element = o.rowid AND a.elementtype = '" . $db->escape($source['event_element']) . "'" . $where;
         }
@@ -1512,7 +1540,7 @@ function reedcrm_call_list_get_last_call_details(DoliDB $db, string $lastCall): 
         return [];
     }
 
-    $sql  = 'SELECT a.datep, a.label, a.fk_element, a.elementtype, a.fk_project, p.title as project_title, c.lastname, c.firstname, s.nom as soc_name';
+    $sql  = 'SELECT a.datep, a.label, a.fk_element, a.elementtype, a.fk_project, a.fk_soc, p.title as project_title, c.lastname, c.firstname, s.nom as soc_name';
     $sql .= ' FROM ' . $db->prefix() . 'actioncomm as a';
     $sql .= ' LEFT JOIN ' . $db->prefix() . 'projet as p ON p.rowid = a.fk_project';
     $sql .= ' LEFT JOIN ' . $db->prefix() . 'societe as s ON s.rowid = COALESCE(a.fk_soc, p.fk_soc)';
@@ -1525,7 +1553,7 @@ function reedcrm_call_list_get_last_call_details(DoliDB $db, string $lastCall): 
         return [];
     }
 
-    // Object called about: the one of the event, else its project
+    // Object called about: the one of the event, else its project, else its third party
     $sources     = reedcrm_call_list_get_line_sources();
     $elementType = (int) $event->fk_project > 0 && isset($sources['project']) ? 'project' : '';
     $elementId   = (int) $event->fk_project;
@@ -1534,6 +1562,10 @@ function reedcrm_call_list_get_last_call_details(DoliDB $db, string $lastCall): 
             $elementType = $sourceType;
             $elementId   = (int) $event->fk_element;
         }
+    }
+    if ($elementType === '' && (int) $event->fk_soc > 0 && isset($sources['societe'])) {
+        $elementType = 'societe';
+        $elementId   = (int) $event->fk_soc;
     }
 
     $name    = trim($event->lastname . ' ' . $event->firstname);
@@ -1584,6 +1616,7 @@ function reedcrm_call_list_get_last_calls(DoliDB $db, array $origins): array
 
 /**
  * Return, for each line, the first event met on its object or on its project, in the order of their start date.
+ * For the line of a third party, any event of that third party.
  *
  * Without the right on every action, only the events the user owns or is assigned to count, as on the todo.
  *
@@ -1605,12 +1638,16 @@ function reedcrm_call_list_get_closest_events(DoliDB $db, array $origins, string
 
     $objectIds  = [];
     $projectIds = [];
+    $socIds     = [];
     foreach ($origins as $origin) {
         if (!empty($origin['event_element'])) {
             $objectIds[$origin['event_element']][$origin['id']] = $origin['id'];
         }
         if (!empty($origin['project'])) {
             $projectIds[$origin['project']] = $origin['project'];
+        }
+        if (($origin['type'] ?? '') === 'societe') {
+            $socIds[$origin['id']] = $origin['id'];
         }
     }
 
@@ -1621,11 +1658,14 @@ function reedcrm_call_list_get_closest_events(DoliDB $db, array $origins, string
     if (!empty($projectIds)) {
         $linkConditions[] = 'a.fk_project IN (' . implode(',', $projectIds) . ')';
     }
+    if (!empty($socIds)) {
+        $linkConditions[] = 'a.fk_soc IN (' . implode(',', $socIds) . ')';
+    }
     if (empty($linkConditions)) {
         return [];
     }
 
-    $sql  = 'SELECT a.id, a.label, a.datep, a.elementtype, a.fk_element, a.fk_project';
+    $sql  = 'SELECT a.id, a.label, a.datep, a.elementtype, a.fk_element, a.fk_project, a.fk_soc';
     $sql .= ' FROM ' . $db->prefix() . 'actioncomm as a';
     $sql .= ' WHERE a.entity IN (' . getEntity('agenda') . ')';
     $sql .= ' AND ' . $condition;
@@ -1643,6 +1683,7 @@ function reedcrm_call_list_get_closest_events(DoliDB $db, array $origins, string
 
     $firstByObject  = [];
     $firstByProject = [];
+    $firstBySoc     = [];
     while ($obj = $db->fetch_object($resql)) {
         // Rows come ordered on the date: the first one met is the one wanted
         $event = ['datep' => (int) $db->jdate($obj->datep), 'label' => (string) $obj->label];
@@ -1652,6 +1693,9 @@ function reedcrm_call_list_get_closest_events(DoliDB $db, array $origins, string
         if (!empty($obj->fk_project) && !isset($firstByProject[(int) $obj->fk_project])) {
             $firstByProject[(int) $obj->fk_project] = $event;
         }
+        if (!empty($obj->fk_soc) && !isset($firstBySoc[(int) $obj->fk_soc])) {
+            $firstBySoc[(int) $obj->fk_soc] = $event;
+        }
     }
     $db->free($resql);
 
@@ -1660,6 +1704,7 @@ function reedcrm_call_list_get_closest_events(DoliDB $db, array $origins, string
         $candidates = array_filter([
             $firstByObject[$origin['event_element']][$origin['id']] ?? [],
             $firstByProject[$origin['project']] ?? [],
+            ($origin['type'] ?? '') === 'societe' ? ($firstBySoc[$origin['id']] ?? []) : [],
         ]);
         if (!empty($candidates)) {
             usort($candidates, function ($a, $b) use ($order) {
@@ -1831,6 +1876,9 @@ function reedcrm_call_list_get_lines_standard_context(DoliDB $db, array $lines, 
             $context['sources'][$lid] = $propalsById[$eid]->getNomUrl(1);
         } elseif ($line->element_type === 'facture' && isset($facturesById[$eid])) {
             $context['sources'][$lid] = $facturesById[$eid]->getNomUrl(1);
+        } elseif ($line->element_type === 'societe' && isset($context['thirdparties'][$eid])) {
+            // Its name is in the column of the third parties
+            $context['sources'][$lid] = '<a href="' . DOL_URL_ROOT . '/societe/card.php?socid=' . $eid . '">' . img_picto('', 'company', 'class="paddingright"') . $langs->trans('ThirdParty') . '</a>';
         } elseif ($line->element_type === 'phone_call' && isset($lineIndicators[$lid]['origin'])) {
             // The date under the picto, as the title of an opportunity is: on one line, they would run over the next column
             $origin = $lineIndicators[$lid]['origin'];
