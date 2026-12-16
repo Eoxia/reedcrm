@@ -795,7 +795,8 @@ class ReedcrmTelephonyDashboard extends ReedcrmSalesIndicators
 
         $counts      = $this->countByOutcome($this->getCalls($this->periodStart, $this->periodEnd, false));
         $comparison  = $this->countByOutcome($this->getCalls($this->comparisonStart, $this->comparisonEnd, false));
-        $workingDays = reedcrm_sales_count_working_days($this->periodStart, $this->periodEnd);
+        // The days before the first call recorded would dilute the average of the first period
+        $workingDays = reedcrm_sales_count_working_days((int) max($this->periodStart, $this->firstCallDate), $this->periodEnd);
 
         return ['telephonyOutgoing' => [
             'title'       => $langs->transnoentities('TelephonyOutgoing'),
