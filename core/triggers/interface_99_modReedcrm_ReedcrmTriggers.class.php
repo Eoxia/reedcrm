@@ -233,6 +233,42 @@ class InterfaceReedCRMTriggers extends DolibarrTriggers
                 }
                 break;
                 
+            // A number typed after the call: the calls already received from it follow
+            case 'COMPANY_CREATE':
+            case 'COMPANY_MODIFY':
+            case 'CONTACT_CREATE':
+            case 'CONTACT_MODIFY':
+                require_once __DIR__ . '/../../class/reedcrmphonecall.class.php';
+                $phoneCall = new ReedcrmPhoneCall($this->db);
+                $phoneCall->attachNumbers([
+                    (string) ($object->phone ?? ''),
+                    (string) ($object->phone_pro ?? ''),
+                    (string) ($object->phone_perso ?? ''),
+                    (string) ($object->phone_mobile ?? '')
+                ]);
+                break;
+
+            case 'COMPANY_DELETE':
+            case 'CONTACT_DELETE':
+                require_once __DIR__ . '/../../class/reedcrmphonecall.class.php';
+                $phoneCall = new ReedcrmPhoneCall($this->db);
+                $phoneCall->replaceCaller($action === 'COMPANY_DELETE' ? 'fk_soc' : 'fk_contact', (int) $object->id);
+                break;
+
+            // Event answering a missed call: closed, opened again, or its third party picked afterwards
+            case 'ACTION_MODIFY':
+                require_once __DIR__ . '/../../class/reedcrmphonecall.class.php';
+                $phoneCall = new ReedcrmPhoneCall($this->db);
+                $phoneCall->updateEventDone((int) $object->id, (int) $object->percentage >= 100);
+                $phoneCall->attachEventCaller((int) $object->id, (int) $object->socid, (int) $object->contact_id);
+                break;
+
+            case 'ACTION_DELETE':
+                require_once __DIR__ . '/../../class/reedcrmphonecall.class.php';
+                $phoneCall = new ReedcrmPhoneCall($this->db);
+                $phoneCall->unlinkEvent((int) $object->id);
+                break;
+
             // ReedCRM Object Status Extrafield Tracking
             case 'PROJECT_CREATE':   $this->tagStateEvent('project', $object->id, 'project_draft', $user, 'Projet créé (Brouillon)'); break;
             case 'PROJECT_VALIDATE': $this->tagStateEvent('project', $object->id, 'project_valid', $user, 'Projet validé (Ouvert)'); break;

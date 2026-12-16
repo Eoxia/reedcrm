@@ -21,7 +21,11 @@
  * \brief   Class file for manage ReedcrmTelephonyDashboard
  */
 
+// Load Dolibarr libraries
+require_once DOL_DOCUMENT_ROOT . '/contact/class/contact.class.php';
+
 // Load ReedCRM libraries
+require_once __DIR__ . '/../lib/reedcrm_relaunch.lib.php';
 require_once __DIR__ . '/reedcrmsalesindicators.class.php';
 require_once __DIR__ . '/reedcrmphonecall.class.php';
 
@@ -55,6 +59,11 @@ class ReedcrmTelephonyDashboard extends ReedcrmSalesIndicators
      * @var int Number of numbers to call back listed
      */
     public const CALL_BACK_LIMIT = 25;
+
+    /**
+     * @var int Number of days of missed calls the event form of a third party offers to answer
+     */
+    public const EVENT_FORM_DAYS = 30;
 
     /**
      * @var int Number of lines compared on the graph, the table below it lists them all
@@ -308,18 +317,24 @@ class ReedcrmTelephonyDashboard extends ReedcrmSalesIndicators
     /**
      * Load the calls, the rows of the same conversation put together
      *
-     * @param  int  $from Timestamp of the first call to load
+     * @param  int      $from    Timestamp of the first call to load
+     * @param  string[] $numbers Numbers of the correspondents to load, all of them when empty
      * @return void
      */
-    protected function loadPhoneCalls(int $from): void
+    protected function loadPhoneCalls(int $from, array $numbers = []): void
     {
         global $conf;
 
-        $sql  = 'SELECT c.group_ref, c.line_number, c.direction, c.other_number, c.fk_soc, s.nom AS soc_name, c.date_start, c.date_connect, c.date_end';
+        $sql  = 'SELECT c.rowid, c.group_ref, c.line_number, c.direction, c.other_number, c.fk_soc, s.nom AS soc_name, c.date_start, c.date_connect, c.date_end';
+        $sql .= ', sp.rowid AS fk_contact, sp.lastname AS contact_lastname, sp.firstname AS contact_firstname';
         $sql .= ' FROM ' . MAIN_DB_PREFIX . 'reedcrm_phone_call AS c';
         $sql .= ' LEFT JOIN ' . MAIN_DB_PREFIX . 'societe AS s ON s.rowid = c.fk_soc';
+        $sql .= ' LEFT JOIN ' . MAIN_DB_PREFIX . 'socpeople AS sp ON sp.rowid = c.fk_contact';
         $sql .= ' WHERE c.entity = ' . ((int) $conf->entity);
         $sql .= " AND c.date_start >= '" . $this->db->idate($from) . "'";
+        if (!empty($numbers)) {
+            $sql .= " AND c.other_number IN ('" . implode("', '", array_map([$this->db, 'escape'], $numbers)) . "')";
+        }
         $sql .= ' ORDER BY c.date_start, c.rowid';
 
         $resql = $this->db->query($sql);
@@ -341,16 +356,21 @@ class ReedcrmTelephonyDashboard extends ReedcrmSalesIndicators
 
             if (!isset($this->phoneCalls[$obj->group_ref])) {
                 $this->phoneCalls[$obj->group_ref] = (object) [
-                    'incoming' => $obj->direction == ReedcrmPhoneCall::DIRECTION_IN,
-                    'number'   => (string) $obj->other_number,
-                    'fk_soc'   => (int) $obj->fk_soc,
-                    'soc_name' => (string) $obj->soc_name,
-                    'start'    => $start,
-                    'connect'  => 0,
-                    'talk_end' => 0,
-                    'end'      => 0,
-                    'open'     => false,
-                    'lines'    => []
+                    'id'                => (int) $obj->rowid,
+                    'incoming'          => $obj->direction == ReedcrmPhoneCall::DIRECTION_IN,
+                    'number'            => (string) $obj->other_number,
+                    'fk_soc'            => (int) $obj->fk_soc,
+                    'soc_name'          => (string) $obj->soc_name,
+                    'fk_contact'        => (int) $obj->fk_contact,
+                    'contact_lastname'  => (string) $obj->contact_lastname,
+                    'contact_firstname' => (string) $obj->contact_firstname,
+                    'start'             => $start,
+                    'connect'           => 0,
+                    'talk_end'          => 0,
+                    'end'               => 0,
+                    'open'              => false,
+                    'lines'             => [],
+                    'events'            => []
                 ];
             }
             $call = $this->phoneCalls[$obj->group_ref];
@@ -376,6 +396,70 @@ class ReedcrmTelephonyDashboard extends ReedcrmSalesIndicators
             if ($call->number !== '' && (!$call->incoming || $call->answered)) {
                 $this->reachedAt[$call->number][] = $call->start;
             }
+        }
+
+        $this->loadCallEvents($from);
+    }
+
+    /**
+     * Load the agenda events answering the calls
+     *
+     * A done event tells the caller was dealt with, as a call made from a line does: by mobile phone, by e-mail, in
+     * person. An event still to do stays with the call, the list of the callers to call back shows it. The core closes some
+     * events without any trigger: their last change is then when they were closed.
+     *
+     * @param  int  $from Timestamp of the first call loaded
+     * @return void
+     */
+    protected function loadCallEvents(int $from): void
+    {
+        global $conf;
+
+        if (empty($this->phoneCalls) || !isModEnabled('agenda')) {
+            return;
+        }
+
+        $sql  = 'SELECT c.group_ref, a.id, a.label, a.code, a.percent, a.datep, a.fk_user_action, a.fk_user_author, COALESCE(pe.date_done, a.tms) AS date_done';
+        $sql .= ' FROM ' . MAIN_DB_PREFIX . 'reedcrm_phone_call_event AS pe';
+        $sql .= ' INNER JOIN ' . MAIN_DB_PREFIX . 'reedcrm_phone_call AS c ON c.rowid = pe.fk_phone_call';
+        $sql .= ' INNER JOIN ' . MAIN_DB_PREFIX . 'actioncomm AS a ON a.id = pe.fk_actioncomm';
+        $sql .= ' WHERE c.entity = ' . ((int) $conf->entity);
+        $sql .= " AND c.date_start >= '" . $this->db->idate($from) . "'";
+        $sql .= ' ORDER BY a.datep, a.id';
+
+        $resql = $this->db->query($sql);
+        if (!$resql) {
+            dol_syslog(__METHOD__ . ' ' . $this->db->lasterror(), LOG_ERR);
+            return;
+        }
+
+        while ($obj = $this->db->fetch_object($resql)) {
+            $call = $this->phoneCalls[$obj->group_ref] ?? null;
+            if (!$call) {
+                continue;
+            }
+
+            $event = (object) [
+                'id'        => (int) $obj->id,
+                'label'     => (string) $obj->label,
+                'type_code' => (string) $obj->code,
+                'percent'   => (int) $obj->percent,
+                'datep'     => (int) $this->db->jdate($obj->datep),
+                'owner_id'  => (int) $obj->fk_user_action,
+                'author_id' => (int) $obj->fk_user_author
+            ];
+            $call->events[$event->id] = $event;
+
+            if ($event->percent >= 100 && $call->number !== '') {
+                // An event dated before the call it answers was dated by hand: the call is dealt with anyway
+                $this->reachedAt[$call->number][] = max($call->start + 1, min($this->now, (int) $this->db->jdate($obj->date_done)));
+            }
+        }
+        $this->db->free($resql);
+
+        // getCallBackDelay() stops at the first date after the call
+        foreach (array_keys($this->reachedAt) as $number) {
+            sort($this->reachedAt[$number]);
         }
     }
 
@@ -422,7 +506,8 @@ class ReedcrmTelephonyDashboard extends ReedcrmSalesIndicators
     }
 
     /**
-     * Get the delay after which a missed caller was reached, called back or answered on a new attempt
+     * Get the delay after which a missed caller was reached, called back, answered on a new attempt or dealt with by a
+     * done event
      *
      * The call back counts whatever the line it came from, even out of the selected scope.
      *
@@ -1079,7 +1164,8 @@ class ReedcrmTelephonyDashboard extends ReedcrmSalesIndicators
     /**
      * Get the numbers not reached since their last missed call of the period
      *
-     * @return stdClass[] Numbers: number, fk_soc, soc_name, lines, nb, last, the latest first
+     * @return stdClass[] Numbers: id of the last call, number, fk_soc, soc_name, fk_contact, contact_lastname,
+     *                    contact_firstname, lines, nb, last, events, the latest first
      */
     protected function getNumbersToCallBack(): array
     {
@@ -1089,13 +1175,35 @@ class ReedcrmTelephonyDashboard extends ReedcrmSalesIndicators
                 continue;
             }
             if (!isset($numbers[$call->number])) {
-                $numbers[$call->number] = (object) ['number' => $call->number, 'fk_soc' => 0, 'soc_name' => '', 'lines' => [], 'nb' => 0, 'last' => 0];
+                $numbers[$call->number] = (object) [
+                    'id'                => 0,
+                    'number'            => $call->number,
+                    'fk_soc'            => 0,
+                    'soc_name'          => '',
+                    'fk_contact'        => 0,
+                    'contact_lastname'  => '',
+                    'contact_firstname' => '',
+                    'lines'             => [],
+                    'nb'                => 0,
+                    'last'              => 0,
+                    'events'            => []
+                ];
             }
-            $row           = $numbers[$call->number];
-            $row->fk_soc   = $call->fk_soc ?: $row->fk_soc;
-            $row->soc_name = $call->soc_name ?: $row->soc_name;
-            $row->lines   += $call->lines;
-            $row->last     = max($row->last, $call->start);
+            $row = $numbers[$call->number];
+            // The calls come oldest first: the third party and the contact are the ones the latest call was given to
+            if ($call->fk_soc > 0) {
+                $row->fk_soc   = $call->fk_soc;
+                $row->soc_name = $call->soc_name;
+            }
+            if ($call->fk_contact > 0) {
+                $row->fk_contact        = $call->fk_contact;
+                $row->contact_lastname  = $call->contact_lastname;
+                $row->contact_firstname = $call->contact_firstname;
+            }
+            $row->id      = $call->id;
+            $row->lines  += $call->lines;
+            $row->events += $call->events;
+            $row->last    = max($row->last, $call->start);
             $row->nb++;
         }
 
@@ -1107,27 +1215,234 @@ class ReedcrmTelephonyDashboard extends ReedcrmSalesIndicators
     }
 
     /**
+     * Get the callers an event of a third party may answer, for the event form
+     *
+     * @param  int        $socId  Third party the event belongs to, 0 for none
+     * @param  int        $callId Call the form was opened from, 0 for none
+     * @return stdClass[]         Callers: id of the last call, requested (the form was opened from one of its calls),
+     *                            number, contact, lines, nb, last, the latest first
+     */
+    public function getMissedCallersOf(int $socId, int $callId = 0): array
+    {
+        global $conf;
+
+        $this->periodStart = (int) dol_time_plus_duree($this->now, -self::EVENT_FORM_DAYS, 'd');
+        $this->periodEnd   = $this->now;
+
+        $scope = [];
+        if ($socId > 0) {
+            $scope[] = '(fk_soc = ' . $socId . " AND date_start >= '" . $this->db->idate($this->periodStart) . "')";
+        }
+        if ($callId > 0) {
+            $scope[] = 'rowid = ' . $callId;
+        }
+        if (empty($scope)) {
+            return [];
+        }
+
+        $sql  = 'SELECT other_number, MIN(date_start) AS first_call, MAX(rowid = ' . $callId . ') AS requested FROM ' . MAIN_DB_PREFIX . 'reedcrm_phone_call';
+        $sql .= ' WHERE entity = ' . ((int) $conf->entity) . " AND direction = '" . $this->db->escape(ReedcrmPhoneCall::DIRECTION_IN) . "'";
+        $sql .= " AND other_number <> '' AND (" . implode(' OR ', $scope) . ')';
+        $sql .= ' GROUP BY other_number';
+
+        $numbers = [];
+        $resql   = $this->db->query($sql);
+        while ($resql && ($obj = $this->db->fetch_object($resql))) {
+            $numbers[(string) $obj->other_number] = !empty($obj->requested);
+            // The list the form was opened from may go further back
+            $this->periodStart = min($this->periodStart, (int) $this->db->jdate($obj->first_call));
+        }
+        if (empty($numbers)) {
+            return [];
+        }
+
+        $phoneCall   = new ReedcrmPhoneCall($this->db);
+        $this->lines = $phoneCall->getLines();
+        // The numbers made of digits only became integers as keys
+        $this->loadPhoneCalls($this->periodStart, array_map('strval', array_keys($numbers)));
+
+        return array_values(array_map(function (stdClass $row) use ($numbers): stdClass {
+            return (object) [
+                'id'        => $row->id,
+                'requested' => $numbers[$row->number],
+                'number'    => $this->getReadableNumber($row->number),
+                'contact'   => trim($row->contact_firstname . ' ' . $row->contact_lastname),
+                'lines'     => $this->getLineLabels($row),
+                'nb'        => $row->nb,
+                'last'      => $row->last
+            ];
+        }, $this->getNumbersToCallBack()));
+    }
+
+    /**
+     * Get a number as it is read, its digits in pairs, for a plain text
+     *
+     * @param  string $number Number as recorded
+     * @return string         Number, without any markup
+     */
+    protected function getReadableNumber(string $number): string
+    {
+        return dol_string_nohtmltag(dol_print_phone($this->getDialedNumber($number), 'FR', 0, 0, '', ' '));
+    }
+
+    /**
+     * Get the labels of the lines a caller rang
+     *
+     * @param  stdClass $row Number of getNumbersToCallBack()
+     * @return string        Labels
+     */
+    protected function getLineLabels(stdClass $row): string
+    {
+        return implode(', ', array_map(function ($number): string {
+            return $this->getLineLabel((string) $number);
+        }, array_keys($row->lines)));
+    }
+
+    /**
+     * Get the event planned to call a missed caller back: the first one still to do
+     *
+     * @param  stdClass $row Number of getNumbersToCallBack()
+     * @return string        HTML, its badge closing the event, empty when nothing is planned
+     */
+    protected function getPlannedEvent(stdClass $row): string
+    {
+        global $langs, $user;
+
+        $planned = array_filter($row->events, function (stdClass $event): bool {
+            return $event->percent >= 0 && $event->percent < 100;
+        });
+        if (empty($planned)) {
+            return '';
+        }
+        uasort($planned, function (stdClass $first, stdClass $second): int {
+            return $first->datep <=> $second->datep;
+        });
+        $event = reset($planned);
+
+        $state = reedcrm_get_relaunch_row_state(['percent' => $event->percent, 'datep' => $event->datep], $this->now);
+        $badge = $langs->transnoentities($state['key']);
+        if (reedcrm_user_can_edit_relaunch($user, $event->author_id, $event->owner_id)) {
+            // Closed from here, the call leaves the list: the page is loaded again (event_quick_close.js)
+            $badge = '<span class="badge ' . $state['css'] . ' reedcrm-quick-close-trigger reedcrm-quick-close-trigger-reload" data-event-id="' . $event->id . '"'
+                . ' data-event-label="' . dol_escape_htmltag($event->label) . '" data-event-type="' . dol_escape_htmltag($event->type_code) . '"'
+                . ' title="' . dol_escape_htmltag($langs->transnoentities('QuickCloseEventTooltip')) . '">' . $badge . '<i class="fas fa-check-circle reedcrm-quick-close-icon"></i></span>';
+        } else {
+            $badge = '<span class="badge ' . $state['css'] . '">' . $badge . '</span>';
+        }
+
+        $date = dol_print_date($event->datep, 'dayhour', $this->getTimeZone());
+        // The subject of an event is for those who may read it, the others only see that somebody is on it
+        if ($user->hasRight('agenda', 'allactions', 'read') || in_array((int) $user->id, [$event->owner_id, $event->author_id], true)) {
+            $date = '<a href="' . DOL_URL_ROOT . '/comm/action/card.php?id=' . $event->id . '" title="' . dol_escape_htmltag($event->label) . '">' . $date . '</a>';
+        }
+
+        $html  = '<div class="reedcrm-callback-event">' . $badge . '<span>' . $date . '</span>';
+        $html .= $event->owner_id > 0 ? $this->getUser($event->owner_id)->getNomUrl(-2) : '';
+        $html .= count($planned) > 1 ? '<span class="opacitymedium">+' . (count($planned) - 1) . '</span>' : '';
+
+        return $html . '</div>';
+    }
+
+    /**
+     * Get the third party and the contact a number belongs to
+     *
+     * @param  stdClass $row Number of getNumbersToCallBack()
+     * @return string        HTML, '-' for an unknown number
+     */
+    protected function getCallerLinks(stdClass $row): string
+    {
+        global $user;
+
+        $links = [];
+        if ($row->fk_soc > 0 && $user->hasRight('societe', 'lire')) {
+            $links[] = $this->getSocietyLink($row->fk_soc, $row->soc_name);
+        }
+        if ($row->fk_contact > 0 && $user->hasRight('societe', 'contact', 'lire')) {
+            $contact            = new Contact($this->db);
+            $contact->id        = $row->fk_contact;
+            $contact->lastname  = $row->contact_lastname;
+            $contact->firstname = $row->contact_firstname;
+
+            $links[] = $contact->getNomUrl(1, '', 0, '', -1, 24);
+        }
+
+        return empty($links) ? '-' : implode('<br>', $links);
+    }
+
+    /**
+     * Get what was done and what is planned for a missed caller, with the buttons adding an event
+     *
+     * A known third party gets the relaunch widget of the lists and of the cards, an unknown number the button of the
+     * todo board: a task to do, tied to nothing yet. Both open the quick event form in the side modal of the page.
+     *
+     * @param  stdClass $row Number of getNumbersToCallBack()
+     * @return string        HTML, empty without the rights
+     */
+    protected function getCallerEvents(stdClass $row): string
+    {
+        global $langs, $user;
+
+        if (!isModEnabled('agenda')) {
+            return '';
+        }
+
+        $planned  = $this->getPlannedEvent($row);
+        $lastCall = dol_print_date($row->last, 'dayhour', $this->getTimeZone());
+        // The form links its event to the call: done, the event takes the caller out of the list
+        $query    = ['phone_call_id' => $row->id, 'actioncode' => 'AC_TEL'];
+        if ($row->fk_contact > 0 && $user->hasRight('societe', 'contact', 'lire')) {
+            $query['contactid'] = [$row->fk_contact];
+        }
+
+        if ($row->fk_soc > 0 && $user->hasRight('societe', 'lire')) {
+            $subject = $langs->transnoentities('TelephonyCallBackSubject', $lastCall);
+
+            return $planned . reedcrm_render_relaunch_widget([
+                'socid'      => $row->fk_soc,
+                'extraQuery' => '&' . http_build_query($query + ['title' => $subject, 'reminder_title' => $subject])
+            ]);
+        }
+
+        if (!$user->hasRight('agenda', 'myactions', 'create') || !$user->hasRight('reedcrm', 'eventpro', 'read') || !$user->hasRight('reedcrm', 'eventpro', 'write')) {
+            return $planned;
+        }
+
+        $url = dol_buildpath('/reedcrm/view/procard.php', 1) . '?' . http_build_query($query + [
+            'from_type'        => 'project',
+            'from_id'          => 0,
+            'task'             => 1,
+            'event_percentage' => 0,
+            'event_user_id'    => (int) $user->id,
+            'title'            => $langs->transnoentities('TelephonyCallBackNumberSubject', $this->getReadableNumber($row->number), $lastCall)
+        ]);
+        $label = dol_escape_htmltag($langs->transnoentities('NewTask'));
+
+        return $planned . '<button type="button" class="reedcrm-callback-add reedcrm-card-modal-open" data-modal-url="' . dol_escape_htmltag($url) . '" title="' . $label . '" aria-label="' . $label . '"><i class="fas fa-plus"></i></button>';
+    }
+
+    /**
      * Get the missed callers not reached since
      *
      * @return array List
      */
     protected function getToCallBackList(): array
     {
-        global $user;
-
         $data = [];
         foreach (array_slice($this->getNumbersToCallBack(), 0, self::CALL_BACK_LIMIT, true) as $row) {
-            $lines = dol_escape_htmltag(implode(', ', array_map(function ($number): string {
-                return $this->getLineLabel((string) $number);
-            }, array_keys($row->lines))));
+            $lines = dol_escape_htmltag($this->getLineLabels($row));
+            // AC_TEL dials the number. The shortcut the core may add beside it creates an event the call knows nothing of:
+            // the last column has the buttons for that
+            $number = dol_print_phone($this->getDialedNumber($row->number), 'FR', 0, $row->fk_soc, 'AC_TEL');
+            $number = preg_replace('#\s*<a href="[^"]*/comm/action/card\.php\?action=create[^"]*">.*?</a>#s', '', $number);
 
             $data[] = [
-                'Ref'        => ['value' => dol_print_phone($this->getDialedNumber($row->number), 'FR', 0, $row->fk_soc, 'AC_TEL')],
-                'ThirdParty' => ['value' => $user->hasRight('societe', 'lire') ? $this->getSocietyLink($row->fk_soc, $row->soc_name) : '-', 'morecss' => 'left'],
+                'Ref'        => ['value' => $number],
+                'ThirdParty' => ['value' => $this->getCallerLinks($row), 'morecss' => 'left'],
                 'Lines'      => ['value' => $lines, 'morecss' => 'left', 'moreAttr' => ' title="' . $lines . '"'],
                 'Attempts'   => ['value' => $row->nb],
                 'LastCall'   => ['value' => dol_print_date($row->last, 'dayhour', $this->getTimeZone())],
-                'Waiting'    => ['value' => $this->formatWaiting($this->now - $row->last)]
+                'Waiting'    => ['value' => $this->formatWaiting($this->now - $row->last)],
+                'Events'     => ['value' => $this->getCallerEvents($row), 'morecss' => 'reedcrm-callback-events']
             ];
         }
 
@@ -1137,7 +1452,8 @@ class ReedcrmTelephonyDashboard extends ReedcrmSalesIndicators
             'Lines'      => 'TelephonyLineCalled',
             'Attempts'   => 'TelephonyAttempts',
             'LastCall'   => 'TelephonyLastCall',
-            'Waiting'    => 'SalesWaitingFor'
+            'Waiting'    => 'SalesWaitingFor',
+            'Events'     => 'Events'
         ], $data);
     }
 
