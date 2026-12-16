@@ -204,7 +204,9 @@ class ReedcrmTelephonyDashboard extends ReedcrmSalesIndicators
 
         // Every title names the line or the service, a screenshot of a single card stays unambiguous
         if ($this->scope !== '0') {
-            $suffix = ' - ' . dol_escape_htmltag($this->getScopeValues()[$this->scope]);
+            // The canvas of a graph is named after its title: the accents and the quotes coded as entities, its script does not
+            // find it and the graph stays empty. Nothing but the tags needs to be escaped in a text
+            $suffix = ' - ' . htmlspecialchars($this->getScopeValues()[$this->scope], ENT_NOQUOTES, 'UTF-8');
             foreach (['widgets', 'graphs', 'lists'] as $type) {
                 foreach (array_keys($array[$type]) as $key) {
                     $array[$type][$key]['title'] .= $suffix;
