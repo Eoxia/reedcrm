@@ -34,29 +34,29 @@ PwaQuickCreationSalesRepHelp = Left empty, the opportunity takes the sales repre
 
 # Keyyo Calls
 IncomingCall = Incoming Call
-ViewContact = View Contact
+ViewContact = Open the card
 CallNotifications = Call Notifications
-CallHistory = Call History
-NewCall = New Call
-ProcessedCall = Processed Call
-CallEvent = Call Event
 Caller = Caller
 Callee = Callee
 CallDate = Call Date
-CallStatus = Call Status
-AutoOpenContact = Auto-open Contact
-CallNotificationsDisabled = Call Notifications Disabled
-CallNotificationsDisabledDesc = Disable call notifications globally for all users
-CallCheckFrequency = Call Check Frequency (in seconds)
-CallCheckFrequencyDesc = How often to check for new calls (in seconds, min: 2, max: 60)
-OpenInNewTab = Open in New Tab
-OpenInNewTabDesc = Open contact card in a new tab instead of current window
-AutoOpenContactDesc = Automatically open contact card when receiving a call notification
-KeyyoWebhookToken = Keyyo Webhook Token
-WebhookConfiguration = Webhook Configuration
+CallerHidden = Hidden number
+CallCreateThirdParty = Create the third party
+CallWindow = Call window
+CallWindowHelp = On each incoming call, a window shows up in Dolibarr for the user whose card has the number called (office phone or mobile). A call to a switchboard or support number, which belongs to nobody, does not show it.
+CallWindowShown = Show the call window
+CallWindowShownDescription = For all the internal users. Unchecked, the calls still count in the statistics, but no longer create an event in the agenda.
+CallWindowAutoOpen = Open the card automatically
+CallWindowAutoOpenDescription = As soon as the call shows up, opens the card of the caller, or the creation of a third party when it is unknown. In a new tab, the browser must allow the pop-ups of Dolibarr.
+CallWindowNewTab = Open the card in a new tab
+CallWindowNewTabDescription = Unchecked, the card replaces the current page: an unsaved input is lost.
+KeyyoWebhook = Reception of the Keyyo calls
+KeyyoWebhookTokenHelp = Password Keyyo attaches to each call, already part of the URL below. A call without it is refused. When it changes, paste the URL again in the Keyyo Manager, for each line.
+KeyyoWebhookNoToken = Without a security token, anyone who knows the URL of the webhook can declare fake calls. Generate one, save, then paste the new URL in the Keyyo Manager, for each line.
+KeyyoWebhookNoCall = No call received yet
+CallCheckFrequency = Delay between two checks
+CallCheckFrequencyDescription = In seconds, from %s to %s. The shorter it is, the faster the window shows up, and the busier the server.
+KeyyoWebhookToken = Security token
 WebhookURL = Webhook URL
-Method = Method
-ReedCRMKeyyoSecurityToken = Security token for Keyyo webhook (leave empty to disable token check)
 
 # Projects import
 ImportProjectsFromCSV = Import projects from CSV

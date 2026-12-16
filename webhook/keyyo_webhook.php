@@ -1,6 +1,35 @@
 <?php
-if (!defined('NOCSRFCHECK')) define('NOCSRFCHECK', '1');
-if (!defined('NOLOGIN')) define('NOLOGIN', 1);
+/* Copyright (C) 2025-2026 EVARISK <technique@evarisk.com>
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with this program.  If not, see <https://www.gnu.org/licenses/>.
+ */
+
+/**
+ * \file    webhook/keyyo_webhook.php
+ * \ingroup reedcrm
+ * \brief   Receives the calls Keyyo notifies, each time their state changes: they feed the statistics, and the call window
+ *          of the called user
+ */
+
+if (!defined('NOCSRFCHECK')) {
+    define('NOCSRFCHECK', '1');
+}
+if (!defined('NOLOGIN')) {
+    define('NOLOGIN', '1');
+}
+
+// Load Dolibarr environment
 if (file_exists(__DIR__ . '/../saturne/saturne.main.inc.php')) {
     require_once __DIR__ . '/../saturne/saturne.main.inc.php';
 } elseif (file_exists(__DIR__ . '/../../saturne/saturne.main.inc.php')) {
@@ -8,115 +37,50 @@ if (file_exists(__DIR__ . '/../saturne/saturne.main.inc.php')) {
 } else {
     die('Include of saturne main fails: install Saturne next to this module (same parent folder, usually custom/; if this module is a symbolic link, next to its target)');
 }
-global $conf, $db;
 
-require_once __DIR__ . '/../lib/reedcrm_function.lib.php';
+// Load ReedCRM libraries
+require_once __DIR__ . '/../class/reedcrmcallnotification.class.php';
 require_once __DIR__ . '/../class/reedcrmphonecall.class.php';
 
-function log_to_file($msg) {
-    global $conf;
+// Global variables definitions
+global $db;
 
-    if (!empty($conf->reedcrm->multidir_output[$conf->entity])) {
-        $reedcrmEntityDir = $conf->reedcrm->multidir_output[$conf->entity];
-    } else {
-        $reedcrmEntityDir = DOL_DATA_ROOT . '/reedcrm/' . $conf->entity;
-    }
-    // Only the log is in Paris time: the dates stored in database follow the time zone of the server, as everywhere else
-    $date = new DateTime('now', new DateTimeZone('Europe/Paris'));
-    $line = '['.$date->format('Y-m-d H:i:s').'] '.$msg.PHP_EOL;
-    file_put_contents($reedcrmEntityDir .'/keyyo_webhook.log', $line, FILE_APPEND);
-}
+// Initialize technical objects
+$callNotification = new ReedcrmCallNotification($db);
+$phoneCall        = new ReedcrmPhoneCall($db);
 
-$expected = $conf->global->REEDCRM_KEYYO_EXPECTED_TOKEN ?? '';
-$got = $_GET['token'] ?? '';
-if ($expected && $got !== $expected) {
-    log_to_file('Forbidden: bad token: '.$got);
+/*
+ * Actions
+ */
+
+header('Content-Type: text/plain; charset=utf-8');
+
+// The token is only read in the address, where it was pasted with it. It is never written in the log
+if (!ReedcrmCallNotification::isTokenValid(is_string($_GET['token'] ?? null) ? $_GET['token'] : '')) {
+    $callNotification->log('Refused, wrong token, from ' . getUserRemoteIP());
     http_response_code(403);
     exit;
 }
 
-$headers = [];
-foreach ($_SERVER as $k => $v) {
-    if (strpos($k, 'HTTP_') === 0) {
-        $h = str_replace('_', '-', substr($k, 5));
-        $headers[$h] = $v;
-    }
-}
+$notification = ReedcrmCallNotification::readNotification((string) file_get_contents('php://input', false, null, 0, 65536), $_POST, $_GET);
+$outcome      = [];
 
-$raw = file_get_contents('php://input');
-$ctype = $_SERVER['CONTENT_TYPE'] ?? '';
-
-$payload = [
-    'when'      => date('c'),
-    'remote_ip' => $_SERVER['REMOTE_ADDR'] ?? '',
-    'method'    => $_SERVER['REQUEST_METHOD'] ?? '',
-    'query'     => $_GET,
-    'ctype'     => $ctype,
-    'headers'   => $headers,
-    'raw'       => $raw,
-    'post'      => $_POST,
-];
-
-log_to_file('REQUEST: '.json_encode($payload, JSON_UNESCAPED_UNICODE));
-
-// Récupération des numéros d'appel
-$caller = $_GET['caller'] ?? '';
-$callee = $_GET['callee'] ?? '';
-$type   = $_GET['type'] ?? '';
-
-// Traitement JSON si présent
-$data = json_decode($raw, true);
-if (json_last_error() === JSON_ERROR_NONE) {
-    $caller = $data['caller'] ?? $caller;
-    $callee = $data['callee'] ?? $callee;
-    $type   = $data['type'] ?? $type;
-    log_to_file('JSON OK: caller='.$caller.' callee='.$callee);
-} else {
-    if (!empty($_POST)) {
-        $caller = $_POST['caller'] ?? $caller;
-        $callee = $_POST['callee'] ?? $callee;
-        $type   = $_POST['type'] ?? $type;
-        log_to_file('FORM DATA: '.json_encode($_POST, JSON_UNESCAPED_UNICODE));
-    } else {
-        log_to_file('No JSON / No POST fields');
-    }
-}
-
-// Statistiques de téléphonie : chaque état de l'appel est enregistré, sur la ligne qui le notifie
-$notification = [];
-foreach (ReedcrmPhoneCall::NOTIFICATION_FIELDS as $field) {
-    $value = $data[$field] ?? $_POST[$field] ?? $_GET[$field] ?? '';
-    $notification[$field] = is_scalar($value) ? (string) $value : '';
-}
-$phoneCall   = new ReedcrmPhoneCall($db);
+// Statistics: every state of the call is recorded, on the line that notifies it
 $phoneCallId = $phoneCall->recordNotification($notification, dol_now());
-if ($phoneCallId < 0) {
-    log_to_file('Error recording the call: ' . $phoneCall->error);
-}
-
-// Keyyo notifie chaque appel à chaque changement d'état (SETUP, CONNECT puis RELEASE) :
-// seul le début de l'appel est un appel entrant
-$type = strtoupper(trim((string) $type));
-if ($type !== '' && $type !== 'SETUP') {
-    log_to_file('Ignored ' . $type . ' notification');
-    http_response_code(200);
-    header('Content-Type: text/plain; charset=utf-8');
-    echo 'OK';
-    exit;
-}
-
-// Seule la fenêtre d'appel ferme l'événement de l'appel, en l'affichant : désactivée, il resterait « à faire » dans
-// l'agenda de l'utilisateur appelé
-if (getDolGlobalInt('REEDCRM_CALL_NOTIFICATIONS_DISABLED')) {
-    log_to_file('Call notifications disabled, no call event stored');
+if ($phoneCallId > 0) {
+    $outcome[] = 'call ' . $phoneCallId;
 } else {
-    // Identifier l'utilisateur et le contact
-    get_and_show_contact($caller, $callee);
+    $outcome[] = $phoneCallId < 0 ? 'call not recorded: ' . $phoneCall->error : 'no line or no reference, call not recorded';
 }
 
-http_response_code(200);
-header('Content-Type: text/plain; charset=utf-8');
-echo 'OK';
+// Only the call window closes the event of a call, when showing it: disabled, the event would stay to do in the agenda
+if (ReedcrmCallNotification::isEnabled() && ReedcrmCallNotification::isCallStart($notification)) {
+    $eventId   = $callNotification->create($notification['caller'], $notification['callee']);
+    $outcome[] = $eventId > 0 ? 'event ' . $eventId : ($eventId < 0 ? 'event not created: ' . $callNotification->error : 'no user has the called number');
+}
 
-require_once __DIR__ . '/../lib/reedcrm_function.lib.php';
+$callNotification->log(json_encode(array_filter($notification), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) . ' -> ' . implode(', ', $outcome));
 
+print 'OK';
+
+$db->close();
