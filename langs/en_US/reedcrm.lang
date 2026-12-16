@@ -1166,6 +1166,13 @@ TodoPropalRelaunchCronResult = %s proposal relaunch(es) created, %s closed as th
 TodoInvoiceRelaunchCronLabel = ReedCRM - Relaunches of unpaid invoices
 TodoInvoiceRelaunchCronComment = Creates an event to do for every validated invoice still unpaid more than 30 days after its due date (constant REEDCRM_TODO_INVOICE_RELAUNCH_DAYS). The event feeds the "Invoices to relaunch" column of the Todo board, it turns Done as soon as the invoice is paid, abandoned or set back to draft.
 TodoInvoiceRelaunchCronResult = %s invoice relaunch(es) created, %s closed as the invoice is no longer unpaid
+TodoRelaunchCronScheduled = %s relaunch(es) put into the calendar
+TodoRelaunchCronWithoutHours = %s relaunch(es) left on a whole day, working hours to fill in DoliSIRH for: %s
+TodoRelaunches = Todo relaunches
+TodoRelaunchPerDay = Relaunches a day at most
+TodoRelaunchPerDayDescription = When many relaunches are put at once (the old ones, on the first run), each user gets this number a day at most, for the proposals and for the invoices; the others go to the next days. The new relaunches take the next free time. 0: no limit.
+TodoRelaunchDuration = Length of a relaunch in the calendar (minutes)
+TodoRelaunchDurationDescription = Every night, the relaunches of proposals and invoices are put into the DoliCal calendar of their owner, at the next free time of their working hours, out of the hours opened to the online booking. The hours are the ones of the "Working hours" tab of the user (DoliSIRH): without any, their relaunches keep their whole day. 0: every relaunch keeps its whole day.
 
 # Signed quotes never invoiced
 SignedUnbilledMenu = Signed quotes not invoiced
