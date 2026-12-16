@@ -34,7 +34,9 @@ if (file_exists('../reedcrm.main.inc.php')) {
 dol_include_once('/saturne/class/saturnedashboard.class.php');
 
 // Load ReedCRM libraries
+require_once __DIR__ . '/../class/reedcrmmissedcalllist.class.php';
 require_once __DIR__ . '/../class/reedcrmphonecall.class.php';
+require_once __DIR__ . '/../lib/reedcrm_call_list.lib.php';
 
 // Global variables definitions
 global $conf, $db, $hookmanager, $langs, $moduleName, $moduleNameLowerCase, $user;
@@ -85,6 +87,15 @@ $helpUrl = 'FR:Module_' . $moduleName;
 saturne_header(0, '', $title, $helpUrl, '', 0, 0, [], [], '', 'reedcrm-steering-dashboard reedcrm-telephony-dashboard');
 
 $morehtmlright = '';
+
+// The callers to call back below are the lines of the call list: both tell the same
+$missedCallList = new ReedcrmMissedCallList($db);
+$missedCallList->sync();
+$callList       = new CallList($db);
+$callListId     = $missedCallList->getListId();
+if ($callListId > 0 && $callList->fetch($callListId) > 0 && reedcrm_call_list_user_can_read($user, $callList)) {
+    $morehtmlright .= '<a class="butAction" href="' . dol_buildpath('/reedcrm/view/call_list_card.php', 1) . '?id=' . $callListId . '">' . $langs->transnoentities('CallList') . '</a>';
+}
 if ($user->admin) {
     $morehtmlright .= '<a class="butAction" href="' . dol_buildpath('/reedcrm/admin/call_notifications.php', 1) . '">' . $langs->transnoentities('TelephonyLines') . '</a>';
 }

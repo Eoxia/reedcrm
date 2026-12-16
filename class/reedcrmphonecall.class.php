@@ -104,6 +104,21 @@ class ReedcrmPhoneCall
     }
 
     /**
+     * Get a number as it is dialed in the country, or in international format
+     *
+     * @param  string $number Number in international format, digits only
+     * @return string         National number for a French one, +32... for a foreign one, a short number as is
+     */
+    public static function getDialedNumber(string $number): string
+    {
+        if (strlen($number) == 11 && strpos($number, '33') === 0) {
+            return '0' . substr($number, 2);
+        }
+
+        return (strlen($number) >= self::MATCH_DIGITS ? '+' : '') . $number;
+    }
+
+    /**
      * Record a notification of Keyyo
      *
      * @param  array<string,string> $notification Values of NOTIFICATION_FIELDS, missing ones allowed
@@ -206,6 +221,20 @@ class ReedcrmPhoneCall
         $sql .= " AND call_ref = '" . $this->db->escape($callRef) . "'";
 
         return $this->fetchInt($sql);
+    }
+
+    /**
+     * Get the number of the correspondent of a call
+     *
+     * @param  int    $callId Row id of the call
+     * @return string         Number in international format, empty when it is hidden
+     */
+    public function getOtherNumber(int $callId): string
+    {
+        $resql = $this->db->query('SELECT other_number FROM ' . MAIN_DB_PREFIX . 'reedcrm_phone_call WHERE rowid = ' . $callId);
+        $obj   = $resql ? $this->db->fetch_object($resql) : null;
+
+        return $obj ? (string) $obj->other_number : '';
     }
 
     /**
@@ -641,6 +670,20 @@ class ReedcrmPhoneCall
     public function unlinkEvent(int $eventId): int
     {
         return $this->execute('DELETE FROM ' . MAIN_DB_PREFIX . 'reedcrm_phone_call_event WHERE fk_actioncomm = ' . $eventId);
+    }
+
+    /**
+     * Forget the events a call list recorded for a call, its line being to call again: the events stay in the agenda
+     *
+     * @param  int $callId Row id of the call
+     * @return int         Number of links removed, < 0 on error
+     */
+    public function unlinkCallListEvents(int $callId): int
+    {
+        $sql  = 'DELETE FROM ' . MAIN_DB_PREFIX . 'reedcrm_phone_call_event WHERE fk_phone_call = ' . $callId;
+        $sql .= ' AND fk_actioncomm IN (SELECT a.id FROM ' . MAIN_DB_PREFIX . "actioncomm AS a WHERE a.elementtype = 'call_list@reedcrm')";
+
+        return $this->execute($sql);
     }
 
     /**

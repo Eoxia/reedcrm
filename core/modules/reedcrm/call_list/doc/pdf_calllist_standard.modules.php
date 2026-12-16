@@ -125,7 +125,7 @@ class pdf_calllist_standard extends ModelePDFCallList
             $lastname    = $displayInfo['lastname'];
             $firstname   = $displayInfo['firstname'];
             $phone       = $displayInfo['phone'];
-            $sourceRef   = '';
+            $sourceRef   = $line->element_type === 'phone_call' ? $outputlangs->transnoentities('MissedCall') : '';
             $amount      = '';
 
             $sourceElement = reedcrm_call_list_fetch_element($this->db, (string) $line->element_type, (int) $line->element_id);

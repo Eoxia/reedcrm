@@ -35,6 +35,7 @@ require_once DOL_DOCUMENT_ROOT . '/contact/class/contact.class.php';
 
 require_once __DIR__ . '/../class/calllist.class.php';
 require_once __DIR__ . '/../class/calllistline.class.php';
+require_once __DIR__ . '/../class/reedcrmmissedcalllist.class.php';
 require_once __DIR__ . '/../lib/reedcrm_call_list.lib.php';
 require_once __DIR__ . '/../lib/reedcrm_fields.lib.php';
 require_once __DIR__ . '/../lib/reedcrm_function.lib.php';
@@ -517,6 +518,9 @@ if ($object->id > 0) {
     // =====================================================================
     // Call list lines
     // =====================================================================
+    $missedCallList = new ReedcrmMissedCallList($db);
+    $missedCallList->syncList((int) $object->id);
+
     $lines   = $lineObject->fetchAllByCallList($object->id);
     // Batch-load line indicators and standard ReedCRM list context (projects, thirdparties, lifecycle, source links)
     $lineIndicators  = reedcrm_call_list_get_line_indicators($db, $lines);
