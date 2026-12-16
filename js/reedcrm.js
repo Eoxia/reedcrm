@@ -1488,9 +1488,10 @@ window.reedcrm.call_list_widget.alignDropdown = function(select) {
 };
 
 /**
- * Group the options of the select: the lists the element is on first, under their title, then the lists to add it
- * to; each group in the order of the call lists. The first option, shown while nothing is chosen, says how many
- * lists the element is on, their names in its tooltip. Without any, the select stays as it was: one plain list.
+ * Group the options of the select: the lists the element is on first, under their title, then, for a third party,
+ * the ones one of its documents is on, then the lists to add it to; each group in the order of the call lists. The
+ * first option, shown while nothing is chosen, says how many lists the element or its documents are on, their names
+ * in its tooltip. Without any, the select stays as it was: one plain list.
  *
  * @param  {jQuery} select Select of the widget, without its select2.
  * @return {void}
@@ -1503,21 +1504,25 @@ window.reedcrm.call_list_widget.groupOptions = function(select) {
         return this.value !== '';
     }).detach();
     var inList  = options.filter('[data-in-list="1"]').sort(byRank);
+    var others  = options.filter('[data-in-list="0"]');
+    var viaDocs = others.filter(window.reedcrm.call_list_widget.hasDocuments).sort(byRank);
     // An archived list taken out of the element is no list to add to any more
-    var toAdd   = options.filter('[data-in-list="0"][data-addable="1"]').sort(byRank);
+    var toAdd   = others.not(viaDocs).filter('[data-addable="1"]').sort(byRank);
+    var shown   = inList.add(viaDocs);
 
     select.find('optgroup').remove();
-    if (inList.length) {
-        select.append($('<optgroup></optgroup>').attr('label', select.attr('data-group-in-label')).append(inList));
-        if (toAdd.length) {
-            select.append($('<optgroup></optgroup>').attr('label', select.attr('data-group-add-label')).append(toAdd));
-        }
+    if (shown.length) {
+        [['data-group-in-label', inList], ['data-group-documents-label', viaDocs], ['data-group-add-label', toAdd]].forEach(function(group) {
+            if (group[1].length) {
+                select.append($('<optgroup></optgroup>').attr('label', select.attr(group[0])).append(group[1]));
+            }
+        });
     } else {
         select.append(toAdd);
     }
 
-    var label = inList.length === 0 ? select.attr('data-select-label') : select.attr(inList.length === 1 ? 'data-in-one-label' : 'data-in-many-label').replace('%s', inList.length);
-    var names = inList.map(function() {
+    var label = shown.length === 0 ? select.attr('data-select-label') : select.attr(shown.length === 1 ? 'data-in-one-label' : 'data-in-many-label').replace('%s', shown.length);
+    var names = shown.map(function() {
         return $(this).attr('title');
     }).get().join(', ');
 
@@ -1525,8 +1530,18 @@ window.reedcrm.call_list_widget.groupOptions = function(select) {
 };
 
 /**
+ * Tell whether an option is a list where a project, a proposal or an invoice of the third party already is.
+ *
+ * @this   {HTMLElement} Option of the select.
+ * @return {boolean}
+ */
+window.reedcrm.call_list_widget.hasDocuments = function() {
+    return !!this.getAttribute('data-documents');
+};
+
+/**
  * Line of the dropdown: a list of the element is ticked and opens, the first option only says how many lists the
- * element is on and is left out.
+ * element is on and is left out. A list reached by a document of the third party gives its refs and opens too.
  *
  * @param  {Object}             data Option of select2.
  * @return {jQuery|string|null}      Content of the line, null to hide it.
@@ -1546,6 +1561,11 @@ window.reedcrm.call_list_widget.formatOption = function(data) {
 
     line.append(inList ? '<i class="fas fa-check reedcrm-call-list-option-mark"></i>' : '<span class="reedcrm-call-list-option-mark"></span>');
     line.append($('<span class="reedcrm-call-list-option-label"></span>').text(data.text));
+    if (!inList && window.reedcrm.call_list_widget.hasDocuments.call(option[0])) {
+        var refs = option.attr('data-documents').split(', ');
+        line.append($('<span class="reedcrm-call-list-option-documents"></span>').attr('title', refs.join(', ')).text(refs[0] + (refs.length > 1 ? ' +' + (refs.length - 1) : '')));
+        line.append($('<i class="fas fa-external-link-alt reedcrm-call-list-option-open"></i>').attr('title', select.attr('data-open-label')));
+    }
     if (inList) {
         line.append($('<i class="fas fa-external-link-alt reedcrm-call-list-option-open"></i>').attr('title', select.attr('data-open-label')));
         if (select.attr('data-can-unlink') === '1' && parseInt(option.attr('data-line-id'), 10) > 0) {
@@ -1626,8 +1646,8 @@ window.reedcrm.call_list_widget.formatSelection = function(data) {
 };
 
 /**
- * A list chosen in the dropdown, in one click: one of the element opens in a new tab, any other takes the element at
- * once. The select goes back to its count.
+ * A list chosen in the dropdown, in one click: one of the element or of its documents opens in a new tab, any other
+ * takes the element at once. The select goes back to its count.
  */
 window.reedcrm.call_list_widget.onSelectOption = function(e) {
     var select     = $(this);
@@ -1643,7 +1663,7 @@ window.reedcrm.call_list_widget.onSelectOption = function(e) {
         return;
     }
 
-    if (option.attr('data-in-list') === '1') {
+    if (option.attr('data-in-list') === '1' || window.reedcrm.call_list_widget.hasDocuments.call(option[0])) {
         window.open(select.attr('data-card-url') + '?id=' + encodeURIComponent(callListId), '_blank');
         return;
     }

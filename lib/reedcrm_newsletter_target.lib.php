@@ -959,7 +959,7 @@ function reedcrm_newsletter_target_call_lists(DoliDB $db): array
 
 /**
  * People of a call list: the contact of each line, else the email of the opportunity (ReedCRM fields of the project),
- * else the email of the third party of the line (project, proposal or invoice). Lines out of the perimeter of the
+ * else the email of the third party of the line (its own, or the one of its project, proposal or invoice). Lines out of the perimeter of the
  * user are left out
  *
  * @param  DoliDB $db         Database handler
@@ -1002,6 +1002,9 @@ function reedcrm_newsletter_target_fetch_call_list(DoliDB $db, User $user, int $
     $projectIds = [];
     foreach ($lines as $line) {
         $line->socId     = (int) ($line->contact_soc ?: ($line->project_soc ?: ($line->propal_soc ?: $line->invoice_soc)));
+        if ($line->element_type === 'societe') {
+            $line->socId = (int) $line->element_id;
+        }
         $line->projectId = (int) ($line->project_id ?: ($line->propal_project ?: $line->invoice_project));
         if ($line->socId > 0) {
             $socIds[$line->socId] = $line->socId;

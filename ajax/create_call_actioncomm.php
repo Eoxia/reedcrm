@@ -102,6 +102,8 @@ if ($line->element_type === 'propal' && !empty($line->element_id)) {
 } elseif ($line->element_type === 'facture' && !empty($line->element_id)) {
     $actioncomm->fk_element  = $line->element_id;
     $actioncomm->elementtype = 'invoice';
+} elseif ($line->element_type === 'societe' && !empty($line->element_id)) {
+    $actioncomm->socid = (int) $line->element_id;
 } elseif ($line->element_type === 'phone_call' && !empty($line->element_id)) {
     $missedCaller = reedcrm_call_list_get_missed_callers($db, [(int) $line->element_id])[(int) $line->element_id] ?? null;
     if ($missedCaller !== null) {

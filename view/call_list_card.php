@@ -613,7 +613,8 @@ if ($object->id > 0) {
         $socId        = (int) ($origin['soc_id'] ?? ($oppProject !== null ? $oppProject->socid : 0));
         $thirdparty   = $socId > 0 ? ($standardContext['thirdparties'][$socId] ?? null) : null;
         $sourceLink   = $standardContext['sources'][$lid] ?? '';
-        $originRef    = (string) ($origin['ref'] ?? '');
+        // Filtered and sorted on what the column shows: the line of a third party has no ref of its own
+        $originRef    = $line->element_type === 'societe' ? $langs->transnoentities('ThirdParty') : (string) ($origin['ref'] ?? '');
         $originTitle  = $oppProject !== null ? (string) $oppProject->title : '';
         $socName      = $thirdparty !== null ? (string) $thirdparty->name : '';
         $lastCallDate = (int) ($lineIndicators[$lid]['last_call_date'] ?? 0);

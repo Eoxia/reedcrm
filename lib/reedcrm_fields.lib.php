@@ -857,7 +857,7 @@ function reedcrm_load_list_call_lists(): array
  *
  * Only the lists the user may see are kept (all of them, their subordinates' ones or their own, by right).
  *
- * @param  string $elementType Type of the elements on the call list lines (project, propal, facture)
+ * @param  string $elementType Type of the elements on the call list lines (project, propal, facture, societe)
  * @param  int[]  $elementIds  IDs of the elements
  * @return array               Call lists by element id: [elementId => [['id', 'line_id', 'label', 'title', 'status'], ...]]
  */
@@ -901,6 +901,68 @@ function reedcrm_fetch_element_call_lists(string $elementType, array $elementIds
     $db->free($resql);
 
     return array_map('array_values', $callLists);
+}
+
+/**
+ * Call lists where a third party still is to be called about one of its projects, proposals or invoices.
+ *
+ * The lines already called and the archived lists are left out: nobody is about to call it through them. Only the
+ * lists the user may see are kept, as in reedcrm_fetch_element_call_lists().
+ *
+ * @param  int   $socId ID of the third party
+ * @return array        Call lists by id, in their order: [callListId => ['label', 'title', 'refs' => string[]]]
+ */
+function reedcrm_fetch_thirdparty_document_call_lists(int $socId): array
+{
+    global $db, $user;
+
+    dol_include_once('/reedcrm/class/calllist.class.php');
+    dol_include_once('/reedcrm/class/calllistline.class.php');
+    dol_include_once('/reedcrm/lib/reedcrm_call_list.lib.php');
+
+    if ($socId <= 0) {
+        return [];
+    }
+
+    $queries = [];
+    foreach (reedcrm_call_list_get_line_sources() as $elementType => $source) {
+        if ($elementType === 'societe') {
+            continue;
+        }
+        $sql  = 'SELECT cl.rowid, cl.label, cl.position, cl.fk_user_assign, o.' . $source['ref'] . ' AS ref';
+        $sql .= ' FROM ' . MAIN_DB_PREFIX . $source['table'] . ' AS o';
+        $sql .= ' INNER JOIN ' . MAIN_DB_PREFIX . "reedcrm_call_list_line AS line ON line.element_id = o.rowid AND line.element_type = '" . $db->escape($elementType) . "'";
+        $sql .= ' INNER JOIN ' . MAIN_DB_PREFIX . 'reedcrm_call_list AS cl ON cl.rowid = line.fk_call_list';
+        $sql .= ' WHERE o.' . $source['fk_soc'] . ' = ' . $socId;
+        $sql .= ' AND line.status NOT IN (' . CallListLine::STATUS_DELETED . ', ' . CallListLine::STATUS_CALLED . ')';
+        $sql .= ' AND cl.status IN (' . CallList::STATUS_DRAFT . ', ' . CallList::STATUS_ACTIVE . ')';
+        $sql .= ' AND cl.entity IN (' . getEntity('call_list') . ')';
+
+        $queries[] = $sql;
+    }
+    if (empty($queries)) {
+        return [];
+    }
+
+    $resql = $db->query(implode(' UNION ', $queries) . ' ORDER BY position ASC, label ASC, ref ASC');
+    if (!$resql) {
+        return [];
+    }
+
+    $callList  = new CallList($db);
+    $callLists = [];
+    while ($obj = $db->fetch_object($resql)) {
+        $callList->fk_user_assign = (int) $obj->fk_user_assign;
+        if (!reedcrm_call_list_user_can_read($user, $callList)) {
+            continue;
+        }
+        $callLists[(int) $obj->rowid]['label']  = reedcrm_call_list_short_label($obj->label);
+        $callLists[(int) $obj->rowid]['title']  = $obj->label;
+        $callLists[(int) $obj->rowid]['refs'][] = $obj->ref;
+    }
+    $db->free($resql);
+
+    return $callLists;
 }
 
 /**
