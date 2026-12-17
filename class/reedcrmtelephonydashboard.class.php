@@ -125,6 +125,11 @@ class ReedcrmTelephonyDashboard extends ReedcrmSalesIndicators
     protected array $reachedAt = [];
 
     /**
+     * @var int|null Number of calls of the period and scope the dashboard last loaded, null until a dashboard is loaded
+     */
+    public static ?int $periodCallCount = null;
+
+    /**
      * Load dashboard info
      *
      * @return array
@@ -143,6 +148,9 @@ class ReedcrmTelephonyDashboard extends ReedcrmSalesIndicators
 
         $months = $this->getMonthBuckets();
         $this->loadPhoneCalls((int) min($this->comparisonStart, reset($months)['start']));
+
+        // Without a call, Saturne hides every graph and list: the page says why nothing is shown below the filters
+        self::$periodCallCount = count($this->getCalls($this->periodStart, $this->periodEnd));
 
         $array = [
             'widgets'        => array_merge(
