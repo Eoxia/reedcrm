@@ -1,6 +1,6 @@
 # [ReedCRM] [23.6.0] - Téléphonie Keyyo et appels manqués à rappeler - Listes d'appel depuis chaque fiche - Devis, contacts et tiers dans l'App
 
-Description : ReedCRM compte vos appels Keyyo **par ligne et par service** sur un nouveau tableau de bord **Téléphonie**, et met en tête les **appels manqués à rappeler**, avec le nom de l'appelant dès qu'il est connu. Chaque appel manqué rejoint une liste d'appel, et un tiers, un projet, un devis ou une facture se mettent sur une liste d'appel depuis leur fiche. L'App gagne les listes des devis, des contacts et des tiers, et les événements, la Todo, le Pipeline et les tickets ont chacun leurs nouveautés.
+Description : ReedCRM compte vos appels Keyyo **par ligne et par service** sur un nouveau tableau de bord **Téléphonie**, et met en tête les **appels manqués à rappeler**, avec le nom de l'appelant dès qu'il est connu. Chaque appel manqué rejoint une liste d'appel, et un tiers, un projet, un devis ou une facture se mettent sur une liste d'appel depuis leur fiche. L'App gagne les listes des devis, des contacts et des tiers, les newsletters mesurent leurs **ouvertures et leurs clics**, et les événements, la Todo, le Pipeline et les tickets ont chacun leurs nouveautés.
 
 **Cette version demande Saturne 23.18.0 ou supérieur.**
 
@@ -61,6 +61,14 @@ Description : ReedCRM compte vos appels Keyyo **par ligne et par service** sur u
 * Action de masse **Catégoriser en opportunité** sur la liste des projets : les projets choisis deviennent des opportunités, à la première étape s'ils n'en ont pas.
 * Les mails envoyés depuis un projet proposent son e-mail en destinataire.
 * L'ajout rapide propose les **tiers déjà dans Dolibarr** pendant la saisie du nom : l'opportunité et le contact s'y rattachent au lieu d'en créer un autre.
+
+### Newsletters : ouvertures et clics
+
+* **Ouvertures et clics mesurés** : chaque e-mail envoyé porte une image de mesure, et ses liens passent par ReedCRM, qui compte le clic puis renvoie à l'adresse d'origine ; les liens ne portent que l'envoi et une clé, jamais l'adresse du destinataire. Réglage « Mesurer les ouvertures et les clics » dans la configuration des newsletters, activé par défaut. Les e-mails de test et les envois antérieurs ne sont pas mesurés.
+* Nouvel onglet **Statistiques** de la newsletter : e-mails envoyés, taux d'ouverture, de clic et de désinscription (chaque tuile filtre la liste), ouvertures et clics jour par jour, liens cliqués, et les destinataires (ont ouvert, n'ont pas ouvert, ont cliqué, désinscrits). Le taux d'ouverture reste approximatif, certaines messageries préchargent ou bloquent les images : le taux de clic est le chiffre fiable.
+* Le bloc « Résultats des éditions » de la fiche donne le taux d'ouverture et le taux de clic ; l'historique des envois et l'onglet Newsletters du contact disent quand le mail a été ouvert et cliqué.
+
+<img src="https://raw.githubusercontent.com/nicolas-eoxia/easycrm/refs/heads/assets/release-23.6.0/newsletter-stats.png" alt="Onglet Statistiques de la newsletter NL2612-0001 « Newsletter de janvier 2027 », envoyée : 48 e-mails envoyés le 08/12/2026, taux d'ouverture 66,7 % (32 personnes sur 48), taux de clic 12,5 % (6 personnes), taux de désinscription 2,1 % (1 personne) ; graphique des ouvertures et des clics par jour du 08/12 au 21/12/2026, jours à venir grisés ; liens cliqués en exemple.fr avec leur nombre de clics, de personnes et la date du dernier clic">
 
 ### Tickets et pilotage
 
@@ -131,6 +139,8 @@ Description : ReedCRM compte vos appels Keyyo **par ligne et par service** sur u
 
 ## Comparaison des versions [23.5.0](https://github.com/Eoxia/reedcrm/compare/23.5.0...23.6.0) et 23.6.0
 
+* [#1597] [Newsletter] feat: statistics tab with the opens and the clicks [`4d9d6087`](https://github.com/Eoxia/reedcrm/commit/4d9d6087)
+* [#1597] [Newsletter] feat: measure the opens and the clicks of the sent mails [`5c0599a4`](https://github.com/Eoxia/reedcrm/commit/5c0599a4)
 * [#1594] [Notes] fix: roll back the quick note when a trigger refuses it and show its reason [`421ee6da`](https://github.com/Eoxia/reedcrm/commit/421ee6da)
 * [#1587] [Telephony] fix: leave the call as it is when its count cannot be read [`ddbf9c58`](https://github.com/Eoxia/reedcrm/commit/ddbf9c58)
 * [#1592] [PWA] fix: étape de l'opportunité traduite dans la liste des devis [`e2ef5bb9`](https://github.com/Eoxia/reedcrm/commit/e2ef5bb9)
