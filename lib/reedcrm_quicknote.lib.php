@@ -269,9 +269,17 @@ function reedcrm_quicknote_append(CommonObject $object, string $kind, string $te
     $object->actionmsg2            = $label;
     $object->actionmsg             = $label;
 
+    // update_note() writes the note before it runs the XXX_MODIFY trigger, outside any transaction: a module that
+    // refuses the change there (an invoice already transmitted...) would leave the line written anyway, once per try
+    $object->db->begin();
     $result = $object->update_note($note, '_' . $kind);
     if ($result > 0) {
+        $object->db->commit();
         $object->$field = $note;
+    } else {
+        $object->db->rollback();
+        // update_note() already put the new content in the object
+        $object->$field = $current;
     }
 
     return $result;
