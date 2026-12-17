@@ -43,19 +43,23 @@ $lifecycleCompact = !empty($lifecycleCompact);
 ?>
 <div class="reedcrm-lifecycle<?php echo $lifecycleCompact ? ' reedcrm-lifecycle-compact' : ''; ?>" data-element="<?php echo dol_escape_htmltag($lifecycleElement); ?>">
     <?php foreach ($lifecycleSteps as $lifecycleStep) :
-        $tooltipLines = [$lifecycleStep['label']];
-        if (!empty($lifecycleStep['date'])) {
-            $tooltipLines[] = dol_print_date($lifecycleStep['date'], 'dayhour', 'tzuser');
-        } else {
-            $tooltipLines[] = $langs->transnoentities('LifecycleTooltipPending');
-        }
-        if ($lifecycleStep['state'] == 'late') {
-            $tooltipLines[] = $langs->transnoentities('LifecycleTooltipOverdue');
-        }
-        $tooltipLines = array_merge($tooltipLines, $lifecycleStep['detail']);
+        // The root carries the state of the step: the stylesheet tells the bubble of the timeline apart by it
+        $stepTooltip = '<div class="reedcrm-lifecycle-tooltip reedcrm-lifecycle-tooltip-' . dol_escape_htmltag($lifecycleStep['state']) . '">';
 
-        // Each line is escaped on its own so the <br> separating them survives into the tooltip
-        $stepTooltip = implode('<br>', array_map('dol_escape_htmltag', $tooltipLines));
+        // Head: the picto of the dot, as the timeline draws it, then the label of the step over its date
+        $stepTooltip .= '<div class="reedcrm-lifecycle-tooltip-head">';
+        $stepTooltip .= '<span class="reedcrm-lifecycle-tooltip-picto"><i class="fas ' . dol_escape_htmltag($lifecycleStep['picto']) . '"></i></span>';
+        $stepTooltip .= '<span class="reedcrm-lifecycle-tooltip-title">' . dol_escape_htmltag($lifecycleStep['label']) . '</span>';
+        $stepTooltip .= '<span class="reedcrm-lifecycle-tooltip-date">' . dol_escape_htmltag(!empty($lifecycleStep['date']) ? dol_print_date($lifecycleStep['date'], 'dayhour', 'tzuser') : $langs->transnoentities('LifecycleTooltipPending')) . '</span>';
+        $stepTooltip .= '</div>';
+
+        // Each line is escaped on its own, the markup around it has to survive into the tooltip
+        if ($lifecycleStep['state'] == 'late') {
+            $stepTooltip .= '<div class="reedcrm-lifecycle-tooltip-overdue">' . dol_escape_htmltag($langs->transnoentities('LifecycleTooltipOverdue')) . '</div>';
+        }
+        foreach ($lifecycleStep['detail'] as $detailLine) {
+            $stepTooltip .= '<div class="reedcrm-lifecycle-tooltip-detail">' . dol_escape_htmltag($detailLine) . '</div>';
+        }
 
         // Documents behind the milestone, the most recent first, as a table under the lines of detail
         if (!empty($lifecycleStep['documents']['rows'])) {
@@ -81,6 +85,7 @@ $lifecycleCompact = !empty($lifecycleCompact);
                 $stepTooltip .= '<div class="reedcrm-lifecycle-tooltip-more">' . dol_escape_htmltag($langs->transnoentities('LifecycleTooltipMoreDocuments', $hiddenDocumentCount)) . '</div>';
             }
         }
+        $stepTooltip .= '</div>';
 
         // The tooltip shows its title as HTML: escaped once more as a whole, the markup comes back out of the
         // attribute while the text escaped above stays text
