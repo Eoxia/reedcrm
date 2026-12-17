@@ -43,7 +43,7 @@ $sharedContacts = $sharedContacts ?? [];
 $cardUrl = dol_buildpath('/reedcrm/view/newsletter/newsletter_card.php', 1);
 
 /**
- * State of a mail: sent, in error (with its message), to send again
+ * State of a mail: sent (opened, clicked), in error (with its message), to send again
  *
  * @param  object $line Mail
  * @return string       HTML
@@ -51,7 +51,7 @@ $cardUrl = dol_buildpath('/reedcrm/view/newsletter/newsletter_card.php', 1);
 $mailState = function ($line) use ($langs): string {
     $status = (int) $line->status;
     if ($status === ReedcrmNewsletter::SEND_STATUS_SENT) {
-        return dolGetStatus($langs->trans('NewsletterSendStatusSent'), $langs->trans('NewsletterSendStatusSent'), '', 'status4', 1);
+        return dolGetStatus($langs->trans('NewsletterSendStatusSent'), $langs->trans('NewsletterSendStatusSent'), '', 'status4', 1) . reedcrm_newsletter_engagement_html($line, $langs);
     }
     if ($status === ReedcrmNewsletter::SEND_STATUS_RETRY) {
         return dolGetStatus($langs->trans('NewsletterSendStatusRetry'), $langs->trans('NewsletterSendStatusRetry'), '', 'status1', 1);

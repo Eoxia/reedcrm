@@ -28,6 +28,7 @@ require_once DOL_DOCUMENT_ROOT . '/categories/class/categorie.class.php';
 dol_include_once('/saturne/class/saturneobject.class.php');
 
 require_once __DIR__ . '/../lib/reedcrm_newsletter.lib.php';
+require_once __DIR__ . '/../lib/reedcrm_newsletter_tracking.lib.php';
 
 /**
  * Class for ReedcrmNewsletter
@@ -388,6 +389,11 @@ class ReedcrmNewsletter extends SaturneObject
      * @var string Subject of the last mail rendered by sendToRecipient(), stored on its agenda event
      */
     public $lastSubject = '';
+
+    /**
+     * @var bool Whether the last mail sent by sendToRecipient() carried the measure of its openings and clicks
+     */
+    public $lastTracked = false;
 
     /**
      * @var array<int, int[]> Sales representatives by third party, see getSalesRepresentatives()
@@ -2039,30 +2045,191 @@ class ReedcrmNewsletter extends SaturneObject
     }
 
     /**
-     * Results of the newsletter, read in its log: mails sent, mails in error (put back in the queue included), and
-     * recipients who unsubscribed through the link of one of its mails
+     * Results of the newsletter, read in its log: mails sent, mails in error (put back in the queue included),
+     * recipients who unsubscribed through the link of one of its mails, and the openings and clicks of the mails
+     * that left with their measure (tracked): the rates of openings and clicks are taken on those only
      *
-     * @return array{sent: int, errors: int, unsubscribed: int}
+     * @return array{sent: int, errors: int, unsubscribed: int, tracked: int, opened: int, clicked: int, opens: int, clicks: int}
      */
     public function getSendStats(): array
     {
-        $stats = ['sent' => 0, 'errors' => 0, 'unsubscribed' => 0];
+        $stats = ['sent' => 0, 'errors' => 0, 'unsubscribed' => 0, 'tracked' => 0, 'opened' => 0, 'clicked' => 0, 'opens' => 0, 'clicks' => 0];
         if ($this->id <= 0) {
             return $stats;
         }
 
+        $tracked = 'status = ' . self::SEND_STATUS_SENT . ' AND tracking = 1';
         $sql  = 'SELECT SUM(CASE WHEN status = ' . self::SEND_STATUS_SENT . ' THEN 1 ELSE 0 END) as sent,';
         $sql .= ' SUM(CASE WHEN status IN (' . self::SEND_STATUS_ERROR . ', ' . self::SEND_STATUS_RETRY . ') THEN 1 ELSE 0 END) as errors,';
-        $sql .= ' SUM(CASE WHEN date_unsubscribe IS NOT NULL THEN 1 ELSE 0 END) as unsubscribed';
+        $sql .= ' SUM(CASE WHEN date_unsubscribe IS NOT NULL THEN 1 ELSE 0 END) as unsubscribed,';
+        $sql .= ' SUM(CASE WHEN ' . $tracked . ' THEN 1 ELSE 0 END) as tracked,';
+        $sql .= ' SUM(CASE WHEN ' . $tracked . ' AND date_open IS NOT NULL THEN 1 ELSE 0 END) as opened,';
+        $sql .= ' SUM(CASE WHEN ' . $tracked . ' AND date_click IS NOT NULL THEN 1 ELSE 0 END) as clicked,';
+        $sql .= ' SUM(CASE WHEN ' . $tracked . ' THEN nb_open ELSE 0 END) as opens,';
+        $sql .= ' SUM(CASE WHEN ' . $tracked . ' THEN nb_click ELSE 0 END) as clicks';
         $sql .= ' FROM ' . MAIN_DB_PREFIX . 'reedcrm_newsletter_send WHERE fk_newsletter = ' . ((int) $this->id);
 
         $resql = $this->db->query($sql);
         $obj   = $resql ? $this->db->fetch_object($resql) : null;
         if ($obj) {
-            $stats = ['sent' => (int) $obj->sent, 'errors' => (int) $obj->errors, 'unsubscribed' => (int) $obj->unsubscribed];
+            foreach (array_keys($stats) as $key) {
+                $stats[$key] = (int) $obj->$key;
+            }
         }
 
         return $stats;
+    }
+
+    /**
+     * Dates of the mails measured, for the chart of the tab "Statistics": the first sending, and the first opening
+     * and first click of each mail
+     *
+     * @return array{first_send: int, lines: array<int, array{date_open: int, date_click: int}>}
+     */
+    public function fetchEngagementDates(): array
+    {
+        $result = ['first_send' => 0, 'lines' => []];
+        if ($this->id <= 0) {
+            return $result;
+        }
+
+        $sql  = 'SELECT date_send, date_open, date_click FROM ' . MAIN_DB_PREFIX . 'reedcrm_newsletter_send';
+        $sql .= ' WHERE fk_newsletter = ' . ((int) $this->id) . ' AND status = ' . self::SEND_STATUS_SENT . ' AND tracking = 1';
+        $resql = $this->db->query($sql);
+        if (!$resql) {
+            return $result;
+        }
+        while ($obj = $this->db->fetch_object($resql)) {
+            $dateSend = (int) $this->db->jdate($obj->date_send);
+            if ($dateSend > 0 && ($result['first_send'] === 0 || $dateSend < $result['first_send'])) {
+                $result['first_send'] = $dateSend;
+            }
+            if (!empty($obj->date_open) || !empty($obj->date_click)) {
+                $result['lines'][] = ['date_open' => (int) $this->db->jdate($obj->date_open), 'date_click' => (int) $this->db->jdate($obj->date_click)];
+            }
+        }
+        $this->db->free($resql);
+
+        return $result;
+    }
+
+    /**
+     * Links of the mails that were clicked, the most clicked first
+     *
+     * @param  int   $limit Most links
+     * @return array        [[url, clicks, people, last]]
+     */
+    public function fetchClickedLinks(int $limit = 20): array
+    {
+        $links = [];
+        if ($this->id <= 0) {
+            return $links;
+        }
+
+        $sql  = 'SELECT c.url_hash, MAX(c.url) as url, COUNT(c.rowid) as clicks, COUNT(DISTINCT c.fk_send) as people, MAX(c.date_click) as last_click';
+        $sql .= ' FROM ' . MAIN_DB_PREFIX . 'reedcrm_newsletter_click as c';
+        $sql .= ' WHERE c.fk_newsletter = ' . ((int) $this->id);
+        $sql .= ' GROUP BY c.url_hash';
+        $sql .= ' ORDER BY clicks DESC, people DESC';
+        $sql .= $this->db->plimit($limit);
+
+        $resql = $this->db->query($sql);
+        if ($resql) {
+            while ($obj = $this->db->fetch_object($resql)) {
+                $links[] = ['url' => (string) $obj->url, 'clicks' => (int) $obj->clicks, 'people' => (int) $obj->people, 'last' => (int) $this->db->jdate($obj->last_click)];
+            }
+            $this->db->free($resql);
+        }
+
+        return $links;
+    }
+
+    /**
+     * Condition of the filters of the recipients of the tab "Statistics", on the mails sent
+     *
+     * @param  string $filter '' all, opened, notopened, clicked, unsubscribed
+     * @return string         SQL condition on the alias ns
+     */
+    protected function getStatsFilterSql(string $filter): string
+    {
+        $sql = ' WHERE ns.fk_newsletter = ' . ((int) $this->id) . ' AND ns.status = ' . self::SEND_STATUS_SENT;
+        if ($filter === 'opened') {
+            $sql .= ' AND ns.tracking = 1 AND ns.date_open IS NOT NULL';
+        } elseif ($filter === 'notopened') {
+            $sql .= ' AND ns.tracking = 1 AND ns.date_open IS NULL';
+        } elseif ($filter === 'clicked') {
+            $sql .= ' AND ns.tracking = 1 AND ns.date_click IS NOT NULL';
+        } elseif ($filter === 'unsubscribed') {
+            $sql .= ' AND ns.date_unsubscribe IS NOT NULL';
+        }
+
+        return $sql;
+    }
+
+    /**
+     * Number of mails sent shown by the tab "Statistics" for a filter
+     *
+     * @param  string    $filter See getStatsFilterSql()
+     * @param  User|null $user   Only the lines this user may see, see getPerimeterSql(); null = all
+     * @return int
+     */
+    public function countStatsLines(string $filter, ?User $user = null): int
+    {
+        if ($this->id <= 0) {
+            return 0;
+        }
+
+        $sql   = 'SELECT COUNT(ns.rowid) as nb FROM ' . MAIN_DB_PREFIX . 'reedcrm_newsletter_send as ns' . $this->getStatsFilterSql($filter);
+        $sql  .= $user !== null ? self::getPerimeterSql($user, 'ns.fk_soc') : '';
+        $resql = $this->db->query($sql);
+        $obj   = $resql ? $this->db->fetch_object($resql) : null;
+
+        return $obj ? (int) $obj->nb : 0;
+    }
+
+    /**
+     * Mails sent with their openings and clicks, for the tab "Statistics": the ones who clicked first, then the ones
+     * who opened the most
+     *
+     * @param  string    $filter See getStatsFilterSql()
+     * @param  int       $limit  Lines per page
+     * @param  int       $offset First line
+     * @param  User|null $user   Only the lines this user may see, see getPerimeterSql(); null = all
+     * @return array             Lines, as fetchSendLog()
+     */
+    public function fetchStatsLines(string $filter, int $limit, int $offset = 0, ?User $user = null): array
+    {
+        $lines = [];
+        if ($this->id <= 0) {
+            return $lines;
+        }
+
+        $sql  = 'SELECT ns.rowid, ns.occurrence, ns.date_send, ns.email, ns.fk_contact, ns.fk_project, ns.fk_soc, ns.status, ns.date_unsubscribe,';
+        $sql .= ' ns.tracking, ns.date_open, ns.nb_open, ns.date_click, ns.nb_click,';
+        $sql .= ' sp.firstname, sp.lastname, p.ref as project_ref, s.nom as thirdparty_name';
+        $sql .= ' FROM ' . MAIN_DB_PREFIX . 'reedcrm_newsletter_send as ns';
+        $sql .= ' LEFT JOIN ' . MAIN_DB_PREFIX . 'socpeople as sp ON sp.rowid = ns.fk_contact';
+        $sql .= ' LEFT JOIN ' . MAIN_DB_PREFIX . 'projet as p ON p.rowid = ns.fk_project';
+        $sql .= ' LEFT JOIN ' . MAIN_DB_PREFIX . 'societe as s ON s.rowid = ns.fk_soc';
+        $sql .= $this->getStatsFilterSql($filter);
+        $sql .= $user !== null ? self::getPerimeterSql($user, 'ns.fk_soc') : '';
+        $sql .= ' ORDER BY ns.nb_click DESC, ns.nb_open DESC, ns.date_send DESC, ns.rowid DESC';
+        $sql .= $this->db->plimit($limit, $offset);
+
+        $resql = $this->db->query($sql);
+        if ($resql) {
+            while ($obj = $this->db->fetch_object($resql)) {
+                $obj->occurrence       = $this->db->jdate($obj->occurrence);
+                $obj->date_send        = $this->db->jdate($obj->date_send);
+                $obj->date_unsubscribe = $this->db->jdate($obj->date_unsubscribe);
+                $obj->date_open        = $this->db->jdate($obj->date_open);
+                $obj->date_click       = $this->db->jdate($obj->date_click);
+                $lines[]               = $obj;
+            }
+            $this->db->free($resql);
+        }
+
+        return $lines;
     }
 
     /**
@@ -2149,6 +2316,7 @@ class ReedcrmNewsletter extends SaturneObject
         $lines = [];
 
         $sql  = 'SELECT ns.rowid, ns.occurrence, ns.date_send, ns.email, ns.fk_contact, ns.fk_project, ns.fk_soc, ns.status, ns.error_msg, ns.date_unsubscribe,';
+        $sql .= ' ns.tracking, ns.date_open, ns.nb_open, ns.date_click, ns.nb_click,';
         $sql .= ' sp.firstname, sp.lastname, p.ref as project_ref, p.title as project_title, s.nom as thirdparty_name';
         $sql .= ' FROM ' . MAIN_DB_PREFIX . 'reedcrm_newsletter_send as ns';
         $sql .= ' LEFT JOIN ' . MAIN_DB_PREFIX . 'socpeople as sp ON sp.rowid = ns.fk_contact';
@@ -2165,6 +2333,8 @@ class ReedcrmNewsletter extends SaturneObject
                 $obj->occurrence       = $this->db->jdate($obj->occurrence);
                 $obj->date_send        = $this->db->jdate($obj->date_send);
                 $obj->date_unsubscribe = $this->db->jdate($obj->date_unsubscribe);
+                $obj->date_open        = $this->db->jdate($obj->date_open);
+                $obj->date_click       = $this->db->jdate($obj->date_click);
                 $lines[]               = $obj;
             }
             $this->db->free($resql);
@@ -2448,15 +2618,18 @@ class ReedcrmNewsletter extends SaturneObject
      * @param  string    $trackId     Id of the mail, in its headers
      * @param  string    $sendTo      Address to send to instead of the one of the recipient (test mail)
      * @param  string    $subjectPrefix Text put before the subject (test mail)
+     * @param  int       $lineId      Line of the mail in the log: its openings and clicks are measured. 0 = not
+     *                                measured (test mail)
      * @return string                 '' if sent, else the error
      */
-    public function sendToRecipient(array $recipient, Translate $outputLangs, string $trackId, string $sendTo = '', string $subjectPrefix = ''): string
+    public function sendToRecipient(array $recipient, Translate $outputLangs, string $trackId, string $sendTo = '', string $subjectPrefix = '', int $lineId = 0): string
     {
         require_once DOL_DOCUMENT_ROOT . '/core/class/CMailFile.class.php';
 
         // A test goes to another address: its unsubscribe link must not be the one of the real recipient
         list($subject, $html) = $this->renderMail($recipient, $outputLangs, $sendTo !== '');
         $this->lastSubject    = $subjectPrefix . $subject;
+        $this->lastTracked    = false;
         if ($this->content_mode === self::MODE_TEMPLATE && $html === '') {
             return $outputLangs->transnoentitiesnoconv('NewsletterTemplateNotFound');
         }
@@ -2478,6 +2651,12 @@ class ReedcrmNewsletter extends SaturneObject
 
         // Viewport, styles hidden from the text version, one line per block: see reedcrm_newsletter_prepare_mail_html()
         $html = reedcrm_newsletter_prepare_mail_html($html);
+
+        // Openings and clicks: the links and the image carry the line of this mail, never the address of the recipient
+        if ($lineId > 0 && $sendTo === '' && reedcrm_newsletter_tracking_enabled()) {
+            $html              = reedcrm_newsletter_add_tracking($html, $lineId, (int) $this->entity);
+            $this->lastTracked = true;
+        }
 
         // CMailFile::checkIfHTML() wraps in <html><body> any message that does not start with <html: a whole document
         // opened by its doctype would end up nested in another one, its <head> and <style> inside a <body>
@@ -2629,8 +2808,8 @@ class ReedcrmNewsletter extends SaturneObject
             }
 
             $trackId = 'reedcrmnl' . $this->id . '-' . $lineId;
-            $error   = $this->sendToRecipient($recipient, $outputLangs, $trackId);
-            $this->setSendLineResult($lineId, $error);
+            $error   = $this->sendToRecipient($recipient, $outputLangs, $trackId, '', '', $lineId);
+            $this->setSendLineResult($lineId, $error, $this->lastTracked);
             if ($error === '') {
                 $result['sent']++;
                 $this->addAgendaEvent($user, $recipient, $trackId, $outputLangs);
@@ -2752,14 +2931,16 @@ class ReedcrmNewsletter extends SaturneObject
     /**
      * Store the result of a mail in its line
      *
-     * @param  int    $lineId Id of the line
-     * @param  string $error  '' if sent, else the error
+     * @param  int    $lineId  Id of the line
+     * @param  string $error   '' if sent, else the error
+     * @param  bool   $tracked Whether the mail carried the measure of its openings and clicks
      * @return void
      */
-    protected function setSendLineResult(int $lineId, string $error): void
+    protected function setSendLineResult(int $lineId, string $error, bool $tracked = false): void
     {
         $sql  = 'UPDATE ' . MAIN_DB_PREFIX . 'reedcrm_newsletter_send SET';
         $sql .= ' status = ' . ($error === '' ? self::SEND_STATUS_SENT : self::SEND_STATUS_ERROR);
+        $sql .= ', tracking = ' . ($error === '' && $tracked ? 1 : 0);
         $sql .= ", date_send = '" . $this->db->idate(dol_now()) . "'";
         $sql .= ', error_msg = ' . ($error === '' ? 'NULL' : "'" . $this->db->escape(dol_trunc($error, 250, 'right', 'UTF-8', 1)) . "'");
         $sql .= ' WHERE rowid = ' . ((int) $lineId);

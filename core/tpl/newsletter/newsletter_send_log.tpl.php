@@ -80,6 +80,7 @@ $nbColumns      = 3 + ($isProject ? 1 : 0);
                 <td class="right">
                     <?php if ((int) $line->status === ReedcrmNewsletter::SEND_STATUS_SENT) : ?>
                         <?php echo dolGetStatus($langs->trans('NewsletterSendStatusSent'), $langs->trans('NewsletterSendStatusSent'), '', 'status4', 1); ?>
+                        <?php echo reedcrm_newsletter_engagement_html($line, $langs); ?>
                         <?php if (!empty($line->date_unsubscribe)) : ?>
                             <div class="small warning"><?php echo $langs->trans('NewsletterUnsubscribedThrough', dol_print_date($line->date_unsubscribe, 'day')); ?></div>
                         <?php endif; ?>

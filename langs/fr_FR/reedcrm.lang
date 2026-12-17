@@ -2488,7 +2488,7 @@ NewsletterUnsubscribes = Désinscriptions
 NewsletterUnsubscribesHelp = Destinataires qui se sont désinscrits par le lien d'un mail de cette newsletter.
 NewsletterUnsubscribeRate = Taux de désinscription
 NewsletterUnsubscribeRateHelp = Désinscriptions par le lien de l'édition, rapportées aux e-mails envoyés.
-NewsletterResultsHelp = Une désinscription compte pour l'édition dont le lien a servi. Les clics ne sont pas mesurés.
+NewsletterResultsHelp = Une désinscription compte pour l'édition dont le lien a servi. Ouvertures et clics : sur les e-mails partis avec la mesure, le détail est dans l'onglet Statistiques.
 NewsletterResultsSent = Envoi
 
 # Newsletters received by a contact or a third party
@@ -2635,6 +2635,58 @@ NewsletterCronLastRun = Dernier passage : %s.
 NewsletterCronNeverRun = Jamais lancée pour le moment.
 NewsletterCronLastRunError = (en erreur)
 NewsletterCronNextRun = prochain : %s
+
+# Openings and clicks of the newsletters
+NewsletterStatsTab = Statistiques
+NewsletterTrackingSetting = Mesurer les ouvertures et les clics
+NewsletterTrackingSettingDesc = Ajoute aux e-mails une image invisible qui signale leur ouverture, et fait passer leurs liens par Dolibarr pour compter les clics (le destinataire arrive sur la même page). Les liens ne contiennent jamais l'adresse du destinataire. Coupé, les e-mails partent sans mesure.
+NewsletterOpenedOn = Ouvert le %s
+NewsletterClickedOn = Cliqué le %s
+NewsletterNotOpened = Pas encore ouvert
+NewsletterTimes = %s fois
+NewsletterLinkInvalidTitle = Lien non valide
+NewsletterLinkInvalid = Ce lien a été modifié ou n'est plus valable : il ne mène nulle part.
+NewsletterLinkInvalidContact = Vous cherchiez une page ? Écrivez-nous à %s.
+NewsletterStatsSeeAll = Voir les statistiques
+NewsletterStatsSent = E-mails envoyés
+NewsletterStatsErrors = %s en erreur
+NewsletterStatsErrorsPlural = %s en erreur
+NewsletterStatsLastSend = Dernier envoi le %s
+NewsletterStatsOpenRate = Taux d'ouverture
+NewsletterStatsOpenRateHelp = Part des e-mails ouverts, sur ceux partis avec la mesure. Approximatif : Apple Mail ouvre les images à la place du lecteur, d'autres messageries les bloquent.
+NewsletterStatsClickRate = Taux de clic
+NewsletterStatsNotMeasured = Non mesuré
+NewsletterStatsPeopleOf = %s personne sur %s
+NewsletterStatsPeopleOfPlural = %s personnes sur %s
+NewsletterStatsClickDetail = %s personne, %s de ceux qui ont ouvert
+NewsletterStatsClickDetailPlural = %s personnes, %s de ceux qui ont ouvert
+NewsletterStatsPeople = %s personne
+NewsletterStatsPeoplePlural = %s personnes
+NewsletterStatsNothingSent = Cette newsletter n'a encore envoyé aucun e-mail : ses statistiques apparaîtront après le premier envoi.
+NewsletterStatsOpenHelp = Les ouvertures sont approximatives : Apple Mail charge les images à la place du lecteur (ouvertures en trop), d'autres messageries les bloquent (ouvertures manquées). Un clic compte aussi comme une ouverture. Le taux de clic est le chiffre le plus fiable.
+NewsletterStatsUntracked = %s e-mail parti sans mesure (avant son activation, ou réglage coupé) ne compte pas dans les taux.
+NewsletterStatsUntrackedPlural = %s e-mails partis sans mesure (avant son activation, ou réglage coupé) ne comptent pas dans les taux.
+NewsletterStatsTrackingOff = La mesure des ouvertures et des clics est coupée dans la configuration des newsletters : les prochains e-mails partiront sans.
+NewsletterStatsChartTitle = Ouvertures et clics par jour
+NewsletterStatsChartRange = Du %s au %s
+NewsletterStatsChartDetail = Détail jour par jour
+NewsletterStatsNothingMeasured = Aucun e-mail mesuré pour l'instant.
+NewsletterStatsOpenedPeople = Ont ouvert
+NewsletterStatsClickedPeople = Ont cliqué
+NewsletterStatsLinksTitle = Liens cliqués
+NewsletterStatsClicks = Clics
+NewsletterStatsPeopleLegend = Personnes
+NewsletterStatsNbClicks = %s clic
+NewsletterStatsNbClicksPlural = %s clics
+NewsletterStatsLastClick = dernier le %s
+NewsletterStatsNoClick = Aucun lien cliqué pour l'instant.
+NewsletterStatsRecipientsTitle = Destinataires
+NewsletterStatsOpenings = Ouverture
+NewsletterStatsFilterAll = Tous
+NewsletterStatsFilterOpened = Ont ouvert
+NewsletterStatsFilterNotOpened = N'ont pas ouvert
+NewsletterStatsFilterClicked = Ont cliqué
+NewsletterStatsFilterUnsubscribed = Désinscrits
 
 # Quick note of the cards (#638)
 QuickNotePublic = Publique

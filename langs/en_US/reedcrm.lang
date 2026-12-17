@@ -2481,7 +2481,7 @@ NewsletterUnsubscribes = Unsubscribes
 NewsletterUnsubscribesHelp = Recipients who unsubscribed through the link of a mail of this newsletter.
 NewsletterUnsubscribeRate = Unsubscribe rate
 NewsletterUnsubscribeRateHelp = Unsubscribes through the link of the edition, out of the emails sent.
-NewsletterResultsHelp = An unsubscribe counts for the edition whose link was used. The clicks are not measured.
+NewsletterResultsHelp = An unsubscribe counts for the edition whose link was used. Openings and clicks: on the emails that left with the measure, the detail is in the Statistics tab.
 NewsletterResultsSent = Sent
 
 # Newsletters received by a contact or a third party
@@ -2628,6 +2628,58 @@ NewsletterCronLastRun = Last run: %s.
 NewsletterCronNeverRun = Never run so far.
 NewsletterCronLastRunError = (in error)
 NewsletterCronNextRun = next: %s
+
+# Openings and clicks of the newsletters
+NewsletterStatsTab = Statistics
+NewsletterTrackingSetting = Measure the openings and the clicks
+NewsletterTrackingSettingDesc = Adds to the emails an invisible image that tells their opening, and sends their links through Dolibarr to count the clicks (the recipient lands on the same page). The links never hold the address of the recipient. Off, the emails leave without measure.
+NewsletterOpenedOn = Opened on %s
+NewsletterClickedOn = Clicked on %s
+NewsletterNotOpened = Not opened yet
+NewsletterTimes = %s times
+NewsletterLinkInvalidTitle = Invalid link
+NewsletterLinkInvalid = This link was altered or is no longer valid: it leads nowhere.
+NewsletterLinkInvalidContact = Looking for a page? Write to us at %s.
+NewsletterStatsSeeAll = See the statistics
+NewsletterStatsSent = Emails sent
+NewsletterStatsErrors = %s in error
+NewsletterStatsErrorsPlural = %s in error
+NewsletterStatsLastSend = Last sent on %s
+NewsletterStatsOpenRate = Open rate
+NewsletterStatsOpenRateHelp = Share of the emails opened, among the ones that left with the measure. Approximate: Apple Mail opens the images instead of the reader, other mail clients block them.
+NewsletterStatsClickRate = Click rate
+NewsletterStatsNotMeasured = Not measured
+NewsletterStatsPeopleOf = %s person out of %s
+NewsletterStatsPeopleOfPlural = %s people out of %s
+NewsletterStatsClickDetail = %s person, %s of the ones who opened
+NewsletterStatsClickDetailPlural = %s people, %s of the ones who opened
+NewsletterStatsPeople = %s person
+NewsletterStatsPeoplePlural = %s people
+NewsletterStatsNothingSent = This newsletter has not sent any email yet: its statistics will show after the first sending.
+NewsletterStatsOpenHelp = The openings are approximate: Apple Mail loads the images instead of the reader (openings too many), other mail clients block them (openings missed). A click counts as an opening too. The click rate is the most reliable figure.
+NewsletterStatsUntracked = %s email that left without the measure (before it was on, or setting off) is not in the rates.
+NewsletterStatsUntrackedPlural = %s emails that left without the measure (before it was on, or setting off) are not in the rates.
+NewsletterStatsTrackingOff = The measure of the openings and clicks is off in the setup of the newsletters: the next emails will leave without it.
+NewsletterStatsChartTitle = Openings and clicks per day
+NewsletterStatsChartRange = From %s to %s
+NewsletterStatsChartDetail = Day by day
+NewsletterStatsNothingMeasured = No email measured so far.
+NewsletterStatsOpenedPeople = Opened
+NewsletterStatsClickedPeople = Clicked
+NewsletterStatsLinksTitle = Links clicked
+NewsletterStatsClicks = Clicks
+NewsletterStatsPeopleLegend = People
+NewsletterStatsNbClicks = %s click
+NewsletterStatsNbClicksPlural = %s clicks
+NewsletterStatsLastClick = last on %s
+NewsletterStatsNoClick = No link clicked so far.
+NewsletterStatsRecipientsTitle = Recipients
+NewsletterStatsOpenings = Opening
+NewsletterStatsFilterAll = All
+NewsletterStatsFilterOpened = Opened
+NewsletterStatsFilterNotOpened = Not opened
+NewsletterStatsFilterClicked = Clicked
+NewsletterStatsFilterUnsubscribed = Unsubscribed
 
 # Quick note of the cards (#638)
 QuickNotePublic = Public

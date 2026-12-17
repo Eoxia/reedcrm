@@ -279,6 +279,7 @@ class modReedCRM extends DolibarrModules
             $i++ => ['REEDCRM_NEWSLETTER_MAX_PER_RUN', 'integer', 100, '', 0, 'current'],
             $i++ => ['REEDCRM_NEWSLETTER_UNSUBSCRIBE_LINK', 'integer', 1, '', 0, 'current'],
             $i++ => ['REEDCRM_NEWSLETTER_AGENDA_EVENT', 'integer', 0, '', 0, 'current'],
+            $i++ => ['REEDCRM_NEWSLETTER_TRACKING', 'integer', 1, '', 0, 'current'],
 
             // CONST MODULE
             $i++ => ['REEDCRM_VERSION','chaine', $this->version, '', 0, 'current'],

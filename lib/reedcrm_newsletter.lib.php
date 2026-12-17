@@ -48,6 +48,12 @@ function newsletter_prepare_head(CommonObject $object): array
         $head[$h][1] = $langs->trans('NewsletterTargetsTab') . ($nbListed > 0 ? '<span class="badge marginleftonlyshort">' . $nbListed . '</span>' : '');
         $head[$h][2] = 'targets';
         $h++;
+
+        // Openings, clicks and unsubscribes of the mails sent
+        $head[$h][0] = dol_buildpath('/reedcrm/view/newsletter/newsletter_stats.php', 1) . '?id=' . $object->id;
+        $head[$h][1] = $langs->trans('NewsletterStatsTab');
+        $head[$h][2] = 'stats';
+        $h++;
     }
 
     complete_head_from_modules($conf, $langs, $object, $head, $h, 'newsletter@reedcrm');
@@ -276,12 +282,12 @@ function reedcrm_newsletter_trace_resubscribe(DoliDB $db, User $user, Contact $c
  * @param  int    $id    Id of the contact or of the third party
  * @param  int    $limit Most lines, 0 = all
  * @return array         Lines: fk_newsletter, ref, label, date_send, status, error_msg, email, fk_contact,
- *                       firstname, lastname, date_unsubscribe
+ *                       firstname, lastname, date_unsubscribe, tracking, date_open, nb_open, date_click, nb_click
  */
 function reedcrm_newsletter_fetch_received(DoliDB $db, string $by, int $id, int $limit = 0): array
 {
     $sql  = 'SELECT ns.fk_newsletter, n.ref, n.label, ns.date_send, ns.status, ns.error_msg, ns.email, ns.fk_contact,';
-    $sql .= ' sp.firstname, sp.lastname, ns.date_unsubscribe';
+    $sql .= ' sp.firstname, sp.lastname, ns.date_unsubscribe, ns.tracking, ns.date_open, ns.nb_open, ns.date_click, ns.nb_click';
     $sql .= ' FROM ' . MAIN_DB_PREFIX . 'reedcrm_newsletter_send as ns';
     $sql .= ' INNER JOIN ' . MAIN_DB_PREFIX . 'reedcrm_newsletter as n ON n.rowid = ns.fk_newsletter';
     $sql .= ' LEFT JOIN ' . MAIN_DB_PREFIX . 'socpeople as sp ON sp.rowid = ns.fk_contact';
@@ -299,6 +305,8 @@ function reedcrm_newsletter_fetch_received(DoliDB $db, string $by, int $id, int 
         while ($obj = $db->fetch_object($resql)) {
             $obj->date_send        = $db->jdate($obj->date_send);
             $obj->date_unsubscribe = $db->jdate($obj->date_unsubscribe);
+            $obj->date_open        = $db->jdate($obj->date_open);
+            $obj->date_click       = $db->jdate($obj->date_click);
             $lines[]               = $obj;
         }
         $db->free($resql);
