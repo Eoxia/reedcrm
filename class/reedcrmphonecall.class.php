@@ -275,15 +275,20 @@ class ReedcrmPhoneCall
     }
 
     /**
-     * Record a call answered on a phone Keyyo notifies nothing of, from the record of the switchboard that rang it
+     * Record a call answered on a phone Keyyo notifies nothing of, from the record of the switchboard that rang it, or of
+     * the line that forwarded the call to it
      *
      * The reference of the record is the one of the notifications. Its first part is shared by every phone the call rang:
      * the call joins the lines that rang along, which then read answered elsewhere.
      *
-     * @param  array<string,mixed> $record Call detail record of the Keyyo Manager
-     * @return int                         Row id of the call, 0 when there is nothing to record or when it already is, < 0 on error
+     * A line also records the calls dialed from it, under references of their own: only a record joining an incoming call
+     * nobody answered is a forward. A call answered on the line, then transferred, already counts as answered.
+     *
+     * @param  array<string,mixed> $record    Call detail record of the Keyyo Manager
+     * @param  bool                $forwarded True for a record of a line, false for one of a switchboard
+     * @return int                            Row id of the call, 0 when there is nothing to record or when it already is, < 0 on error
      */
-    public function recordExternalAnswer(array $record): int
+    public function recordExternalAnswer(array $record, bool $forwarded = false): int
     {
         global $conf;
 
@@ -317,6 +322,9 @@ class ReedcrmPhoneCall
         }
 
         $rung = $this->db->fetch_object($resql);
+        if ($forwarded && (!$rung || $this->isGroupAnswered((string) $rung->group_ref))) {
+            return 0;
+        }
         if ($rung) {
             $groupRef    = (string) $rung->group_ref;
             $otherNumber = (string) $rung->other_number;
@@ -358,6 +366,31 @@ class ReedcrmPhoneCall
         }
 
         return (int) $this->db->last_insert_id(MAIN_DB_PREFIX . 'reedcrm_phone_call');
+    }
+
+    /**
+     * Tell if one of our lines picked up a call
+     *
+     * @param  string $groupRef Reference shared by the rows of the call
+     * @return bool             True when answered, true as well on error: the call is then left as it is
+     */
+    protected function isGroupAnswered(string $groupRef): bool
+    {
+        global $conf;
+
+        $sql  = 'SELECT COUNT(*) AS nb FROM ' . MAIN_DB_PREFIX . 'reedcrm_phone_call';
+        $sql .= ' WHERE entity = ' . ((int) $conf->entity) . " AND group_ref = '" . $this->db->escape($groupRef) . "'";
+        $sql .= " AND line_number <> '" . $this->db->escape(self::EXTERNAL_LINE) . "' AND date_connect IS NOT NULL";
+
+        $resql = $this->db->query($sql);
+        if (!$resql) {
+            dol_syslog(__METHOD__ . ' ' . $this->db->lasterror(), LOG_ERR);
+            return true;
+        }
+
+        $obj = $this->db->fetch_object($resql);
+
+        return !$obj || (int) $obj->nb > 0;
     }
 
     /**
