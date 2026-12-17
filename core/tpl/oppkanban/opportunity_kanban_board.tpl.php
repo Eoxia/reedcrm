@@ -80,8 +80,8 @@ $oppKanbanToday = dol_print_date(dol_now(), 'day');
                     <span class="opk-column-percent"><?php echo (int) $column['percent']; ?> %</span>
                 <?php endif; ?>
                 <span class="todo-column-count"><?php echo (int) $columnTotals['count']; ?></span>
-                <?php // Every opportunity of the column, as the criteria show it, goes into a new call list: a phone rather
-                      // than a "+", which read as adding an opportunity ?>
+                <?php // Every opportunity of the column, as the criteria show it, goes into a new call list: a phone with the
+                      // "+", which alone read as adding an opportunity ?>
                 <?php if ($permissionToCallList) : ?>
                     <button type="button" class="opk-column-calllist" data-column="<?php echo dol_escape_htmltag($columnKey); ?>"
                             data-column-label="<?php echo dol_escape_htmltag($column['label']); ?>"
@@ -89,7 +89,7 @@ $oppKanbanToday = dol_print_date(dol_now(), 'day');
                             title="<?php echo dol_escape_htmltag($langs->trans('OppKanbanCreateCallList')); ?>"
                             aria-label="<?php echo dol_escape_htmltag($langs->trans('OppKanbanCreateCallList')); ?>"
                             <?php echo empty($columnTotals['count']) ? 'disabled' : ''; ?>>
-                        <i class="fas fa-phone"></i>
+                        <span class="opk-phone-plus"><i class="fas fa-phone-alt fa-flip-horizontal"></i><i class="fas fa-plus"></i></span>
                     </button>
                 <?php endif; ?>
             </div>
@@ -127,7 +127,7 @@ $oppKanbanToday = dol_print_date(dol_now(), 'day');
     <?php // Opened under the "+" of a column, moved there by the JS module ?>
     <div class="opk-popover" id="opkCallListPopover" hidden>
         <form class="opk-popover-form" id="opkCallListForm">
-            <div class="opk-popover-title"><i class="fas fa-phone"></i> <?php echo $langs->trans('NewCallList'); ?></div>
+            <div class="opk-popover-title"><span class="opk-phone-plus"><i class="fas fa-phone-alt fa-flip-horizontal"></i><i class="fas fa-plus"></i></span> <?php echo $langs->trans('NewCallList'); ?></div>
             <label class="opk-popover-label" for="opkCallListLabel"><?php echo $langs->trans('Label'); ?></label>
             <input type="text" class="flat opk-popover-input" id="opkCallListLabel" name="label" maxlength="255" autocomplete="off">
             <div class="opk-popover-help"></div>

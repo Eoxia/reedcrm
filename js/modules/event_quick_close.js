@@ -19,8 +19,8 @@
 /**
  * \file    js/modules/event_quick_close.js
  * \ingroup reedcrm
- * \brief   Turns the status badge of every to-do event, listed by show_actions_done() or shown in the
- *          banner of its own card, into a quick close trigger : the event closed or only moved to a lower
+ * \brief   Turns the status badge of every to-do event, listed by show_actions_done(), dotted in the latest
+ *          events of a card or shown in the banner of its own card, into a quick close trigger : the event closed or only moved to a lower
  *          progress, renamed if needed, an optional comment, and an optional reminder: the event cloned,
  *          set with the same fields as the reminder of the event form (subject, type, date, user).
  */
@@ -139,8 +139,8 @@ window.reedcrm.eventQuickClose.decorateList = function () {
     }
 
     var $badge = $row.find('span[class*="badge-status"]').filter(function () {
-      var percent = $(this).text().trim().match(/^(\d{1,3})\s*%$/);
-      return percent !== null && parseInt(percent[1], 10) < 100;
+      var percent = window.reedcrm.eventQuickClose.getBadgePercentage($(this));
+      return percent !== null && percent < 100;
     }).first();
 
     if (!$badge.length) {
@@ -148,11 +148,45 @@ window.reedcrm.eventQuickClose.decorateList = function () {
     }
 
     $row.addClass('reedcrm-quick-close-row');
+
+    // The latest events of a card (FormActions::showactions()) show a bare dot, too small to take the
+    // icon: the trigger wraps the dot and the icon, which takes the place of the dot on hover only. The
+    // tooltip of the dot, read by the core on hover, gives its progress and then what a click does.
+    if ($badge.hasClass('badge-dot')) {
+      var hint = $('<span class="opacitymedium"></span>').text(window.reedcrm.eventQuickClose.config('trans-tooltip')).prop('outerHTML');
+      $badge.attr('title', ($badge.attr('title') || '') + '<br>' + hint)
+        .wrap('<span class="reedcrm-quick-close-trigger reedcrm-quick-close-trigger-dot"></span>')
+        .parent()
+        .attr('data-event-id', eventId)
+        .append('<i class="fas fa-check-circle reedcrm-quick-close-icon"></i>');
+      return;
+    }
+
     $badge.addClass('reedcrm-quick-close-trigger')
       .attr('data-event-id', eventId)
       .attr('title', window.reedcrm.eventQuickClose.config('trans-tooltip'))
       .append('<i class="fas fa-check-circle reedcrm-quick-close-icon"></i>');
   });
+};
+
+/**
+ * Read the progress of an event from its status badge: the percentage is the text of a badge, and only
+ * the accessible label of a dot, "To do (0%)", the long label of the core with the figure between brackets
+ *
+ * @memberof ReedCRM_EventQuickClose
+ *
+ * @since   1.0.0
+ * @version 1.0.0
+ *
+ * @param  {Object}      $badge The status badge
+ * @return {Number|null}        Percentage, null for a badge without one ("NA", system event)
+ */
+window.reedcrm.eventQuickClose.getBadgePercentage = function ($badge) {
+  var percent = $badge.hasClass('badge-dot')
+    ? ($badge.attr('aria-label') || '').match(/\((\d{1,3})\s*%\)/)
+    : $badge.text().trim().match(/^(\d{1,3})\s*%$/);
+
+  return percent === null ? null : parseInt(percent[1], 10);
 };
 
 /**
@@ -263,6 +297,17 @@ window.reedcrm.eventQuickClose.event = function () {
     window.reedcrm.eventQuickClose.refreshNewLabelCount();
   });
 
+  // The duration follows the type of the reminder, as long as it was not typed by hand
+  $(document).on('input.reedcrmQuickClose', '#quick_close_duration', function () {
+    $(this).attr('data-edited', '1');
+  });
+
+  $(document).on('change.reedcrmQuickClose', 'input[name="reedcrm-quick-close-new-type"]', function () {
+    if ($('#quick_close_duration').attr('data-edited') !== '1') {
+      window.reedcrm.eventQuickClose.setReminderDuration($(this).val());
+    }
+  });
+
   $(document).on('click.reedcrmQuickClose', '.reedcrm-quick-close-confirm', function () {
     window.reedcrm.eventQuickClose.confirm($(this));
   });
@@ -323,6 +368,8 @@ window.reedcrm.eventQuickClose.open = function ($trigger) {
   if (currentType) {
     $('input[name="reedcrm-quick-close-new-type"][value="' + currentType + '"]').prop('checked', true);
   }
+  $('#quick_close_duration').removeAttr('data-edited');
+  window.reedcrm.eventQuickClose.setReminderDuration(currentType);
 
   // The rescheduled event repeats the closed one, its name stays editable
   $('#quick_close_title').val(label);
@@ -353,6 +400,10 @@ window.reedcrm.eventQuickClose.setPercentage = function (value, keepTyping) {
   var closing = percent === 100;
 
   $('#reedcrm-quick-close-percentage-range').val(percent);
+
+  // The gauge takes its colour from the step reached, as the one of a project (opp_gauge.js)
+  $('#reedcrm-quick-close-modal .reedcrm-quick-close-gauge').attr('data-level', Math.floor(percent / 20) * 20)
+    .find('.reedcrm-opp-gauge-fill').css('width', percent + '%');
   if (!keepTyping) {
     $('#reedcrm-quick-close-percentage').val(percent);
   }
@@ -543,6 +594,28 @@ window.reedcrm.eventQuickClose.setReminderDate = function (date, withHour) {
 };
 
 /**
+ * Offer the duration set in the module for a type of event
+ *
+ * @memberof ReedCRM_EventQuickClose
+ *
+ * @since   23.4.0
+ * @version 23.4.0
+ *
+ * @param  {String} type Code of the type, empty when it is not known
+ * @return {void}
+ */
+window.reedcrm.eventQuickClose.setReminderDuration = function (type) {
+  var $duration = $('#quick_close_duration');
+  var durations = $duration.data('durations') || {};
+  var typeKeys  = $duration.data('type-keys') || {};
+  var typeKey   = typeKeys[type] || 'other';
+
+  if (durations[typeKey] !== undefined) {
+    $duration.val(durations[typeKey]);
+  }
+};
+
+/**
  * Read the day of the reminder
  *
  * @memberof ReedCRM_EventQuickClose
@@ -673,7 +746,8 @@ window.reedcrm.eventQuickClose.confirm = function ($button) {
       delay_time: $('#quick_close_hour').val() + ':' + $('#quick_close_min').val(),
       new_label: $('#quick_close_title').val(),
       new_type: $('input[name="reedcrm-quick-close-new-type"]:checked').val() || '',
-      new_user_id: $('#quick_close_user_id').val() || 0
+      new_user_id: $('#quick_close_user_id').val() || 0,
+      new_duration: $('#quick_close_duration').val() || 0
     },
     success: function (response) {
       $button.removeClass('button-disable');
@@ -721,9 +795,17 @@ window.reedcrm.eventQuickClose.confirm = function ($button) {
         return;
       }
 
-      // The row is read before its cell is rewritten, the trigger is no longer in the page afterwards
+      // The row is read before its cell is rewritten, the trigger is no longer in the page afterwards.
+      // A dot is put back as a dot, the latest events of a card have no room for the badge of a list.
       var $row = $trigger.closest('tr');
-      $trigger.closest('td').html(response.status_html);
+      $trigger.each(function () {
+        var $cell = $(this).closest('td');
+        $cell.html($(this).hasClass('reedcrm-quick-close-trigger-dot') ? response.status_dot_html : response.status_html);
+        // The new badge gets the tooltip of the core (Dolibarr 22+), its title holds HTML
+        if (typeof window.initTooltips === 'function') {
+          window.initTooltips($cell);
+        }
+      });
       $row.removeClass('reedcrm-quick-close-row').addClass('reedcrm-quick-close-flash');
       // An event left in progress is still to do, its new badge opens the modal again
       if (percent < 100) {

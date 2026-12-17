@@ -448,13 +448,6 @@ window.reedcrm.todoKanban.editDate = function (event) {
         if ($date.hasClass('todo-date-origin')) {
           $date.removeClass('todo-date-origin').attr('title', $date.data('title-default'));
         }
-
-        // A relaunch just planned belongs to the column of its percentage from now on
-        if (field === 'date_start') {
-          var cardPercent = parseInt($card.data('percent'), 10);
-          window.reedcrm.todoKanban.paintCard($card, cardPercent);
-          window.reedcrm.todoKanban.moveToColumn($card, cardPercent);
-        }
       }
     );
   }
@@ -570,7 +563,7 @@ window.reedcrm.todoKanban.paintQuickClose = function ($card, percent) {
 
 /**
  * Return the column a card belongs to, mirroring reedcrmTodoGetColumnForEvent(): a relaunch
- * stays in its own backlog as long as it is neither done, dropped, nor planned.
+ * stays in its own backlog, whatever its date, as long as it is neither done nor dropped.
  *
  * @param  {jQuery} $card   Card to place
  * @param  {number} percent Percentage of the event
@@ -578,8 +571,6 @@ window.reedcrm.todoKanban.paintQuickClose = function ($card, percent) {
  */
 window.reedcrm.todoKanban.findColumn = function ($card, percent) {
   var code   = String($card.data('event-code') || '');
-  // Giving a date to a relaunch is what takes it out of its backlog
-  var dated  = String($card.find('.todo-date-start').data('raw') || '') !== '';
   var $found = null;
 
   $('.todo-column').each(function () {
@@ -587,7 +578,7 @@ window.reedcrm.todoKanban.findColumn = function ($card, percent) {
     var columnCode  = String($column.data('code') || '');
 
     if (columnCode) {
-      if (columnCode === code && !dated && percent >= 0 && percent < 100) {
+      if (columnCode === code && percent >= 0 && percent < 100) {
         $found = $column;
         return false;
       }
@@ -635,6 +626,51 @@ window.reedcrm.todoKanban.moveToColumn = function ($card, percent) {
   }
 
   window.reedcrm.todoKanban.updateCounts();
+};
+
+/**
+ * Show the events the quick event form has just created, and the ones it closed in their new column.
+ *
+ * They go on top of their column, whatever its order: on its date a new event could sit pages below.
+ *
+ * @param  {number[]} eventIds Events to show, the one created first
+ * @param  {string}   message  What the form answered
+ * @returns {void}
+ */
+window.reedcrm.todoKanban.showEvents = function (eventIds, message) {
+  $.ajax({
+    url: document.URL + window.saturne.toolbox.getQuerySeparator(document.URL) + $.param({
+      action: 'loadCards',
+      event_ids: eventIds,
+      token: window.saturne.toolbox.getToken()
+    }),
+    type: 'POST',
+    dataType: 'json',
+    success: function (response) {
+      var created = false;
+
+      // From the last one, so that the event created ends up on top
+      response.cards.reverse().forEach(function (card) {
+        var $card = $($.parseHTML(card.html)).filter('.todo-card');
+        var $body = $('.todo-column-body[data-column="' + card.column + '"]');
+
+        created = created || card.id === eventIds[0];
+        $('.todo-card[data-event-id="' + card.id + '"]').remove();
+        $body.children('.todo-empty').remove();
+        $body.prepend($card);
+        window.reedcrm.todoKanban.flag($card, 'todo-card-saved', 2000);
+        $card[0].scrollIntoView({behavior: 'smooth', block: 'nearest', inline: 'nearest'});
+      });
+
+      $('.todo-sortable').sortable('refresh');
+      window.reedcrm.todoKanban.updateCounts();
+      if (created) {
+        $.jnotify(message, 3000, false, {remove: function () {}});
+      } else {
+        $.jnotify(String($('.todo-board').data('task-hidden-label')), 'warning', false, {remove: function () {}});
+      }
+    }
+  });
 };
 
 /**
@@ -1060,7 +1096,7 @@ window.reedcrm.todoKanban.saveLink = function ($panel, field, value) {
  * Whether a card dropped in a column would stay there.
  *
  * A relaunch backlog holds cards on their code, no percentage puts a card in it, and a
- * relaunch only leaves its backlog once done, dropped or planned: the same rule as the receive
+ * relaunch only leaves its backlog once done or dropped: the same rule as the receive
  * callback, shared with the highlight of the columns while a card is dragged.
  *
  * @param  {jQuery} $card   Dragged card
@@ -1228,6 +1264,11 @@ window.reedcrm.todoKanban.loadMore = function (columnKey, replace) {
         $body.children('.todo-card').remove();
       }
       $body.children('.todo-empty').remove();
+
+      // An event just created sits on top of its column, wherever its page stands on the server
+      $($.parseHTML(response.html || '')).filter('.todo-card').each(function () {
+        $body.children('.todo-card[data-event-id="' + $(this).data('event-id') + '"]').remove();
+      });
 
       if ($button.length) {
         $button.before(response.html);

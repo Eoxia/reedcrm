@@ -68,7 +68,7 @@ $subDir = 'tmp/' . saturne_get_upload_token($uploadContext);
 
     <div class="media-logical-block block-actions" style="margin-left: auto;">
         <!-- Submit Button -->
-        <button type="submit" class="btn-submit-purple" style="border: none; cursor:pointer; margin:0; box-shadow: 0 2px 5px rgba(0,0,0,0.1); border-radius: 12px; width: 48px; height: 48px; padding: 0; display:flex; justify-content:center; align-items:center; transition: all 0.2s ease; background-color: #9b59b6;">
+        <button type="submit" class="btn-submit-purple" style="border: none; cursor:pointer; margin:0; box-shadow: 0 2px 5px rgba(0,0,0,0.1); border-radius: 12px; width: 48px; height: 48px; padding: 0; display:flex; justify-content:center; align-items:center; transition: all 0.2s ease; background-color: #014751;">
             <i class="fas fa-save" style="font-size: 24px; color: #fff;"></i>
         </button>
     </div>

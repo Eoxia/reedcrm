@@ -1,4 +1,4 @@
-/* Copyright (C) 2025 EVARISK <technique@evarisk.com>
+/* Copyright (C) 2025-2026 EVARISK <technique@evarisk.com>
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -19,16 +19,19 @@
 /**
  * \file    js/modules/call_notifications.js
  * \ingroup reedcrm
- * \brief   JavaScript call notifications file for module ReedCRM - Uses native Dolibarr jnotify
+ * \brief   Call window: asks for the incoming calls of the user, and shows them in a Dolibarr notification
  */
 
-// Create namespace if not exists
+// The footer loads this file alone on the pages of the other modules
 if (!window.reedcrm) {
   window.reedcrm = {};
 }
 
 /**
- * Init call_notifications JS
+ * Init call notifications JS
+ *
+ * On a page of ReedCRM the file comes twice, in reedcrm.min.js then alone from the footer: the second copy keeps the
+ * object of the first one, and with it the state of the checks already started.
  *
  * @memberof ReedCRM_CallNotifications
  *
@@ -37,9 +40,7 @@ if (!window.reedcrm) {
  *
  * @type {Object}
  */
-// The file is bundled into reedcrm.min.js and loaded again by the footer hook: the second copy keeps the object of the
-// first one, and with it the state of the checks already started
-window.reedcrm.callnotifications = window.reedcrm.callnotifications || {};
+window.reedcrm.callnotifications = window.reedcrm.callnotifications || { started: false, checking: false };
 
 /**
  * Call notifications init
@@ -52,73 +53,84 @@ window.reedcrm.callnotifications = window.reedcrm.callnotifications || {};
  * @returns {void}
  */
 window.reedcrm.callnotifications.init = function() {
-  // Called by the ready handler of each copy of the file and by load_list_script() of reedcrm.js: without this guard,
-  // a page started three checks at once
+  // Called by each copy of the file and by load_list_script() of reedcrm.js, but the checks start once
   if (window.reedcrm.callnotifications.started) {
     return;
   }
 
-  window.reedcrm.callnotifications.config();
-
-  // No settings block on the page: the notifications are disabled, nothing to start and nothing to report
-  if (!window.reedcrm.callnotifications.checkUrl) {
+  // Without its settings the window is disabled. A call shown nowhere would be lost: no check without notifications
+  if (!window.reedcrm.callnotifications.config('check-url') || typeof $.jnotify !== 'function') {
     return;
   }
 
   window.reedcrm.callnotifications.started = true;
-  console.log('ReedCRM Call Notifications initialized');
-  window.reedcrm.callnotifications.start();
+  window.reedcrm.callnotifications.event();
+  window.reedcrm.callnotifications.check();
+  setInterval(window.reedcrm.callnotifications.check, parseInt(window.reedcrm.callnotifications.config('frequency'), 10) * 1000);
 };
 
 /**
- * Configure call notifications
+ * Call notifications event
+ *
+ * @memberof ReedCRM_CallNotifications
+ *
+ * @since   23.5.0
+ * @version 23.5.0
+ *
+ * @returns {void}
+ */
+window.reedcrm.callnotifications.event = function() {
+  $(document).on('visibilitychange', window.reedcrm.callnotifications.check);
+};
+
+/**
+ * Get a setting of the call window, see reedcrm_call_window.tpl.php
  *
  * @memberof ReedCRM_CallNotifications
  *
  * @since   1.0.0
- * @version 1.0.0
+ * @version 23.5.0
  *
- * @returns {void}
+ * @param   {string} name Name of the setting
+ * @returns {string}      Value, empty when the window is disabled
  */
-window.reedcrm.callnotifications.config = function() {
-  // Get config from data attributes or defaults
-  var configEl = document.getElementById('reedcrm-call-config');
-
-  if (configEl) {
-    window.reedcrm.callnotifications.frequency = parseInt(configEl.dataset.frequency) || 60;
-    window.reedcrm.callnotifications.autoOpen = parseInt(configEl.dataset.autoOpen) || 0;
-    window.reedcrm.callnotifications.openNewTab = parseInt(configEl.dataset.openNewTab) || 1;
-    window.reedcrm.callnotifications.checkUrl = configEl.dataset.checkUrl || '';
-
-    // Get translations
-    window.reedcrm.callnotifications.trans = {
-      incomingCall: configEl.dataset.transIncomingCall || 'Incoming Call',
-      from: configEl.dataset.transFrom || 'From',
-      phone: configEl.dataset.transPhone || 'Phone',
-      email: configEl.dataset.transEmail || 'Email',
-      viewContact: configEl.dataset.transViewContact || 'View Contact'
-    };
-  } else {
-    // Fallback defaults
-    window.reedcrm.callnotifications.frequency = 60;
-    window.reedcrm.callnotifications.autoOpen = 0;
-    window.reedcrm.callnotifications.openNewTab = 1;
-    window.reedcrm.callnotifications.checkUrl = '';
-    window.reedcrm.callnotifications.trans = {
-      incomingCall: 'Incoming Call',
-      from: 'From',
-      phone: 'Phone',
-      email: 'Email',
-      viewContact: 'View Contact'
-    };
-  }
-
-  window.reedcrm.callnotifications.enabled = true;
-  window.reedcrm.callnotifications.interval = null;
+window.reedcrm.callnotifications.config = function(name) {
+  return $('#reedcrm-call-config').attr('data-' + name) || '';
 };
 
 /**
- * Start checking for call events
+ * Tell whether the cards are opened in a new tab
+ *
+ * @memberof ReedCRM_CallNotifications
+ *
+ * @since   23.5.0
+ * @version 23.5.0
+ *
+ * @returns {boolean}
+ */
+window.reedcrm.callnotifications.isNewTab = function() {
+  return window.reedcrm.callnotifications.config('open-new-tab') === '1';
+};
+
+/**
+ * Tell whether the card of a caller is opened without waiting for a click
+ *
+ * @memberof ReedCRM_CallNotifications
+ *
+ * @since   23.5.0
+ * @version 23.5.0
+ *
+ * @returns {boolean}
+ */
+window.reedcrm.callnotifications.isAutoOpen = function() {
+  return window.reedcrm.callnotifications.config('auto-open') === '1';
+};
+
+/**
+ * Ask for the new calls of the user
+ *
+ * A call is given once, to the first page asking for it: a tab nobody looks at leaves it to the one in use, unless it
+ * opens the card by itself in a new tab, which comes to the front.
  *
  * @memberof ReedCRM_CallNotifications
  *
@@ -127,139 +139,69 @@ window.reedcrm.callnotifications.config = function() {
  *
  * @returns {void}
  */
-window.reedcrm.callnotifications.start = function() {
-  // Without a settings block the notifications are disabled: not an error
-  if (!window.reedcrm.callnotifications.checkUrl) {
+window.reedcrm.callnotifications.check = function() {
+  let isSeen = !document.hidden || (window.reedcrm.callnotifications.isAutoOpen() && window.reedcrm.callnotifications.isNewTab());
+  if (!isSeen || window.reedcrm.callnotifications.checking) {
     return;
   }
 
-  // Start checking after a small delay
-  setTimeout(function() {
-    console.log('Starting ReedCRM call check with frequency: ' + window.reedcrm.callnotifications.frequency + 's');
-    window.reedcrm.callnotifications.check();
-    window.reedcrm.callnotifications.interval = setInterval(
-      window.reedcrm.callnotifications.check,
-      window.reedcrm.callnotifications.frequency * 1000
-    );
-  }, 3000);
-};
+  window.reedcrm.callnotifications.checking = true;
 
-/**
- * Check for new call events
- *
- * @memberof ReedCRM_CallNotifications
- *
- * @since   1.0.0
- * @version 1.0.0
- *
- * @returns {void}
- */
-window.reedcrm.callnotifications.check = function() {
-  if (!window.reedcrm.callnotifications.enabled) return;
-
-  jQuery.ajax({
-    url: window.reedcrm.callnotifications.checkUrl,
-    type: 'GET',
+  $.ajax({
+    url: window.reedcrm.callnotifications.config('check-url'),
     dataType: 'json',
-    success: function(data) {
-      if (data && data.length > 0) {
-        console.log('Found ' + data.length + ' new call events');
-        jQuery.each(data, function(index, event) {
-          window.reedcrm.callnotifications.show(event);
-        });
+    global: false,
+    success: function(calls) {
+      $.each(calls, function(index, call) {
+        window.reedcrm.callnotifications.show(call);
+      });
+
+      // Back after several calls, only the card of the latest one is opened
+      if (calls.length > 0 && window.reedcrm.callnotifications.isAutoOpen()) {
+        window.open(calls[0].url, window.reedcrm.callnotifications.isNewTab() ? '_blank' : '_self');
       }
     },
-    error: function(xhr, status, error) {
-      console.error('Error checking call events:', error);
+    complete: function() {
+      window.reedcrm.callnotifications.checking = false;
     }
   });
 };
 
 /**
- * Show call notification using native jnotify
+ * Show a call, until the user closes the notification
  *
  * @memberof ReedCRM_CallNotifications
  *
  * @since   1.0.0
- * @version 1.0.0
+ * @version 23.5.0
  *
- * @param   {Object} event Event data
+ * @param   {Object} call Call given by check_call_events.php
  * @returns {void}
  */
-window.reedcrm.callnotifications.show = function(event) {
-  console.log('Showing call notification:', event);
+window.reedcrm.callnotifications.show = function(call) {
+  let config = window.reedcrm.callnotifications.config;
+  let $body  = $('<div>');
 
-  var trans = window.reedcrm.callnotifications.trans;
-  var body = '<strong>' + trans.incomingCall + '</strong> : ' + event.contact_name;
+  // The values come from the telephone network and from the cards: always written as text, never as HTML
+  let addLine = function(label, value) {
+    if (value) {
+      $body.append($('<div>').text(label + ' : ' + value));
+    }
+  };
 
-  if (event.caller) {
-    body += '<br>' + trans.from + ': ' + event.caller;
-  }
-  if (event.contact_phone) {
-    body += '<br>' + trans.phone + ': ' + event.contact_phone;
-  }
-  if (event.contact_email) {
-    body += '<br>' + trans.email + ': ' + event.contact_email;
-  }
+  $body.append($('<div>').append($('<strong>').text(config('trans-incoming-call')), document.createTextNode(' : ' + call.name)));
+  addLine(config('trans-caller'), call.caller);
+  addLine(config('trans-date'), call.date);
+  addLine(config('trans-phone'), call.phone);
+  addLine(config('trans-email'), call.email);
 
-  body += '<br><br><button type="button" class="button" onclick="window.open(\'' + event.url + '\', \'_blank\')">';
-  body += trans.viewContact + '</button>';
+  $('<a class="button" rel="noopener">')
+    .attr('href', call.url)
+    .attr('target', window.reedcrm.callnotifications.isNewTab() ? '_blank' : '_self')
+    .text(config(call.isKnown ? 'trans-view' : 'trans-create'))
+    .appendTo($body);
 
-  // Use native Dolibarr jnotify
-  jQuery.jnotify(body, 'success', true, {
-    sticky: true,
-    timeout: 30000
-  });
-
-  // Auto-open if configured
-  if (window.reedcrm.callnotifications.autoOpen) {
-    setTimeout(function() {
-      var target = window.reedcrm.callnotifications.openNewTab ? '_blank' : '_self';
-      window.open(event.url, target);
-    }, 1000);
-  }
+  $.jnotify($body.html(), 'success', true);
 };
 
-/**
- * Enable call notifications
- *
- * @memberof ReedCRM_CallNotifications
- *
- * @since   1.0.0
- * @version 1.0.0
- *
- * @returns {void}
- */
-window.reedcrm.callnotifications.enable = function() {
-  window.reedcrm.callnotifications.enabled = true;
-  window.reedcrm.callnotifications.check();
-  window.reedcrm.callnotifications.interval = setInterval(
-    window.reedcrm.callnotifications.check,
-    window.reedcrm.callnotifications.frequency * 1000
-  );
-  console.log('ReedCRM call notifications enabled');
-};
-
-/**
- * Disable call notifications
- *
- * @memberof ReedCRM_CallNotifications
- *
- * @since   1.0.0
- * @version 1.0.0
- *
- * @returns {void}
- */
-window.reedcrm.callnotifications.disable = function() {
-  window.reedcrm.callnotifications.enabled = false;
-  if (window.reedcrm.callnotifications.interval) {
-    clearInterval(window.reedcrm.callnotifications.interval);
-  }
-  console.log('ReedCRM call notifications disabled');
-};
-
-// Auto-initialize on document ready
-jQuery(document).ready(function() {
-  window.reedcrm.callnotifications.init();
-});
-
+$(document).ready(window.reedcrm.callnotifications.init);

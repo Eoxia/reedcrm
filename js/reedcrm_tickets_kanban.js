@@ -9,13 +9,13 @@
     var isMobile = /Mobi|Android|iPhone|iPad/i.test(navigator.userAgent) || window.innerWidth < 768;
     var STATUS_MAP = {
         '0': { label: 'Non lu', color: '#e74c3c' },
-        '1': { label: 'Lu', color: '#f39c12' },
-        '2': { label: 'Assign\u00e9', color: '#f1c40f' },
-        '3': { label: 'En cours', color: '#3498db' },
-        '5': { label: "Besoin d'info", color: '#e67e22' },
-        '7': { label: 'En attente', color: '#9b59b6' },
-        '8': { label: 'Ferm\u00e9', color: '#2ecc71' },
-        '9': { label: 'Annul\u00e9', color: '#7f8c8d' }
+        '1': { label: 'Lu', color: '#dfb32f' },
+        '2': { label: 'Assign\u00e9', color: '#3f8084' },
+        '3': { label: 'En cours', color: '#014751' },
+        '5': { label: "Besoin d'info", color: '#a67c00' },
+        '7': { label: 'En attente', color: '#7864c4' },
+        '8': { label: 'Ferm\u00e9', color: '#1f8a5f' },
+        '9': { label: 'Annul\u00e9', color: '#5e7477' }
     };
 
     document.addEventListener('DOMContentLoaded', function () {
@@ -839,7 +839,7 @@
                     draggedCard.setAttribute('data-status', newStatus);
                     ajaxSaveField(ticketId, 'status', newStatus, function (ok) {
                         if (ok) {
-                            draggedCard.style.borderColor = '#22c55e';
+                            draggedCard.style.borderColor = '#1f8a5f';
                             setTimeout(function () { draggedCard.style.borderColor = ''; }, 1500);
                         }
                     });

@@ -2,25 +2,25 @@
 // Email / Call / SMS actions, the Map column (thumbnail of the map centred on the opportunity), the Description
 // column and the voice note. Text of at least 12px, everywhere in these cells
 
-$bizcard-navy:       #1e3a5f;
-$bizcard-navy-hover: #2b4f7e;
-$bizcard-text:       #1e293b;
-$bizcard-soft:       #475569;
-$bizcard-faint:      #94a3b8;
-$bizcard-border:     #e2e8f0;
-// Hover of a value edited in place: the blue of the fields of the project card (_project-banner-card.scss)
-$bizcard-edit-hover: #2563eb;
+$bizcard-accent:       #014751;
+$bizcard-accent-hover: #012a30;
+$bizcard-text:       #102b2f;
+$bizcard-soft:       #325054;
+$bizcard-faint:      #8aa0a2;
+$bizcard-border:     #dde8e5;
+// Hover of a value edited in place: the teal of the fields of the project card (_project-banner-card.scss)
+$bizcard-edit-hover: #014751;
 
 // Initials on a pale tint, in the dark shade of the same colour, like the pills of the relaunch widget
 $bizcard-avatar-colors: (
-    (#e6efff, #1d4ed8),
-    (#dcfce7, #15803d),
-    (#f1eafe, #6d28d9),
-    (#fde8f1, #be185d),
-    (#fdf0d5, #92400e),
-    (#e0f2fe, #0369a1),
-    (#eef2f6, #334155),
-    (#ffedd5, #c2410c)
+    (#f1f9f5, #014751),
+    (#e6f9ef, #0f6b4c),
+    (#f3efff, #4f3f9a),
+    (#e4f1f2, #2c6a6e),
+    (#fff8df, #7a5c00),
+    (#fdeceb, #a8322a),
+    (#eaf2ef, #1f3d42),
+    (#fbeef6, #8f3f74)
 );
 
 // Frame of the relaunch widget of the column next door (.reedcrm-relaunch-wrapper): the two read as one family
@@ -33,7 +33,7 @@ $bizcard-avatar-colors: (
     padding: 4px 4px 4px 6px;
     border: 1px solid $bizcard-border;
     border-radius: 6px;
-    background: #f8fbff;
+    background: #f1f9f5;
     font-size: 12px;
     text-align: left;
     vertical-align: middle;
@@ -63,7 +63,7 @@ $bizcard-avatar-colors: (
 
     &.reedcrm-bizcard-avatar-logo {
         border: 1px solid $bizcard-border;
-        background: #fff;
+        background: #ffffff;
 
         img {
             width: 100%;
@@ -109,7 +109,7 @@ $bizcard-avatar-colors: (
 
     > i {
         flex-shrink: 0;
-        color: #b6c2d1;
+        color: #afc2c1;
         font-size: 10px;
     }
 
@@ -128,7 +128,7 @@ $bizcard-avatar-colors: (
     }
 }
 
-// Editable in place: no underline at rest, the text turns blue when hovered, as on the project card (a grey
+// Editable in place: no underline at rest, the text turns teal when hovered, as on the project card (a grey
 // background read as a disabled value)
 .reedcrm-bizcard-value {
     min-width: 0;
@@ -163,7 +163,7 @@ $bizcard-avatar-colors: (
     align-self: stretch;
     overflow: hidden;
     border-radius: 6px;
-    background: #eef2f6;
+    background: #eaf2ef;
 }
 
 // a.: eldy colours every a:link, a class alone would lose
@@ -178,36 +178,36 @@ $bizcard-avatar-colors: (
     transition: background-color 0.15s ease;
 
     & + .reedcrm-bizcard-action {
-        border-left: 1px solid rgba(15, 23, 42, .07);
+        border-left: 1px solid rgba(1, 42, 48, .07);
     }
 
     &:hover,
     &:focus-visible {
-        background: rgba(15, 23, 42, .08);
+        background: rgba(1, 42, 48, .08);
         text-decoration: none;
     }
 
     &:focus-visible {
-        outline: 2px solid #2563eb;
+        outline: 2px solid #014751;
         outline-offset: -2px;
     }
 
-    // Colours of the types of the relaunch widget and of the CardPro: call blue, email green, other purple
+    // Colours of the types of the relaunch widget and of the CardPro: call teal, email green, other lavender
     &.reedcrm-bizcard-action-email {
-        color: #059669;
+        color: #0f6b4c;
     }
 
     &.reedcrm-bizcard-action-call {
-        color: #2563eb;
+        color: #014751;
     }
 
     &.reedcrm-bizcard-action-sms {
-        color: #7c3aed;
+        color: #7864c4;
     }
 
     // No value: grey, the click opens the inline editor of the missing field
     &.is-empty {
-        color: #c3ccd8;
+        color: #baccc9;
     }
 }
 
@@ -223,12 +223,12 @@ $bizcard-avatar-colors: (
     overflow: hidden;
     border: 1px solid $bizcard-border;
     border-radius: 6px;
-    background: #e8eef3;
+    background: #e3edea;
     text-decoration: none;
     transition: box-shadow 0.15s ease;
 
     &:hover {
-        box-shadow: 0 0 0 2px $bizcard-navy-hover;
+        box-shadow: 0 0 0 2px $bizcard-accent-hover;
         text-decoration: none;
     }
 
@@ -280,8 +280,8 @@ $bizcard-avatar-colors: (
     left: 0;
     padding: 1px 4px;
     overflow: hidden;
-    background: rgba(15, 23, 42, 0.68);
-    color: #fff;
+    background: rgba(1, 42, 48, 0.68);
+    color: #ffffff;
     font-size: 12px;
     line-height: 16px;
     text-overflow: ellipsis;
@@ -295,8 +295,8 @@ $bizcard-avatar-colors: (
     justify-content: center;
     gap: 4px;
     border-style: dashed;
-    border-color: #cbd5e0;
-    background: #f8fafc;
+    border-color: #c2d3d0;
+    background: #f6faf8;
     color: $bizcard-faint;
 
     &:hover {
@@ -332,12 +332,12 @@ $bizcard-avatar-colors: (
     -webkit-line-clamp: 3;
 }
 
-// Voice note of the list: dark blue play button, like the actions of the business card
+// Voice note of the list: teal play button, like the actions of the business card
 .reedcrm-vocal-cell .reedcrm-vocal-player.reedcrm-vocal-player-purple {
-    background-color: $bizcard-navy;
+    background-color: $bizcard-accent;
 
     &:hover {
-        background-color: $bizcard-navy-hover;
+        background-color: $bizcard-accent-hover;
     }
 
     .reedcrm-vocal-time {

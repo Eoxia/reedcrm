@@ -42,6 +42,8 @@ $canAddEvent   = $user->hasRight('agenda', 'myactions', 'create') && $user->hasR
         'mode'       => 'link',
         'canCreate'  => $canAddEvent,
         'extraQuery' => !empty($callListId) ? '&call_list_id=' . (int) $callListId : '',
+        // The page lists the events already: the hover panel only covered them
+        'hoverPanel' => false,
     ]);
     ?>
 </div>

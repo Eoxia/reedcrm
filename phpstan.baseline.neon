@@ -547,42 +547,6 @@ parameters:
 			path: class/geolocation.class.php
 
 		-
-			message: '#^PHPDoc tag @return has invalid value \(int                  \< 0 on error, \>\= 0 on success\)\: Unexpected token "on", expected ''\>'' at offset 410 on line 8$#'
-			identifier: phpDoc.parseError
-			count: 1
-			path: class/interventiondate.class.php
-
-		-
-			message: '#^PHPDoc tag @return has invalid value \(int              \< 0 on error, \> 0 on success\)\: Unexpected token "on", expected ''\>'' at offset 341 on line 7$#'
-			identifier: phpDoc.parseError
-			count: 1
-			path: class/interventiondate.class.php
-
-		-
-			message: '#^PHPDoc tag @return has invalid value \(int        \< 0 on error, \>\= 0 on success\)\: Unexpected token "on", expected ''\>'' at offset 162 on line 5$#'
-			identifier: phpDoc.parseError
-			count: 1
-			path: class/interventiondate.class.php
-
-		-
-			message: '#^PHPDoc type array of property InterventionDate\:\:\$fields is not covariant with PHPDoc type array\<string, array\{type\: string, label\: string, langfile\?\: string, enabled\: int\<0, 2\>\|string, position\: int, notnull\?\: int, visible\: int\<\-6, 6\>\|string, alwayseditable\?\: int\<0, 1\>\|string, \.\.\.\}\> of overridden property CommonObject\:\:\$fields\.$#'
-			identifier: property.phpDocType
-			count: 1
-			path: class/interventiondate.class.php
-
-		-
-			message: '#^PHPDoc type int of property InterventionDate\:\:\$isextrafieldmanaged is not covariant with PHPDoc type int\<0, 1\> of overridden property SaturneObject\:\:\$isextrafieldmanaged\.$#'
-			identifier: property.phpDocType
-			count: 1
-			path: class/interventiondate.class.php
-
-		-
-			message: '#^PHPDoc type int of property InterventionDate\:\:\$ismultientitymanaged is not covariant with PHPDoc type int\<0, 1\>\|string of overridden property SaturneObject\:\:\$ismultientitymanaged\.$#'
-			identifier: property.phpDocType
-			count: 1
-			path: class/interventiondate.class.php
-
-		-
 			message: '#^PHPDoc tag @return has invalid value \(int                    \< 0 if KO, 0 if not found, \> 0 if OK\.\)\: Unexpected token "if", expected ''\>'' at offset 254 on line 6$#'
 			identifier: phpDoc.parseError
 			count: 1

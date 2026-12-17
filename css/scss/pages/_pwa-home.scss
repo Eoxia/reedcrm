@@ -29,11 +29,11 @@
   .pwa-graphs-title {
     font-size: 14px;
     font-weight: 700;
-    color: #1e293b;
+    color: #102b2f;
     margin: 0;
 
     i {
-      color: #3b82f6;
+      color: #014751;
       margin-right: 5px;
     }
   }
@@ -41,7 +41,7 @@
   .pwa-graphs-date-range {
     font-size: 10px;
     font-weight: 500;
-    color: #94a3b8;
+    color: #8aa0a2;
   }
 
   .pwa-graphs-nav-btn {
@@ -51,15 +51,15 @@
     width: 28px;
     height: 28px;
     border-radius: 50%;
-    background: #f1f5f9;
-    color: #475569;
+    background: #eff6f3;
+    color: #325054;
     text-decoration: none !important;
     flex-shrink: 0;
     transition: background 0.15s ease;
 
     &:hover {
-      background: #e2e8f0;
-      color: #1e293b;
+      background: #dde8e5;
+      color: #102b2f;
     }
 
     &.disabled {
@@ -76,7 +76,7 @@
     display: flex;
     align-items: center;
     justify-content: space-between;
-    background: #f8fafc;
+    background: #f6faf8;
     border-radius: 8px;
     padding: 7px 6px;
     margin-bottom: 10px;
@@ -94,18 +94,18 @@
   .pwa-stat-value {
     font-size: 13px;
     font-weight: 700;
-    color: #1e293b;
+    color: #102b2f;
     white-space: nowrap;
 
-    &--violet { color: #a67fc4; }
-    &--green  { color: #5dcca7; }
-    &--teal   { color: #5dcca7; }
+    &--violet { color: #014751; }
+    &--green  { color: #1f8a5f; }
+    &--teal   { color: #0f6b4c; }
   }
 
   .pwa-stat-label {
     font-size: 9px;
     font-weight: 500;
-    color: #94a3b8;
+    color: #8aa0a2;
     text-transform: uppercase;
     letter-spacing: 0.02em;
     text-align: center;
@@ -114,14 +114,14 @@
   .pwa-stat-divider {
     width: 1px;
     height: 24px;
-    background: #e2e8f0;
+    background: #dde8e5;
     flex-shrink: 0;
   }
 
   .pwa-graphs-chart-label {
     font-size: 11px;
     font-weight: 600;
-    color: #64748b;
+    color: #4d6468;
     margin: 0 0 5px 0;
     text-align: center;
 

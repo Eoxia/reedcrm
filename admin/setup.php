@@ -46,6 +46,7 @@ require_once DOL_DOCUMENT_ROOT . '/categories/class/categorie.class.php';
 
 require_once __DIR__ . '/../lib/reedcrm.lib.php';
 require_once __DIR__ . '/../lib/reedcrm_function.lib.php';
+require_once __DIR__ . '/../lib/reedcrm_todo.lib.php';
 
 // Global variables definitions
 global $conf, $db, $langs, $user;
@@ -138,6 +139,15 @@ if ($action == 'set_config_quick_close') {
     dolibarr_set_const($db, 'REEDCRM_QUICK_CLOSE_DELAY_UNIT', $delayUnit, 'chaine', 0, '', $conf->entity);
     dolibarr_set_const($db, 'REEDCRM_QUICK_CLOSE_DELAY_VALUE', $delayValue, 'integer', 0, '', $conf->entity);
     dolibarr_set_const($db, 'REEDCRM_QUICK_CLOSE_DELAY_MONTHS', $delayMonths, 'integer', 0, '', $conf->entity);
+
+    setEventMessage('SavedConfig');
+    header('Location: ' . $_SERVER['PHP_SELF']);
+    exit;
+}
+
+if ($action == 'set_config_todo_relaunch') {
+    dolibarr_set_const($db, 'REEDCRM_TODO_RELAUNCH_DURATION', min(240, max(0, GETPOSTINT('todo_relaunch_duration'))), 'integer', 0, '', $conf->entity);
+    dolibarr_set_const($db, 'REEDCRM_TODO_RELAUNCH_PER_DAY', min(100, max(0, GETPOSTINT('todo_relaunch_per_day'))), 'integer', 0, '', $conf->entity);
 
     setEventMessage('SavedConfig');
     header('Location: ' . $_SERVER['PHP_SELF']);
@@ -753,7 +763,7 @@ $(document).ready(function() {
 </script>';
 
 // Quick events
-print load_fiche_titre($langs->trans('Configs', $langs->transnoentities('QuickEventCreation')), '', '');
+print load_fiche_titre($langs->trans('Configs', $langs->transnoentities('QuickEventCreations')), '', '');
 print '<form method="POST" action="' . $_SERVER['PHP_SELF'] . '" name="quickcreation_api">';
 print '<input type="hidden" name="token" value="' . newToken() . '">';
 print '<input type="hidden" name="action" value="set_config_quick_creation">';
@@ -847,6 +857,41 @@ print '</td></tr>';
 print '</table>';
 print '<div class="tabsAction"><input type="submit" class="butAction" name="save" value="' . $langs->trans('Save') . '"></div>';
 print '</form>';
+
+// Relaunches of the todo board put into the calendar of DoliCal, in the working hours of DoliSIRH
+if (reedcrmTodoCanScheduleRelaunches()) {
+    print load_fiche_titre($langs->trans('Configs', $langs->transnoentities('TodoRelaunches')), '', '');
+    print '<form method="POST" action="' . $_SERVER['PHP_SELF'] . '" name="todo_relaunch">';
+    print '<input type="hidden" name="token" value="' . newToken() . '">';
+    print '<input type="hidden" name="action" value="set_config_todo_relaunch">';
+    print '<table class="noborder centpercent">';
+
+    print '<tr class="liste_titre">';
+    print '<td>' . $langs->trans('Name') . '</td>';
+    print '<td>' . $langs->trans('Description') . '</td>';
+    print '<td>' . $langs->trans('Value') . '</td>';
+    print '</tr>';
+
+    print '<tr class="oddeven"><td>';
+    print $langs->trans('TodoRelaunchDuration');
+    print '</td><td>';
+    print $langs->trans('TodoRelaunchDurationDescription');
+    print '</td><td>';
+    print '<input type="number" name="todo_relaunch_duration" class="minwidth200" value="' . getDolGlobalInt('REEDCRM_TODO_RELAUNCH_DURATION', REEDCRM_TODO_RELAUNCH_DEFAULT_DURATION) . '" min="0" max="240" step="5">';
+    print '</td></tr>';
+
+    print '<tr class="oddeven"><td>';
+    print $langs->trans('TodoRelaunchPerDay');
+    print '</td><td>';
+    print $langs->trans('TodoRelaunchPerDayDescription');
+    print '</td><td>';
+    print '<input type="number" name="todo_relaunch_per_day" class="minwidth200" value="' . getDolGlobalInt('REEDCRM_TODO_RELAUNCH_PER_DAY', REEDCRM_TODO_RELAUNCH_DEFAULT_PER_DAY) . '" min="0" max="100">';
+    print '</td></tr>';
+
+    print '</table>';
+    print '<div class="tabsAction"><input type="submit" class="butAction" name="save" value="' . $langs->trans('Save') . '"></div>';
+    print '</form>';
+}
 
 // Quick creations API
 print load_fiche_titre($langs->trans('Configs', $langs->trans('ApiQuickCreations')), '', '');

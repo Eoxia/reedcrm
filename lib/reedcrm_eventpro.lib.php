@@ -769,3 +769,25 @@ function reedcrm_eventpro_voice_attach(ActionComm $actionComm, string $context):
 
     return $attached;
 }
+
+/**
+ * Link an event just added to the missed calls it answers, for the users of the telephony dashboard
+ *
+ * @param  DoliDB     $db         Database handler
+ * @param  User       $user       User adding the event
+ * @param  int[]      $callIds    Ids of the calls ticked in the form
+ * @param  ActionComm $actionComm Event, its third party and its contact are given to the calls that had none
+ * @return int                    Number of calls linked
+ */
+function reedcrm_eventpro_link_missed_calls(DoliDB $db, User $user, array $callIds, ActionComm $actionComm): int
+{
+    if (empty($callIds) || !$user->hasRight('reedcrm', 'dashboard', 'telephony')) {
+        return 0;
+    }
+
+    require_once __DIR__ . '/../class/reedcrmphonecall.class.php';
+
+    $phoneCall = new ReedcrmPhoneCall($db);
+
+    return max(0, $phoneCall->linkEvent($callIds, (int) $actionComm->id, (int) $actionComm->socid, (int) $actionComm->contact_id));
+}

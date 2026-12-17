@@ -1,0 +1,30 @@
+@use 'tokens' as *;
+
+/* ReedCRM modern theme: the buttons of the pages (.reedcrm-btn) */
+
+#{$rc-scope} {
+  a.reedcrm-btn,
+  button.reedcrm-btn {
+    height: 34px;
+    @include rc-button;
+    font-size: 13px;
+
+    i {
+      opacity: 1;
+    }
+
+    &.reedcrm-btn-icon {
+      width: 34px;
+    }
+
+    &.reedcrm-btn-on {
+      border-color: $rc-primary;
+      background: $rc-primary-soft;
+      color: $rc-primary-strong;
+    }
+
+    &.reedcrm-btn-primary {
+      @include rc-button-primary;
+    }
+  }
+}

@@ -30,7 +30,7 @@
 
 // Colour of the column the event sits in, shared by the owner chip and the progress bar
 $cardColumn = reedcrmTodoGetColumnForEvent($todoColumns, $t);
-$cardColor  = !empty($cardColumn) ? $cardColumn['color'] : '#999999';
+$cardColor  = !empty($cardColumn) ? $cardColumn['color'] : '#778d90';
 
 // An event carrying no percentage has no progress to show
 $hasPercent  = ((int) $t['percent'] >= 0);
@@ -47,8 +47,8 @@ $ownerInitials = !empty($t['owner']) ? $t['owner']['initials'] : '';
 // Full day events are picked on a plain date, the others carry an hour
 $dateInputType = !empty($t['fullday']) ? 'date' : 'datetime-local';
 
-// A relaunch carries no start date on purpose: its slot shows the date of the object it was
-// raised on, greyed out, until a real date is picked
+// An event without a start date (a relaunch raised before they were dated): its slot shows the
+// date of the object it was raised on, greyed out, until a real date is picked
 $startFromOrigin = empty($t['date_start_fmt']) && !empty($t['origin']['date_fmt']);
 ?>
 <div class="todo-card<?php echo !empty($t['late']) ? ' todo-card-late' : ''; ?><?php echo !empty($t['upcoming']) ? ' todo-card-upcoming' : ''; ?>" data-event-id="<?php echo $t['id']; ?>" data-percent="<?php echo $t['percent']; ?>" data-fullday="<?php echo (int) $t['fullday']; ?>" data-event-code="<?php echo dol_escape_htmltag($t['code']); ?>" data-event-type="<?php echo dol_escape_htmltag($t['type_code']); ?>" data-date-sort="<?php echo (int) $t['date_sort_ts']; ?>" data-quick-close="<?php echo $permissionToWrite ? 1 : 0; ?>">
@@ -85,7 +85,7 @@ $startFromOrigin = empty($t['date_start_fmt']) && !empty($t['origin']['date_fmt'
         <div class="todo-owner-wrapper" data-event-id="<?php echo $t['id']; ?>" data-current-user="<?php echo $ownerId; ?>">
             <span class="todo-initial todo-initial-owner <?php echo empty($ownerInitials) ? 'todo-initial-empty' : ''; ?>"
                   title="<?php echo dol_escape_htmltag($ownerFullname ?: $langs->trans('TodoUnassigned')); ?>"
-                  style="background: <?php echo dol_escape_htmltag($cardColor); ?>">
+                  style="background: <?php echo dol_escape_htmltag($cardColor); ?>; color: <?php echo colorIsLight($cardColor) ? '#014751' : '#ffffff'; ?>">
                 <?php echo dol_escape_htmltag($ownerInitials ?: '?'); ?>
             </span>
             <?php // The list of users is rendered once for the whole board, the JS module fills the dropdown on opening ?>

@@ -1,6 +1,8 @@
 @forward "form";
 @forward "quickcreation-reminder";
 @forward "quickcreation-voice-description";
+@forward "quickcreation-thirdparty-matches";
+@forward "quickcreation-required";
 @forward "opp-percent";
 @forward "map-widget";
 @forward "vocal-player";
@@ -10,7 +12,7 @@
 @forward "upcoming-reminders";
 @forward "agenda-today-line";
 @forward "event-quick-close";
-@forward "intervention-date";
+@forward "btn";
 @forward "card-empty-fields";
 @forward "unbilled-banner";
 @forward "lifecycle-timeline";
@@ -19,6 +21,7 @@
 @forward "email-preview";
 @forward "timespent-block";
 @forward "ticket-quick-close";
+@forward "mention-typeahead";
 @forward "thirdparty-quick-create";
 @forward "pwa-editor-toolbar";
 @forward "quick-note";

@@ -319,13 +319,13 @@ if (!empty($tickets)) {
 // --- Status Map (Dolibarr 23) ---
 $statusMap = [
     Ticket::STATUS_NOT_READ       => ['label' => $langs->trans('Unread') ?: 'Non lu',       'color' => '#e74c3c'],
-    Ticket::STATUS_READ           => ['label' => $langs->trans('Read') ?: 'Lu',              'color' => '#f39c12'],
-    Ticket::STATUS_ASSIGNED       => ['label' => $langs->trans('Assigned') ?: 'Assigné',     'color' => '#f1c40f'],
-    Ticket::STATUS_IN_PROGRESS    => ['label' => $langs->trans('InProgress') ?: 'En cours',  'color' => '#3498db'],
-    Ticket::STATUS_NEED_MORE_INFO => ['label' => $langs->trans('NeedMoreInformation') ?: "Besoin d'info", 'color' => '#e67e22'],
-    Ticket::STATUS_WAITING        => ['label' => $langs->trans('OnHold') ?: 'En attente',    'color' => '#9b59b6'],
-    Ticket::STATUS_CLOSED         => ['label' => $langs->trans('Closed') ?: 'Fermé',         'color' => '#2ecc71'],
-    Ticket::STATUS_CANCELED       => ['label' => $langs->trans('Canceled') ?: 'Annulé',      'color' => '#7f8c8d'],
+    Ticket::STATUS_READ           => ['label' => $langs->trans('Read') ?: 'Lu',              'color' => '#dfb32f'],
+    Ticket::STATUS_ASSIGNED       => ['label' => $langs->trans('Assigned') ?: 'Assigné',     'color' => '#3f8084'],
+    Ticket::STATUS_IN_PROGRESS    => ['label' => $langs->trans('InProgress') ?: 'En cours',  'color' => '#014751'],
+    Ticket::STATUS_NEED_MORE_INFO => ['label' => $langs->trans('NeedMoreInformation') ?: "Besoin d'info", 'color' => '#a67c00'],
+    Ticket::STATUS_WAITING        => ['label' => $langs->trans('OnHold') ?: 'En attente',    'color' => '#7864c4'],
+    Ticket::STATUS_CLOSED         => ['label' => $langs->trans('Closed') ?: 'Fermé',         'color' => '#1f8a5f'],
+    Ticket::STATUS_CANCELED       => ['label' => $langs->trans('Canceled') ?: 'Annulé',      'color' => '#5e7477'],
 ];
 
 $severityMap = [
@@ -359,7 +359,7 @@ $csrfToken = newToken();
 
 // --- HEADER ---
 $pwaHeaderCenterHtml  = '<div style="display: flex; align-items: center; width: 100%; justify-content: center; gap: 8px;">';
-$pwaHeaderCenterHtml .= '  <div style="white-space: nowrap; background: #e2e8f0; padding: 4px 10px; border-radius: 12px; font-size: 13px; font-weight: bold; color: #475569;"><i class="fas fa-ticket-alt"></i> ' . $totalTickets . '</div>';
+$pwaHeaderCenterHtml .= '  <div style="white-space: nowrap; background: #dde8e5; padding: 4px 10px; border-radius: 12px; font-size: 13px; font-weight: bold; color: #325054;"><i class="fas fa-ticket-alt"></i> ' . $totalTickets . '</div>';
 
 // View toggle
 $pwaHeaderCenterHtml .= '  <div class="kanban-view-toggle" id="kanban-view-toggle">';

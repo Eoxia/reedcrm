@@ -34,6 +34,7 @@ if (file_exists('../reedcrm.main.inc.php')) {
 // Load Dolibarr libraries
 require_once TCPDF_PATH . 'tcpdf_barcodes_2d.php';
 require_once DOL_DOCUMENT_ROOT . '/core/lib/admin.lib.php';
+require_once DOL_DOCUMENT_ROOT . '/core/class/extrafields.class.php';
 
 // Load Module Libraries
 require_once __DIR__ . '/../lib/reedcrm.lib.php';
@@ -151,6 +152,35 @@ print $langs->transnoentities('CallListCreateActioncommDesc');
 print '</td><td class="center">';
 print ajax_constantonoff('REEDCRM_CALL_LIST_CREATE_ACTIONCOMM');
 print '</td></tr>';
+
+print '</table>';
+
+// Fields of the quick opportunity creation of the App (view/frontend/quickcreation.php)
+$extraFields = new ExtraFields($db);
+$extraFields->fetch_name_optionals_label('projet');
+
+print '<br>';
+print load_fiche_titre($langs->trans('PwaQuickCreationFieldsTitle'), '', '');
+print '<div class="opacitymedium marginbottomonly">' . $langs->trans('PwaQuickCreationFieldsHelp') . '</div>';
+
+print '<table class="noborder centpercent">';
+print '<tr class="liste_titre">';
+print '<td>' . $langs->trans('PwaQuickCreationField') . '</td>';
+print '<td class="center">' . $langs->trans('PwaQuickCreationVisible') . '</td>';
+print '<td class="center">' . $langs->trans('PwaQuickCreationRequired') . '</td>';
+print '</tr>';
+
+foreach (reedcrm_pwa_quickcreation_fields($extraFields) as $field => $label) {
+    print '<tr class="oddeven"><td>' . dol_escape_htmltag($label);
+    if ($field == 'SALESREP') {
+        print '<div class="opacitymedium small">' . $langs->trans('PwaQuickCreationSalesRepHelp') . '</div>';
+    }
+    print '</td>';
+    // Stored as "hidden", shown reversed: every field is shown until hidden here, no constant to create at the activation
+    print '<td class="center">' . ajax_constantonoff('REEDCRM_PWA_QUICKCREATION_' . $field . '_HIDDEN', [], null, 1) . '</td>';
+    print '<td class="center">' . ajax_constantonoff('REEDCRM_PWA_QUICKCREATION_' . $field . '_REQUIRED') . '</td>';
+    print '</tr>';
+}
 
 print '</table>';
 

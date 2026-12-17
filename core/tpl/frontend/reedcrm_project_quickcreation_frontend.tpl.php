@@ -90,7 +90,7 @@ require_once dol_buildpath('/saturne/core/tpl/medias/media_editor_modal.tpl.php'
         width: 100% !important;
     }
     .quickcreation-form-container .select2-container--default .select2-selection--single {
-        border: 1px solid #cbd5e1 !important;
+        border: 1px solid #c3d4d1 !important;
         border-radius: 4px !important;
         height: 38px !important;
         display: flex !important;
@@ -107,7 +107,7 @@ require_once dol_buildpath('/saturne/core/tpl/medias/media_editor_modal.tpl.php'
     .quickcreation-form-container input.ui-autocomplete-input,
     .quickcreation-form-container select {
         padding: 8px !important;
-        border: 1px solid #cbd5e1 !important;
+        border: 1px solid #c3d4d1 !important;
         border-radius: 4px !important;
         background: #fff !important;
         box-sizing: border-box !important;
@@ -118,11 +118,11 @@ require_once dol_buildpath('/saturne/core/tpl/medias/media_editor_modal.tpl.php'
         flex-direction: column;
         text-align: right;
         max-width: 250px;
-        background: #f8fafc;
+        background: #f6faf8;
         padding: 4px 10px;
         border-radius: 6px;
         text-decoration: none;
-        border: 1px solid #e2e8f0;
+        border: 1px solid #dde8e5;
         transition: background 0.2s;
         box-shadow: 0 1px 2px rgba(0,0,0,0.05);
     }
@@ -130,11 +130,11 @@ require_once dol_buildpath('/saturne/core/tpl/medias/media_editor_modal.tpl.php'
         display: flex !important;
     }
     .geoloc-address-link:hover {
-        background: #e2e8f0 !important;
+        background: #dde8e5 !important;
     }
     /* Style custom pour Categories */
     .category-wrapper {
-        border: 1px solid #cbd5e1;
+        border: 1px solid #c3d4d1;
         border-radius: 4px;
         background: #fff;
         padding: 4px 8px;
@@ -150,7 +150,7 @@ require_once dol_buildpath('/saturne/core/tpl/medias/media_editor_modal.tpl.php'
         gap: 8px;
     }
     .category-select-container > span.fa-tag {
-        color: #0f172a;
+        color: #012a30;
         font-size: 16px;
     }
     /* Every multiselect of these rows (tags, sales representatives): left to its content width, the
@@ -187,7 +187,7 @@ require_once dol_buildpath('/saturne/core/tpl/medias/media_editor_modal.tpl.php'
     }
     .category-select-container > a span.fa-plus-circle {
         font-size: 18px;
-        color: #0f172a;
+        color: #012a30;
     }
 </style>
 
@@ -206,25 +206,26 @@ require_once dol_buildpath('/saturne/core/tpl/medias/media_editor_modal.tpl.php'
         <!-- Geoloc Wrapper (Will be moved to PWA header left of avatar via JS) -->
         <div id="geoloc-header-wrapper" style="display: none; align-items: center; gap: 10px; margin-right: 15px;">
             <a id="current-address-block" class="geoloc-address-link" href="javascript:void(0);">
-                <div id="current-address-text" style="font-size: 11px; color: #34495e; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; line-height: 1.2; font-weight: 500;"><?php echo $langs->trans('DetectingLocation'); ?>…</div>
-                <div id="current-address-coords" style="font-size: 9px; color: #94a3b8; line-height: 1.2;"></div>
+                <div id="current-address-text" style="font-size: 11px; color: #244247; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; line-height: 1.2; font-weight: 500;"><?php echo $langs->trans('DetectingLocation'); ?>…</div>
+                <div id="current-address-coords" style="font-size: 9px; color: #8aa0a2; line-height: 1.2;"></div>
             </a>
             <div id="geoloc-top-right-icon" style="cursor: pointer; display: flex; align-items: center; gap: 5px;" title="Cliquez pour afficher/masquer l'adresse" data-action="toggle-geoloc-address">
                 <span id="current-address-ko" style="display: none; color: #e74c3c; font-weight: bold; font-size: 14px;">KO</span>
-                <i id="current-address-icon" class="fas fa-circle-notch fa-spin" style="font-size: 20px; color: #3498db;"></i>
+                <i id="current-address-icon" class="fas fa-circle-notch fa-spin" style="font-size: 20px; color: #014751;"></i>
             </div>
         </div>
 
 
-        <!-- Project label -->
-        <div class="form-group">
+        <!-- Project label: always required, starred like the fields made required in the App settings -->
+        <div class="form-group quickcreation-required">
             <input type="text" id="title" name="title" placeholder="<?php echo $langs->trans('ProjectLabel'); ?> (ex: Projet Refonte Web...)" value="<?php echo dol_escape_htmltag((GETPOSTISSET('title') ? GETPOST('title') : '')); ?>" required>
         </div>
 
         <!-- Description -->
-        <?php if (getDolGlobalInt('REEDCRM_PROJECT_DESCRIPTION_VISIBLE') > 0) : ?>
-            <div class="form-group">
-                <textarea name="description" id="description" rows="4" placeholder="<?php echo $langs->trans('Description'); ?> (Détails du lead...)"><?php echo dol_escape_htmltag((GETPOSTISSET('description') ? GETPOST('description', 'restricthtml') : '')); ?></textarea>
+        <?php if (reedcrm_pwa_quickcreation_field_visible('DESCRIPTION')) : ?>
+            <?php $quickCreationRequired = reedcrm_pwa_quickcreation_field_required('DESCRIPTION'); ?>
+            <div class="form-group<?php echo $quickCreationRequired ? ' quickcreation-required' : ''; ?>">
+                <textarea name="description" id="description" rows="4" placeholder="<?php echo $langs->trans('Description'); ?> (Détails du lead...)"<?php echo $quickCreationRequired ? ' required' : ''; ?>><?php echo dol_escape_htmltag((GETPOSTISSET('description') ? GETPOST('description', 'restricthtml') : '')); ?></textarea>
                 <?php if (ReedcrmVoiceDescription::isEnabled()) : ?>
                     <!-- Shown while the AI writes the description from the last voice note -->
                     <div class="quickcreation-voice-description" data-error="<?php echo dol_escape_htmltag($langs->trans('VoiceDescriptionError')); ?>" data-empty="<?php echo dol_escape_htmltag($langs->trans('VoiceDescriptionEmpty')); ?>">
@@ -235,35 +236,34 @@ require_once dol_buildpath('/saturne/core/tpl/medias/media_editor_modal.tpl.php'
         <?php endif; ?>
 
         <!-- Thirdparty -->
-        <div class="form-group">
-            <?php
-            $events = array(array('method'=>'getContacts', 'url'=>dol_buildpath('/core/ajax/contacts.php', 1), 'htmlname'=>'contactid', 'params'=>array('add-customer-contact'=>'disabled')));
-            print $form->select_company(GETPOST('socid', 'int'), 'socid', '', 'SelectThirdParty', 0, 0, $events, 0, 'widthcentpercent');
-            ?>
-        </div>
+        <?php if (reedcrm_pwa_quickcreation_field_visible('THIRDPARTY')) : ?>
+            <?php $quickCreationRequired = reedcrm_pwa_quickcreation_field_required('THIRDPARTY'); ?>
+            <div class="form-group<?php echo $quickCreationRequired ? ' quickcreation-required' : ''; ?>"<?php echo $quickCreationRequired ? ' data-required-message="' . dol_escape_htmltag($langs->trans('ErrorFieldRequired', $langs->transnoentities('ThirdParty'))) . '"' : ''; ?>>
+                <?php
+                $events = array(array('method'=>'getContacts', 'url'=>dol_buildpath('/core/ajax/contacts.php', 1), 'htmlname'=>'contactid', 'params'=>array('add-customer-contact'=>'disabled')));
+                print $form->select_company(GETPOST('socid', 'int'), 'socid', '', 'SelectThirdParty', 0, 0, $events, 0, 'widthcentpercent');
+                ?>
+            </div>
 
-        <!-- Contact -->
-        <div class="form-group" id="contact-wrapper" style="display: none;">
-            <select name="contactid" id="contactid" class="flat widthcentpercent" data-placeholder="Contact/Adresse">
-                <option value="-1"></option>
-            </select>
-        </div>
+            <!-- Contact -->
+            <div class="form-group" id="contact-wrapper" style="display: none;">
+                <select name="contactid" id="contactid" class="flat widthcentpercent" data-placeholder="Contact/Adresse">
+                    <option value="-1"></option>
+                </select>
+            </div>
+        <?php endif; ?>
 
-        <!-- ExtraFields -->
+        <!-- ExtraFields: contact of the opportunity, each one shown or required by the App settings -->
         <div class="form-row-grid">
-        <?php if (getDolGlobalInt('REEDCRM_PROJECT_EXTRAFIELDS_VISIBLE')) :
-            $positions = $extraFields->attributes['projet']['pos'];
-            asort($positions);
-            $sortedType = [];
-            foreach ($positions as $key => $pos) {
-                $sortedType[$key] = $extraFields->attributes['projet']['type'][$key];
-            }
-            $extraFields->attributes['projet']['type'] = $sortedType; 
-
-            foreach ($extraFields->attributes['projet']['type'] as $key => $value) {
-                if ((strpos($key, 'reedcrm') === false && $key != 'projectphone') || $key == 'reedcrm_gravityform') {
+        <?php
+            foreach (reedcrm_pwa_quickcreation_extrafields($extraFields) as $key) {
+                if (!reedcrm_pwa_quickcreation_field_visible(strtoupper($key))) {
                     continue;
                 }
+
+                $value                 = $extraFields->attributes['projet']['type'][$key];
+                $quickCreationRequired = reedcrm_pwa_quickcreation_field_required(strtoupper($key));
+                $requiredAttribute     = $quickCreationRequired ? ' required' : '';
 
                 $inputType = 'text';
                 if ($value == 'mail' || $value == 'email') {
@@ -283,23 +283,24 @@ require_once dol_buildpath('/saturne/core/tpl/medias/media_editor_modal.tpl.php'
                         $val = substr($val, 8);
                     }
                     
-                    print '<div class="form-group">';
-                    print '<div class="website-input-group url-group-'.$key.'" style="display: flex; border: 1px solid #cbd5e1; border-radius: 4px; overflow: hidden; background: #fff; transition: all 0.2s;">';
-                    print '<select class="url-protocol" style="border: none; background: transparent; padding: 0 0 0 10px; color: #0f172a; outline: none; cursor: pointer; font-size: inherit; width: 85px;">';
+                    print '<div class="form-group' . ($quickCreationRequired ? ' quickcreation-required' : '') . '">';
+                    print '<div class="website-input-group url-group-'.$key.'" style="display: flex; border: 1px solid #c3d4d1; border-radius: 4px; overflow: hidden; background: #fff; transition: all 0.2s;">';
+                    print '<select class="url-protocol" style="border: none; background: transparent; padding: 0 0 0 10px; color: #012a30; outline: none; cursor: pointer; font-size: inherit; width: 98px;">';
                     print '<option value="https://"'.($protocol=='https://'?' selected':'').'>https://</option>';
                     print '<option value="http://"'.($protocol=='http://'?' selected':'').'>http://</option>';
                     print '</select>';
-                    print '<input type="text" class="url-domain" placeholder="'.$langs->trans($extraFields->attributes['projet']['label'][$key]).'" value="'.dol_escape_htmltag($val).'" style="border: none; flex: 1; outline: none; background: transparent; padding: 10px 10px 10px 5px; min-width: 0; font-size: inherit;">';
+                    // The domain typed is the field the browser checks: the hidden one always holds at least the protocol
+                    print '<input type="text" class="url-domain" placeholder="'.$langs->trans($extraFields->attributes['projet']['label'][$key]).'" value="'.dol_escape_htmltag($val).'" style="border: none; flex: 1; outline: none; background: transparent; padding: 10px 10px 10px 5px; min-width: 0; font-size: inherit;"' . $requiredAttribute . '>';
                     print '<input type="hidden" id="'.$key.'" class="url-hidden" name="options_'.$key.'" value="'.dol_escape_htmltag($protocol.$val).'">';
                     print '</div>';
                     print '</div>';
                 } else {
-                    print '<div class="form-group">';
-                    print '<input type="' . $inputType . '" id="' . $key . '" name="options_' . $key . '" placeholder="' . $langs->trans($extraFields->attributes['projet']['label'][$key]) . '" value="' . dol_escape_htmltag((GETPOSTISSET('options_'.$key) ? GETPOST('options_'.$key) : '')) . '">';
+                    print '<div class="form-group' . ($quickCreationRequired ? ' quickcreation-required' : '') . '">';
+                    print '<input type="' . $inputType . '" id="' . $key . '" name="options_' . $key . '" placeholder="' . $langs->trans($extraFields->attributes['projet']['label'][$key]) . '" value="' . dol_escape_htmltag((GETPOSTISSET('options_'.$key) ? GETPOST('options_'.$key) : '')) . '"' . $requiredAttribute . '>';
                     print '</div>';
                 }
             }
-        endif; ?>
+        ?>
         </div>
 
                 <!-- Opportunity option -->
@@ -318,28 +319,31 @@ require_once dol_buildpath('/saturne/core/tpl/medias/media_editor_modal.tpl.php'
                 </div>
 
                 <!-- 100% Amount -->
-                <?php if (getDolGlobalInt('REEDCRM_PROJECT_OPPORTUNITY_AMOUNT_VISIBLE') > 0) : ?>
-                <div class="form-group" style="width: 100%; margin-bottom: 0;">
+                <?php if (reedcrm_pwa_quickcreation_field_visible('AMOUNT')) : ?>
+                <?php $quickCreationRequired = reedcrm_pwa_quickcreation_field_required('AMOUNT'); ?>
+                <div class="form-group<?php echo $quickCreationRequired ? ' quickcreation-required' : ''; ?>" style="width: 100%; margin-bottom: 0;">
                     <div class="input-with-icon" style="margin-top: 0; line-height: 1;">
                         <span class="input-icon">€</span>
-                        <input type="text" inputmode="decimal" name="opp_amount" id="opp_amount" placeholder="Montant" value="<?php echo dol_escape_htmltag((GETPOSTISSET('opp_amount') ? GETPOST('opp_amount', 'int') : '')); ?>" style="width: 100%;">
+                        <input type="text" inputmode="decimal" name="opp_amount" id="opp_amount" placeholder="Montant" value="<?php echo dol_escape_htmltag((GETPOSTISSET('opp_amount') ? GETPOST('opp_amount', 'int') : '')); ?>" style="width: 100%;"<?php echo $quickCreationRequired ? ' required' : ''; ?>>
                     </div>
                 </div>
                 <?php endif; ?>
             </div>
         <?php endif; ?>
 
-        <!-- Commercial -->
-        <?php if (getDolGlobalInt('REEDCRM_PROJECT_COMMERCIAL_VISIBLE') > 0 && !getDolGlobalInt('REEDCRM_PROJECT_COMMERCIAL_INHERIT')) : ?>
-            <div class="form-group" style="margin-top: 15px;">
+        <!-- Commercial: left empty, those of the third party when the quick creation inherits them (setup.php) -->
+        <?php if (reedcrm_pwa_quickcreation_field_visible('SALESREP')) : ?>
+            <?php $quickCreationRequired = reedcrm_pwa_quickcreation_field_required('SALESREP'); ?>
+            <div class="form-group<?php echo $quickCreationRequired ? ' quickcreation-required' : ''; ?>" style="margin-top: 15px;"<?php echo $quickCreationRequired ? ' data-required-message="' . dol_escape_htmltag($langs->trans('ErrorFieldRequired', $langs->transnoentities('SalesRepresentative'))) . '"' : ''; ?>>
                 <div class="category-wrapper">
                     <div style="flex: 1; min-width: 0;" class="category-select-container">
+                        <span class="fas fa-user-tie" title="<?php echo dol_escape_htmltag($langs->transnoentities('SalesRepresentative')); ?>"></span>
                         <?php
                         require_once DOL_DOCUMENT_ROOT . '/user/class/user.class.php';
                         if (!isset($userList) || empty($userList)) {
                             $userList = $form->select_dolusers('', '', 0, null, 0, '', '', 0, 0, 0, '((u.statut:=:1) AND (u.employee:=:1))', 0, '', '', 0, 1);
                         }
-                        print $form->multiselectarray('commercial_project', $userList, GETPOST('commercial_project', 'array'), '', 0, 'widthcentpercent', 0, 0, 'widthcentpercent');
+                        print $form->multiselectarray('commercial_project', $userList, GETPOST('commercial_project', 'array'), '', 0, 'widthcentpercent', 0, 0, 'widthcentpercent', '', $langs->transnoentities('SalesRepresentative'));
                         ?>
                     </div>
                 </div>
@@ -349,8 +353,9 @@ require_once dol_buildpath('/saturne/core/tpl/medias/media_editor_modal.tpl.php'
         <!-- Visual Section Divider Removed & Relocated Below -->
 
         <!-- Tags / Categories -->
-        <?php if (isModEnabled('categorie')) : ?>
-            <div class="form-group" style="margin-top: 15px;">
+        <?php if (isModEnabled('categorie') && reedcrm_pwa_quickcreation_field_visible('CATEGORIES')) : ?>
+            <?php $quickCreationRequired = reedcrm_pwa_quickcreation_field_required('CATEGORIES'); ?>
+            <div class="form-group<?php echo $quickCreationRequired ? ' quickcreation-required' : ''; ?>" style="margin-top: 15px;"<?php echo $quickCreationRequired ? ' data-required-message="' . dol_escape_htmltag($langs->trans('ErrorFieldRequired', $langs->transnoentities('Categories'))) . '"' : ''; ?>>
                 <div class="category-wrapper">
                     <div style="flex: 1; min-width: 0;" class="category-select-container">
                         <?php print $form->selectCategories(Categorie::TYPE_PROJECT, 'categories'); ?>
@@ -399,8 +404,8 @@ require_once dol_buildpath('/saturne/core/tpl/medias/media_editor_modal.tpl.php'
     }
     
     .website-input-group:focus-within {
-        border-color: #3b82f6 !important;
-        box-shadow: 0 0 0 2px rgba(59, 130, 246, 0.2) !important;
+        border-color: #014751 !important;
+        box-shadow: 0 0 0 2px rgba(1, 71, 81, 0.2) !important;
     }
 </style>
 <?php

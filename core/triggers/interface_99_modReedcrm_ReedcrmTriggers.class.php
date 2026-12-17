@@ -54,7 +54,7 @@ class InterfaceReedCRMTriggers extends DolibarrTriggers
         $this->name        = preg_replace('/^Interface/i', '', get_class($this));
         $this->family      = 'demo';
         $this->description = 'ReedCRM triggers';
-        $this->version     = '23.5.0';
+        $this->version     = '23.6.0';
         $this->picto       = 'reedcrm_color@reedcrm';
     }
 
@@ -219,6 +219,12 @@ class InterfaceReedCRMTriggers extends DolibarrTriggers
                 reedcrmTodoCloseSettledRelaunches($this->db, $user, 'invoice', (int) $object->id);
                 break;
 
+            // Somebody working on the invoice takes its relaunch out of the todo board
+            case 'BILL_MODIFY':
+                require_once __DIR__ . '/../../lib/reedcrm_todo.lib.php';
+                reedcrmTodoCloseModifiedObjectRelaunches($this->db, $user, 'invoice', (int) $object->id);
+                break;
+
             case 'USER_CREATE':
                 require_once __DIR__ . '/../../lib/reedcrm_call_list.lib.php';
                 // Employees only: an external user (client contact with a login) gets no call list
@@ -227,6 +233,50 @@ class InterfaceReedCRMTriggers extends DolibarrTriggers
                 }
                 break;
                 
+            // A number typed after the call: the calls already received from it follow
+            case 'COMPANY_CREATE':
+            case 'COMPANY_MODIFY':
+            case 'CONTACT_CREATE':
+            case 'CONTACT_MODIFY':
+                require_once __DIR__ . '/../../class/reedcrmphonecall.class.php';
+                $phoneCall = new ReedcrmPhoneCall($this->db);
+                $phoneCall->attachNumbers([
+                    (string) ($object->phone ?? ''),
+                    (string) ($object->phone_pro ?? ''),
+                    (string) ($object->phone_perso ?? ''),
+                    (string) ($object->phone_mobile ?? '')
+                ]);
+                break;
+
+            // Same for the phone of an opportunity which has a third party. Its creation is too early: the extrafields are
+            // written after the trigger, the list of the missed calls reads the opportunity by itself until then
+            case 'PROJECT_MODIFY':
+                require_once __DIR__ . '/../../class/reedcrmphonecall.class.php';
+                $phoneCall = new ReedcrmPhoneCall($this->db);
+                $phoneCall->attachNumbers([(string) ($object->array_options['options_projectphone'] ?? '')]);
+                break;
+
+            case 'COMPANY_DELETE':
+            case 'CONTACT_DELETE':
+                require_once __DIR__ . '/../../class/reedcrmphonecall.class.php';
+                $phoneCall = new ReedcrmPhoneCall($this->db);
+                $phoneCall->replaceCaller($action === 'COMPANY_DELETE' ? 'fk_soc' : 'fk_contact', (int) $object->id);
+                break;
+
+            // Event answering a missed call: closed, opened again, or its third party picked afterwards
+            case 'ACTION_MODIFY':
+                require_once __DIR__ . '/../../class/reedcrmphonecall.class.php';
+                $phoneCall = new ReedcrmPhoneCall($this->db);
+                $phoneCall->updateEventDone((int) $object->id, (int) $object->percentage >= 100);
+                $phoneCall->attachEventCaller((int) $object->id, (int) $object->socid, (int) $object->contact_id);
+                break;
+
+            case 'ACTION_DELETE':
+                require_once __DIR__ . '/../../class/reedcrmphonecall.class.php';
+                $phoneCall = new ReedcrmPhoneCall($this->db);
+                $phoneCall->unlinkEvent((int) $object->id);
+                break;
+
             // ReedCRM Object Status Extrafield Tracking
             case 'PROJECT_CREATE':   $this->tagStateEvent('project', $object->id, 'project_draft', $user, 'Projet créé (Brouillon)'); break;
             case 'PROJECT_VALIDATE': $this->tagStateEvent('project', $object->id, 'project_valid', $user, 'Projet validé (Ouvert)'); break;
@@ -243,6 +293,9 @@ class InterfaceReedCRMTriggers extends DolibarrTriggers
             // Among others, the origin of the proposal changed on its card
             case 'PROPAL_MODIFY':
                 $this->syncPropalOrigin($object, $user, false);
+                // Somebody working on the proposal takes its relaunch out of the todo board
+                require_once __DIR__ . '/../../lib/reedcrm_todo.lib.php';
+                reedcrmTodoCloseModifiedObjectRelaunches($this->db, $user, 'propal', (int) $object->id);
                 break;
             case 'PROPAL_CLASSIFY_BILLED':
                 $this->tagStateEvent('propal', $object->id, 'propal_billed', $user, 'Proposition classée facturée');
@@ -347,40 +400,6 @@ class InterfaceReedCRMTriggers extends DolibarrTriggers
                             $this->errors   = array_merge($this->errors, $object->errors);
                             return -1;
                         }
-                    }
-                }
-                break;
-            case 'LINEPROPAL_DELETE':
-                // A deleted service line takes its intervention dates and their events with it
-                require_once __DIR__ . '/../../class/interventiondate.class.php';
-
-                $interventionDate = new InterventionDate($this->db);
-                foreach ($interventionDate->fetchAllByLine('propal', (int) $object->id) as $lineInterventionDate) {
-                    $lineInterventionDate->delete($user);
-                }
-                break;
-            case 'LINEPROPAL_MODIFY':
-                // A quantity brought down leaves dates beyond the last unit of the line
-                require_once __DIR__ . '/../../class/interventiondate.class.php';
-
-                $expected         = InterventionDate::getExpectedCount((float) $object->qty);
-                $interventionDate = new InterventionDate($this->db);
-                foreach ($interventionDate->fetchAllByLine('propal', (int) $object->id) as $position => $lineInterventionDate) {
-                    if ($position > $expected) {
-                        $lineInterventionDate->delete($user);
-                    }
-                }
-                break;
-            case 'PROPAL_DELETE':
-                require_once __DIR__ . '/../../class/interventiondate.class.php';
-
-                $interventionDate        = new InterventionDate($this->db);
-                $propalInterventionDates = $interventionDate->fetchAll('', '', 0, 0, [
-                    'customsql' => "t.element_type = 'propal' AND t.element_id = " . (int) $object->id
-                ]);
-                if (is_array($propalInterventionDates)) {
-                    foreach ($propalInterventionDates as $propalInterventionDate) {
-                        $propalInterventionDate->delete($user);
                     }
                 }
                 break;

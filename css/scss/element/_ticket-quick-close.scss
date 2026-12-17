@@ -12,7 +12,7 @@
     margin-bottom: 14px;
     padding: 8px 12px;
     border-radius: 6px;
-    background: #f1f5f9;
+    background: #eff6f3;
     line-height: 1.4;
   }
 
@@ -22,17 +22,17 @@
   }
 
   .reedcrm-ticket-quick-close-subject {
-    color: #475569;
+    color: #325054;
   }
 
   // Solved or abandoned, on the pills of the event modal, in the colors of the ticket statuses
   .reedcrm-ticket-quick-close-solved {
-    > i { color: #2e9e6c; }
-    &:has(input:checked) { border-color: #2e9e6c; background: #f0fdf4; color: #15803d; }
+    > i { color: #1f8a5f; }
+    &:has(input:checked) { border-color: #1f8a5f; background: #e6f9ef; color: #0f6b4c; }
   }
 
   .reedcrm-ticket-quick-close-abandoned {
-    > i { color: #8a8f98; }
-    &:has(input:checked) { border-color: #64748b; background: #f1f5f9; color: #334155; }
+    > i { color: #6b8184; }
+    &:has(input:checked) { border-color: #4d6468; background: #eff6f3; color: #1f3d42; }
   }
 }

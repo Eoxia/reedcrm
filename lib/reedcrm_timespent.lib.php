@@ -176,8 +176,24 @@ function reedcrm_timespent_get_or_create_task(DoliDB $db, User $user, CommonObje
             return $task->error ?: 'Task creation failed';
         }
     }
+    reedcrm_project_follow_tasks($user, $project);
 
     return $task;
+}
+
+/**
+ * Tick "follow tasks or time spent" on a project ReedCRM has just created a task on. The quick creations leave it
+ * unticked, most opportunities never having any task; without it, the task would miss from the tasks box of the home page.
+ *
+ * @param  User    $user    User creating the task
+ * @param  Project $project Project of the task
+ * @return void
+ */
+function reedcrm_project_follow_tasks(User $user, Project $project): void
+{
+    if (empty($project->usage_task) && $project->setValueFrom('usage_task', 1, '', null, 'int', '', $user) > 0) {
+        $project->usage_task = 1;
+    }
 }
 
 /**
@@ -329,8 +345,8 @@ function reedcrm_timespent_get_summary(DoliDB $db, CommonObject $object, int $nb
 /**
  * Time sold on a project: the services of its signed proposals, quantity x duration of the service
  *
- * Each part of it falls on the date of the service: the intervention dates of the line (one per unit of quantity),
- * else the service period of the line, else the delivery date of the proposal, else its signature date. A service
+ * Each part of it falls on the date of the service: the interventions of the line planned in DoliCal (one per unit of
+ * quantity, or several when it was cut), else the service period of the line, else the delivery date of the proposal, else its signature date. A service
  * whose duration is not in minutes, hours or days (a subscription of a year...) sells no working time.
  *
  * @param  DoliDB  $db      Database handler
@@ -367,12 +383,12 @@ function reedcrm_timespent_get_project_sold_time(DoliDB $db, Project $project): 
         return [];
     }
 
-    $sql  = 'SELECT fk_element_line, date_intervention FROM ' . MAIN_DB_PREFIX . 'reedcrm_intervention_date';
-    $sql .= " WHERE element_type = 'propal' AND date_intervention IS NOT NULL AND fk_element_line IN (" . implode(',', array_keys($lines)) . ')';
-    $resql = $db->query($sql);
-    if ($resql) {
-        while ($obj = $db->fetch_object($resql)) {
-            $lines[(int) $obj->fk_element_line]['dates'][] = (int) $db->jdate($obj->date_intervention);
+    if (isModEnabled('dolical')) {
+        dol_include_once('/dolical/lib/dolical_intervention.lib.php');
+        if (function_exists('dolical_intervention_dates')) {
+            foreach (dolical_intervention_dates(array_keys($lines)) as $lineId => $dates) {
+                $lines[$lineId]['dates'] = $dates;
+            }
         }
     }
 
@@ -382,12 +398,15 @@ function reedcrm_timespent_get_project_sold_time(DoliDB $db, Project $project): 
         $units = max(1, (int) ceil((float) $obj->qty));
         $left  = $line['seconds'];
 
-        // A quantity of 2.5 asks for 3 intervention dates: each one holds a third of the time sold
-        foreach (array_slice($line['dates'], 0, $units) as $date) {
-            $parts[] = ['seconds' => $line['seconds'] / $units, 'start' => $date, 'end' => $date];
-            $left   -= $line['seconds'] / $units;
+        // A quantity of 2.5 asks for 3 interventions: each one holds a third of the time sold, shared by its blocks
+        foreach ($line['dates'] as $date) {
+            $seconds = min($left, $line['seconds'] / $units * $date['share']);
+            if ($seconds > 0) {
+                $parts[] = ['seconds' => $seconds, 'start' => $date['start'], 'end' => $date['start']];
+                $left   -= $seconds;
+            }
         }
-        if ($left <= 0) {
+        if ($left < 1) {
             continue;
         }
 

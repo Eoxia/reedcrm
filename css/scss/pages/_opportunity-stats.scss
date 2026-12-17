@@ -2,7 +2,7 @@
 
 /* One accent for the whole page, and a heat ramp built from it so the matrix reads the same in both themes:
    an alpha layer over the row background rather than opaque colors. */
-$oppstats-accent: #2f6f9f;
+$oppstats-accent: #014751;
 
 .reedcrm-oppstats-filters {
   display: flex;
@@ -10,9 +10,9 @@ $oppstats-accent: #2f6f9f;
   align-items: flex-end;
   gap: 14px;
   padding: 12px 14px;
-  border: 1px solid var(--colortopbordertitle1, #ddd);
+  border: 1px solid var(--colortopbordertitle1, #cddbd8);
   border-radius: 8px;
-  background: var(--colorbacklinepair2, #fff);
+  background: var(--colorbacklinepair2, #ffffff);
 
   .reedcrm-oppstats-filter {
     display: flex;
@@ -49,9 +49,9 @@ $oppstats-accent: #2f6f9f;
   flex-direction: column;
   gap: 2px;
   padding: 12px 14px;
-  border: 1px solid var(--colortopbordertitle1, #ddd);
+  border: 1px solid var(--colortopbordertitle1, #cddbd8);
   border-radius: 8px;
-  background: var(--colorbacklinepair2, #fff);
+  background: var(--colorbacklinepair2, #ffffff);
 
   &:before {
     content: "";
@@ -93,7 +93,7 @@ $oppstats-accent: #2f6f9f;
 .reedcrm-oppstats-tablewrap {
   margin-top: 16px;
   overflow-x: auto;
-  border: 1px solid var(--colortopbordertitle1, #ddd);
+  border: 1px solid var(--colortopbordertitle1, #cddbd8);
   border-radius: 8px;
 }
 
@@ -115,7 +115,7 @@ $oppstats-accent: #2f6f9f;
     letter-spacing: .04em;
     text-transform: uppercase;
     opacity: .7;
-    border-bottom: 1px solid var(--colortopbordertitle1, #ddd);
+    border-bottom: 1px solid var(--colortopbordertitle1, #cddbd8);
   }
 
   /* The year names the row, so it is a header cell and stays put when the months scroll sideways */
@@ -126,12 +126,12 @@ $oppstats-accent: #2f6f9f;
     width: 1%;
     text-align: left;
     font-weight: 600;
-    background: var(--colorbacklinepair2, #fff);
+    background: var(--colorbacklinepair2, #ffffff);
   }
 
   tbody th,
   tbody td {
-    border-top: 1px solid var(--colortopbordertitle1, #eee);
+    border-top: 1px solid var(--colortopbordertitle1, #e4edea);
   }
 
   /* Total and average are the reading of the row, the months are its detail: a rule tells them apart.
@@ -148,7 +148,7 @@ $oppstats-accent: #2f6f9f;
      row would be pushed by the width of its own badge. */
   .reedcrm-oppstats-avg {
     text-align: left;
-    border-right: 2px solid var(--colortopbordertitle1, #ccc);
+    border-right: 2px solid var(--colortopbordertitle1, #b8cac8);
   }
 
   .reedcrm-oppstats-avg-value {
@@ -172,7 +172,7 @@ $oppstats-accent: #2f6f9f;
     background: rgba(120, 130, 150, .14);
 
     &.up {
-      color: #1f7a51;
+      color: #0f6b4c;
       background: rgba(46, 158, 108, .18);
     }
 
@@ -200,11 +200,11 @@ $oppstats-accent: #2f6f9f;
 
   /* Relative shading: five steps against the busiest month of the table */
   .reedcrm-oppstats-heat-0 { opacity: .35; }
-  .reedcrm-oppstats-heat-1 { background: rgba(47, 111, 159, .07); }
-  .reedcrm-oppstats-heat-2 { background: rgba(47, 111, 159, .15); }
-  .reedcrm-oppstats-heat-3 { background: rgba(47, 111, 159, .26); }
-  .reedcrm-oppstats-heat-4 { background: rgba(47, 111, 159, .38); }
-  .reedcrm-oppstats-heat-5 { background: rgba(47, 111, 159, .52); font-weight: 600; }
+  .reedcrm-oppstats-heat-1 { background: rgba(1, 71, 81, .07); }
+  .reedcrm-oppstats-heat-2 { background: rgba(1, 71, 81, .15); }
+  .reedcrm-oppstats-heat-3 { background: rgba(1, 71, 81, .26); }
+  .reedcrm-oppstats-heat-4 { background: rgba(1, 71, 81, .38); }
+  .reedcrm-oppstats-heat-5 { background: rgba(1, 71, 81, .52); font-weight: 600; }
 
   /* A month the running year has not reached yet carries no figure, not even a zero */
   .reedcrm-oppstats-ahead {

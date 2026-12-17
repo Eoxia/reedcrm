@@ -138,14 +138,15 @@ function reedcrmOppKanbanPrice(float $amount): string
  * of a column), which come without criteria.
  *
  * @param  bool  $boardCall True for a call of the board itself: it works on the criteria the board was drawn with
- * @return array            Criteria: state (see reedcrmOppKanbanGetStates()), user (sales representative), group (of
- *                          the sales representative), tag (of the project), origin, search
+ * @return array            Criteria: state (see reedcrmOppKanbanGetStates()), users (IDs of the sales
+ *                          representatives), group (of the sales representative), tags (IDs of the tags of the
+ *                          project), origin, search
  */
 function reedcrmOppKanbanGetFilters(bool $boardCall = false): array
 {
     global $conf, $user;
 
-    $defaults   = ['state' => 'open', 'user' => (int) $user->id, 'group' => 0, 'tag' => 0, 'origin' => 0, 'search' => ''];
+    $defaults   = ['state' => 'open', 'users' => [(int) $user->id], 'group' => 0, 'tags' => [], 'origin' => 0, 'search' => ''];
     $sessionKey = 'reedcrm_oppkanban_filters_' . (int) $conf->entity;
 
     if ($boardCall) {
@@ -153,9 +154,9 @@ function reedcrmOppKanbanGetFilters(bool $boardCall = false): array
     } elseif (GETPOSTINT('filtered') && !GETPOSTINT('removefilter')) {
         $filters = [
             'state'  => GETPOST('search_state', 'aZ09'),
-            'user'   => GETPOSTINT('search_user'),
+            'users'  => reedcrmOppKanbanGetPostedIds('search_user'),
             'group'  => GETPOSTINT('search_group'),
-            'tag'    => GETPOSTINT('search_tag'),
+            'tags'   => reedcrmOppKanbanGetPostedIds('search_tag'),
             'origin' => GETPOSTINT('search_origin'),
             'search' => trim(GETPOST('search_text', 'alphanohtml')),
         ];
@@ -166,15 +167,29 @@ function reedcrmOppKanbanGetFilters(bool $boardCall = false): array
     if (!in_array($filters['state'], reedcrmOppKanbanGetStates(), true)) {
         $filters['state'] = 'open';
     }
-    $filters['user']   = (int) $filters['user'];
     $filters['group']  = (int) $filters['group'];
-    $filters['tag']    = (int) $filters['tag'];
     $filters['origin'] = (int) $filters['origin'];
     $filters['search'] = (string) $filters['search'];
 
     $_SESSION[$sessionKey] = $filters;
 
     return $filters;
+}
+
+/**
+ * Read a criteria taking several IDs, sent as a list by the filter bar or as a single value by a link
+ *
+ * @param  string $name Name of the parameter
+ * @return int[]        IDs picked, empty for no restriction (value 0, "all")
+ */
+function reedcrmOppKanbanGetPostedIds(string $name): array
+{
+    // "intcomma" reads both: it glues the values of a list together
+    $ids = array_map('intval', explode(',', (string) GETPOST($name, 'intcomma')));
+
+    return array_values(array_unique(array_filter($ids, static function (int $id): bool {
+        return $id > 0;
+    })));
 }
 
 /**
@@ -228,8 +243,9 @@ function reedcrmOppKanbanGetWhere(DoliDB $db, User $user, array $filters): strin
         $sql .= " AND ls.code = 'LOST'";
     }
 
-    if ($filters['user'] > 0) {
-        $sql .= ' AND ' . reedcrmOppKanbanGetSalesRepCondition((string) ((int) $filters['user']));
+    // Several sales representatives: the opportunities of any of them
+    if (!empty($filters['users'])) {
+        $sql .= ' AND ' . reedcrmOppKanbanGetSalesRepCondition(implode(',', array_map('intval', $filters['users'])));
     }
 
     // Same membership as the sales team of the goals (reedcrm_sales_team_get_user_ids())
@@ -240,10 +256,10 @@ function reedcrmOppKanbanGetWhere(DoliDB $db, User $user, array $filters): strin
         $sql .= ' AND ' . reedcrmOppKanbanGetSalesRepCondition($groupSql);
     }
 
-    // The tag or one of its sub tags
-    if ($filters['tag'] > 0) {
+    // Any of the tags, or one of their sub tags
+    if (!empty($filters['tags'])) {
         $sql .= ' AND EXISTS (SELECT 1 FROM ' . MAIN_DB_PREFIX . 'categorie_project as cp';
-        $sql .= ' WHERE cp.fk_project = t.rowid AND cp.fk_categorie IN (' . implode(',', reedcrmOppKanbanGetTagBranch($db, $filters['tag'])) . '))';
+        $sql .= ' WHERE cp.fk_project = t.rowid AND cp.fk_categorie IN (' . implode(',', reedcrmOppKanbanGetTagBranches($db, $filters['tags'])) . '))';
     }
 
     if ($filters['origin'] > 0) {
@@ -261,7 +277,7 @@ function reedcrmOppKanbanGetWhere(DoliDB $db, User $user, array $filters): strin
  * Condition keeping the opportunities whose sales representative is among some users, the project leader standing in
  * for him, as on the cards
  *
- * @param  string $usersSql ID of a user, or a subquery selecting user IDs
+ * @param  string $usersSql IDs of users, comma separated, or a subquery selecting user IDs
  * @return string           SQL condition
  */
 function reedcrmOppKanbanGetSalesRepCondition(string $usersSql): string
@@ -568,7 +584,7 @@ function reedcrmOppKanbanGetSalesReps(DoliDB $db, array $projectIds): array
         return [];
     }
 
-    $sql  = 'SELECT ec.element_id, ctc.code, ctc.libelle, u.rowid, u.firstname, u.lastname, u.photo, u.entity';
+    $sql  = 'SELECT ec.element_id, ctc.code, ctc.libelle, u.rowid, u.firstname, u.lastname, u.photo, u.email, u.entity';
     $sql .= ' FROM ' . MAIN_DB_PREFIX . 'element_contact as ec';
     $sql .= ' INNER JOIN ' . MAIN_DB_PREFIX . 'c_type_contact as ctc ON ctc.rowid = ec.fk_c_type_contact';
     $sql .= ' INNER JOIN ' . MAIN_DB_PREFIX . 'user as u ON u.rowid = ec.fk_socpeople';
@@ -632,12 +648,11 @@ function reedcrmOppKanbanGetOrigins(DoliDB $db): array
 }
 
 /**
- * Tags of the projects, for the criteria selector: each one with its parents in its label, its tree read once
+ * Tags of the projects, for the criteria selector: in the order of their tree, read once
  *
  * @param  DoliDB $db   Database handler
  * @param  User   $user Connected user
- * @return array        [tag ID => ['label' => full label, 'path' => IDs of the tag and of its parents]], empty without
- *                      the module or the right to read the tags
+ * @return array        Tags from reedcrmOppKanbanSortTags(), empty without the module or the right to read the tags
  */
 function reedcrmOppKanbanGetTags(DoliDB $db, User $user): array
 {
@@ -660,38 +675,76 @@ function reedcrmOppKanbanGetTags(DoliDB $db, User $user): array
         return $tags;
     }
 
+    $children = [];
     foreach ($tree as $node) {
-        // fullpath reads "_<parent>_<child>"
-        $tags[(int) $node['id']] = [
-            'label' => (string) $node['fulllabel'],
-            'path'  => array_map('intval', array_filter(explode('_', (string) $node['fullpath']), function (string $id): bool {
-                return $id !== '';
-            })),
+        // A parent left out of the tree, in another entity, leaves its child at the root
+        $parentId = (int) $node['fk_parent'];
+        $children[isset($tree[$parentId]) ? $parentId : 0][] = $node;
+    }
+    $tags = reedcrmOppKanbanSortTags($children);
+
+    return $tags;
+}
+
+/**
+ * Tags in the order of their tree, each one followed by its sub tags, with the lines drawn before it
+ *
+ * @param  array $children Nodes of the tree, by the ID of their parent, 0 for the root
+ * @param  int   $parentId Tag whose sub tags are read
+ * @param  array $parent   That tag, as returned here, empty for the root
+ * @return array           [tag ID => [
+ *                             'label'   => its own label,
+ *                             'color'   => its colour, else the one of its closest coloured parent,
+ *                             'path'    => IDs of its parents, then its own,
+ *                             'parents' => labels of its parents,
+ *                             'guides'  => one per parent under the root: 'line' when that parent has tags below it, else 'blank',
+ *                             'branch'  => 'last' for the last tag of its parent, else 'mid', '' at the root,
+ *                         ]]
+ */
+function reedcrmOppKanbanSortTags(array $children, int $parentId = 0, array $parent = []): array
+{
+    $tags   = [];
+    $nodes  = $children[$parentId] ?? [];
+    $guides = empty($parent['branch']) ? [] : array_merge($parent['guides'], [$parent['branch'] === 'last' ? 'blank' : 'line']);
+
+    foreach ($nodes as $index => $node) {
+        $id     = (int) $node['id'];
+        $branch = $index === count($nodes) - 1 ? 'last' : 'mid';
+
+        $tags[$id] = [
+            'label'   => (string) $node['label'],
+            'color'   => !empty($node['color']) ? (string) $node['color'] : ($parent['color'] ?? ''),
+            'path'    => array_merge($parent['path'] ?? [], [$id]),
+            'parents' => empty($parent) ? [] : array_merge($parent['parents'], [$parent['label']]),
+            'guides'  => $guides,
+            'branch'  => empty($parent) ? '' : $branch,
         ];
+        $tags += reedcrmOppKanbanSortTags($children, $id, $tags[$id]);
     }
 
     return $tags;
 }
 
 /**
- * A tag and its sub tags, whose projects the tag criteria keeps
+ * Tags and their sub tags, whose projects the tag criteria keeps
  *
- * @param  DoliDB $db    Database handler
- * @param  int    $tagId Tag picked
- * @return int[]         IDs of the tag and of the tags under it
+ * @param  DoliDB $db     Database handler
+ * @param  int[]  $tagIds Tags picked
+ * @return int[]          IDs of the tags and of the tags under them
  */
-function reedcrmOppKanbanGetTagBranch(DoliDB $db, int $tagId): array
+function reedcrmOppKanbanGetTagBranches(DoliDB $db, array $tagIds): array
 {
     global $user;
 
-    $branch = [$tagId];
+    $branches = array_map('intval', $tagIds);
     foreach (reedcrmOppKanbanGetTags($db, $user) as $id => $tag) {
-        if ($id !== $tagId && in_array($tagId, $tag['path'], true)) {
-            $branch[] = $id;
+        // The path of a tag goes from its root down to itself
+        if (!in_array($id, $branches, true) && array_intersect($tag['path'], $tagIds)) {
+            $branches[] = $id;
         }
     }
 
-    return $branch;
+    return $branches;
 }
 
 /**
