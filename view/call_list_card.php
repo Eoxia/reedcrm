@@ -608,6 +608,15 @@ if ($object->id > 0) {
         $contactName  = trim($displayInfo['lastname'] . ' ' . $displayInfo['firstname']);
         $phone        = $displayInfo['phone'];
         $origin       = $lineIndicators[$lid]['origin'] ?? [];
+
+        // Callers often say who they are on the phone: the contact is created where its name will be, the number typed in
+        $createContactLink = '';
+        if ($line->element_type === 'phone_call' && $contactName === '') {
+            $missedCaller = reedcrm_call_list_get_missed_callers($db, [(int) $line->element_id])[(int) $line->element_id] ?? null;
+            if ($missedCaller !== null && reedcrm_call_list_is_unknown_caller($missedCaller)) {
+                $createContactLink = ReedcrmPhoneCall::getCreateContactLink($missedCaller->number, dol_buildpath('/reedcrm/view/call_list_card.php', 1) . '?id=' . (int) $object->id);
+            }
+        }
         $oppProjectId = (int) ($origin['project'] ?? 0);
         $oppProject   = $oppProjectId > 0 ? ($standardContext['projects'][$oppProjectId] ?? null) : null;
         $socId        = (int) ($origin['soc_id'] ?? ($oppProject !== null ? $oppProject->socid : 0));
@@ -665,6 +674,7 @@ if ($object->id > 0) {
             'line'           => $line,
             'position_rank'  => $lineIndex,
             'contact_name'   => $contactName,
+            'create_contact' => $createContactLink,
             'phone'          => $phone,
             'origin'         => $origin,
             'origin_ref'     => $originRef,
@@ -991,7 +1001,11 @@ if ($object->id > 0) {
 
             // Contact name
             if (!empty($arrayfields['contact']['checked'])) {
-                print '<td class="tdoverflowmax125">' . dol_escape_htmltag($contactName) . '</td>';
+                if ($contactName === '' && $row['create_contact'] !== '') {
+                    print '<td class="nowraponall">' . $row['create_contact'] . '</td>';
+                } else {
+                    print '<td class="tdoverflowmax125">' . dol_escape_htmltag($contactName) . '</td>';
+                }
             }
 
             // Phone

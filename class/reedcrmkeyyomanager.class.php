@@ -33,8 +33,9 @@ require_once __DIR__ . '/reedcrmphonecall.class.php';
  * Class for ReedcrmKeyyoManager
  *
  * Reads the call records of the Keyyo Manager, with a read only access. Keyyo notifies nothing when a switchboard rings a
- * phone which is not one of its lines, a mobile most of the time: the call looks missed whereas somebody answered it. The
- * records of the switchboard tell it, a few minutes after the end of the call.
+ * phone which is not one of its lines, a mobile most of the time, nor when a line forwards a call there: the call looks
+ * missed whereas somebody answered it. The records of the switchboard, and the ones of the line, tell it, a few minutes
+ * after the end of the call.
  *
  * The documentation of Keyyo: https://api.keyyo.com/developers/docs/api/manager/rest
  */
@@ -70,9 +71,10 @@ class ReedcrmKeyyoManager
     public const API_URL       = 'https://api.keyyo.com/manager/1.0';
 
     /**
-     * @var string Type of the services ringing several phones
+     * @var string Types of the services ringing several phones, then of the lines
      */
     public const SWITCHBOARD_TYPE = 'ACDService';
+    public const LINE_TYPE        = 'UCaaSVoIPAccount';
 
     /**
      * @var int Records asked for at once, then read at most for a switchboard
@@ -233,7 +235,7 @@ class ReedcrmKeyyoManager
     }
 
     /**
-     * Read the records of the switchboards, and record the calls answered outside Keyyo
+     * Read the records of the switchboards and of the lines, and record the calls answered outside Keyyo
      *
      * @return int Number of calls recorded, < 0 on error
      */
@@ -250,16 +252,17 @@ class ReedcrmKeyyoManager
         $lastRead  = getDolGlobalInt(self::PARAM_LAST_READ);
         $from      = max($firstCall, (int) dol_time_plus_duree($now, -self::PERIOD_DAYS, 'd'), $lastRead - self::READ_AGAIN);
 
-        $switchboards = $firstCall > 0 ? $this->fetchSwitchboards() : [];
-        if ($switchboards === null) {
+        $lines    = $phoneCall->getLines();
+        // A number used as a key is an integer: compared with the text of Keyyo, it would never be found
+        $services = $firstCall > 0 ? $this->fetchServices(array_map('strval', array_keys($lines))) : [];
+        if ($services === null) {
             return -1;
         }
 
-        $lines    = $phoneCall->getLines();
         $recorded = 0;
         $numbers  = [];
-        foreach ($switchboards as $switchboard) {
-            $records = $this->fetchRecords($switchboard, $from);
+        foreach ($services as $service => $isLine) {
+            $records = $this->fetchRecords($service, $from);
             if ($records === null) {
                 return -1;
             }
@@ -268,7 +271,7 @@ class ReedcrmKeyyoManager
                 if ((int) ($record['start_time'] ?? 0) < $from || isset($lines[ReedcrmPhoneCall::normalizeNumber((string) ($record['callee_raw'] ?? ''))])) {
                     continue;
                 }
-                $callId = $phoneCall->recordExternalAnswer($record);
+                $callId = $phoneCall->recordExternalAnswer($record, $isLine);
                 if ($callId < 0) {
                     $this->error = $phoneCall->error;
                     return -1;
@@ -293,39 +296,44 @@ class ReedcrmKeyyoManager
     }
 
     /**
-     * Get the switchboards of the account
+     * Get the switchboards of the account, and the lines it shares with ReedCRM: the other lines are none of our business
      *
-     * @return string[]|null Identifiers, null on error
+     * @param  string[]          $lineNumbers Numbers of the lines known by ReedCRM
+     * @return array<string,bool>|null        Identifier mapped to true for a line, false for a switchboard, null on error
      */
-    protected function fetchSwitchboards(): ?array
+    protected function fetchServices(array $lineNumbers): ?array
     {
         $answer = $this->get('/services');
         if ($answer === null) {
             return null;
         }
 
-        $switchboards = [];
+        $services = [];
         foreach ($this->getItems($answer) as $service) {
-            if (($service['_resource_type'] ?? '') !== self::SWITCHBOARD_TYPE) {
+            $type = $service['_resource_type'] ?? '';
+            $id   = (string) ($service['csi'] ?? basename((string) parse_url((string) ($service['_links']['self']['href'] ?? ''), PHP_URL_PATH)));
+            if (!preg_match('/^\w+$/', $id)) {
                 continue;
             }
-            $id = (string) ($service['csi'] ?? basename((string) parse_url((string) ($service['_links']['self']['href'] ?? ''), PHP_URL_PATH)));
-            if (preg_match('/^\w+$/', $id)) {
-                $switchboards[] = $id;
+            if ($type === self::SWITCHBOARD_TYPE) {
+                $services[$id] = false;
+            } elseif ($type === self::LINE_TYPE && in_array(ReedcrmPhoneCall::normalizeNumber($id), $lineNumbers, true)) {
+                $services[$id] = true;
             }
         }
 
-        return $switchboards;
+        return $services;
     }
 
     /**
-     * Get the calls made by a switchboard to the phones it rings, one record per phone
+     * Get the calls a switchboard or a line made: to the phones the switchboard rings, to the phone the line forwards to,
+     * or simply dialed from the line
      *
-     * @param  string     $switchboard Identifier of the switchboard
-     * @param  int        $from        Timestamp of the first call
-     * @return array[]|null            Records, null on error
+     * @param  string     $service Identifier of the switchboard or of the line
+     * @param  int        $from    Timestamp of the first call
+     * @return array[]|null        Records, null on error
      */
-    protected function fetchRecords(string $switchboard, int $from): ?array
+    protected function fetchRecords(string $service, int $from): ?array
     {
         $records = [];
         $seen    = [];
@@ -335,7 +343,7 @@ class ReedcrmKeyyoManager
         while (count($records) < self::MAX_RECORDS) {
             $filters['offset'] = count($records);
 
-            $answer = $this->get('/services/' . $switchboard . '/outgoing_call_detail/?' . http_build_query(['filters' => $filters]));
+            $answer = $this->get('/services/' . $service . '/outgoing_call_detail/?' . http_build_query(['filters' => $filters]));
             if ($answer === null) {
                 return null;
             }

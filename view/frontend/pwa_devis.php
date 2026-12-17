@@ -18,7 +18,7 @@ require_once __DIR__ . '/../../lib/reedcrm_pwa_list.lib.php';
 
 global $conf, $db, $hookmanager, $langs, $user;
 
-saturne_load_langs(['propal', 'users', 'companies']);
+saturne_load_langs(['propal', 'projects', 'users', 'companies']);
 
 $title    = $langs->trans('CommercialProposals');
 $help_url = 'FR:Module_ReedCRM';

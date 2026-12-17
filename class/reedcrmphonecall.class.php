@@ -165,6 +165,30 @@ class ReedcrmPhoneCall
     }
 
     /**
+     * Get the link creating a contact for a caller nobody knows, the number already typed in
+     *
+     * The contact saved, the calls already received from the number are given to it (the trigger of CONTACT_CREATE).
+     *
+     * @param  string $number     Number in international format, digits only
+     * @param  string $backToPage Url the contact card goes back to once saved
+     * @return string             HTML, empty for a hidden number, a number selling by phone or a user who may not create a contact
+     */
+    public static function getCreateContactLink(string $number, string $backToPage): string
+    {
+        global $langs, $user;
+
+        if (strlen($number) < self::MATCH_DIGITS || self::isMarketingNumber($number) || !$user->hasRight('societe', 'contact', 'creer')) {
+            return '';
+        }
+
+        // A French mobile goes in its own field: the one the button to send a text message reads
+        $field = preg_match('/^33[67]\d{8}$/', $number) ? 'phone_mobile' : 'phone_pro';
+        $url   = DOL_URL_ROOT . '/contact/card.php?action=create&' . $field . '=' . urlencode(self::getDialedNumber($number)) . '&backtopage=' . urlencode($backToPage);
+
+        return '<a class="reedcrm-create-caller-contact" href="' . dol_escape_htmltag($url) . '" title="' . dol_escape_htmltag($langs->transnoentities('TelephonyCreateContactHelp')) . '">' . img_picto('', 'fa-user-plus', 'class="paddingright"') . $langs->trans('TelephonyCreateContact') . '</a>';
+    }
+
+    /**
      * Record a notification of Keyyo
      *
      * @param  array<string,string> $notification Values of NOTIFICATION_FIELDS, missing ones allowed
@@ -251,15 +275,20 @@ class ReedcrmPhoneCall
     }
 
     /**
-     * Record a call answered on a phone Keyyo notifies nothing of, from the record of the switchboard that rang it
+     * Record a call answered on a phone Keyyo notifies nothing of, from the record of the switchboard that rang it, or of
+     * the line that forwarded the call to it
      *
      * The reference of the record is the one of the notifications. Its first part is shared by every phone the call rang:
      * the call joins the lines that rang along, which then read answered elsewhere.
      *
-     * @param  array<string,mixed> $record Call detail record of the Keyyo Manager
-     * @return int                         Row id of the call, 0 when there is nothing to record or when it already is, < 0 on error
+     * A line also records the calls dialed from it, under references of their own: only a record joining an incoming call
+     * nobody answered is a forward. A call answered on the line, then transferred, already counts as answered.
+     *
+     * @param  array<string,mixed> $record    Call detail record of the Keyyo Manager
+     * @param  bool                $forwarded True for a record of a line, false for one of a switchboard
+     * @return int                            Row id of the call, 0 when there is nothing to record or when it already is, < 0 on error
      */
-    public function recordExternalAnswer(array $record): int
+    public function recordExternalAnswer(array $record, bool $forwarded = false): int
     {
         global $conf;
 
@@ -293,6 +322,9 @@ class ReedcrmPhoneCall
         }
 
         $rung = $this->db->fetch_object($resql);
+        if ($forwarded && (!$rung || $this->isGroupAnswered((string) $rung->group_ref))) {
+            return 0;
+        }
         if ($rung) {
             $groupRef    = (string) $rung->group_ref;
             $otherNumber = (string) $rung->other_number;
@@ -334,6 +366,31 @@ class ReedcrmPhoneCall
         }
 
         return (int) $this->db->last_insert_id(MAIN_DB_PREFIX . 'reedcrm_phone_call');
+    }
+
+    /**
+     * Tell if one of our lines picked up a call
+     *
+     * @param  string $groupRef Reference shared by the rows of the call
+     * @return bool             True when answered, true as well on error: the call is then left as it is
+     */
+    protected function isGroupAnswered(string $groupRef): bool
+    {
+        global $conf;
+
+        $sql  = 'SELECT COUNT(*) AS nb FROM ' . MAIN_DB_PREFIX . 'reedcrm_phone_call';
+        $sql .= ' WHERE entity = ' . ((int) $conf->entity) . " AND group_ref = '" . $this->db->escape($groupRef) . "'";
+        $sql .= " AND line_number <> '" . $this->db->escape(self::EXTERNAL_LINE) . "' AND date_connect IS NOT NULL";
+
+        $resql = $this->db->query($sql);
+        if (!$resql) {
+            dol_syslog(__METHOD__ . ' ' . $this->db->lasterror(), LOG_ERR);
+            return true;
+        }
+
+        $obj = $this->db->fetch_object($resql);
+
+        return !$obj || (int) $obj->nb > 0;
     }
 
     /**

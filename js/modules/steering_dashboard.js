@@ -64,7 +64,7 @@ window.reedcrm.steeringDashboard.event = function () {
 };
 
 /**
- * Replace the widgets with the ones of the page the dashboard filter answered with
+ * Replace the widgets, and the message of a period without call, with the ones of the page the dashboard filter answered with
  *
  * The Saturne dashboard only redraws its graphs when a filter changes, while every widget of these dashboards
  * follows the period and the sales representative as well: without this, they would keep showing the figures of
@@ -83,7 +83,15 @@ window.reedcrm.steeringDashboard.refreshWidgets = function (event, xhr, settings
   // The filters were just replaced by the folded ones of the answer
   window.reedcrm.steeringDashboard.showFilters();
 
-  let newWidgets = $('<div>').append($.parseHTML(xhr.responseText)).find('#widget-dashboard');
+  let answer = $('<div>').append($.parseHTML(xhr.responseText));
+
+  // The message of a period without call follows the filter as well
+  let newNoCall = answer.find('#reedcrm-telephony-no-call');
+  if (newNoCall.length) {
+    $('#reedcrm-telephony-no-call').replaceWith(newNoCall);
+  }
+
+  let newWidgets = answer.find('#widget-dashboard');
   if (!newWidgets.length) {
     return;
   }

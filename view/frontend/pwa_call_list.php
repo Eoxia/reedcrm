@@ -328,6 +328,17 @@ if (empty($lines)) {
         }
         print '</div>';
 
+        // Callers often say who they are on the phone: saved here, they get their calls back and the line its name
+        if ($line->element_type === 'phone_call' && !$lastname && !$firstname) {
+            $missedCaller = reedcrm_call_list_get_missed_callers($db, [(int) $line->element_id])[(int) $line->element_id] ?? null;
+            if ($missedCaller !== null && reedcrm_call_list_is_unknown_caller($missedCaller)) {
+                $createContactLink = ReedcrmPhoneCall::getCreateContactLink($missedCaller->number, dol_buildpath('/reedcrm/view/frontend/pwa_call_list.php', 1) . '?id=' . (int) $object->id);
+                if ($createContactLink !== '') {
+                    print '<div class="pwa-call-create-contact">' . $createContactLink . '</div>';
+                }
+            }
+        }
+
         if (!empty($line->date_creation)) {
             print '<div class="pwa-call-added-date"><i class="far fa-calendar-plus"></i> ' . $langs->trans('CallListLineAddedOn', dol_print_date($line->date_creation, 'day', 'tzuser')) . '</div>';
         }

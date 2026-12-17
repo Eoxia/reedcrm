@@ -125,6 +125,11 @@ class ReedcrmTelephonyDashboard extends ReedcrmSalesIndicators
     protected array $reachedAt = [];
 
     /**
+     * @var int|null Number of calls of the period and scope the dashboard last loaded, null until a dashboard is loaded
+     */
+    public static ?int $periodCallCount = null;
+
+    /**
      * Load dashboard info
      *
      * @return array
@@ -143,6 +148,9 @@ class ReedcrmTelephonyDashboard extends ReedcrmSalesIndicators
 
         $months = $this->getMonthBuckets();
         $this->loadPhoneCalls((int) min($this->comparisonStart, reset($months)['start']));
+
+        // Without a call, Saturne hides every graph and list: the page says why nothing is shown below the filters
+        self::$periodCallCount = count($this->getCalls($this->periodStart, $this->periodEnd));
 
         $array = [
             'widgets'        => array_merge(
@@ -1532,7 +1540,14 @@ class ReedcrmTelephonyDashboard extends ReedcrmSalesIndicators
             $links[] = '<span class="opacitymedium">' . $langs->trans('RemoteCallerKnownBy', $row->remote->name) . '</span>';
         }
 
-        return empty($links) ? '-' : implode('<br>', $links);
+        if (empty($links)) {
+            // Callers often say who they are: saved here, they get their calls, those received and those to come
+            $createLink = ReedcrmPhoneCall::getCreateContactLink($row->number, dol_buildpath('/reedcrm/view/telephony_dashboard.php', 1));
+
+            return $createLink !== '' ? $createLink : '-';
+        }
+
+        return implode('<br>', $links);
     }
 
     /**
