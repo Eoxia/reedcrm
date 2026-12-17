@@ -614,7 +614,7 @@ if ($object->id > 0) {
         if ($line->element_type === 'phone_call' && $contactName === '') {
             $missedCaller = reedcrm_call_list_get_missed_callers($db, [(int) $line->element_id])[(int) $line->element_id] ?? null;
             if ($missedCaller !== null && reedcrm_call_list_is_unknown_caller($missedCaller)) {
-                $createContactLink = ReedcrmPhoneCall::getCreateContactLink($missedCaller->number, dol_buildpath('/reedcrm/view/call_list_card.php', 1) . '?id=' . (int) $object->id);
+                $createContactLink = ReedcrmPhoneCall::getUnknownCallerLinks($missedCaller->number, dol_buildpath('/reedcrm/view/call_list_card.php', 1) . '?id=' . (int) $object->id);
             }
         }
         $oppProjectId = (int) ($origin['project'] ?? 0);

@@ -332,7 +332,7 @@ if (empty($lines)) {
         if ($line->element_type === 'phone_call' && !$lastname && !$firstname) {
             $missedCaller = reedcrm_call_list_get_missed_callers($db, [(int) $line->element_id])[(int) $line->element_id] ?? null;
             if ($missedCaller !== null && reedcrm_call_list_is_unknown_caller($missedCaller)) {
-                $createContactLink = ReedcrmPhoneCall::getCreateContactLink($missedCaller->number, dol_buildpath('/reedcrm/view/frontend/pwa_call_list.php', 1) . '?id=' . (int) $object->id);
+                $createContactLink = ReedcrmPhoneCall::getUnknownCallerLinks($missedCaller->number, dol_buildpath('/reedcrm/view/frontend/pwa_call_list.php', 1) . '?id=' . (int) $object->id);
                 if ($createContactLink !== '') {
                     print '<div class="pwa-call-create-contact">' . $createContactLink . '</div>';
                 }
