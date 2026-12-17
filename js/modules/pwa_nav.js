@@ -19,7 +19,7 @@
 /**
  * \file    js/modules/pwa_nav.js
  * \ingroup reedcrm
- * \brief   PWA bottom nav: burger drawer + per-user favorite items (star toggle, AJAX persistence) + red badges
+ * \brief   PWA bottom nav: sideways scroll of the items + red badges
  */
 
 if (!window.reedcrm) {
@@ -35,148 +35,74 @@ window.reedcrm.pwaNav = {};
  */
 window.reedcrm.pwaNav.init = function () {
   window.reedcrm.pwaNav.event();
+  window.reedcrm.pwaNav.showActiveItem();
+  window.reedcrm.pwaNav.updateFades();
 };
 
 /**
  * Bind events
  *
+ * Bound on the bar itself: scroll does not bubble, and browsers make the wheel
+ * listeners of the document passive, which forbids preventDefault().
+ *
  * @returns {void}
  */
 window.reedcrm.pwaNav.event = function () {
-  $(document).on('click', '[data-action="toggle-pwa-nav-drawer"]', window.reedcrm.pwaNav.toggleDrawer);
-  $(document).on('click', '[data-action="close-pwa-nav-drawer"]', window.reedcrm.pwaNav.closeDrawer);
-  $(document).on('click', '[data-action="toggle-pwa-nav-favorite"]', window.reedcrm.pwaNav.toggleFavorite);
+  $('.pwa-nav-scroll').on('scroll', window.reedcrm.pwaNav.updateFades);
+  $('.pwa-nav-scroll').on('wheel', window.reedcrm.pwaNav.scrollWithWheel);
+  $(window).on('load resize', window.reedcrm.pwaNav.updateFades);
 };
 
 /**
- * Open/close the burger drawer.
+ * Center the item of the current page, which may be out of sight on a narrow screen.
  *
- * @param  {Event} e Click event
  * @returns {void}
  */
-window.reedcrm.pwaNav.toggleDrawer = function (e) {
-  e.preventDefault();
-  window.reedcrm.pwaNav.setDrawerOpen(!$('.pwa-nav-drawer').hasClass('is-open'));
-};
-
-/**
- * Close the burger drawer.
- *
- * @param  {Event} e Click event
- * @returns {void}
- */
-window.reedcrm.pwaNav.closeDrawer = function (e) {
-  e.preventDefault();
-  window.reedcrm.pwaNav.setDrawerOpen(false);
-};
-
-/**
- * Apply the drawer open/closed state.
- *
- * @param  {Boolean} open True to open, false to close
- * @returns {void}
- */
-window.reedcrm.pwaNav.setDrawerOpen = function (open) {
-  $('.pwa-nav-drawer').toggleClass('is-open', open);
-  $('.pwa-nav-drawer-overlay').toggleClass('is-open', open);
-  $('.pwa-nav-burger').toggleClass('active', open).attr('aria-expanded', open ? 'true' : 'false');
-};
-
-/**
- * Toggle an item as favorite from its star, persist via AJAX, then re-render the bar.
- *
- * @param  {Event} e Click event
- * @returns {void}
- */
-window.reedcrm.pwaNav.toggleFavorite = function (e) {
-  e.preventDefault();
-  e.stopPropagation();
-
-  var $btn    = $(this);
-  var $item   = $btn.closest('.pwa-nav-drawer-item');
-  var $drawer = $('.pwa-nav-drawer');
-  var slug    = $item.attr('data-nav-slug');
-  var max     = parseInt($drawer.attr('data-max-favorites'), 10) || 5;
-  var adding  = !$btn.hasClass('is-favorite');
-
-  // Rebuild the favorites list from the drawer (canonical DOM order) with the toggle applied
-  var favorites = [];
-  $drawer.find('.pwa-nav-drawer-item').each(function () {
-    var itemSlug   = $(this).attr('data-nav-slug');
-    var isFavorite = $(this).find('.pwa-nav-fav-toggle').hasClass('is-favorite');
-    if (itemSlug === slug) {
-      isFavorite = adding;
-    }
-    if (itemSlug && isFavorite) {
-      favorites.push(itemSlug);
-    }
-  });
-
-  if (adding && favorites.length > max) {
-    $btn.addClass('shake');
-    $drawer.find('.pwa-nav-drawer-hint').addClass('limit-reached');
-    setTimeout(function () {
-      $btn.removeClass('shake');
-      $drawer.find('.pwa-nav-drawer-hint').removeClass('limit-reached');
-    }, 1200);
+window.reedcrm.pwaNav.showActiveItem = function () {
+  var $bar    = $('.pwa-nav-scroll');
+  var $active = $bar.find('.pwa-nav-item.active');
+  if (!$active.length) {
     return;
   }
 
-  var token = (window.saturne && window.saturne.toolbox) ? window.saturne.toolbox.getToken() : '';
-
-  $btn.prop('disabled', true);
-  $.ajax({
-    url: $drawer.attr('data-ajax-url'),
-    method: 'POST',
-    dataType: 'json',
-    data: {
-      action: 'save',
-      token: token,
-      favorites: favorites.join(',')
-    }
-  }).done(function (resp) {
-    if (resp && resp.success) {
-      $btn.toggleClass('is-favorite', adding);
-      $btn.attr('aria-pressed', adding ? 'true' : 'false');
-      $btn.attr('aria-label', adding ? 'Retirer des favoris' : 'Ajouter aux favoris');
-      window.reedcrm.pwaNav.renderBar();
-    }
-  }).always(function () {
-    $btn.prop('disabled', false);
-  });
+  var offset = $active.offset().left - $bar.offset().left;
+  $bar.scrollLeft($bar.scrollLeft() + offset - ($bar.outerWidth() - $active.outerWidth()) / 2);
 };
 
 /**
- * Rebuild the bottom bar favorites from the drawer state (no reload needed).
+ * Fade the edges of the bar behind which items are still hidden.
  *
  * @returns {void}
  */
-window.reedcrm.pwaNav.renderBar = function () {
-  var $bar = $('.pwa-bottom-nav .nav-favorites');
-  if (!$bar.length) {
+window.reedcrm.pwaNav.updateFades = function () {
+  var bar = $('.pwa-nav-scroll')[0];
+  if (!bar) {
     return;
   }
 
-  $bar.empty();
-  $('.pwa-nav-drawer .pwa-nav-drawer-item').each(function () {
-    if (!$(this).find('.pwa-nav-fav-toggle').hasClass('is-favorite')) {
-      return;
-    }
-    var $link  = $(this).find('.pwa-nav-drawer-link');
-    var $navItem = $('<a>', {
-      href: $link.attr('href'),
-      'class': 'pwa-nav-item' + ($(this).hasClass('active') ? ' active' : ''),
-      'data-nav-slug': $(this).attr('data-nav-slug')
-    });
-    $navItem.append($link.find('i').clone());
-    $navItem.append($('<span>').text($link.children('span').not('.pwa-nav-badge').text()));
-    $navItem.append($link.find('.pwa-nav-badge').clone());
-    $bar.append($navItem);
-  });
+  // scrollLeft is fractional on zoomed screens, hence the 1px tolerance
+  var hiddenRight = bar.scrollWidth - bar.clientWidth - bar.scrollLeft;
+  $('.pwa-bottom-nav').toggleClass('has-more-left', bar.scrollLeft > 1).toggleClass('has-more-right', hiddenRight > 1);
 };
 
 /**
- * Show, update or remove the red badge of a nav item, in the bar and in the drawer.
+ * Scroll the bar sideways with the vertical wheel of a mouse.
+ *
+ * @param  {Event} e Wheel event
+ * @returns {void}
+ */
+window.reedcrm.pwaNav.scrollWithWheel = function (e) {
+  var wheel = e.originalEvent;
+  if (this.scrollWidth <= this.clientWidth || Math.abs(wheel.deltaX) >= Math.abs(wheel.deltaY)) {
+    return;
+  }
+
+  e.preventDefault();
+  this.scrollLeft += wheel.deltaY;
+};
+
+/**
+ * Show, update or remove the red badge of a nav item.
  *
  * Mirrors reedcrm_pwa_nav_badge_html() (lib/reedcrm_pwa_nav.lib.php).
  *
@@ -185,9 +111,7 @@ window.reedcrm.pwaNav.renderBar = function () {
  * @returns {void}
  */
 window.reedcrm.pwaNav.setBadge = function (slug, count) {
-  var $targets = $('.pwa-nav-item[data-nav-slug="' + slug + '"], .pwa-nav-drawer-item[data-nav-slug="' + slug + '"] .pwa-nav-drawer-link');
-
-  $targets.each(function () {
+  $('.pwa-nav-item[data-nav-slug="' + slug + '"]').each(function () {
     var $badge = $(this).find('.pwa-nav-badge');
     if (count <= 0) {
       $badge.remove();

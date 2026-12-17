@@ -1,0 +1,373 @@
+/* ReedCRM brand charter (https://reedcrm.com/logo/): colours and typefaces of every ReedCRM page.
+ *
+ * Loaded by ActionsReedcrm::addHtmlHeader() and scoped by the reedcrm-brand class that llxHeader() puts on the body
+ * of the pages of the module, the App, and the Dolibarr pages opened from the ReedCRM menu. The other menus of
+ * Dolibarr never get the class: they keep their own colours.
+ * The selector doubles the class to outweigh the tokens that the shared Saturne theme declares on its own scope.
+ */
+
+@font-face { font-family: 'Plus Jakarta Sans'; font-style: normal; font-weight: 400; font-display: swap; src: url('fonts/plus-jakarta-sans-400.woff2') format('woff2'); }
+@font-face { font-family: 'Plus Jakarta Sans'; font-style: normal; font-weight: 500; font-display: swap; src: url('fonts/plus-jakarta-sans-500.woff2') format('woff2'); }
+@font-face { font-family: 'Plus Jakarta Sans'; font-style: normal; font-weight: 600; font-display: swap; src: url('fonts/plus-jakarta-sans-600.woff2') format('woff2'); }
+@font-face { font-family: 'Plus Jakarta Sans'; font-style: normal; font-weight: 700; font-display: swap; src: url('fonts/plus-jakarta-sans-700.woff2') format('woff2'); }
+@font-face { font-family: 'Plus Jakarta Sans'; font-style: normal; font-weight: 800; font-display: swap; src: url('fonts/plus-jakarta-sans-800.woff2') format('woff2'); }
+@font-face { font-family: 'Nunito'; font-style: normal; font-weight: 800; font-display: swap; src: url('fonts/nunito-800.woff2') format('woff2'); }
+
+/* ------------------------------------------------------------------ */
+/* Tokens                                                              */
+/* ------------------------------------------------------------------ */
+
+body#mainbody.reedcrm-brand.reedcrm-brand {
+    /* The four colours of the charter */
+    --reedcrm-teal: #014751;
+    --reedcrm-mint: #94ECBE;
+    --reedcrm-sand: #FFEEB4;
+    --reedcrm-lavender: #D2C4FB;
+
+    /* Shades of them, for hovers, texts and backgrounds */
+    --reedcrm-teal-deep: #012A30;
+    --reedcrm-ink: #0F2A2E;
+    --reedcrm-muted: #4D6468;
+    --reedcrm-soft: #F3F8F6;
+    --reedcrm-line: #DCE7E4;
+    --reedcrm-sand-ink: #7A5C00;
+    --reedcrm-lavender-ink: #4F3F9A;
+    --reedcrm-mint-ink: #0F6B4C;
+    --reedcrm-font: 'Plus Jakarta Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
+
+    /* Shared Saturne theme */
+    --saturne-bg: var(--reedcrm-soft);
+    --saturne-surface-soft: #F8FBFA;
+    --saturne-border: var(--reedcrm-line);
+    --saturne-border-soft: #EAF2EF;
+    --saturne-border-strong: #BFD0CC;
+    --saturne-text: var(--reedcrm-ink);
+    --saturne-text-soft: #33545A;
+    --saturne-muted: var(--reedcrm-muted);
+    --saturne-faint: #7F9698;
+    --saturne-primary: var(--reedcrm-teal);
+    --saturne-primary-strong: var(--reedcrm-teal-deep);
+    --saturne-primary-soft: rgba(148, 236, 190, 0.28);
+    --saturne-navy: var(--reedcrm-teal);
+    --saturne-success: #1F8A5F;
+    --saturne-success-soft: rgba(148, 236, 190, 0.35);
+    --saturne-warning: var(--reedcrm-sand-ink);
+    --saturne-warning-soft: var(--reedcrm-sand);
+    --saturne-ring: 0 0 0 3px rgba(148, 236, 190, 0.55);
+    --saturne-font: var(--reedcrm-font);
+
+    /* Eldy theme */
+    --colorbackhmenu1: var(--reedcrm-teal);
+    --colortextlink: var(--reedcrm-teal);
+    --colortexttitlelink: var(--reedcrm-teal);
+    --colortext: var(--reedcrm-ink);
+    --colortexttitle: var(--reedcrm-ink);
+    --colortexttitlenotab: var(--reedcrm-teal);
+    --colortexttitlenotab2: var(--reedcrm-teal);
+    --colortextbacktab: var(--reedcrm-teal);
+    --butactionbg: var(--reedcrm-teal);
+    --tableforfieldcolor: var(--reedcrm-muted);
+    --refidnocolor: var(--reedcrm-muted);
+    --inputbordercolor: #BFD0CC;
+    --colorboxstatsborder: var(--reedcrm-line);
+
+    color: var(--reedcrm-ink);
+}
+
+/* ------------------------------------------------------------------ */
+/* Typefaces                                                           */
+/* ------------------------------------------------------------------ */
+
+/* Eldy repeats its font family on dozens of elements: everything but the icon fonts and the code */
+body#mainbody.reedcrm-brand,
+body#mainbody.reedcrm-brand *:not(:where([class*="fa-"], .fa, .fas, .far, .fab, code, pre, kbd, samp, .ace_editor, .ace_editor *, .reedcrm-pocket-summary-edit, .reedcrm-newsletter-code)) {
+    font-family: var(--reedcrm-font);
+}
+
+/* Its word space is narrow at the sizes of a back office */
+body#mainbody.reedcrm-brand {
+    letter-spacing: -0.01em;
+    word-spacing: 0.05em;
+}
+
+/* Logotype: "ReedCRM" in the left menu */
+body#mainbody.reedcrm-brand #id-left a.vmenu[href*="/reedcrm/reedcrmindex.php"] {
+    font-family: 'Nunito', var(--reedcrm-font);
+    font-size: 17px;
+    font-weight: 800;
+    color: var(--reedcrm-teal);
+}
+
+body#mainbody.reedcrm-brand #id-left a.vmenu[href*="/reedcrm/reedcrmindex.php"] .pictofixedwidth,
+body#mainbody.reedcrm-brand #id-left a.vmenu[href*="/reedcrm/reedcrmindex.php"] > i {
+    margin-right: 4px;
+}
+
+/* ------------------------------------------------------------------ */
+/* Top and left menus                                                  */
+/* ------------------------------------------------------------------ */
+
+body#mainbody.reedcrm-brand .side-nav-vert,
+body#mainbody.reedcrm-brand #id-top:not(.page-header-tabs) {
+    background: var(--reedcrm-teal);
+}
+
+body#mainbody.reedcrm-brand li.tmenusel .tmenuimage,
+body#mainbody.reedcrm-brand li.tmenusel .topmenuimage::before,
+body#mainbody.reedcrm-brand li.tmenusel .mainmenuaspan,
+body#mainbody.reedcrm-brand li.tmenu:hover .mainmenuaspan,
+body#mainbody.reedcrm-brand li.tmenu:hover .topmenuimage::before {
+    color: var(--reedcrm-mint);
+}
+
+body#mainbody.reedcrm-brand #id-left .vmenu a.vmenu,
+body#mainbody.reedcrm-brand #id-left .vmenu a.vsmenu {
+    color: var(--reedcrm-ink);
+}
+
+body#mainbody.reedcrm-brand #id-left a.vmenu .pictofixedwidth,
+body#mainbody.reedcrm-brand #id-left a.vmenu > i.fas:first-child {
+    color: var(--reedcrm-teal);
+}
+
+body#mainbody.reedcrm-brand.saturne-theme #id-left .vmenu a.vmenu:hover,
+body#mainbody.reedcrm-brand.saturne-theme #id-left .vmenu a.vsmenu:hover {
+    background: rgba(148, 236, 190, 0.28);
+    color: var(--reedcrm-teal);
+}
+
+/* The logo is a teal disc: a mint ring drawn behind it tells it apart from the bar */
+body#mainbody.reedcrm-brand #id-top div.mainmenu.reedcrm.topmenuimage {
+    background-image: url('../img/reedcrm.png'), radial-gradient(circle, var(--reedcrm-mint) 12.5px, transparent 13px) !important;
+    background-position: center !important;
+    background-repeat: no-repeat !important;
+    background-size: 22px auto, 100% 100% !important;
+}
+
+/* Section bands: the picto in mint, as the "CRM" of the logo */
+body#mainbody.reedcrm-brand #id-left .menu_titre .reedcrm-menu-section > i {
+    color: var(--reedcrm-mint);
+}
+
+/* ------------------------------------------------------------------ */
+/* Texts and icons                                                     */
+/* ------------------------------------------------------------------ */
+
+body#mainbody.reedcrm-brand.reedcrm-brand.reedcrm-brand .titre,
+body#mainbody.reedcrm-brand h1,
+body#mainbody.reedcrm-brand h2,
+body#mainbody.reedcrm-brand h3,
+body#mainbody.reedcrm-brand .refidno .titre {
+    color: var(--reedcrm-teal);
+}
+
+/* The pictos of Dolibarr carry the colour of their object in their style attribute. They are spans: the pictos of
+   ReedCRM are <i>, already in the colours of the charter, and an alert keeps its red. The modals are printed outside
+   the content column. */
+body#mainbody.reedcrm-brand :is(#id-right, .wpeo-modal) span:is(.fas, .far)[style*="color"]:not(.pictowarning, .error, .fa-exclamation-triangle, .fa-exclamation-circle),
+body#mainbody.reedcrm-brand :is(#id-right, .wpeo-modal) :is(.infobox-project, .infobox-contrat, .infobox-propal, .infobox-commande, .infobox-portfolio, .infobox-adherent, .infobox-action, .infobox-bank_account) {
+    color: var(--reedcrm-teal) !important;
+}
+
+/* ------------------------------------------------------------------ */
+/* Buttons                                                             */
+/* ------------------------------------------------------------------ */
+
+body#mainbody.reedcrm-brand a.butAction,
+body#mainbody.reedcrm-brand a.butAction:link,
+body#mainbody.reedcrm-brand a.butAction:visited,
+body#mainbody.reedcrm-brand .button:not(.buttongen):not(.smallpaddingimp):not(.button-cancel):not([name="cancel"]):not(.buttonDelete) {
+    border-color: var(--reedcrm-teal);
+    background: var(--reedcrm-teal);
+    color: #FFFFFF !important;
+}
+
+body#mainbody.reedcrm-brand a.butAction:hover,
+body#mainbody.reedcrm-brand .button:not(.buttongen):not(.smallpaddingimp):not(.button-cancel):not([name="cancel"]):not(.buttonDelete):hover {
+    border-color: var(--reedcrm-teal-deep);
+    background: var(--reedcrm-teal-deep);
+    color: var(--reedcrm-mint) !important;
+    box-shadow: 0 6px 16px -6px rgba(1, 71, 81, 0.55);
+}
+
+body#mainbody.reedcrm-brand .wpeo-button.button-blue,
+body#mainbody.reedcrm-brand .wpeo-button.button-green {
+    border-color: var(--reedcrm-teal);
+    background: var(--reedcrm-teal);
+    color: #FFFFFF;
+}
+
+/* ------------------------------------------------------------------ */
+/* Fields                                                              */
+/* ------------------------------------------------------------------ */
+
+body#mainbody.reedcrm-brand input[type="checkbox"],
+body#mainbody.reedcrm-brand input[type="radio"],
+body#mainbody.reedcrm-brand input[type="range"],
+body#mainbody.reedcrm-brand progress {
+    accent-color: var(--reedcrm-teal);
+}
+
+body#mainbody.reedcrm-brand .select2-results__option--highlighted,
+body#mainbody.reedcrm-brand .select2-container--default .select2-results__option--highlighted[aria-selected] {
+    background: var(--reedcrm-teal) !important;
+    color: #FFFFFF !important;
+}
+
+/* ------------------------------------------------------------------ */
+/* Dolibarr pages without the shared theme (project card, invoices)    */
+/* ------------------------------------------------------------------ */
+
+body#mainbody.reedcrm-brand:not(.saturne-theme) .tabactive,
+body#mainbody.reedcrm-brand:not(.saturne-theme) a.tab#active {
+    border-bottom-color: var(--reedcrm-teal) !important;
+    font-weight: 700;
+}
+
+body#mainbody.reedcrm-brand:not(.saturne-theme) .tabs .badge,
+body#mainbody.reedcrm-brand:not(.saturne-theme) .badge-secondary {
+    background: var(--reedcrm-mint);
+    color: var(--reedcrm-teal) !important;
+}
+
+body#mainbody.reedcrm-brand:not(.saturne-theme) .refid {
+    color: var(--reedcrm-teal);
+}
+
+body#mainbody.reedcrm-brand .amount,
+body#mainbody.reedcrm-brand .amountpaymentcomplete {
+    color: var(--reedcrm-teal);
+}
+
+/* Statuses: open and validated in the mint and teal of the charter */
+body#mainbody.reedcrm-brand .badge-status4:not(.badge-dot) {
+    border-color: var(--reedcrm-mint) !important;
+    background-color: var(--reedcrm-mint) !important;
+    color: var(--reedcrm-teal) !important;
+}
+
+/* ------------------------------------------------------------------ */
+/* Saturne components                                                  */
+/* ------------------------------------------------------------------ */
+
+body#mainbody.reedcrm-brand .wpeo-notice.notice-info {
+    border-left-color: var(--reedcrm-teal);
+}
+
+body#mainbody.reedcrm-brand .wpeo-notice.notice-info::before {
+    color: var(--reedcrm-teal);
+}
+
+/* "Install the app" banner of the App */
+body#mainbody.reedcrm-brand .saturne-pwa-install {
+    background: var(--reedcrm-teal);
+}
+
+body#mainbody.reedcrm-brand .saturne-pwa-install .saturne-pwa-install__button {
+    color: var(--reedcrm-teal);
+}
+
+/* Photo, recording and playback buttons of the opportunities of the App, one colour each in Saturne */
+body#mainbody.reedcrm-brand .saturne-upload-label,
+body#mainbody.reedcrm-brand .saturne-start-recording,
+body#mainbody.reedcrm-brand .saturne-media-btn:not(.saturne-play-recording) {
+    background: var(--reedcrm-teal) !important;
+    color: #FFFFFF !important;
+}
+
+body#mainbody.reedcrm-brand .saturne-play-recording {
+    background: var(--reedcrm-line) !important;
+    color: var(--reedcrm-teal) !important;
+}
+
+/* Page titles: the tile of the picto in the mint of the charter */
+body#mainbody.reedcrm-brand.saturne-theme table.table-fiche-title td.col-picto > .fas,
+body#mainbody.reedcrm-brand.saturne-theme table.table-fiche-title td.col-picto > .far,
+body#mainbody.reedcrm-brand.saturne-theme table.table-fiche-title .titre > .fas:not([style*="color"]) {
+    background: rgba(148, 236, 190, 0.4);
+    color: var(--reedcrm-teal) !important;
+    filter: none;
+    opacity: 1;
+}
+
+/* Eldy fades the cell of the title picto */
+body#mainbody.reedcrm-brand.saturne-theme .table-fiche-title td.col-picto {
+    opacity: 1 !important;
+}
+
+/* Eldy gives a colour of its own to some pictos (phone, e-mail, link): they follow the text around them */
+body#mainbody.reedcrm-brand .fas.fa-external-link-alt,
+body#mainbody.reedcrm-brand .fas.fa-external-link-square-alt,
+body#mainbody.reedcrm-brand .fas.fa-at,
+body#mainbody.reedcrm-brand .fas.fa-envelope,
+body#mainbody.reedcrm-brand .fas.fa-phone,
+body#mainbody.reedcrm-brand .fas.fa-globe,
+body#mainbody.reedcrm-brand .fa.fa-plus-circle {
+    color: inherit;
+}
+
+body#mainbody.reedcrm-brand .pictofixedwidth.fa-at,
+body#mainbody.reedcrm-brand .pictofixedwidth.fa-phone,
+body#mainbody.reedcrm-brand .pictofixedwidth.fa-external-link-alt {
+    color: var(--reedcrm-teal);
+}
+
+/* The pictos of a button have the colour of its label, whatever their style attribute says */
+body#mainbody.reedcrm-brand #id-right .butAction .fas,
+body#mainbody.reedcrm-brand #id-right .button .fas,
+body#mainbody.reedcrm-brand #id-right .wpeo-button .fas {
+    color: inherit !important;
+}
+
+/* App: the pictos Dolibarr colours by object, the active entry of the bottom bar */
+body#mainbody.reedcrm-brand.template-pwa .fa-project-diagram:not(.pwa-nav-item *) {
+    color: var(--reedcrm-teal) !important;
+}
+
+body#mainbody.reedcrm-brand.template-pwa .pwa-nav-item.active::before {
+    background: var(--reedcrm-teal);
+    border-radius: 10px;
+}
+
+body#mainbody.reedcrm-brand.template-pwa .pwa-nav-item.active i {
+    color: var(--reedcrm-mint);
+}
+
+/* The typeface is wider than the previous one: tight captions go down a notch */
+body#mainbody.reedcrm-brand .reedcrm-lifecycle-label {
+    font-size: 10px;
+}
+
+body#mainbody.reedcrm-brand .reedcrm-lifecycle-date {
+    font-size: 9px;
+    letter-spacing: -0.05em;
+}
+
+body#mainbody.reedcrm-brand .todo-date-value {
+    font-size: 11px;
+    letter-spacing: -0.03em;
+    white-space: nowrap;
+}
+
+/* The ref, amount and probability of an opportunity of the App hold on one line */
+body#mainbody.reedcrm-brand .pwa-opp-head .pwa-call-ref {
+    gap: 6px;
+    font-size: 16px;
+    white-space: nowrap;
+}
+
+body#mainbody.reedcrm-brand .pwa-opp-head .pwa-call-ref * {
+    font-size: 16px;
+}
+
+/* An italic last letter leans out of its box ("Aucun commercial" of the Pipeline) */
+body#mainbody.reedcrm-brand .opk-card-salesrep {
+    padding-right: 3px;
+}
+
+/* The number of the call button of the App holds on one line, down to a 360px screen */
+body#mainbody.reedcrm-brand .pwa-call-btn-call:not(.pwa-call-btn-call--round) {
+    gap: 10px;
+    font-size: clamp(17px, 5.2vw, 21px);
+    letter-spacing: -0.02em;
+}

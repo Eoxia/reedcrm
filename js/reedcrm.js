@@ -91,6 +91,34 @@ if (!window.reedcrm.moduleUrl) {
   })();
 }
 
+if (!window.reedcrm.reloadPage) {
+  /**
+   * Show the page again after a change saved in AJAX, keeping the project it shows.
+   *
+   * A project card displayed just after one of its own forms was posted (opportunity status, field)
+   * has lost the id of the project from its address (none at all, or ?socid=): reloading it asks
+   * /projet/card.php with neither id nor ref, which Dolibarr answers with « Access denied » although
+   * the change was saved (#1494). Any other page is reloaded as it is.
+   *
+   * @memberof ReedCRM_Init
+   *
+   * @since   23.6.0
+   * @version 23.6.0
+   *
+   * @param  {String|Number} projectId ID of the project shown, if any
+   * @return {void}
+   */
+  window.reedcrm.reloadPage = function(projectId) {
+    const params = new URLSearchParams(window.location.search);
+
+    if (projectId && /\/projet\/card\.php$/.test(window.location.pathname) && !params.get('id') && !params.get('ref')) {
+      window.location.href = window.location.pathname + '?id=' + encodeURIComponent(projectId);
+      return;
+    }
+    window.location.reload();
+  };
+}
+
 if (!window.reedcrm.scriptsLoaded) {
   /**
    * ReedCRM init.
@@ -199,7 +227,7 @@ window.saturne.contact_inline.copyToClipboard = function(e) {
     
     if (navigator.clipboard) {
         navigator.clipboard.writeText(textToCopy).then(() => {
-            icon.attr('class', 'fas fa-check').css('color', '#38a169');
+            icon.attr('class', 'fas fa-check').css('color', '#1f8a5f');
             setTimeout(() => { icon.attr('class', originalClass).css('color', originalColor); }, 1500);
         }).catch(err => console.error('Erreur Copie:', err));
     }
@@ -229,24 +257,24 @@ window.saturne.contact_inline.mountCardUi = function() {
             if (firstNode.length > 0) {
                 let originalTitle = $.trim(firstNode.text());
                 
-                let wrapperHtml = '<div class="reedcrm-header-title-wrapper" style="display: inline-flex; align-items: center; background: #f8fbff; border: 1px solid #e2e8f0; border-radius: 6px; padding: 4px 8px 4px 6px; vertical-align: middle; font-weight: 600; font-size: 0.95em; margin-bottom: 2px;">' +
-                    '<img src="' + logoPath + '" style="height: 18px; width: 18px; object-fit: contain; margin-right: 8px; border-right: 1px solid #cbd5e0; padding-right: 8px;" alt="ReedCRM" title="Géré par ReedCRM" />' +
+                let wrapperHtml = '<div class="reedcrm-header-title-wrapper" style="display: inline-flex; align-items: center; background: #f1f9f5; border: 1px solid #dde8e5; border-radius: 6px; padding: 4px 8px 4px 6px; vertical-align: middle; font-weight: 600; font-size: 0.95em; margin-bottom: 2px;">' +
+                    '<img src="' + logoPath + '" style="height: 18px; width: 18px; object-fit: contain; margin-right: 8px; border-right: 1px solid #c2d3d0; padding-right: 8px;" alt="ReedCRM" title="Géré par ReedCRM" />' +
                     '</div>';
                 
                 let wrapper = $(wrapperHtml);
                 firstNode.replaceWith(wrapper);
                 
-                let prefixSpan = $('<span class="dynamic-libelle-prefix" style="color: #4a5568; cursor: pointer; font-weight: bold; margin-right: 6px; padding-bottom: 1px;" title="Modifier le titre">Libellé :</span>');
-                let editableSpan = $('<span class="inline-edit-proj-title" data-project-id="' + projId + '" data-val="" style="color: #0f172a; cursor: pointer; border-bottom: 1px dashed #cbd5e0; line-height: 1; padding-bottom: 1px; transition: color 0.3s; display: inline-flex; min-width: 100px;" title="Modifier le titre"></span>');
+                let prefixSpan = $('<span class="dynamic-libelle-prefix" style="color: #335155; cursor: pointer; font-weight: bold; margin-right: 6px; padding-bottom: 1px;" title="Modifier le titre">Libellé :</span>');
+                let editableSpan = $('<span class="inline-edit-proj-title" data-project-id="' + projId + '" data-val="" style="color: #012a30; cursor: pointer; border-bottom: 1px dashed #c2d3d0; line-height: 1; padding-bottom: 1px; transition: color 0.3s; display: inline-flex; min-width: 100px;" title="Modifier le titre"></span>');
                 editableSpan.text(originalTitle).attr('data-val', originalTitle);
                 
                 wrapper.append(prefixSpan).append(editableSpan);
                 prefixSpan.on('click', function(e) { e.stopPropagation(); editableSpan.click(); });
             }
         } else {
-             let wrapperHtml = '<div class="reedcrm-header-title-wrapper" style="display: inline-flex; align-items: center; background: #f8fbff; border: 1px solid #e2e8f0; border-radius: 6px; padding: 4px 8px 4px 6px; vertical-align: middle; font-weight: 600; font-size: 0.95em; margin-bottom: 2px; margin-right: 6px;">' +
-                 '<img src="' + logoPath + '" style="height: 18px; width: 18px; object-fit: contain; margin-right: 8px; border-right: 1px solid #cbd5e0; padding-right: 8px;" alt="ReedCRM" title="Géré par ReedCRM" />' +
-                 '<span style="color: #4a5568; font-weight: bold; margin-right: 4px;">Libellé :</span>' +
+             let wrapperHtml = '<div class="reedcrm-header-title-wrapper" style="display: inline-flex; align-items: center; background: #f1f9f5; border: 1px solid #dde8e5; border-radius: 6px; padding: 4px 8px 4px 6px; vertical-align: middle; font-weight: 600; font-size: 0.95em; margin-bottom: 2px; margin-right: 6px;">' +
+                 '<img src="' + logoPath + '" style="height: 18px; width: 18px; object-fit: contain; margin-right: 8px; border-right: 1px solid #c2d3d0; padding-right: 8px;" alt="ReedCRM" title="Géré par ReedCRM" />' +
+                 '<span style="color: #335155; font-weight: bold; margin-right: 4px;">Libellé :</span>' +
                  '</div>';
              $(wrapperHtml).insertBefore(editval);
         }
@@ -256,11 +284,11 @@ window.saturne.contact_inline.mountCardUi = function() {
     let statusRef = $('.statusref');
     let titleBlock = $('.arearef > div').first();
     if ($('.reedcrm-header-stats').length === 0) {
-        let statsHtml = '<div class="reedcrm-header-stats" style="' + (statusRef.length > 0 ? '' : 'float: right; ') + 'display: inline-flex; align-items: center; background: #f8fbff; border: 1px solid #e2e8f0; border-radius: 6px; padding: 4px 8px 4px 6px; margin-right: 15px; vertical-align: middle; font-weight: 600; font-size: 0.95em;">' +
-            '<img src="' + logoPath + '" style="height: 18px; width: 18px; object-fit: contain; margin-right: 8px; border-right: 1px solid #cbd5e0; padding-right: 8px;" alt="ReedCRM" title="Géré par ReedCRM" />' +
-            '<span class="inline-edit-proj-percent" data-project-id="'+projId+'" data-val="'+percentVal+'" style="color: #0f172a; cursor: pointer; border-bottom: 1px dashed #cbd5e0; padding-bottom: 1px; transition: color 0.3s; display: inline-flex; align-items: center; white-space: nowrap; line-height: 1;" title="Modifier la probabilité">' + percentStr + '</span>' +
-            '<span style="color: #cbd5e0; margin: 0 6px;">-</span>' +
-            '<span class="inline-edit-proj-amount" data-project-id="'+projId+'" data-val="'+rawAmount+'" style="color: #3b82f6; cursor: pointer; border-bottom: 1px dashed #cbd5e0; padding-bottom: 1px; transition: color 0.3s; display: inline-flex; align-items: center; white-space: nowrap; line-height: 1;" title="Modifier le montant">' + amountStr + '</span>' +
+        let statsHtml = '<div class="reedcrm-header-stats" style="' + (statusRef.length > 0 ? '' : 'float: right; ') + 'display: inline-flex; align-items: center; background: #f1f9f5; border: 1px solid #dde8e5; border-radius: 6px; padding: 4px 8px 4px 6px; margin-right: 15px; vertical-align: middle; font-weight: 600; font-size: 0.95em;">' +
+            '<img src="' + logoPath + '" style="height: 18px; width: 18px; object-fit: contain; margin-right: 8px; border-right: 1px solid #c2d3d0; padding-right: 8px;" alt="ReedCRM" title="Géré par ReedCRM" />' +
+            '<span class="inline-edit-proj-percent" data-project-id="'+projId+'" data-val="'+percentVal+'" style="color: #012a30; cursor: pointer; border-bottom: 1px dashed #c2d3d0; padding-bottom: 1px; transition: color 0.3s; display: inline-flex; align-items: center; white-space: nowrap; line-height: 1;" title="Modifier la probabilité">' + percentStr + '</span>' +
+            '<span style="color: #c2d3d0; margin: 0 6px;">-</span>' +
+            '<span class="inline-edit-proj-amount" data-project-id="'+projId+'" data-val="'+rawAmount+'" style="color: #014751; cursor: pointer; border-bottom: 1px dashed #c2d3d0; padding-bottom: 1px; transition: color 0.3s; display: inline-flex; align-items: center; white-space: nowrap; line-height: 1;" title="Modifier le montant">' + amountStr + '</span>' +
             '</div>';
             
         if (statusRef.length > 0) {
@@ -307,19 +335,19 @@ window.saturne.contact_inline.mountCardUi = function() {
         
         // Wrap it with our standard UI badge styling if not already done
         if (!companyBadge.parent().hasClass('reedcrm-header-company-wrapper')) {
-            let compWrapperHtml = '<div class="reedcrm-header-company-wrapper" style="display: inline-flex; align-items: center; background: #f8fbff; border: 1px solid #e2e8f0; border-radius: 6px; padding: 4px 8px 4px 6px; vertical-align: middle; font-weight: 500; font-size: 0.9em; margin-bottom: 2px; color: #4a5568;"></div>';
+            let compWrapperHtml = '<div class="reedcrm-header-company-wrapper" style="display: inline-flex; align-items: center; background: #f1f9f5; border: 1px solid #dde8e5; border-radius: 6px; padding: 4px 8px 4px 6px; vertical-align: middle; font-weight: 500; font-size: 0.9em; margin-bottom: 2px; color: #335155;"></div>';
             companyBadge.wrap(compWrapperHtml);
-            companyBadge.before('<img src="' + logoPath + '" style="height: 18px; width: 18px; object-fit: contain; margin-right: 8px; border-right: 1px solid #cbd5e0; padding-right: 8px;" alt="ReedCRM" />');
+            companyBadge.before('<img src="' + logoPath + '" style="height: 18px; width: 18px; object-fit: contain; margin-right: 8px; border-right: 1px solid #c2d3d0; padding-right: 8px;" alt="ReedCRM" />');
             
             // Inject the dedicated _blank hyperlink using the building icon
-            companyBadge.before('<a href="' + compHref + '" target="_blank" style="color: #64748b; margin-right: 6px; display: inline-flex; align-items: center;" title="Ouvrir la fiche tiers"><i class="fas fa-building"></i></a>');
+            companyBadge.before('<a href="' + compHref + '" target="_blank" style="color: #4d6468; margin-right: 6px; display: inline-flex; align-items: center;" title="Ouvrir la fiche tiers"><i class="fas fa-building"></i></a>');
         }
         
         // Ensure the text looks like editable fields
         companyBadge.addClass('inline-edit-company-badge').css({
             'cursor': 'pointer',
             'transition': 'color 0.3s',
-            'color': '#0f172a'
+            'color': '#012a30'
         }).attr('title', 'Modifier l\'entreprise rattachée');
         
         // Force the wrapper into the align flexbox if it exists
@@ -335,9 +363,9 @@ window.saturne.contact_inline.mountCardUi = function() {
         let alignWrapper = $('.reedcrm-card-header-blocks');
         
         if (titleWrapper.length > 0) {
-             let placeholderHtml = '<div class="reedcrm-header-company-wrapper" style="display: inline-flex; align-items: center; background: #f8fbff; border: 1px solid #e2e8f0; border-radius: 6px; padding: 4px 8px 4px 6px; vertical-align: middle; font-weight: 500; font-size: 0.9em; margin-bottom: 2px; color: #4a5568;">' +
-                 '<img src="' + logoPath + '" style="height: 18px; width: 18px; object-fit: contain; margin-right: 8px; border-right: 1px solid #cbd5e0; padding-right: 8px;" alt="ReedCRM" />' +
-                 '<a href="#" class="inline-edit-company-badge" style="cursor: pointer; transition: color 0.3s; color: #0f172a; border-bottom: 1px dashed #cbd5e0; line-height: 1; padding-bottom: 1px;" title="Affecter une entreprise"><i class="fas fa-building" style="margin-right:5px; color:#64748b;"></i>Affecter un tiers</a>' +
+             let placeholderHtml = '<div class="reedcrm-header-company-wrapper" style="display: inline-flex; align-items: center; background: #f1f9f5; border: 1px solid #dde8e5; border-radius: 6px; padding: 4px 8px 4px 6px; vertical-align: middle; font-weight: 500; font-size: 0.9em; margin-bottom: 2px; color: #335155;">' +
+                 '<img src="' + logoPath + '" style="height: 18px; width: 18px; object-fit: contain; margin-right: 8px; border-right: 1px solid #c2d3d0; padding-right: 8px;" alt="ReedCRM" />' +
+                 '<a href="#" class="inline-edit-company-badge" style="cursor: pointer; transition: color 0.3s; color: #012a30; border-bottom: 1px dashed #c2d3d0; line-height: 1; padding-bottom: 1px;" title="Affecter une entreprise"><i class="fas fa-building" style="margin-right:5px; color:#4d6468;"></i>Affecter un tiers</a>' +
                  '</div>';
              
              let newWrapper = $(placeholderHtml);
@@ -398,7 +426,7 @@ window.saturne.contact_inline.startCompanyEdit = function(e) {
         
         let ajaxUrl = window.reedcrm.moduleUrl('/view/frontend/quickcreation.php?action=updateoppsocid&token=') + token;
         
-        aTag.html('<i class="fas fa-spinner fa-spin" style="color: #9b59b6;"></i> Enregistrement...');
+        aTag.html('<i class="fas fa-spinner fa-spin" style="color: #014751;"></i> Enregistrement...');
         hiddenSelectorWrap.hide();
         aTag.show();
         
@@ -493,7 +521,7 @@ window.saturne.contact_inline.startOriginEdit = function(e) {
         
         let ajaxUrl = window.reedcrm.moduleUrl('/view/frontend/quickcreation.php?action=updateopporigin');
         
-        aTag.html('<i class="fas fa-spinner fa-spin" style="color: #9b59b6;"></i> Enregistrement...');
+        aTag.html('<i class="fas fa-spinner fa-spin" style="color: #014751;"></i> Enregistrement...');
         hiddenSelectorWrap.hide();
         aTag.show();
         
@@ -505,7 +533,7 @@ window.saturne.contact_inline.startOriginEdit = function(e) {
             success: function(res) {
                 if (res.success) {
                     aTag.text(newOriginText);
-                    aTag.css('color', '#2ecc71');
+                    aTag.css('color', '#1f8a5f');
                     setTimeout(() => aTag.css('color', ''), 1500);
                 } else {
                     alert("Erreur: " + (res.error || "Inconnue"));
@@ -549,7 +577,7 @@ window.saturne.contact_inline.startInlineEdit = function(e) {
     
     // Pour le téléphone avec le widget intlTelInput, forcer un padding à gauche pour éviter la superposition du drapeau
     let extraPadding = isPhone ? 'padding-left: 52px !important; ' : '';
-    let input = $('<input type="' + inputType + '" style="width: ' + inputWidth + '; border: 1px solid #3b82f6; border-radius: 4px; padding: 2px 6px; ' + extraPadding + 'font-weight: inherit; font-size: inherit; color: #0f172a; outline: none; box-sizing: border-box; background: white; margin: 0; display: inline-block; line-height: normal; box-shadow: 0 0 0 2px rgba(59, 130, 246, 0.2);" value="">');
+    let input = $('<input type="' + inputType + '" style="width: ' + inputWidth + '; border: 1px solid #014751; border-radius: 4px; padding: 2px 6px; ' + extraPadding + 'font-weight: inherit; font-size: inherit; color: #012a30; outline: none; box-sizing: border-box; background: white; margin: 0; display: inline-block; line-height: normal; box-shadow: 0 0 0 2px rgba(1, 71, 81, 0.2);" value="">');
     input.val(currentVal);
     
     if (isWebsite) {
@@ -573,7 +601,7 @@ window.saturne.contact_inline.startInlineEdit = function(e) {
             if (val !== '' && val !== 'https://' && val !== 'http://' && !materialUrlRegex.test(val)) {
                 $(this).css({ 'border-color': '#e53935', 'color': '#e53935', 'box-shadow': '0 0 0 2px rgba(229, 57, 53, 0.2)' });
             } else {
-                $(this).css({ 'border-color': '#3b82f6', 'color': '#0f172a', 'box-shadow': '0 0 0 2px rgba(59, 130, 246, 0.2)' });
+                $(this).css({ 'border-color': '#014751', 'color': '#012a30', 'box-shadow': '0 0 0 2px rgba(1, 71, 81, 0.2)' });
             }
         });
     }
@@ -634,7 +662,7 @@ window.saturne.contact_inline.submitTitleDetail = function(span, input, original
     
     span.data('val', newVal);
     var originalWidth = span.width();
-    span.html('<i class="fas fa-spinner fa-spin" style="color: #9b59b6;"></i>').css('min-width', originalWidth + 'px');
+    span.html('<i class="fas fa-spinner fa-spin" style="color: #014751;"></i>').css('min-width', originalWidth + 'px');
     let projectId = span.data('project-id');
     let token = $('input[name="token"]').val() || '';
     
@@ -646,8 +674,8 @@ window.saturne.contact_inline.submitTitleDetail = function(span, input, original
         type: 'POST',
         data: { token: token, projectid: projectId, title: newVal },
         success: function(res) {
-            span.css({color: '#2ecc71', 'min-width': ''});
-            span.html(newVal ? newVal : '<span style="color:#cbd5e0; font-style:italic;">Sans titre</span>');
+            span.css({color: '#1f8a5f', 'min-width': ''});
+            span.html(newVal ? newVal : '<span style="color:#c2d3d0; font-style:italic;">Sans titre</span>');
             setTimeout(function() { span.css({color: ''}); }, 1500);
             if (isTabbing) {
                 focusNextSpan();
@@ -720,7 +748,7 @@ window.saturne.contact_inline.submitContactDetail = function(span, input, origin
     
     span.data('val', newVal);
     var originalWidth = span.width();
-    span.html('<i class="fas fa-spinner fa-spin" style="color: #9b59b6;"></i>').css('min-width', originalWidth + 'px');
+    span.html('<i class="fas fa-spinner fa-spin" style="color: #014751;"></i>').css('min-width', originalWidth + 'px');
     
     let contactProjectId = contactWrapper.data('project-id');
     
@@ -748,14 +776,14 @@ window.saturne.contact_inline.submitContactDetail = function(span, input, origin
             website: bWeb
         },
         success: function(res) {
-            span.css({color: '#2ecc71', 'min-width': ''});
+            span.css({color: '#1f8a5f', 'min-width': ''});
             var pText = '';
             if (field === 'firstname') pText = 'Prénom';
             if (field === 'lastname') pText = 'Nom';
             if (field === 'phone') pText = 'Téléphone';
             if (field === 'email') pText = 'Email';
             if (field === 'website') pText = 'Site Web';
-            span.html(newVal ? newVal : '<span style="color:#cbd5e0; font-style:italic;">' + pText + '</span>');
+            span.html(newVal ? newVal : '<span style="color:#c2d3d0; font-style:italic;">' + pText + '</span>');
             setTimeout(function() { span.css({color: ''}); }, 1500);
             
             if (isTabbing) {
@@ -785,7 +813,7 @@ window.saturne.contact_inline.editPercent = function(e) {
     let currentVal = parseInt(span.data('val'));
     let originalText = span.text();
     
-    let input = $('<input type="number" min="0" max="100" class="percent-input" style="width: 35px; text-align: center; border: 1px solid #cbd5e1; border-radius: 4px; padding: 0; font-weight: 600; font-size: 1em; color: #0f172a; outline: none; box-sizing: border-box; background: transparent; margin: 0; display: inline-block; vertical-align: middle; line-height: normal; -moz-appearance: textfield;" value="'+currentVal+'">');
+    let input = $('<input type="number" min="0" max="100" class="percent-input" style="width: 35px; text-align: center; border: 1px solid #c3d4d1; border-radius: 4px; padding: 0; font-weight: 600; font-size: 1em; color: #012a30; outline: none; box-sizing: border-box; background: transparent; margin: 0; display: inline-block; vertical-align: middle; line-height: normal; -moz-appearance: textfield;" value="'+currentVal+'">');
     
     if ($('#css-no-spinners').length === 0) {
         $('head').append('<style id="css-no-spinners">input[type="number"].percent-input::-webkit-outer-spin-button, input[type="number"].percent-input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }</style>');
@@ -804,7 +832,7 @@ window.saturne.contact_inline.editPercent = function(e) {
             return;
         }
         
-        span.html('<i class="fas fa-spinner fa-spin" style="color: #9b59b6; line-height: 22px;"></i>');
+        span.html('<i class="fas fa-spinner fa-spin" style="color: #014751; line-height: 22px;"></i>');
         let token = $('input[name="token"]').val() || '';
         
         let targetUrl = window.reedcrm.moduleUrl('/view/frontend/quickcreation.php?action=updateopppercent');
@@ -818,11 +846,11 @@ window.saturne.contact_inline.editPercent = function(e) {
                 if(res && res.success) {
                     span.data('val', newVal);
                     span.html(newVal + ' %');
-                    span.css({color: '#2ecc71'});
-                    setTimeout(() => span.css({color: '#0f172a'}), 1500);
+                    span.css({color: '#1f8a5f'});
+                    setTimeout(() => span.css({color: '#012a30'}), 1500);
                 } else {
                     span.html(originalText).css({color: '#e74c3c'});
-                    setTimeout(() => span.css({color: '#0f172a'}), 1500);
+                    setTimeout(() => span.css({color: '#012a30'}), 1500);
                 }
             },
             error: function(jqXHR) {
@@ -859,7 +887,7 @@ window.saturne.contact_inline.editAmount = function(e) {
     let originalText = span.text();
     
     let inputWidth = originalText.length > 8 ? '80px' : '65px';
-    let input = $('<input type="text" class="amount-input" style="width: '+inputWidth+'; text-align: center; border: 1px solid #cbd5e1; border-radius: 4px; padding: 0 2px; font-weight: 600; font-size: 1em; color: #3b82f6; outline: none; box-sizing: border-box; background: transparent; margin: 0; display: inline-block; vertical-align: middle; line-height: normal; -moz-appearance: textfield;" value="'+currentVal+'">');
+    let input = $('<input type="text" class="amount-input" style="width: '+inputWidth+'; text-align: center; border: 1px solid #c3d4d1; border-radius: 4px; padding: 0 2px; font-weight: 600; font-size: 1em; color: #014751; outline: none; box-sizing: border-box; background: transparent; margin: 0; display: inline-block; vertical-align: middle; line-height: normal; -moz-appearance: textfield;" value="'+currentVal+'">');
     
     span.html('').append(input).append('<span style="font-weight:normal; margin-left: 4px;">€</span>');
     input.focus();
@@ -874,7 +902,7 @@ window.saturne.contact_inline.editAmount = function(e) {
             return;
         }
         
-        span.html('<i class="fas fa-spinner fa-spin" style="color: #9b59b6; line-height: 22px;"></i>');
+        span.html('<i class="fas fa-spinner fa-spin" style="color: #014751; line-height: 22px;"></i>');
         let token = $('input[name="token"]').val() || '';
         
         let targetUrl = window.reedcrm.moduleUrl('/view/frontend/quickcreation.php?action=updateoppamount');
@@ -888,17 +916,17 @@ window.saturne.contact_inline.editAmount = function(e) {
                 if(res && res.success) {
                     span.data('val', newVal);
                     span.html(res.formatted_amount);
-                    span.css({color: '#2ecc71'});
-                    setTimeout(() => span.css({color: '#3b82f6'}), 1500);
+                    span.css({color: '#1f8a5f'});
+                    setTimeout(() => span.css({color: '#014751'}), 1500);
                 } else {
                     span.html(originalText).css({color: '#e74c3c'});
-                    setTimeout(() => span.css({color: '#3b82f6'}), 1500);
+                    setTimeout(() => span.css({color: '#014751'}), 1500);
                 }
             },
             error: function(jqXHR) {
                 alert("Erreur XHR Percent: " + jqXHR.status + "\n" + (jqXHR.responseText ? jqXHR.responseText.substring(0, 300) : 'Aucune reponse'));
                 span.html(originalText).css({color: '#e74c3c'});
-                setTimeout(() => span.css({color: '#3b82f6'}), 1500);
+                setTimeout(() => span.css({color: '#014751'}), 1500);
             }
         });
     };
@@ -937,7 +965,7 @@ $(document).ready(function() {
 
     // --- CSS hover for .reedcrm-hover-bg (replaces inline onmouseover/onmouseout) ---
     $(document).on('mouseenter', '.reedcrm-hover-bg', function() {
-        $(this).css({ 'background': '#f1f5f9', 'border-color': '#e2e8f0' });
+        $(this).css({ 'background': '#eff6f3', 'border-color': '#dde8e5' });
     }).on('mouseleave', '.reedcrm-hover-bg', function() {
         $(this).css({ 'background': 'transparent', 'border-color': 'transparent' });
     });
@@ -1012,14 +1040,14 @@ window.saturne.pwa_selectors.event = function() {
                 wrap.hide();
                 var $btn       = $('.pwa-client-selector[data-project-id="' + projectId + '"]');
                 var origHtml   = $btn.html();
-                $btn.html('<i class="fas fa-spinner fa-spin" style="color:#9b59b6;"></i>');
+                $btn.html('<i class="fas fa-spinner fa-spin" style="color:#014751;"></i>');
                 $.post(baseUrl + '?action=updateoppsocid&token=' + token, { projectid: projectId, socid: newSocid }, function(res) {
                     if (res && res.success) {
-                        var badge = (res.new_company_badge && res.new_company_badge.trim()) ? res.new_company_badge + ' ' : '<i class="far fa-building" style="color:#64748b;"></i> ';
+                        var badge = (res.new_company_badge && res.new_company_badge.trim()) ? res.new_company_badge + ' ' : '<i class="far fa-building" style="color:#4d6468;"></i> ';
                         $btn.html(
                             badge +
                             '<span style="font-weight:500;">' + $('<span>').text(newSocName).html() + '</span>' +
-                            '<i class="fas fa-chevron-down" style="color:#94a3b8;font-size:0.8em;"></i>'
+                            '<i class="fas fa-chevron-down" style="color:#8aa0a2;font-size:0.8em;"></i>'
                         );
                         $btn.removeClass('empty').attr('title', 'Changer le tiers');
 
@@ -1035,7 +1063,7 @@ window.saturne.pwa_selectors.event = function() {
                                 // Project had no client before → inject the icon link before the button
                                 $btn.before(
                                     '<a href="' + cardUrl + '" class="prevent-edit-click" title="Voir la fiche client" ' +
-                                    'style="display:inline-flex;align-items:center;color:#64748b;font-size:1.15em;flex-shrink:0;">' +
+                                    'style="display:inline-flex;align-items:center;color:#4d6468;font-size:1.15em;flex-shrink:0;">' +
                                     '<i class="fas fa-building"></i></a>'
                                 );
                             }
@@ -1099,7 +1127,7 @@ window.saturne.pwa_selectors.event = function() {
 
         // No company → warn
         if (tiersId <= 0) {
-            $panel.html('<div class="pwa-contact-loading-inline"><i class="fas fa-exclamation-triangle" style="color:#d97706;"></i> Associez d\'abord un client</div>');
+            $panel.html('<div class="pwa-contact-loading-inline"><i class="fas fa-exclamation-triangle" style="color:#dfb32f;"></i> Associez d\'abord un client</div>');
             return;
         }
 
@@ -1207,7 +1235,7 @@ window.saturne.pwa_selectors.event = function() {
         $.post(baseUrl + '?action=removeoppcontact&token=' + token, { link_id: linkId }, function(res) {
             if (res && res.success) {
                 // Green flash confirmation before fade-out
-                $chip.css({ outline: '2px solid #38a169', transition: 'outline 0.2s' });
+                $chip.css({ outline: '2px solid #1f8a5f', transition: 'outline 0.2s' });
                 setTimeout(function() {
                     $chip.fadeOut(250, function() {
                         $(this).remove();
@@ -1403,26 +1431,297 @@ window.reedcrm.call_list_widget.initSelect2 = function() {
     if (typeof jQuery === 'undefined' || !jQuery.fn.select2) return;
     $('.reedcrm-call-list-select').each(function() {
         if (!$(this).hasClass('select2-hidden-accessible')) {
-            $(this).select2({ width: '200px', minimumResultsForSearch: Infinity });
-            // Prevent Dolibarr's select2:open handler from throwing a SyntaxError
-            // when id and name are both empty (querySelector receives invalid selector)
-            $(this).on('select2:open', function(e) { e.stopPropagation(); });
+            window.reedcrm.call_list_widget.buildSelect2($(this));
         }
     });
 };
 
+/**
+ * Select2 of the widget, on the options grouped by groupOptions().
+ *
+ * @param  {jQuery} select Select of the widget, without its select2.
+ * @return {void}
+ */
+window.reedcrm.call_list_widget.buildSelect2 = function(select) {
+    window.reedcrm.call_list_widget.groupOptions(select);
+    select.select2({
+        width: '200px',
+        // A search field whatever the number of lists: there may be dozens of them
+        minimumResultsForSearch: 0,
+        // Messages in the language of the user ("No results found"), as Dolibarr's own select2
+        language: typeof select2arrayoflanguage === 'undefined' ? 'en' : select2arrayoflanguage,
+        dropdownCssClass: 'reedcrm-call-list-dropdown',
+        templateResult: window.reedcrm.call_list_widget.formatOption,
+        templateSelection: window.reedcrm.call_list_widget.formatSelection
+    });
+    // Dolibarr's select2:open handler is kept out: the field is focused here, once the dropdown is lined up
+    select.off('select2:open.reedcrmCallList').on('select2:open.reedcrmCallList', function(e) {
+        e.stopPropagation();
+        setTimeout(function() {
+            window.reedcrm.call_list_widget.alignDropdown(select);
+            // Native focus: jQuery's trigger('focus') leaves it on the select (the jQuery 3.6 bug Dolibarr's handler works around)
+            var field = document.querySelector('.select2-container--open .reedcrm-call-list-dropdown .select2-search__field');
+            if (field) {
+                field.focus();
+            }
+        }, 0);
+    });
+};
+
+/**
+ * Keep the dropdown in the window. The theme opens it wider than the select, from its left edge: a select close to the
+ * right of the page, on a phone, has it overflow.
+ *
+ * @param  {jQuery} select Select of the widget, its dropdown open.
+ * @return {void}
+ */
+window.reedcrm.call_list_widget.alignDropdown = function(select) {
+    var container = select.next('.select2-container');
+    var dropdown  = $('.select2-container--open .reedcrm-call-list-dropdown');
+
+    if (!container.length || !dropdown.length) {
+        return;
+    }
+
+    var room = document.documentElement.clientWidth - 8 - container[0].getBoundingClientRect().left;
+    dropdown.css('margin-left', Math.min(0, room - dropdown.outerWidth()) + 'px');
+};
+
+/**
+ * Group the options of the select: the lists the element is on first, under their title, then, for a third party,
+ * the ones one of its documents is on, then the lists to add it to; each group in the order of the call lists. The
+ * first option, shown while nothing is chosen, says how many lists the element or its documents are on, their names
+ * in its tooltip. Without any, the select stays as it was: one plain list.
+ *
+ * @param  {jQuery} select Select of the widget, without its select2.
+ * @return {void}
+ */
+window.reedcrm.call_list_widget.groupOptions = function(select) {
+    var byRank  = function(a, b) {
+        return (parseInt($(a).attr('data-rank'), 10) || 0) - (parseInt($(b).attr('data-rank'), 10) || 0);
+    };
+    var options = select.find('option').filter(function() {
+        return this.value !== '';
+    }).detach();
+    var inList  = options.filter('[data-in-list="1"]').sort(byRank);
+    var others  = options.filter('[data-in-list="0"]');
+    var viaDocs = others.filter(window.reedcrm.call_list_widget.hasDocuments).sort(byRank);
+    // An archived list taken out of the element is no list to add to any more
+    var toAdd   = others.not(viaDocs).filter('[data-addable="1"]').sort(byRank);
+    var shown   = inList.add(viaDocs);
+
+    select.find('optgroup').remove();
+    if (shown.length) {
+        [['data-group-in-label', inList], ['data-group-documents-label', viaDocs], ['data-group-add-label', toAdd]].forEach(function(group) {
+            if (group[1].length) {
+                select.append($('<optgroup></optgroup>').attr('label', select.attr(group[0])).append(group[1]));
+            }
+        });
+    } else {
+        select.append(toAdd);
+    }
+
+    var label = shown.length === 0 ? select.attr('data-select-label') : select.attr(shown.length === 1 ? 'data-in-one-label' : 'data-in-many-label').replace('%s', shown.length);
+    var names = shown.map(function() {
+        return $(this).attr('title');
+    }).get().join(', ');
+
+    select.find('option[value=""]').text(label).attr('title', names);
+};
+
+/**
+ * Tell whether an option is a list where a project, a proposal or an invoice of the third party already is.
+ *
+ * @this   {HTMLElement} Option of the select.
+ * @return {boolean}
+ */
+window.reedcrm.call_list_widget.hasDocuments = function() {
+    return !!this.getAttribute('data-documents');
+};
+
+/**
+ * Line of the dropdown: a list of the element is ticked and opens, the first option only says how many lists the
+ * element is on and is left out. A list reached by a document of the third party gives its refs and opens too.
+ *
+ * @param  {Object}             data Option of select2.
+ * @return {jQuery|string|null}      Content of the line, null to hide it.
+ */
+window.reedcrm.call_list_widget.formatOption = function(data) {
+    if (!data.element || data.element.tagName !== 'OPTION') {
+        return data.text;
+    }
+    if (data.id === '') {
+        return null;
+    }
+
+    var option = $(data.element);
+    var select = option.closest('select');
+    var inList = option.attr('data-in-list') === '1';
+    var line   = $('<span class="reedcrm-call-list-option"></span>').toggleClass('is-in-list', inList);
+
+    line.append(inList ? '<i class="fas fa-check reedcrm-call-list-option-mark"></i>' : '<span class="reedcrm-call-list-option-mark"></span>');
+    line.append($('<span class="reedcrm-call-list-option-label"></span>').text(data.text));
+    if (!inList && window.reedcrm.call_list_widget.hasDocuments.call(option[0])) {
+        var refs = option.attr('data-documents').split(', ');
+        line.append($('<span class="reedcrm-call-list-option-documents"></span>').attr('title', refs.join(', ')).text(refs[0] + (refs.length > 1 ? ' +' + (refs.length - 1) : '')));
+        line.append($('<i class="fas fa-external-link-alt reedcrm-call-list-option-open"></i>').attr('title', select.attr('data-open-label')));
+    }
+    if (inList) {
+        line.append($('<i class="fas fa-external-link-alt reedcrm-call-list-option-open"></i>').attr('title', select.attr('data-open-label')));
+        if (select.attr('data-can-unlink') === '1' && parseInt(option.attr('data-line-id'), 10) > 0) {
+            // Select2 picks the line on mouseup: the icon keeps it for itself, the line would open the list
+            var unlink = $('<i class="fas fa-unlink reedcrm-call-list-option-unlink"></i>').attr('title', select.attr('data-unlink-label'));
+            unlink.on('mousedown click', function(e) {
+                e.preventDefault();
+                e.stopPropagation();
+            }).on('mouseup', function(e) {
+                e.preventDefault();
+                e.stopPropagation();
+                window.reedcrm.call_list_widget.unlinkList(select, option, unlink);
+            });
+            line.append(unlink);
+        }
+    }
+
+    return line;
+};
+
+/**
+ * Take the element off one of its lists from the dropdown, which opens again on the lists left.
+ *
+ * @param  {jQuery} select Select of the widget.
+ * @param  {jQuery} option Option of the list.
+ * @param  {jQuery} icon   Unlink icon of its line.
+ * @return {void}
+ */
+window.reedcrm.call_list_widget.unlinkList = function(select, option, icon) {
+    var wrapper = select.closest('.reedcrm-add-to-call-list-wrapper');
+    var star    = wrapper.find('.reedcrm-call-list-default-btn');
+    var fd      = new FormData();
+
+    if (icon.hasClass('is-busy')) {
+        return;
+    }
+    icon.addClass('is-busy');
+    fd.append('line_id', option.attr('data-line-id'));
+    fd.append('token', $('input[name="token"]').val() || '');
+
+    fetch(select.attr('data-unlink-url'), { method: 'POST', body: fd })
+        .then(function(r) { return r.json(); })
+        .then(function(res) {
+            if (!res.success) {
+                icon.removeClass('is-busy');
+                $.jnotify(res.error || select.attr('data-unlink-error'), 'error');
+                return;
+            }
+            // The default list of the user puts the star out with it
+            if (star.length && star.attr('data-call-list-id') === option.val()) {
+                window.reedcrm.call_list_widget.setDefaultStar(star, 0);
+            } else {
+                window.reedcrm.call_list_widget.setInList(wrapper, option.val(), false, 0);
+            }
+            select.select2('open');
+            $.jnotify(select.attr('data-unlinked-label'));
+        })
+        .catch(function() {
+            icon.removeClass('is-busy');
+            $.jnotify(select.attr('data-unlink-error'), 'error');
+        });
+};
+
+/**
+ * Text of the select: the count of the lists of the element under a headset, while nothing is chosen.
+ *
+ * @param  {Object}        data Option of select2.
+ * @return {jQuery|string}      Content of the select.
+ */
+window.reedcrm.call_list_widget.formatSelection = function(data) {
+    if (data.id !== '' || !data.element || !$(data.element).attr('title')) {
+        return data.text;
+    }
+
+    return $('<span class="reedcrm-call-list-in-lists"></span>')
+        .attr('title', $(data.element).attr('title'))
+        .append('<i class="fas fa-headset"></i>', document.createTextNode(data.text));
+};
+
+/**
+ * A list chosen in the dropdown, in one click: one of the element or of its documents opens in a new tab, any other
+ * takes the element at once. The select goes back to its count.
+ */
+window.reedcrm.call_list_widget.onSelectOption = function(e) {
+    var select     = $(this);
+    var option     = $(e.params && e.params.data && e.params.data.element ? e.params.data.element : select.find('option:selected'));
+    var callListId = option.val();
+
+    // Once select2 is done with the choice
+    setTimeout(function() {
+        select.val('').trigger('change.select2');
+    }, 0);
+
+    if (!callListId) {
+        return;
+    }
+
+    if (option.attr('data-in-list') === '1' || window.reedcrm.call_list_widget.hasDocuments.call(option[0])) {
+        window.open(select.attr('data-card-url') + '?id=' + encodeURIComponent(callListId), '_blank');
+        return;
+    }
+
+    window.reedcrm.call_list_widget.addToList(select.closest('.reedcrm-add-to-call-list-wrapper'), callListId);
+};
+
+/**
+ * Move a list in or out of the lists of the element, once the element was added to it or taken off it.
+ *
+ * @param  {jQuery}        wrapper    Widget of the card.
+ * @param  {number|string} callListId Call list.
+ * @param  {boolean}       inList     Whether the element now is on it.
+ * @param  {number}        lineId     Line of the element in the list, 0 when it is off it.
+ * @return {void}
+ */
+window.reedcrm.call_list_widget.setInList = function(wrapper, callListId, inList, lineId) {
+    var select = wrapper.find('.reedcrm-call-list-select');
+    var option = select.find('option[value="' + (parseInt(callListId, 10) || 0) + '"]');
+
+    if (!option.length) {
+        return;
+    }
+
+    option.attr('data-in-list', inList ? '1' : '0').attr('data-line-id', inList ? (lineId || 0) : 0);
+    select.val('');
+    // Select2 keeps the text of the options it read: it is built again on the regrouped ones
+    if (select.hasClass('select2-hidden-accessible')) {
+        select.select2('destroy');
+        window.reedcrm.call_list_widget.buildSelect2(select);
+    } else {
+        window.reedcrm.call_list_widget.groupOptions(select);
+    }
+};
+
 window.reedcrm.call_list_widget.event = function() {
-    $(document).off('click', '.reedcrm-call-list-add-btn', window.reedcrm.call_list_widget.handleAdd)
-               .on('click', '.reedcrm-call-list-add-btn', window.reedcrm.call_list_widget.handleAdd);
-    $(document).off('change', '.reedcrm-call-list-select', window.reedcrm.call_list_widget.onSelectChange)
-               .on('change', '.reedcrm-call-list-select', window.reedcrm.call_list_widget.onSelectChange);
+    $(document).off('select2:select', '.reedcrm-call-list-select', window.reedcrm.call_list_widget.onSelectOption)
+               .on('select2:select', '.reedcrm-call-list-select', window.reedcrm.call_list_widget.onSelectOption);
     $(document).off('click', '.reedcrm-call-list-default-btn', window.reedcrm.call_list_widget.handleAddDefault)
                .on('click', '.reedcrm-call-list-default-btn', window.reedcrm.call_list_widget.handleAddDefault);
 };
 
-window.reedcrm.call_list_widget.onSelectChange = function() {
-    var btn = $(this).closest('.reedcrm-add-to-call-list-wrapper').find('.reedcrm-call-list-add-btn');
-    btn.prop('disabled', !$(this).val());
+/**
+ * Phone number to show on a screen, as reedcrm_format_phone() on the server: by pairs for a French number
+ *
+ * @param  {String} phone Phone number as typed
+ * @return {String}       Phone number to show
+ */
+window.reedcrm.formatPhone = function(phone) {
+    var digits = String(phone || '').replace(/[^0-9+]/g, '');
+    var international = digits.match(/^\+33([1-9])([0-9]{8})$/);
+    if (/^0[1-9][0-9]{8}$/.test(digits)) {
+        return digits.match(/../g).join(' ');
+    }
+    if (international) {
+        return '+33 ' + international[1] + ' ' + international[2].match(/../g).join(' ');
+    }
+    return String(phone || '');
 };
 
 window.reedcrm.isValidPhone = function(phone) {
@@ -1576,16 +1875,25 @@ window.reedcrm.call_list_widget.showPhonePrompt = function(wrapper, ajaxUrl, cal
     });
 };
 
-window.reedcrm.call_list_widget.handleAdd = function() {
-    if ($(this).prop('disabled')) return;
+/**
+ * Add the element to the list chosen in the dropdown.
+ *
+ * @param  {jQuery}        wrapper    Widget of the card.
+ * @param  {number|string} callListId Call list chosen.
+ * @return {void}
+ */
+window.reedcrm.call_list_widget.addToList = function(wrapper, callListId) {
+    window.reedcrm.call_list_widget.submitAdd(wrapper, wrapper.data('ajax-url'), callListId, '', function(res) {
+        var star   = wrapper.find('.reedcrm-call-list-default-btn');
+        var lineId = res && res.line_id ? res.line_id : 0;
 
-    var wrapper    = $(this).closest('.reedcrm-add-to-call-list-wrapper');
-    var ajaxUrl    = wrapper.data('ajax-url');
-    var callListId = wrapper.find('.reedcrm-call-list-select').val();
-
-    if (!callListId) return;
-
-    window.reedcrm.call_list_widget.submitAdd(wrapper, ajaxUrl, callListId, '');
+        // The default list chosen in the select lights the star, which moves the list among those of the element
+        if (parseInt(star.attr('data-call-list-id'), 10) === parseInt(callListId, 10)) {
+            window.reedcrm.call_list_widget.setDefaultStar(star, lineId);
+        } else {
+            window.reedcrm.call_list_widget.setInList(wrapper, callListId, true, lineId);
+        }
+    });
 };
 
 /**
@@ -1647,7 +1955,8 @@ window.reedcrm.call_list_widget.removeDefault = function(star, lineId) {
 };
 
 /**
- * Light the star (element in the list, with the id of its line) or put it out (line id 0), its tooltip with it.
+ * Light the star (element in the list, with the id of its line) or put it out (line id 0), its tooltip with it, and
+ * move the default list in or out of the lists of the element in the select.
  *
  * @param  {jQuery} star   Star of the widget.
  * @param  {number} lineId Line of the element in the default call list, 0 when it is not in it.
@@ -1657,4 +1966,6 @@ window.reedcrm.call_list_widget.setDefaultStar = function(star, lineId) {
     star.toggleClass('is-active', lineId > 0)
         .attr('data-line-id', lineId)
         .attr('title', star.data(lineId > 0 ? 'remove-label' : 'add-label') || star.attr('title'));
+
+    window.reedcrm.call_list_widget.setInList(star.closest('.reedcrm-add-to-call-list-wrapper'), star.attr('data-call-list-id'), lineId > 0, lineId);
 };

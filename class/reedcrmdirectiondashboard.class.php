@@ -65,7 +65,7 @@ class ReedcrmDirectionDashboard extends ReedcrmSalesIndicators
     /**
      * @var string[] Colors of the fiscal years, the running one in the strongest
      */
-    public const FISCAL_YEAR_COLORS = ['#B9A7D6', '#4BA3C7', '#F4B942'];
+    public const FISCAL_YEAR_COLORS = ['#d2c4fb', '#014751', '#dfb32f'];
 
     /**
      * @var string Prefix of the filters of the dashboard in the user configuration
@@ -171,17 +171,18 @@ class ReedcrmDirectionDashboard extends ReedcrmSalesIndicators
 
         // Each entry names the method building it, so a hidden graph costs a lookup instead of its whole computation
         $graphs = [
-            'DirectionRevenuePerMonth'       => 'getRevenuePerMonth',
-            'DirectionRecurringRevenueShare' => 'getRecurringRevenueShare',
-            'DirectionSignedPerMonth'        => 'getSignedPerMonth',
-            'DirectionOpportunitiesPerMonth' => 'getOpportunitiesPerMonth',
-            'DirectionPipelineFunnel'        => 'getPipelineFunnel',
-            'DirectionPipelineByStage'       => 'getPipelineByStage',
-            'DirectionOpportunitySources'    => 'getOpportunitySources',
-            'DirectionLostReasons'           => 'getLostReasons',
-            'DirectionUnpaidAge'             => 'getUnpaidAge',
-            'DirectionOutstandingEvolution'  => 'getOutstandingEvolution',
-            'DirectionSignedPerUser'         => 'getSignedPerUser'
+            'DirectionRevenuePerMonth'             => 'getRevenuePerMonth',
+            'DirectionRecurringRevenueShare'       => 'getRecurringRevenueShare',
+            'DirectionSignedPerMonth'              => 'getSignedPerMonth',
+            'DirectionOpportunitiesPerMonth'       => 'getOpportunitiesPerMonth',
+            'DirectionPipelineFunnel'              => 'getPipelineFunnel',
+            'DirectionPipelineByStage'             => 'getPipelineByStage',
+            'DirectionOpportunitySources'          => 'getOpportunitySources',
+            'DirectionProposalsByCommercialStatus' => 'getProposalsByCommercialStatus',
+            'DirectionLostReasons'                 => 'getLostReasons',
+            'DirectionUnpaidAge'                   => 'getUnpaidAge',
+            'DirectionOutstandingEvolution'        => 'getOutstandingEvolution',
+            'DirectionSignedPerUser'               => 'getSignedPerUser'
         ];
 
         $lists = [
@@ -562,7 +563,7 @@ class ReedcrmDirectionDashboard extends ReedcrmSalesIndicators
         $array['title']      = $langs->transnoentities('DirectionRevenue', dol_strtolower($this->getPeriodValues()[$this->period]));
         $array['widgetName'] = $array['title'];
         $array['picto']      = 'fas fa-euro-sign';
-        $array['pictoColor'] = '#0D8AFF';
+        $array['pictoColor'] = '#014751';
 
         $array['label']       = [
             $form->textwithpicto($langs->transnoentities('DirectionBilledRevenue'), $langs->transnoentities('DirectionBilledRevenueDescription')),
@@ -632,7 +633,7 @@ class ReedcrmDirectionDashboard extends ReedcrmSalesIndicators
         $array['title']      = $langs->transnoentities('DirectionRecurring');
         $array['widgetName'] = $array['title'];
         $array['picto']      = 'fas fa-sync-alt';
-        $array['pictoColor'] = '#32E592';
+        $array['pictoColor'] = '#1f8a5f';
 
         $array['label']       = [
             $form->textwithpicto($langs->transnoentities('DirectionMonthlyRecurringRevenue'), $langs->transnoentities('DirectionMonthlyRecurringRevenueDescription')),
@@ -710,7 +711,7 @@ class ReedcrmDirectionDashboard extends ReedcrmSalesIndicators
         $array['title']      = $langs->transnoentities('SalesPipeline');
         $array['widgetName'] = $array['title'];
         $array['picto']      = 'fas fa-funnel-dollar';
-        $array['pictoColor'] = '#E9A00D';
+        $array['pictoColor'] = '#dfb32f';
 
         $array['label']       = [
             $langs->transnoentities('SalesOpenOpportunities'),
@@ -772,7 +773,7 @@ class ReedcrmDirectionDashboard extends ReedcrmSalesIndicators
         $array['title']      = $langs->transnoentities('DirectionReceivables');
         $array['widgetName'] = $array['title'];
         $array['picto']      = 'fas fa-hand-holding-usd';
-        $array['pictoColor'] = '#A1467E';
+        $array['pictoColor'] = '#4f3f9a';
 
         $array['label']       = [
             $form->textwithpicto($langs->transnoentities('DirectionOutstanding'), $langs->transnoentities('DirectionOutstandingDescription')),
@@ -833,7 +834,7 @@ class ReedcrmDirectionDashboard extends ReedcrmSalesIndicators
         $array['title']      = $langs->transnoentities('DirectionSalesTeam');
         $array['widgetName'] = $array['title'];
         $array['picto']      = 'fas fa-users';
-        $array['pictoColor'] = '#63ACC9';
+        $array['pictoColor'] = '#014751';
 
         $array['label']       = [
             $form->textwithpicto($langs->transnoentities('DirectionSalesRepresentatives'), $langs->transnoentities('DirectionSalesRepresentativesDescription')),
@@ -869,7 +870,7 @@ class ReedcrmDirectionDashboard extends ReedcrmSalesIndicators
     {
         global $langs;
 
-        $array = $this->getFiscalYearsGraph('DirectionRevenuePerMonth', 'fontawesome_fa-file-invoice-dollar_fas_#3bbfa8');
+        $array = $this->getFiscalYearsGraph('DirectionRevenuePerMonth', 'fontawesome_fa-file-invoice-dollar_fas_#1f8a5f');
 
         $datasetLinks = [];
         foreach ($this->getFiscalYearsMonths() as $yearIndex => $months) {
@@ -897,7 +898,7 @@ class ReedcrmDirectionDashboard extends ReedcrmSalesIndicators
         // Graph title parameters
         $array['title'] = $langs->transnoentities('DirectionRecurringRevenueShare');
         $array['name']  = 'DirectionRecurringRevenueShare';
-        $array['picto'] = 'fontawesome_fa-sync-alt_fas_#3bbfa8';
+        $array['picto'] = 'fontawesome_fa-sync-alt_fas_#1f8a5f';
 
         // Graph parameters
         $array['width']      = '100%';
@@ -907,8 +908,8 @@ class ReedcrmDirectionDashboard extends ReedcrmSalesIndicators
         $array['dataset']    = 3;
 
         $array['labels'] = [
-            ['label' => $langs->transnoentities('DirectionRecurringRevenue'), 'color' => '#32E592'],
-            ['label' => $langs->transnoentities('DirectionOneOffRevenue'), 'color' => '#0D8AFF']
+            ['label' => $langs->transnoentities('DirectionRecurringRevenue'), 'color' => '#1f8a5f'],
+            ['label' => $langs->transnoentities('DirectionOneOffRevenue'), 'color' => '#014751']
         ];
 
         foreach ($this->getMonthBuckets() as $key => $month) {
@@ -928,7 +929,7 @@ class ReedcrmDirectionDashboard extends ReedcrmSalesIndicators
     {
         global $langs;
 
-        $array = $this->getFiscalYearsGraph('DirectionSignedPerMonth', 'fontawesome_fa-file-signature_fas_#3bbfa8');
+        $array = $this->getFiscalYearsGraph('DirectionSignedPerMonth', 'fontawesome_fa-file-signature_fas_#1f8a5f');
 
         $datasetLinks = [];
         foreach ($this->getFiscalYearsMonths() as $yearIndex => $months) {
@@ -953,7 +954,7 @@ class ReedcrmDirectionDashboard extends ReedcrmSalesIndicators
     {
         global $langs;
 
-        $array = $this->getFiscalYearsGraph('DirectionOpportunitiesPerMonth', 'fontawesome_fa-project-diagram_fas_#3bbfa8');
+        $array = $this->getFiscalYearsGraph('DirectionOpportunitiesPerMonth', 'fontawesome_fa-project-diagram_fas_#1f8a5f');
 
         foreach ($this->getFiscalYearsMonths() as $yearIndex => $months) {
             foreach ($months as $monthIndex => $month) {
@@ -977,7 +978,7 @@ class ReedcrmDirectionDashboard extends ReedcrmSalesIndicators
         // Graph title parameters
         $array['title'] = $langs->transnoentities('DirectionPipelineFunnel');
         $array['name']  = 'DirectionPipelineFunnel';
-        $array['picto'] = 'fontawesome_fa-filter_fas_#3bbfa8';
+        $array['picto'] = 'fontawesome_fa-filter_fas_#1f8a5f';
 
         // Graph parameters
         $array['width']      = '100%';
@@ -986,7 +987,7 @@ class ReedcrmDirectionDashboard extends ReedcrmSalesIndicators
         $array['showlegend'] = 0;
         $array['dataset']    = 2;
 
-        $array['labels'] = [['label' => $langs->transnoentities('AmountHT'), 'color' => '#0D8AFF']];
+        $array['labels'] = [['label' => $langs->transnoentities('AmountHT'), 'color' => '#014751']];
 
         $gross    = 0;
         $weighted = 0;
@@ -1024,7 +1025,7 @@ class ReedcrmDirectionDashboard extends ReedcrmSalesIndicators
         // Graph title parameters
         $array['title'] = $langs->transnoentities('DirectionPipelineByStage');
         $array['name']  = 'DirectionPipelineByStage';
-        $array['picto'] = 'fontawesome_fa-chart-pie_fas_#3bbfa8';
+        $array['picto'] = 'fontawesome_fa-chart-pie_fas_#1f8a5f';
 
         // Graph parameters
         $array['width']      = '100%';
@@ -1070,7 +1071,7 @@ class ReedcrmDirectionDashboard extends ReedcrmSalesIndicators
         // Graph title parameters
         $array['title'] = $langs->transnoentities('DirectionOpportunitySources');
         $array['name']  = 'DirectionOpportunitySources';
-        $array['picto'] = 'fontawesome_fa-bullhorn_fas_#3bbfa8';
+        $array['picto'] = 'fontawesome_fa-bullhorn_fas_#1f8a5f';
 
         // Graph parameters
         $array['width']      = '100%';
@@ -1080,8 +1081,8 @@ class ReedcrmDirectionDashboard extends ReedcrmSalesIndicators
         $array['dataset']    = 3;
 
         $array['labels'] = [
-            ['label' => $langs->transnoentities('SalesOpportunitiesCreated'), 'color' => '#0D8AFF'],
-            ['label' => $langs->transnoentities('DirectionOpportunitiesWon'), 'color' => '#32E592']
+            ['label' => $langs->transnoentities('SalesOpportunitiesCreated'), 'color' => '#014751'],
+            ['label' => $langs->transnoentities('DirectionOpportunitiesWon'), 'color' => '#1f8a5f']
         ];
 
         $origins   = $this->getDictionaryLabels('c_input_reason', 'DemandReasonType');
@@ -1122,7 +1123,7 @@ class ReedcrmDirectionDashboard extends ReedcrmSalesIndicators
         // Graph title parameters
         $array['title'] = $langs->transnoentities('DirectionLostReasons');
         $array['name']  = 'DirectionLostReasons';
-        $array['picto'] = 'fontawesome_fa-thumbs-down_fas_#3bbfa8';
+        $array['picto'] = 'fontawesome_fa-thumbs-down_fas_#1f8a5f';
 
         // Graph parameters
         $array['width']      = '100%';
@@ -1170,9 +1171,72 @@ class ReedcrmDirectionDashboard extends ReedcrmSalesIndicators
         $array['data']   = [];
         $colorIndex      = 0;
         foreach ($perReason as $reason => $nb) {
-            $array['labels'][$reason] = ['label' => $reasons[$reason] ?? $langs->transnoentities('DirectionNoReason'), 'color' => $reason == 0 ? '#999999' : SaturneDashboard::getColorRange($colorIndex++ * 2)];
+            $array['labels'][$reason] = ['label' => $reasons[$reason] ?? $langs->transnoentities('DirectionNoReason'), 'color' => $reason == 0 ? '#778d90' : SaturneDashboard::getColorRange($colorIndex++ * 2)];
             $array['data'][$reason]   = $nb;
         }
+
+        return $array;
+    }
+
+    /**
+     * Get the open proposals per commercial status
+     *
+     * @return array Graph of the open proposals per commercial status, and the proposal list link of each slice
+     */
+    protected function getProposalsByCommercialStatus(): array
+    {
+        global $conf, $langs;
+
+        // Graph title parameters
+        $array['title'] = $langs->transnoentities('DirectionProposalsByCommercialStatus');
+        $array['name']  = 'DirectionProposalsByCommercialStatus';
+        $array['picto'] = 'fontawesome_fa-file-signature_fas_#1f8a5f';
+
+        // Graph parameters
+        $array['width']      = '100%';
+        $array['height']     = 300;
+        $array['type']       = 'pie';
+        $array['showlegend'] = ($conf->browser->layout ?? '') == 'phone' ? 1 : 2;
+        $array['dataset']    = 1;
+
+        $statuses = $this->getDictionaryLabels('c_commercial_status');
+
+        $sql  = 'SELECT pe.commstatus, COUNT(pr.rowid) AS nb';
+        $sql .= ' FROM ' . MAIN_DB_PREFIX . 'propal AS pr';
+        $sql .= ' LEFT JOIN ' . MAIN_DB_PREFIX . 'propal_extrafields AS pe ON pe.fk_object = pr.rowid';
+        $sql .= $this->getSalesRepJoin('propal', 'pr.rowid', ['SALESREPINTERNAL', 'SALESREPFOLL']);
+        $sql .= ' WHERE pr.entity IN (' . getEntity('propal') . ')';
+        $sql .= $this->getScopeSql('COALESCE(sr.rep0, sr.rep1, pr.fk_user_author)');
+        $sql .= ' AND pr.fk_statut = ' . Propal::STATUS_VALIDATED;
+        $sql .= ' GROUP BY pe.commstatus';
+
+        $perStatus = [];
+
+        $resql = $this->db->query($sql);
+        if ($resql) {
+            while ($obj = $this->db->fetch_object($resql)) {
+                $statusId             = isset($statuses[(int) $obj->commstatus]) ? (int) $obj->commstatus : 0;
+                $perStatus[$statusId] = ($perStatus[$statusId] ?? 0) + (int) $obj->nb;
+            }
+            $this->db->free($resql);
+        } else {
+            dol_syslog(__METHOD__ . ' ' . $this->db->lasterror(), LOG_ERR);
+        }
+
+        arsort($perStatus);
+
+        $array['labels'] = [];
+        $array['data']   = [];
+        $links           = [];
+        $colorIndex      = 0;
+        foreach ($perStatus as $statusId => $nb) {
+            $array['labels'][$statusId] = ['label' => $statuses[$statusId] ?? $langs->transnoentities('NoStatus'), 'color' => $statusId == 0 ? '#778d90' : SaturneDashboard::getColorRange($colorIndex++ * 2)];
+            $array['data'][$statusId]   = $nb;
+            // The proposal list cannot be filtered on a missing status
+            $links[] = $statusId > 0 ? DOL_URL_ROOT . '/comm/propal/list.php?search_status=' . Propal::STATUS_VALIDATED . '&search_options_commstatus=' . $statusId : '';
+        }
+
+        $array['morehtmlright'] = SaturneDashboard::getGraphOptionsInput(['links' => $links]);
 
         return $array;
     }
@@ -1189,7 +1253,7 @@ class ReedcrmDirectionDashboard extends ReedcrmSalesIndicators
         // Graph title parameters
         $array['title'] = $langs->transnoentities('DirectionUnpaidAge');
         $array['name']  = 'DirectionUnpaidAge';
-        $array['picto'] = 'fontawesome_fa-hourglass-half_fas_#3bbfa8';
+        $array['picto'] = 'fontawesome_fa-hourglass-half_fas_#1f8a5f';
 
         // Graph parameters
         $array['width']      = '100%';
@@ -1199,8 +1263,8 @@ class ReedcrmDirectionDashboard extends ReedcrmSalesIndicators
         $array['dataset']    = 1;
 
         // The buckets go from the invoices not due yet to the most late ones, from green to red
-        $array['labels'] = [0 => ['label' => $langs->transnoentities('DirectionNotDueYet'), 'color' => '#32E592']];
-        $colors          = ['#F4B942', '#FF9800', '#F44336', '#9C27B0'];
+        $array['labels'] = [0 => ['label' => $langs->transnoentities('DirectionNotDueYet'), 'color' => '#1f8a5f']];
+        $colors          = ['#f3d466', '#dfb32f', '#f44336', '#4f3f9a'];
         $previousLimit   = 0;
         foreach (self::UNPAID_AGE_LIMITS as $index => $limit) {
             $array['labels'][$index + 1] = ['label' => $langs->transnoentities('DurationBetweenDays', $previousLimit + 1, $limit), 'color' => $colors[$index]];
@@ -1241,7 +1305,7 @@ class ReedcrmDirectionDashboard extends ReedcrmSalesIndicators
         // Graph title parameters
         $array['title'] = $langs->transnoentities('DirectionOutstandingEvolution');
         $array['name']  = 'DirectionOutstandingEvolution';
-        $array['picto'] = 'fontawesome_fa-chart-line_fas_#3bbfa8';
+        $array['picto'] = 'fontawesome_fa-chart-line_fas_#1f8a5f';
 
         // Graph parameters
         $array['width']      = '100%';
@@ -1250,7 +1314,7 @@ class ReedcrmDirectionDashboard extends ReedcrmSalesIndicators
         $array['showlegend'] = 1;
         $array['dataset']    = 2;
 
-        $array['labels'] = [['label' => $langs->transnoentities('DirectionOutstanding'), 'color' => '#A1467E']];
+        $array['labels'] = [['label' => $langs->transnoentities('DirectionOutstanding'), 'color' => '#4f3f9a']];
 
         foreach ($this->getMonthBuckets() as $key => $month) {
             $array['data'][] = [$month['label'], round($this->outstandingPerMonth[$key] ?? 0)];
@@ -1271,7 +1335,7 @@ class ReedcrmDirectionDashboard extends ReedcrmSalesIndicators
         // Graph title parameters
         $array['title'] = $langs->transnoentities('DirectionSignedPerUser');
         $array['name']  = 'DirectionSignedPerUser';
-        $array['picto'] = 'fontawesome_fa-user-tie_fas_#3bbfa8';
+        $array['picto'] = 'fontawesome_fa-user-tie_fas_#1f8a5f';
 
         // Graph parameters
         $array['width']      = '100%';
@@ -1281,9 +1345,9 @@ class ReedcrmDirectionDashboard extends ReedcrmSalesIndicators
         $array['dataset']    = 4;
 
         $array['labels'] = [
-            ['label' => $langs->transnoentities('SalesProposalsSigned'), 'color' => '#32E592'],
-            ['label' => $langs->transnoentities('SalesGoal'), 'color' => '#E9A00D'],
-            ['label' => $langs->transnoentities('SalesSignedAmount'), 'color' => '#A1467E']
+            ['label' => $langs->transnoentities('SalesProposalsSigned'), 'color' => '#1f8a5f'],
+            ['label' => $langs->transnoentities('SalesGoal'), 'color' => '#dfb32f'],
+            ['label' => $langs->transnoentities('SalesSignedAmount'), 'color' => '#4f3f9a']
         ];
 
         $nbMonths = $this->getPeriodNbMonths();
@@ -1313,7 +1377,7 @@ class ReedcrmDirectionDashboard extends ReedcrmSalesIndicators
         // List title parameters
         $array['title'] = $langs->transnoentities('DirectionTeamPerformance');
         $array['name']  = 'DirectionTeamPerformance';
-        $array['picto'] = 'fontawesome_fa-users_fas_#3bbfa8';
+        $array['picto'] = 'fontawesome_fa-users_fas_#1f8a5f';
 
         // List parameters
         $array['type']   = 'list';
@@ -1414,7 +1478,7 @@ class ReedcrmDirectionDashboard extends ReedcrmSalesIndicators
         // List title parameters
         $array['title'] = $langs->transnoentities('DirectionTopOpportunities');
         $array['name']  = 'DirectionTopOpportunities';
-        $array['picto'] = 'fontawesome_fa-trophy_fas_#3bbfa8';
+        $array['picto'] = 'fontawesome_fa-trophy_fas_#1f8a5f';
 
         // List parameters
         $array['type']   = 'list';
@@ -1474,7 +1538,7 @@ class ReedcrmDirectionDashboard extends ReedcrmSalesIndicators
         // List title parameters
         $array['title'] = $langs->transnoentities('DirectionRecurringFollowUp');
         $array['name']  = 'DirectionRecurringFollowUp';
-        $array['picto'] = 'fontawesome_fa-sync-alt_fas_#3bbfa8';
+        $array['picto'] = 'fontawesome_fa-sync-alt_fas_#1f8a5f';
 
         // List parameters
         $array['type']   = 'list';
@@ -1541,7 +1605,7 @@ class ReedcrmDirectionDashboard extends ReedcrmSalesIndicators
         // List title parameters
         $array['title'] = $langs->transnoentities('DirectionUnpaidInvoices');
         $array['name']  = 'DirectionUnpaidInvoices';
-        $array['picto'] = 'fontawesome_fa-exclamation-triangle_fas_#3bbfa8';
+        $array['picto'] = 'fontawesome_fa-exclamation-triangle_fas_#1f8a5f';
 
         // List parameters
         $array['type']   = 'list';

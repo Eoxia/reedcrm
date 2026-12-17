@@ -35,6 +35,7 @@ require_once DOL_DOCUMENT_ROOT . '/contact/class/contact.class.php';
 
 require_once __DIR__ . '/../class/calllist.class.php';
 require_once __DIR__ . '/../class/calllistline.class.php';
+require_once __DIR__ . '/../class/reedcrmmissedcalllist.class.php';
 require_once __DIR__ . '/../lib/reedcrm_call_list.lib.php';
 require_once __DIR__ . '/../lib/reedcrm_fields.lib.php';
 require_once __DIR__ . '/../lib/reedcrm_function.lib.php';
@@ -282,7 +283,7 @@ saturne_header(0, '', $title, $helpUrl);
 
 // Create form
 if ($action === 'create') {
-    print load_fiche_titre($langs->trans('NewCallList'), '', 'fontawesome_fa-phone_fas_#63ACC9');
+    print load_fiche_titre($langs->trans('NewCallList'), '', 'fontawesome_fa-phone_fas_#014751');
     print dol_get_fiche_head();
 
     print '<form method="POST" action="' . $_SERVER['PHP_SELF'] . '">';
@@ -321,7 +322,7 @@ if ($action === 'create') {
 // Edit form
 if ($action === 'edit' && $object->id > 0) {
     $head = call_list_prepare_head($object);
-    print dol_get_fiche_head($head, 'card', $title, -1, 'fontawesome_fa-phone_fas_#63ACC9');
+    print dol_get_fiche_head($head, 'card', $title, -1, 'fontawesome_fa-phone_fas_#014751');
 
     print '<form method="POST" action="' . $_SERVER['PHP_SELF'] . '?id=' . $object->id . '">';
     print '<input type="hidden" name="token" value="' . newToken() . '">';
@@ -361,7 +362,7 @@ if ($show === 'notes' && $object->id > 0) {
     require_once DOL_DOCUMENT_ROOT . '/core/class/doleditor.class.php';
 
     $head = call_list_prepare_head($object);
-    print dol_get_fiche_head($head, 'notes', $title, -1, 'fontawesome_fa-phone_fas_#63ACC9');
+    print dol_get_fiche_head($head, 'notes', $title, -1, 'fontawesome_fa-phone_fas_#014751');
 
     $morehtml = '<a href="' . dol_buildpath('/saturne/view/saturne_list.php', 1) . '?object_type=call_list">' . $langs->trans('BackToList') . '</a>';
     saturne_banner_tab($object, 'id', $morehtml, 1, 'rowid', 'ref', '', false, ['moreHtml' => 1, 'bannerTab' => '&show=notes']);
@@ -408,7 +409,7 @@ if ($show === 'agenda' && $object->id > 0) {
     require_once DOL_DOCUMENT_ROOT . '/core/lib/company.lib.php';
 
     $head = call_list_prepare_head($object);
-    print dol_get_fiche_head($head, 'agenda', $title, -1, 'fontawesome_fa-phone_fas_#63ACC9');
+    print dol_get_fiche_head($head, 'agenda', $title, -1, 'fontawesome_fa-phone_fas_#014751');
 
     $morehtml = '<a href="' . dol_buildpath('/saturne/view/saturne_list.php', 1) . '?object_type=call_list">' . $langs->trans('BackToList') . '</a>';
     saturne_banner_tab($object, 'id', $morehtml, 1, 'rowid', 'ref', '', false, ['moreHtml' => 1, 'bannerTab' => '&show=agenda']);
@@ -441,7 +442,7 @@ if ($show === 'agenda' && $object->id > 0) {
 // View card
 if ($object->id > 0) {
     $head = call_list_prepare_head($object);
-    print dol_get_fiche_head($head, 'card', $title, -1, 'fontawesome_fa-phone_fas_#63ACC9');
+    print dol_get_fiche_head($head, 'card', $title, -1, 'fontawesome_fa-phone_fas_#014751');
 
     $morehtml = '<a href="' . dol_buildpath('/saturne/view/saturne_list.php', 1) . '?object_type=call_list">' . $langs->trans('BackToList') . '</a>';
     // Walk the call lists by rowid and hand the card the 'id' it reads first :
@@ -517,6 +518,9 @@ if ($object->id > 0) {
     // =====================================================================
     // Call list lines
     // =====================================================================
+    $missedCallList = new ReedcrmMissedCallList($db);
+    $missedCallList->syncList((int) $object->id);
+
     $lines   = $lineObject->fetchAllByCallList($object->id);
     // Batch-load line indicators and standard ReedCRM list context (projects, thirdparties, lifecycle, source links)
     $lineIndicators  = reedcrm_call_list_get_line_indicators($db, $lines);
@@ -604,12 +608,22 @@ if ($object->id > 0) {
         $contactName  = trim($displayInfo['lastname'] . ' ' . $displayInfo['firstname']);
         $phone        = $displayInfo['phone'];
         $origin       = $lineIndicators[$lid]['origin'] ?? [];
+
+        // Callers often say who they are on the phone: the contact is created where its name will be, the number typed in
+        $createContactLink = '';
+        if ($line->element_type === 'phone_call' && $contactName === '') {
+            $missedCaller = reedcrm_call_list_get_missed_callers($db, [(int) $line->element_id])[(int) $line->element_id] ?? null;
+            if ($missedCaller !== null && reedcrm_call_list_is_unknown_caller($missedCaller)) {
+                $createContactLink = ReedcrmPhoneCall::getUnknownCallerLinks($missedCaller->number, dol_buildpath('/reedcrm/view/call_list_card.php', 1) . '?id=' . (int) $object->id);
+            }
+        }
         $oppProjectId = (int) ($origin['project'] ?? 0);
         $oppProject   = $oppProjectId > 0 ? ($standardContext['projects'][$oppProjectId] ?? null) : null;
         $socId        = (int) ($origin['soc_id'] ?? ($oppProject !== null ? $oppProject->socid : 0));
         $thirdparty   = $socId > 0 ? ($standardContext['thirdparties'][$socId] ?? null) : null;
         $sourceLink   = $standardContext['sources'][$lid] ?? '';
-        $originRef    = (string) ($origin['ref'] ?? '');
+        // Filtered and sorted on what the column shows: the line of a third party has no ref of its own
+        $originRef    = $line->element_type === 'societe' ? $langs->transnoentities('ThirdParty') : (string) ($origin['ref'] ?? '');
         $originTitle  = $oppProject !== null ? (string) $oppProject->title : '';
         $socName      = $thirdparty !== null ? (string) $thirdparty->name : '';
         $lastCallDate = (int) ($lineIndicators[$lid]['last_call_date'] ?? 0);
@@ -660,6 +674,7 @@ if ($object->id > 0) {
             'line'           => $line,
             'position_rank'  => $lineIndex,
             'contact_name'   => $contactName,
+            'create_contact' => $createContactLink,
             'phone'          => $phone,
             'origin'         => $origin,
             'origin_ref'     => $originRef,
@@ -802,7 +817,7 @@ if ($object->id > 0) {
     print '<input type="hidden" name="sortfield" value="' . dol_escape_htmltag($sortfield) . '">';
     print '<input type="hidden" name="sortorder" value="' . dol_escape_htmltag($sortorder) . '">';
 
-    print load_fiche_titre($langs->trans('CallListLines'), $form->selectMassAction('', $arrayOfMassActions), 'fontawesome_fa-phone_fas_#63ACC9');
+    print load_fiche_titre($langs->trans('CallListLines'), $form->selectMassAction('', $arrayOfMassActions), 'fontawesome_fa-phone_fas_#014751');
 
     if ($isTransferAsked) {
         $transferMode    = $massaction === 'premove_to_call_list' ? 'move' : 'copy';
@@ -986,7 +1001,11 @@ if ($object->id > 0) {
 
             // Contact name
             if (!empty($arrayfields['contact']['checked'])) {
-                print '<td class="tdoverflowmax125">' . dol_escape_htmltag($contactName) . '</td>';
+                if ($contactName === '' && $row['create_contact'] !== '') {
+                    print '<td class="nowraponall">' . $row['create_contact'] . '</td>';
+                } else {
+                    print '<td class="tdoverflowmax125">' . dol_escape_htmltag($contactName) . '</td>';
+                }
             }
 
             // Phone
@@ -994,7 +1013,7 @@ if ($object->id > 0) {
                 print '<td class="nowraponall">';
                 if ($phone !== '') {
                     $telHref = preg_replace('/[^0-9+]/', '', $phone);
-                    print '<a href="tel:' . dol_escape_htmltag($telHref) . '" class="reedcrm-call-link"><i class="fas fa-phone-alt paddingright opacitymedium"></i>' . dol_escape_htmltag($phone) . '</a>';
+                    print '<a href="tel:' . dol_escape_htmltag($telHref) . '" class="reedcrm-call-link"><i class="fas fa-phone-alt paddingright opacitymedium"></i>' . dol_escape_htmltag(reedcrm_format_phone($phone)) . '</a>';
                 }
                 print '</td>';
             }
@@ -1149,10 +1168,9 @@ if ($object->id > 0) {
         }
 
         if (isModEnabled('projet')) {
-            require_once DOL_DOCUMENT_ROOT . '/core/class/html.formprojet.class.php';
-            $formprojet = new FormProjets($db);
+            // Not the selector of the core, which greys out the draft projects (most opportunities)
             print '<div id="call-line-project-wrap"' . ($propalVisible ? ' class="hidden"' : '') . '>';
-            $formprojet->select_projects(-1, '', 'project_id', 0, 0, 1, 0, 0, 0, 'minwidth200 flat');
+            print $form->selectarray('project_id', reedcrm_call_list_get_addable_projects($db, $user), '', 1, 0, 0, '', 0, 0, 0, '', 'minwidth200 flat');
             print ajax_combobox('project_id');
             print '</div>';
         }

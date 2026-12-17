@@ -240,7 +240,7 @@ foreach ($progress as $row) {
 // Outline the browsed month so the chart and the list below stay tied together.
 $chartBorder = [];
 for ($m = 1; $m <= 12; $m++) {
-    $chartBorder[] = ($m === $monthMonth ? '#2f3d4f' : 'transparent');
+    $chartBorder[] = ($m === $monthMonth ? '#1c393e' : 'transparent');
 }
 
 print '<div class="rcf-chartbox"><div class="rcf-charttitle">' . $langs->trans('FollowupChartFaAmount') . ' — ' . $chartYear . '</div><div class="rcf-canvaswrap"><canvas id="rcfChartFa"></canvas></div></div>';
@@ -253,7 +253,7 @@ print '<script>
     new Chart(document.getElementById("rcfChartFa"), {
         type: "bar",
         data: { labels: ' . json_encode($monthLabels) . ', datasets: [
-            { label: "' . dol_escape_js($langs->transnoentities('FollowupRunDone')) . '", data: ' . json_encode($chartDone) . ', backgroundColor: "#2e9e6c", borderColor: ' . json_encode($chartBorder) . ', borderWidth: 2, borderSkipped: false, maxBarThickness: 34 },
+            { label: "' . dol_escape_js($langs->transnoentities('FollowupRunDone')) . '", data: ' . json_encode($chartDone) . ', backgroundColor: "#1f8a5f", borderColor: ' . json_encode($chartBorder) . ', borderWidth: 2, borderSkipped: false, maxBarThickness: 34 },
             { label: "' . dol_escape_js($langs->transnoentities('FollowupRunToDo')) . '", data: ' . json_encode($chartTodo) . ', backgroundColor: "#cf4257", borderColor: ' . json_encode($chartBorder) . ', borderWidth: 2, borderSkipped: false, maxBarThickness: 34 }
         ] },
         options: { responsive: true, maintainAspectRatio: false,
@@ -426,7 +426,7 @@ while ($i < min($num, $limit)) {
     print '<td class="center">' . (!empty($obj->date_relance) ? dol_print_date($db->jdate($obj->date_relance), 'day') : '') . '</td>';
     print '<td class="center">' . dolGetStatus($followupStatus['label'], $followupStatus['label'], '', $followupStatus['badge'], 3) . '</td>';
     print '<td class="center nowraponall">';
-    print '<a class="paddingright" href="' . DOL_URL_ROOT . '/compta/facture/card-rec.php?id=' . ((int) $obj->frec_id) . '" title="' . dol_escape_htmltag($langs->trans('FollowupGenerateInvoice')) . '"><i class="fas fa-file-invoice-dollar" style="color:#2f6f9f"></i></a>';
+    print '<a class="paddingright" href="' . DOL_URL_ROOT . '/compta/facture/card-rec.php?id=' . ((int) $obj->frec_id) . '" title="' . dol_escape_htmltag($langs->trans('FollowupGenerateInvoice')) . '"><i class="fas fa-file-invoice-dollar" style="color:#014751"></i></a>';
     print '<a class="editfielda" href="' . $cardUrl . '&action=edit&token=' . newToken() . '">' . img_edit() . '</a>';
     print '</td>';
     print '</tr>';
@@ -467,7 +467,7 @@ $mvtYear  = reedcrmFollowupGetRecurringMovementsByMonth($db, $monthYear);
 $mvtMonth = reedcrmFollowupGetRecurringMovementsForMonth($db, $monthYear, $monthMonth);
 $mvtCur   = $mvtYear['months'][$monthMonth];
 
-print load_fiche_titre('<i class="fas fa-exchange-alt paddingright" style="color:#2f6f9f"></i>' . $langs->trans('FollowupMovementsTitle') . ' — ' . $monthYear, '', '');
+print load_fiche_titre('<i class="fas fa-exchange-alt paddingright" style="color:#014751"></i>' . $langs->trans('FollowupMovementsTitle') . ' — ' . $monthYear, '', '');
 
 print '<div class="rcf-dash"><div class="rcf-tiles">';
 printf('<div class="rcf-tile good"><div class="k">%s</div><div class="v">%d</div></div>', $langs->trans('FollowupMovementsInMonth'), $mvtCur['in_nb']);
@@ -499,9 +499,9 @@ print '<script>
     new Chart(document.getElementById("rcfChartMvt"), {
         type: "bar",
         data: { labels: ' . json_encode($monthLabels) . ', datasets: [
-            { label: "' . dol_escape_js($langs->transnoentities('FollowupMovementsIn')) . '", data: ' . json_encode($mvtIn) . ', backgroundColor: "#2e9e6c", borderRadius: 4, maxBarThickness: 26 },
+            { label: "' . dol_escape_js($langs->transnoentities('FollowupMovementsIn')) . '", data: ' . json_encode($mvtIn) . ', backgroundColor: "#1f8a5f", borderRadius: 4, maxBarThickness: 26 },
             { label: "' . dol_escape_js($langs->transnoentities('FollowupMovementsOut')) . '", data: ' . json_encode($mvtOut) . ', backgroundColor: "#cf4257", borderRadius: 4, maxBarThickness: 26 },
-            { type: "line", label: "' . dol_escape_js($langs->transnoentities('FollowupMovementsCumul')) . '", data: ' . json_encode($mvtCumul) . ', borderColor: "#2f6f9f", backgroundColor: "#2f6f9f", borderWidth: 2, tension: .3, pointRadius: 3, fill: false }
+            { type: "line", label: "' . dol_escape_js($langs->transnoentities('FollowupMovementsCumul')) . '", data: ' . json_encode($mvtCumul) . ', borderColor: "#014751", backgroundColor: "#014751", borderWidth: 2, tension: .3, pointRadius: 3, fill: false }
         ] },
         options: { responsive: true, maintainAspectRatio: false,
             plugins: { legend: { display: true, position: "bottom", labels: { boxWidth: 12, usePointStyle: true } },
@@ -547,7 +547,7 @@ print '</div>';
 // --- Digirisk users without an active recurring subscription ---
 $digiNoSub = reedcrmFollowupGetDigiriskWithoutSubscription($db);
 print '<br>';
-print load_fiche_titre('<i class="fas fa-exclamation-triangle paddingright" style="color:#c8871a"></i>' . $langs->trans('FollowupDigiriskNoSub') . ' <span class="badge">' . count($digiNoSub) . '</span>', '', '');
+print load_fiche_titre('<i class="fas fa-exclamation-triangle paddingright" style="color:#dfb32f"></i>' . $langs->trans('FollowupDigiriskNoSub') . ' <span class="badge">' . count($digiNoSub) . '</span>', '', '');
 print '<div class="div-table-responsive"><table class="tagtable liste">';
 print '<tr class="liste_titre">';
 print '<th>' . $langs->trans('ThirdParty') . '</th><th>' . $langs->trans('FollowupLocation') . '</th>';

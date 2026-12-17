@@ -191,12 +191,12 @@
       }
     }
 
-    /* Heat ramp in the Saturne blue */
-    .reedcrm-oppstats-heat-1 { background: rgba(13, 138, 255, 0.06); }
-    .reedcrm-oppstats-heat-2 { background: rgba(13, 138, 255, 0.12); }
-    .reedcrm-oppstats-heat-3 { background: rgba(13, 138, 255, 0.2); }
-    .reedcrm-oppstats-heat-4 { background: rgba(13, 138, 255, 0.3); }
-    .reedcrm-oppstats-heat-5 { background: rgba(13, 138, 255, 0.42); }
+    /* Heat ramp in the teal of the charter */
+    .reedcrm-oppstats-heat-1 { background: rgba(1, 71, 81, 0.06); }
+    .reedcrm-oppstats-heat-2 { background: rgba(1, 71, 81, 0.12); }
+    .reedcrm-oppstats-heat-3 { background: rgba(1, 71, 81, 0.2); }
+    .reedcrm-oppstats-heat-4 { background: rgba(1, 71, 81, 0.3); }
+    .reedcrm-oppstats-heat-5 { background: rgba(1, 71, 81, 0.42); }
   }
 
   .reedcrm-oppstats-note {
@@ -283,7 +283,7 @@
   }
 
   div.rbg-tile.viol:before {
-    background: #7c3aed;
+    background: #7864c4;
   }
 
   .rcf-tile.crit:before {
@@ -398,7 +398,7 @@
     color: $rc-danger;
   }
 
-  /* The row actions: invoice (blue) and classify as invoiced (secondary) */
+  /* The row actions: invoice (teal) and classify as invoiced (secondary) */
   .rsu-actions a.button.button-cancel {
     @include rc-button;
     @include rc-button-cancel-force;

@@ -30,12 +30,14 @@ if (!defined('DOL_DOCUMENT_ROOT')) {
 
 global $langs;
 
+$langs->load('commercial');
 $typeChoicesName = !empty($typeChoicesName) ? $typeChoicesName : 'actioncode';
 ?>
 
 <div class="reedcrm-reminder-type-choices<?php echo !empty($typeChoicesClass) ? ' ' . dol_escape_htmltag($typeChoicesClass) : ''; ?>">
     <?php foreach (reedcrm_get_relaunch_types() as $typeKey => $type) : ?>
-        <label class="reedcrm-reminder-type-choice reedcrm-reminder-type-<?php echo dol_escape_htmltag($typeKey); ?>">
+        <?php // Full name of the type, also found by the "/" typeahead (#851): "/rendez" picks "RDV" ?>
+        <label class="reedcrm-reminder-type-choice reedcrm-reminder-type-<?php echo dol_escape_htmltag($typeKey); ?>" data-keywords="<?php echo dol_escape_htmltag($langs->trans('Action' . $type['actioncode'])); ?>">
             <input type="radio" name="<?php echo dol_escape_htmltag($typeChoicesName); ?>" value="<?php echo dol_escape_htmltag($type['actioncode']); ?>"
                 <?php echo $typeChoicesSelected === $type['actioncode'] ? 'checked="checked"' : ''; ?>>
             <i class="fas fa-<?php echo dol_escape_htmltag($type['picto']); ?>"></i>

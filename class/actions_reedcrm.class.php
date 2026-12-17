@@ -27,9 +27,9 @@
 class ActionsReedcrm
 {
     /**
-     * @var DoliDB Database handler.
+     * @var DoliDB|null Database handler (null only when neither the hook manager nor the page has one).
      */
-    public DoliDB $db;
+    public ?DoliDB $db = null;
 
     /**
      * @var string Error code (or message)
@@ -70,11 +70,18 @@ class ActionsReedcrm
     /**
      * Constructor
      *
-     * @param DoliDB $db Database handler
+     * ReedCRM hooks the 'all' context, so this class is built in the hook contexts of every module, with the database
+     * handler of their hook manager. A module that builds one without database handler must not end the page on a
+     * TypeError: the handler of the page is used instead (#1506, same fix as Evarisk/Saturne#2124).
+     *
+     * @param DoliDB|null $db Database handler of the hook manager
      */
-    public function __construct(DoliDB $db)
+    public function __construct($db = null)
     {
-        $this->db = $db;
+        if (!$db instanceof DoliDB) {
+            $db = $GLOBALS['db'] ?? null;
+        }
+        $this->db = $db instanceof DoliDB ? $db : null;
     }
 
     /**
@@ -756,32 +763,9 @@ class ActionsReedcrm
         // saturne_asset_full_url() for the assets printed below: without a version, the browser keeps serving the previous release
         require_once __DIR__ . '/../lib/reedcrm_function.lib.php';
 
-        if (empty($conf->global->REEDCRM_CALL_NOTIFICATIONS_DISABLED) && !empty($user->id)) {
-            // Inject call notifications config
-            $checkUrl = dol_buildpath('/reedcrm/ajax/check_call_events.php', 1);
-            $frequency = getDolGlobalInt('REEDCRM_CALL_CHECK_FREQUENCY');
-            $autoOpen = getDolGlobalInt('REEDCRM_AUTO_OPEN_CONTACT', 0);
-            $openNewTab = getDolGlobalInt('REEDCRM_OPEN_IN_NEW_TAB', 1);
-
-            $langs->load('reedcrm@reedcrm');
-            ?>
-            <div id="reedcrm-call-config" style="display:none;"
-                 data-check-url="<?= dol_escape_htmltag($checkUrl) ?>"
-                 data-frequency="<?= (int)$frequency ?>"
-                 data-auto-open="<?= (int)$autoOpen ?>"
-                 data-open-new-tab="<?= (int)$openNewTab ?>"
-                 data-trans-incoming-call="<?= dol_escape_htmltag($langs->trans('IncomingCall')) ?>"
-                 data-trans-from="<?= dol_escape_htmltag($langs->trans('From')) ?>"
-                 data-trans-phone="<?= dol_escape_htmltag($langs->trans('Phone')) ?>"
-                 data-trans-email="<?= dol_escape_htmltag($langs->trans('Email')) ?>"
-                 data-trans-view-contact="<?= dol_escape_htmltag($langs->trans('ViewContact')) ?>">
-            </div>
-            <?php
-            // Load call notifications module (dev mode - load directly until gulp build)
-            $callNotifJs = saturne_asset_full_url('/reedcrm/js/modules/call_notifications.js');
-            if (!empty($callNotifJs)) { ?>
-                <script type="text/javascript" src="<?= dol_escape_htmltag($callNotifJs) ?>"></script>
-            <?php }
+        // Call window: on every page, so that an incoming call is seen whatever the user is doing
+        if (!getDolGlobalInt('REEDCRM_CALL_NOTIFICATIONS_DISABLED') && !empty($user->id) && empty($user->socid)) {
+            require __DIR__ . '/../core/tpl/reedcrm_call_window.tpl.php';
         }
 
         // Do something only for the current context
@@ -819,13 +803,16 @@ class ActionsReedcrm
                                 relaunchBlock.style.marginLeft = "0";
                                 relaunchBlock.style.marginBottom = "0";
                             } else {
+                                // At the end of the ref block, under the fields of the card and the call list
+                                // block: after it, the block went under the whole banner, below the photo and
+                                // below the status column when the card has a lifecycle timeline
                                 let refBlock = document.querySelector(".refid");
                                 if (refBlock && relaunchBlock) {
                                     let wrapper = document.createElement("div");
                                     wrapper.style.clear = "both";
                                     wrapper.style.marginTop = "6px";
                                     wrapper.appendChild(relaunchBlock);
-                                    refBlock.insertAdjacentElement("afterend", wrapper);
+                                    refBlock.appendChild(wrapper);
                                 }
                             }
                         }, 50); // slight delay to allow contact_inline.js to build the flex container
@@ -1066,7 +1053,7 @@ class ActionsReedcrm
                 }
             }
             $sevOptions = '';
-            $currentSevLabel = '<span style="color:#cbd5e0; font-style:italic;">' . dol_escape_htmltag($langs->trans('Severity')) . '</span>';
+            $currentSevLabel = '<span style="color:#c2d3d0; font-style:italic;">' . dol_escape_htmltag($langs->trans('Severity')) . '</span>';
             foreach ($severities as $sev) {
                 $label = ($langs->trans("TicketSeverityShort" . $sev->code) != "TicketSeverityShort" . $sev->code) ? $langs->trans("TicketSeverityShort" . $sev->code) : $sev->label;
                 if ($object->severity_code == $sev->code) {
@@ -1105,7 +1092,7 @@ class ActionsReedcrm
             }
 
             if (empty($assignName)) {
-                $assignLabel = '<span style="color:#cbd5e0; font-style:italic;">' . dol_escape_htmltag($langs->trans('AssignedTo')) . '</span>';
+                $assignLabel = '<span style="color:#c2d3d0; font-style:italic;">' . dol_escape_htmltag($langs->trans('AssignedTo')) . '</span>';
             } else {
                 $assignLabel = dol_escape_htmltag($assignName);
             }
@@ -1113,10 +1100,10 @@ class ActionsReedcrm
             $logoSrcSev = dol_buildpath('/reedcrm/img/object_reedcrm_color.png', 1);
 
             $html .= '
-            <div id="reedcrm-ticket-severity-block" class="contact-inline-wrapper" style="display:none; align-self: center; align-items: center; background: #f8fbff; border: 1px solid #e2e8f0; border-radius: 6px; padding: 4px 8px 4px 6px; vertical-align: middle; font-weight: 500; font-size: 0.9em; margin-bottom: 2px; color: #4a5568;">
-                <img src="' . dol_escape_htmltag($logoSrcSev) . '" style="height: 18px; width: 18px; object-fit: contain; margin-right: 8px; border-right: 1px solid #cbd5e0; padding-right: 8px;" alt="ReedCRM" />
-                <i class="far fa-exclamation-triangle" style="color: #64748b; margin-right: 6px;"></i>
-                <a href="#" id="reedcrm-ticket-severity-badge" class="classlink" style="cursor: pointer; transition: color 0.3s; color: #0f172a; border-bottom: 1px dashed #cbd5e0; line-height: 1; padding-bottom: 1px;" title="' . dol_escape_htmltag($langs->trans('Edit')) . '">' . $currentSevLabel . '</a>
+            <div id="reedcrm-ticket-severity-block" class="contact-inline-wrapper" style="display:none; align-self: center; align-items: center; background: #f1f9f5; border: 1px solid #dde8e5; border-radius: 6px; padding: 4px 8px 4px 6px; vertical-align: middle; font-weight: 500; font-size: 0.9em; margin-bottom: 2px; color: #335155;">
+                <img src="' . dol_escape_htmltag($logoSrcSev) . '" style="height: 18px; width: 18px; object-fit: contain; margin-right: 8px; border-right: 1px solid #c2d3d0; padding-right: 8px;" alt="ReedCRM" />
+                <i class="far fa-exclamation-triangle" style="color: #4d6468; margin-right: 6px;"></i>
+                <a href="#" id="reedcrm-ticket-severity-badge" class="classlink" style="cursor: pointer; transition: color 0.3s; color: #012a30; border-bottom: 1px dashed #c2d3d0; line-height: 1; padding-bottom: 1px;" title="' . dol_escape_htmltag($langs->trans('Edit')) . '">' . $currentSevLabel . '</a>
                 <div id="reedcrm-ticket-severity-selector-wrap" style="display:none; margin-left:6px;">
                     <select id="reedcrm-ticket-severity-select" class="reedcrm-select2" style="min-width: 120px;">
                         ' . $sevOptions . '
@@ -1124,10 +1111,10 @@ class ActionsReedcrm
                 </div>
             </div>
             
-            <div id="reedcrm-ticket-assign-block" class="contact-inline-wrapper" style="display:none; align-self: center; align-items: center; background: #f8fbff; border: 1px solid #e2e8f0; border-radius: 6px; padding: 4px 8px 4px 6px; vertical-align: middle; font-weight: 500; font-size: 0.9em; margin-bottom: 2px; color: #4a5568;">
-                <img src="' . dol_escape_htmltag($logoSrcSev) . '" style="height: 18px; width: 18px; object-fit: contain; margin-right: 8px; border-right: 1px solid #cbd5e0; padding-right: 8px;" alt="ReedCRM" />
-                <i class="fas fa-user-tie" style="color: #64748b; margin-right: 6px;"></i>
-                <a href="#" id="reedcrm-ticket-assign-badge" class="classlink" style="cursor: pointer; transition: color 0.3s; color: #0f172a; border-bottom: 1px dashed #cbd5e0; line-height: 1; padding-bottom: 1px;" title="' . dol_escape_htmltag($langs->trans('Edit')) . '">' . $assignLabel . '</a>
+            <div id="reedcrm-ticket-assign-block" class="contact-inline-wrapper" style="display:none; align-self: center; align-items: center; background: #f1f9f5; border: 1px solid #dde8e5; border-radius: 6px; padding: 4px 8px 4px 6px; vertical-align: middle; font-weight: 500; font-size: 0.9em; margin-bottom: 2px; color: #335155;">
+                <img src="' . dol_escape_htmltag($logoSrcSev) . '" style="height: 18px; width: 18px; object-fit: contain; margin-right: 8px; border-right: 1px solid #c2d3d0; padding-right: 8px;" alt="ReedCRM" />
+                <i class="fas fa-user-tie" style="color: #4d6468; margin-right: 6px;"></i>
+                <a href="#" id="reedcrm-ticket-assign-badge" class="classlink" style="cursor: pointer; transition: color 0.3s; color: #012a30; border-bottom: 1px dashed #c2d3d0; line-height: 1; padding-bottom: 1px;" title="' . dol_escape_htmltag($langs->trans('Edit')) . '">' . $assignLabel . '</a>
                 <div id="reedcrm-ticket-assign-selector-wrap" style="display:none; margin-left:6px;">
                     <select id="reedcrm-ticket-assign-select" class="reedcrm-select2" style="min-width: 150px;">
                         ' . $assignOptions . '
@@ -1247,7 +1234,7 @@ class ActionsReedcrm
                                 if (response.success) {
                                     var newText = selectSev.find("option:selected").text();
                                     if(severityCode === "") {
-                                        newText = \'<span style="color:#cbd5e0; font-style:italic;">\' + "' . dol_escape_js($langs->trans('Severity')) . '" + \'</span>\';
+                                        newText = \'<span style="color:#c2d3d0; font-style:italic;">\' + "' . dol_escape_js($langs->trans('Severity')) . '" + \'</span>\';
                                         badgeSev.html(newText);
                                     } else {
                                         badgeSev.text(newText);
@@ -1256,9 +1243,9 @@ class ActionsReedcrm
                                     wrapSev.hide();
                                     badgeSev.show();
                                     
-                                    blockSev.css({"box-shadow": "0 0 0 2px #48bb78", "border-color": "#48bb78"});
+                                    blockSev.css({"box-shadow": "0 0 0 2px #1f8a5f", "border-color": "#1f8a5f"});
                                     setTimeout(function(){
-                                        blockSev.css({"box-shadow": "", "border-color": "#e2e8f0"});
+                                        blockSev.css({"box-shadow": "", "border-color": "#dde8e5"});
                                     }, 1500);
                                 } else {
                                     $.jnotify(response.error, "error");
@@ -1322,7 +1309,7 @@ class ActionsReedcrm
                                 if (response.success) {
                                     var newText = selectAssign.find("option:selected").text();
                                     if(userAssign === "") {
-                                        newText = \'<span style="color:#cbd5e0; font-style:italic;">\' + "' . dol_escape_js($langs->trans('AssignedTo')) . '" + \'</span>\';
+                                        newText = \'<span style="color:#c2d3d0; font-style:italic;">\' + "' . dol_escape_js($langs->trans('AssignedTo')) . '" + \'</span>\';
                                         badgeAssign.html(newText);
                                     } else {
                                         badgeAssign.text(newText);
@@ -1331,9 +1318,9 @@ class ActionsReedcrm
                                     wrapAssign.hide();
                                     badgeAssign.show();
                                     
-                                    blockAssign.css({"box-shadow": "0 0 0 2px #48bb78", "border-color": "#48bb78"});
+                                    blockAssign.css({"box-shadow": "0 0 0 2px #1f8a5f", "border-color": "#1f8a5f"});
                                     setTimeout(function(){
-                                        blockAssign.css({"box-shadow": "", "border-color": "#e2e8f0"});
+                                        blockAssign.css({"box-shadow": "", "border-color": "#dde8e5"});
                                     }, 1500);
                                 } else {
                                     $.jnotify(response.error, "error");
@@ -1358,21 +1345,14 @@ class ActionsReedcrm
         }
 
         // Quick close of the to-do events listed by show_actions_done(), on every page displaying that list,
-        // of the event shown alone on its own card (actioncard), of the cards of the to-do board and
-        // of the events created from the action items of a Pocket recording
-        $quickCloseContexts = 'agenda|actioncard|thirdpartycomm|thirdpartysupplier|projectcardinfo|call_list_card|thirdpartycalls|address|reedcrmtodolist|pocketrecordingcard';
+        // of the event shown alone on its own card (actioncard), of the cards of the to-do board, of the events
+        // answering a missed call on the telephony dashboard and of the events created from the action items of a
+        // Pocket recording
+        $quickCloseContexts = 'agenda|actioncard|thirdpartycomm|thirdpartysupplier|projectcardinfo|call_list_card|thirdpartycalls|address|reedcrmtodolist|pocketrecordingcard|reedcrmtelephonydashboard';
         if (isModEnabled('agenda') && preg_match('/' . $quickCloseContexts . '/', $parameters['context'])
             && ($user->hasRight('agenda', 'myactions', 'create') || $user->hasRight('agenda', 'allactions', 'create'))) {
             $langs->load('reedcrm@reedcrm');
             require __DIR__ . '/../core/tpl/reedcrm_event_quick_close_modal.tpl.php';
-        }
-
-        // Intervention dates of the service lines, planned from the proposal card
-        require_once __DIR__ . '/../lib/reedcrm_interventiondate.lib.php';
-        if (strpos($parameters['context'], 'propalcard') !== false && reedcrmInterventionIsEnabled()
-            && $user->hasRight('propal', 'lire') && is_object($object) && $object->id > 0) {
-            $langs->load('reedcrm@reedcrm');
-            require __DIR__ . '/../core/tpl/reedcrm_intervention_date_modal.tpl.php';
         }
 
         // Hide or show the fields left empty, on every card: the Dolibarr ones, the saturne ones and ours.
@@ -1409,6 +1389,12 @@ class ActionsReedcrm
             require __DIR__ . '/../core/tpl/reedcrm_ticket_quick_close_modal.tpl.php';
         }
 
+        // Timelines of events (messaging.php tab of a project, a third party, a proposal..., and our calls tab): colleagues
+        // assigned to each event, that Dolibarr does not show there (#851)
+        if (in_array(basename($_SERVER['PHP_SELF']), ['messaging.php', 'thirdparty_calls.php'], true) && isModEnabled('agenda') && $user->hasRight('reedcrm', 'read')) {
+            require __DIR__ . '/../core/tpl/reedcrm_event_colleagues.tpl.php';
+        }
+
         // Opportunity without third party: the "+" next to "Assign a third party" in its banner creates one and links it (#634)
         if (strpos($parameters['context'], 'projectcard') !== false && is_object($object) && $object instanceof Project
             && $object->id > 0 && empty($object->socid) && isModEnabled('societe')) {
@@ -1433,6 +1419,29 @@ class ActionsReedcrm
     }
 
     /**
+     * Tell whether the page carries the ReedCRM brand charter: the pages of the module, its App, and the Dolibarr
+     * pages opened from its menu. The public pages belong to the recipients of the user, and the charter has no dark
+     * mode: both keep their own colours. So does the tab of the module on the card of another object (fromtype and
+     * fromid): it looks like the other tabs of this card.
+     *
+     * @return bool
+     */
+    protected function isBrandPage(): bool
+    {
+        if (defined('NOLOGIN') || getDolGlobalInt('THEME_DARKMODEENABLED')) {
+            return false;
+        }
+
+        if (($_SESSION['mainmenu'] ?? '') === 'reedcrm') {
+            return true;
+        }
+
+        $isObjectTab = GETPOST('fromtype', 'alpha') !== '' && GETPOSTINT('fromid') > 0;
+
+        return !$isObjectTab && strpos($_SERVER['PHP_SELF'], dol_buildpath('/reedcrm/', 1)) === 0;
+    }
+
+    /**
      * Overloading the llxHeader function : replacing the parent's function with the one below
      *
      * @param  array $parameters Hook metadata (context, etc...)
@@ -1453,6 +1462,11 @@ class ActionsReedcrm
         // Project pages: the ReedCRM blocks of the banner are laid out as one card (see _project-banner-card.scss)
         if (is_object($object) && !empty($object->id) && ($object->element ?? '') === 'project') {
             $parameters['morecssonbody'] = trim($parameters['morecssonbody'] . ' reedcrm-banner-card');
+        }
+
+        // Brand charter (css/reedcrm_brand.css): colours and typefaces of the ReedCRM pages
+        if ($this->isBrandPage()) {
+            $parameters['morecssonbody'] = trim($parameters['morecssonbody'] . ' reedcrm-brand');
         }
 
         return 0;
@@ -1500,8 +1514,8 @@ class ActionsReedcrm
             self::$listCssLoaded = true;
         }
 
-        // The chip has to be moved under the relaunch block once that block is teleported into
-        // the header, which is what the script does
+        // The chip has to be moved into the call list block, or into the relaunch block once that block
+        // is teleported into the header, which is what the script does
         if ($needsHangupScript) {
             $this->resprints .= '<script nonce="' . getNonce() . '" src="' . dol_escape_htmltag(saturne_asset_full_url('/reedcrm/js/modules/pocket_hangup.js')) . '"></script>';
         }
@@ -1521,6 +1535,11 @@ class ActionsReedcrm
         // proposal creation form
         if ((strpos($context, 'projectcard') !== false && in_array(GETPOST('action', 'aZ09'), ['', 'view'])) || (strpos($context, 'propalcard') !== false && in_array(GETPOST('action', 'aZ09'), ['create', 'add']))) {
             $this->resprints .= '<script nonce="' . getNonce() . '" src="' . saturne_asset_full_url('/reedcrm/js/reedcrm_propal_model.js') . '"></script>';
+        }
+
+        // Last, as a hook run by the calls above empties what this one has printed
+        if ($this->isBrandPage()) {
+            $this->resprints .= '<link rel="stylesheet" type="text/css" href="' . dol_escape_htmltag(saturne_asset_full_url('/reedcrm/css/reedcrm_brand.css')) . '">';
         }
 
         return 0; // or return 1 to replace standard code
@@ -1718,6 +1737,7 @@ class ActionsReedcrm
         if (strpos($parameters['context'], 'projectlist') !== false) {
             if (isModEnabled('project') && $user->hasRight('projet', 'lire') && isModEnabled('saturne')) {
                 require_once DOL_DOCUMENT_ROOT . '/projet/class/project.class.php';
+                require_once __DIR__ . '/../lib/reedcrm_function.lib.php';
 
                 $picto  = img_picto($langs->trans('CommercialsRelaunching'), 'fontawesome_fa-headset_fas');
                 $filter = ' AND a.id IN (SELECT c.fk_actioncomm FROM ' . MAIN_DB_PREFIX . 'categorie_actioncomm as c WHERE c.fk_categorie = ' . $conf->global->REEDCRM_ACTIONCOMM_COMMERCIAL_RELAUNCH_TAG . ')';
@@ -1835,15 +1855,15 @@ class ActionsReedcrm
                         $out5 .= '</div>';
                         
                         $out5 .= '<div class="reedcrm-plist-coordonnees-box">';
-                        $out5 .= '<div class="reedcrm-plist-coordonnees-name" style="display: flex; align-items: center; border-left: 1px solid #e2e8f0; padding-left: 8px;">';
-                        $out5 .= '<i class="fas fa-address-book" style="color:#64748b; margin-right:4px; flex-shrink: 0;"></i>';
-                        $out5 .= '<span class="inline-edit-contact" data-field="lastname" data-val="' . dol_escape_htmltag($thirdPartyName) . '" style="cursor:pointer; border-bottom:1px dashed #cbd5e0; padding-bottom:1px; margin-right:4px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">' . ($thirdPartyName ? $thirdPartyName : 'Nom') . '</span>';
-                        $out5 .= '<span class="inline-edit-contact" data-field="firstname" data-val="' . dol_escape_htmltag($thirdPartyName2) . '" style="cursor:pointer; border-bottom:1px dashed #cbd5e0; padding-bottom:1px; flex-grow: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">' . ($thirdPartyName2 ? $thirdPartyName2 : 'Prénom') . '</span>';
+                        $out5 .= '<div class="reedcrm-plist-coordonnees-name" style="display: flex; align-items: center; border-left: 1px solid #dde8e5; padding-left: 8px;">';
+                        $out5 .= '<i class="fas fa-address-book" style="color:#4d6468; margin-right:4px; flex-shrink: 0;"></i>';
+                        $out5 .= '<span class="inline-edit-contact" data-field="lastname" data-val="' . dol_escape_htmltag($thirdPartyName) . '" style="cursor:pointer; border-bottom:1px dashed #c2d3d0; padding-bottom:1px; margin-right:4px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">' . ($thirdPartyName ? $thirdPartyName : 'Nom') . '</span>';
+                        $out5 .= '<span class="inline-edit-contact" data-field="firstname" data-val="' . dol_escape_htmltag($thirdPartyName2) . '" style="cursor:pointer; border-bottom:1px dashed #c2d3d0; padding-bottom:1px; flex-grow: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">' . ($thirdPartyName2 ? $thirdPartyName2 : 'Prénom') . '</span>';
                         $out5 .= '</div>';
                         
                         $out5 .= '<div class="reedcrm-plist-coordonnees-email" style="display: flex; align-items: center; padding-left: 8px;">';
-                        $out5 .= '<i class="fas fa-envelope" style="color:#64748b; margin-right:4px; flex-shrink: 0;"></i>';
-                        $out5 .= '<span class="inline-edit-contact" data-field="email" data-val="' . dol_escape_htmltag($thirdPartyEmail) . '" style="cursor:pointer; border-bottom:1px dashed #cbd5e0; padding-bottom:1px; flex-grow: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">' . ($thirdPartyEmail ? $thirdPartyEmail : 'Email') . '</span>';
+                        $out5 .= '<i class="fas fa-envelope" style="color:#4d6468; margin-right:4px; flex-shrink: 0;"></i>';
+                        $out5 .= '<span class="inline-edit-contact" data-field="email" data-val="' . dol_escape_htmltag($thirdPartyEmail) . '" style="cursor:pointer; border-bottom:1px dashed #c2d3d0; padding-bottom:1px; flex-grow: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">' . ($thirdPartyEmail ? $thirdPartyEmail : 'Email') . '</span>';
                         $out5 .= '</div>';
                         
                         // Hidden field for website to prevent JS errors
@@ -1851,11 +1871,11 @@ class ActionsReedcrm
                         $out5 .= '</div>';
 
                         $out5 .= '<div class="reedcrm-plist-coordonnees-phone-wrapper" style="margin-left: auto; text-align: right;">';
-                        $out5 .= '<span class="inline-edit-contact" data-field="phone" data-val="' . dol_escape_htmltag($thirdPartyPhone) . '" style="cursor:pointer; border-bottom:1px dashed #cbd5e0; padding-bottom:1px; font-size: 13px; color: #2c3e50; margin-right: 6px;">' . ($thirdPartyPhone ? $thirdPartyPhone : 'Téléphone') . '</span>';
+                        $out5 .= '<span class="inline-edit-contact" data-field="phone" data-val="' . dol_escape_htmltag($thirdPartyPhone) . '" style="cursor:pointer; border-bottom:1px dashed #c2d3d0; padding-bottom:1px; font-size: 13px; color: #1b393d; margin-right: 6px;">' . ($thirdPartyPhone ? reedcrm_format_phone($thirdPartyPhone) : 'Téléphone') . '</span>';
                         if ($thirdPartyPhone) {
-                            $out5 .= '<a href="tel:' . dol_escape_htmltag(preg_replace('/[^0-9+]/', '', $thirdPartyPhone)) . '" title="Appeler" style="color: #64748b; text-decoration: none;"><i class="fas fa-phone-alt fa-lg reedcrm-icon-hover" style="transition: color 0.2s;"></i></a>';
+                            $out5 .= '<a href="tel:' . dol_escape_htmltag(preg_replace('/[^0-9+]/', '', $thirdPartyPhone)) . '" title="Appeler" style="color: #4d6468; text-decoration: none;"><i class="fas fa-phone-alt fa-lg reedcrm-icon-hover" style="transition: color 0.2s;"></i></a>';
                         } else {
-                            $out5 .= '<i class="fas fa-phone-alt fa-lg" style="color: #64748b;"></i>';
+                            $out5 .= '<i class="fas fa-phone-alt fa-lg" style="color: #4d6468;"></i>';
                         }
                         $out5 .= '</div>';
 
@@ -2123,6 +2143,11 @@ class ActionsReedcrm
             if ($labelValide == 'Validate') $labelValide = 'Validé';
             $ret .= '<option value="validateProject"' . $selectedVal . ' data-html="' . dol_escape_htmltag($iconValide . $labelValide) . '">' . $labelValide . '</option>';
 
+            $langs->load('reedcrm@reedcrm');
+            $iconOpportunity  = '<span class="fas fa-project-diagram fa-fw paddingright"></span> ';
+            $labelOpportunity = $langs->trans('MassSetOpportunity');
+            $ret .= '<option value="setOpportunity" data-html="' . dol_escape_htmltag($iconOpportunity . $labelOpportunity) . '">' . $labelOpportunity . '</option>';
+
             $this->resprints .= $ret;
         }
 
@@ -2209,6 +2234,14 @@ class ActionsReedcrm
             $out .= '</div>';
 
             $this->resprints = $out;
+        }
+
+        if (strpos($parameters['context'], 'projectlist') !== false && $user->hasRight('projet', 'creer') && $massAction == 'setOpportunity' && !empty($parameters['toselect'])) {
+            $langs->load('reedcrm@reedcrm');
+
+            // The list is already a form, the confirmation must not open another one
+            $form            = new Form($this->db);
+            $this->resprints = $form->formconfirm($_SERVER['PHP_SELF'], $langs->trans('MassSetOpportunity'), $langs->trans('MassSetOpportunityQuestion', count($parameters['toselect'])), 'setOpportunity', null, 'yes', 0, 200, 500, 1);
         }
 
         $isTargetContext = strpos($parameters['context'], 'projectlist') !== false
@@ -2347,6 +2380,61 @@ class ActionsReedcrm
             }
         }
 
+        if (strpos($parameters['context'], 'projectlist') !== false && $user->hasRight('projet', 'creer') && GETPOST('action', 'aZ09') == 'setOpportunity' && GETPOST('confirm', 'alpha') == 'yes') {
+            require_once __DIR__ . '/../lib/reedcrm_function.lib.php';
+            $langs->load('reedcrm@reedcrm');
+
+            $countSet      = 0;
+            $countAlready  = 0;
+            $forbiddenRefs = [];
+
+            $this->db->begin();
+
+            foreach ($parameters['toselect'] as $selectedId) {
+                $project = new Project($this->db);
+                if ($project->fetch((int) $selectedId) <= 0) {
+                    continue;
+                }
+                if ($project->restrictedProjectArea($user, 'write') <= 0) {
+                    $forbiddenRefs[] = $project->ref;
+                    continue;
+                }
+                if (!empty($project->usage_opportunity)) {
+                    $countAlready++;
+                    continue;
+                }
+
+                // An opportunity without status is left out of the open opportunities, the probability already set gives it
+                $result = 1;
+                $status = reedcrm_get_opp_status_for_percent((int) $project->opp_percent);
+                if (empty($project->opp_status) && $status > 0) {
+                    $result = $project->setValueFrom('fk_opp_status', $status, '', null, 'int', '', $user);
+                }
+                if ($result > 0) {
+                    $project->context['actionmsgmore'] = $langs->transnoentities('MassSetOpportunity');
+                    $result = $project->setValueFrom('usage_opportunity', 1, '', null, 'int', '', $user, 'PROJECT_MODIFY');
+                }
+                if ($result <= 0) {
+                    $this->db->rollback();
+                    $this->errors[] = $project->ref . ' : ' . $project->errorsToString();
+                    return -1;
+                }
+                $countSet++;
+            }
+
+            $this->db->commit();
+
+            if ($countSet > 0) {
+                setEventMessages($langs->trans('MassSetOpportunityDone', $countSet), null, 'mesgs');
+            }
+            if ($countAlready > 0) {
+                setEventMessages($langs->trans('MassSetOpportunityAlready', $countAlready), null, 'warnings');
+            }
+            if (!empty($forbiddenRefs)) {
+                setEventMessages($langs->trans('MassSetOpportunityForbidden', implode(', ', $forbiddenRefs)), null, 'warnings');
+            }
+        }
+
         $isTargetContext = strpos($parameters['context'], 'projectlist') !== false
             || strpos($parameters['context'], 'propallist') !== false;
 
@@ -2422,8 +2510,8 @@ class ActionsReedcrm
             'leftmenu'       => 'call_list',
             'langs'          => 'CallList',
             'langfile'       => 'reedcrm@reedcrm',
-            'picto'          => 'fontawesome_fa-phone_fas_#63ACC9',
-            'color'          => '#63ACC9',
+            'picto'          => 'fontawesome_fa-phone_fas_#014751',
+            'color'          => '#014751',
             'class_name'     => 'CallList',
             'name_field'     => 'ref',
             'post_name'      => 'fk_call_list',
@@ -2448,8 +2536,8 @@ class ActionsReedcrm
             'leftmenu'       => 'pocketrecording',
             'langs'          => 'PocketRecording',
             'langfile'       => 'reedcrm@reedcrm',
-            'picto'          => 'fontawesome_fa-microphone_fas_#63ACC9',
-            'color'          => '#63ACC9',
+            'picto'          => 'fontawesome_fa-microphone_fas_#014751',
+            'color'          => '#014751',
             'class_name'     => 'PocketRecording',
             'name_field'     => 'ref',
             'post_name'      => 'fk_pocketrecording',
@@ -2471,8 +2559,8 @@ class ActionsReedcrm
             'leftmenu'       => 'newsletter',
             'langs'          => 'Newsletter',
             'langfile'       => 'reedcrm@reedcrm',
-            'picto'          => 'fontawesome_fa-envelope-open-text_fas_#63ACC9',
-            'color'          => '#63ACC9',
+            'picto'          => 'fontawesome_fa-envelope-open-text_fas_#014751',
+            'color'          => '#014751',
             'class_name'     => 'ReedcrmNewsletter',
             'name_field'     => 'ref',
             'post_name'      => 'fk_newsletter',
@@ -2510,7 +2598,7 @@ class ActionsReedcrm
         $langs->load('reedcrm@reedcrm');
 
         $this->results = [
-            'reedcrm_newsletter' => img_picto('', 'fontawesome_fa-envelope-open-text_fas_#63ACC9', 'class="pictofixedwidth"') . dol_escape_htmltag($langs->trans('NewsletterTemplateType_reedcrm_newsletter')),
+            'reedcrm_newsletter' => img_picto('', 'fontawesome_fa-envelope-open-text_fas_#014751', 'class="pictofixedwidth"') . dol_escape_htmltag($langs->trans('NewsletterTemplateType_reedcrm_newsletter')),
         ];
 
         return 0;
@@ -2559,7 +2647,7 @@ class ActionsReedcrm
     }
 
     /**
-     * Overloading the saturneListAddCustomFields hook : inject custom fields for propal list
+     * Overloading the saturneListAddCustomFields hook : inject custom fields for the project, propal and call list lists
      *
      * @param  array        $parameters Hook metadatas (objectType, excludeFields)
      * @param  CommonObject $object     The object to process
@@ -2695,6 +2783,21 @@ class ActionsReedcrm
             return 1;
         }
 
+        // Call list list: how many lines each list holds, who was last called and when. Both are selected by
+        // printFieldListSelect under the name of their column, on which the empty otheralias makes them sort
+        if ($parameters['objectType'] === 'call_list') {
+            $object->fields['nb_lines'] = ['type' => 'integer', 'label' => 'CallListNbLines', 'enabled' => 1, 'position' => 112, 'visible' => 1, 'noedit' => 1, 'otheralias' => '', 'disablesearch' => 1];
+            $virtualFields              = ['nb_lines'];
+            if (isModEnabled('agenda')) {
+                $object->fields['last_call'] = ['type' => 'varchar(255)', 'label' => 'CallListLastCall', 'enabled' => 1, 'position' => 114, 'visible' => 1, 'csslist' => 'minwidth200', 'noedit' => 1, 'otheralias' => '', 'disablesearch' => 1];
+                $virtualFields[]             = 'last_call';
+            }
+
+            $this->results['excludeFields'] = array_merge($parameters['excludeFields'], $virtualFields);
+
+            return 1;
+        }
+
         if ($parameters['objectType'] !== 'propal') {
             return 0;
         }
@@ -2751,8 +2854,8 @@ class ActionsReedcrm
 
     /**
      * Overloading the printFieldListSelect hook : select the current lifecycle step, the thirdparty and the sort key of
-     * the contact details of the opportunity list, the sort criterion of its relaunch column in use, and the last event
-     * of each invoice of the invoice list
+     * the contact details of the opportunity list, the sort criterion of its relaunch column in use, the number of lines
+     * and the last call of the call list list, and the last event of each invoice of the invoice list
      *
      * @param  array       $parameters Hook metadatas (context, sortfield, sortorder, ...)
      * @param  object|null $object     The object to process, a stdClass from some REST APIs
@@ -2802,6 +2905,16 @@ class ActionsReedcrm
             $sortSql   = reedcrm_get_relaunch_sort_sql($this->db, $criterion, $sortOrder, 't');
             if ($sortSql !== '') {
                 $this->resprints .= ', ' . $sortSql . ' AS ' . $criterion;
+            }
+        }
+
+        // Number of lines and last call of each call list, under the name of their column
+        if (isset($object->element, $object->fields['nb_lines']) && $object->element === 'call_list' && $this->isContext($parameters, ['saturnelist'])) {
+            require_once __DIR__ . '/../lib/reedcrm_call_list.lib.php';
+
+            $this->resprints .= ', ' . reedcrm_call_list_get_nb_lines_sql($this->db, 't') . ' AS nb_lines';
+            if (isset($object->fields['last_call'])) {
+                $this->resprints .= ', ' . reedcrm_call_list_get_last_call_sql($this->db, 't') . ' AS last_call';
             }
         }
 
@@ -2962,6 +3075,12 @@ class ActionsReedcrm
             $this->results = ['ref' => $object->getNomUrl(1)];
             return 1;
         }
+        if (strpos($parameters['context'], 'call_list_list') !== false && $parameters['key'] === 'last_call') {
+            require_once __DIR__ . '/../lib/reedcrm_fields.lib.php';
+
+            $this->results = ['last_call' => reedcrm_field_call_list_last_call($parameters, $object)];
+            return 1;
+        }
 
         // Template list: the status as on the card, and the button cloning the template into a new proposal
         if ($this->isContext($parameters, ['propalmodellist'])) {
@@ -2976,53 +3095,6 @@ class ActionsReedcrm
                 $this->results = ['create_from_model' => '<a class="butAction" href="' . $url . '">' . $langs->trans('PropalModelCreate') . '</a>'];
                 return 1;
             }
-        }
-
-        return 0; // or return 1 to replace standard code
-    }
-
-    /**
-     * Overloading the saturneAdminPWAAdditionalConfig function : replacing the parent's function with the one below
-     *
-     * @param  array $parameters Hook metadatas (context, etc...)
-     * @return int               0 < on error, 0 on success, 1 to replace standard code
-     */
-    public function saturneAdminPWAAdditionalConfig(array $parameters): int
-    {
-        global $langs;
-
-        if (GETPOST('module_name') == 'ReedCRM' && strpos($parameters['context'], 'pwaadmin') !== false) {
-            // App configuration
-            $out = load_fiche_titre($langs->trans('Config'), '', '');
-
-            $out .= '<table class="noborder centpercent">';
-            $out .= '<tr class="liste_titre">';
-            $out .= '<td>' . $langs->trans('Parameters') . '</td>';
-            $out .= '<td>' . $langs->trans('Description') . '</td>';
-            $out .= '<td class="center">' . $langs->trans('Status') . '</td>';
-            $out .= '</tr>';
-
-            // App close project when probability zero
-            $out .= '<tr class="oddeven"><td>';
-            $out .= $langs->trans('AppCloseProjectOpportunityZero');
-            $out .= '</td><td>';
-            $out .= $langs->trans('AppCloseProjectOpportunityZeroDescription');
-            $out .= '</td><td class="center">';
-            $out .= ajax_constantonoff('REEDCRM_PWA_CLOSE_PROJECT_WHEN_OPPORTUNITY_ZERO');
-            $out .= '</td></tr>';
-
-            // Create ActionComm on call list call button
-            $out .= '<tr class="oddeven"><td>';
-            $out .= $langs->transnoentities('CallListCreateActioncomm');
-            $out .= '</td><td>';
-            $out .= $langs->transnoentities('CallListCreateActioncommDesc');
-            $out .= '</td><td class="center">';
-            $out .= ajax_constantonoff('REEDCRM_CALL_LIST_CREATE_ACTIONCOMM');
-            $out .= '</td></tr>';
-
-            $out .= '</table>';
-
-            $this->resprints = $out;
         }
 
         return 0; // or return 1 to replace standard code
@@ -3121,10 +3193,10 @@ class ActionsReedcrm
                 // Construction du logo propre à partir du helper Dolibarr
                 $logoHtml = img_picto('', 'reedcrm_color@reedcrm', 'class="pictoModule" style="width: 22px; height: auto;"');
                 
-                print '<div id="reedcrm-ticket-time-inline" style="display: none; align-items: center; gap: 8px; font-size: 0.95em; color: #4a5568; margin-right: 15px;">';
+                print '<div id="reedcrm-ticket-time-inline" style="display: none; align-items: center; gap: 8px; font-size: 0.95em; color: #335155; margin-right: 15px;">';
                 print $logoHtml;
                 print '<input type="checkbox" name="reedcrm_log_time" id="reedcrm_log_time" value="1" checked style="cursor: pointer; margin:0;">';
-                print '<input type="number" name="reedcrm_log_minutes" id="reedcrm_log_minutes" value="' . $defaultMinutes . '" min="1" style="width: 50px; border: 1px solid #cbd5e0; border-radius: 4px; padding: 2px 6px; background: #fff; text-align: center;"> Min';
+                print '<input type="number" name="reedcrm_log_minutes" id="reedcrm_log_minutes" value="' . $defaultMinutes . '" min="1" style="width: 50px; border: 1px solid #c2d3d0; border-radius: 4px; padding: 2px 6px; background: #fff; text-align: center;"> Min';
                 print '</div>';
 
                 print '<script>';
@@ -3227,11 +3299,33 @@ class ActionsReedcrm
     }
 
     /**
+     * Overloading the replaceThirdparty function: the calls follow a third party merged into another one
+     *
+     * @param  array        $parameters Hook metadatas: soc_origin, the third party about to be deleted, and soc_dest
+     * @param  CommonObject $object     Third party kept
+     * @param  string|null  $action     Current action
+     * @return int                      0 < on error, 0 on success
+     */
+    public function replaceThirdparty(array $parameters, $object, ?string $action): int
+    {
+        require_once __DIR__ . '/reedcrmphonecall.class.php';
+
+        $phoneCall = new ReedcrmPhoneCall($this->db);
+        if ($phoneCall->replaceCaller('fk_soc', (int) $parameters['soc_origin'], (int) $parameters['soc_dest']) < 0) {
+            $this->errors[] = $phoneCall->error;
+            return -1;
+        }
+
+        return 0;
+    }
+
+    /**
      * Overloading the createFrom hook : proposal created from a template
      *
      * The core links the new proposal to its origin and copies its lines. A template is not the origin of the
      * proposals made from it, its card would list all of them, so the link goes. Its notes come along when the
-     * form gave none, as the core does for the other origins of a proposal
+     * form gave none, as the core does for the other origins of a proposal, and so does its label: the name
+     * the template is picked by
      *
      * @param  array        $parameters Hook metadata (context, objFrom)
      * @param  CommonObject $object     The proposal just created
@@ -3252,6 +3346,12 @@ class ActionsReedcrm
                 $result = $object->update_note($objFrom->$noteField, '_' . $noteType);
             }
         }
+
+        $templateLabel = (string) ($objFrom->array_options['options_reedcrm_propal_label'] ?? '');
+        if ($result > 0 && dol_strlen(GETPOST('options_reedcrm_propal_label', 'alphanohtml')) == 0 && dol_strlen($templateLabel) > 0) {
+            $object->array_options['options_reedcrm_propal_label'] = $templateLabel;
+            $result = $object->updateExtraField('reedcrm_propal_label');
+        }
         if ($result < 0) {
             $this->error  = $object->error;
             $this->errors = $object->errors;
@@ -3261,6 +3361,50 @@ class ActionsReedcrm
         return 0;
     }
 
+    /**
+     * Overloading the getFormMail function : the email typed on the project fills the "To" field of the mails sent from it
+     *
+     * @param  array $parameters Hook metadata (context, trackid, etc...)
+     * @param  mixed $object     Mail form (FormMail)
+     * @return int               0 < on error, 0 on success, 1 to replace standard code
+     */
+    public function getFormMail(array $parameters, $object): int
+    {
+        global $conf;
+
+        // Track ID of a project : proj<id> on its card, project<id> on the CardPro. Once the form is posted (template
+        // applied, file attached...), the field keeps what the user left in it
+        if (!$object instanceof FormMail || !preg_match('/^proj(?:ect)?(\d+)$/', (string) ($parameters['trackid'] ?? ''), $matches) || GETPOSTISSET('sendto')) {
+            return 0;
+        }
+
+        require_once DOL_DOCUMENT_ROOT . '/projet/class/project.class.php';
+
+        $project = new Project($this->db);
+        if ($project->fetch((int) $matches[1]) <= 0) {
+            return 0;
+        }
+
+        $email = trim((string) ($project->array_options['options_reedcrm_email'] ?? ''));
+        if (!isValidEmail($email)) {
+            return 0;
+        }
+
+        // The core preselects the recipient of the list when there is only one : left to it when it is this address,
+        // turned off otherwise, or the mail would go to both
+        if (is_array($object->withto) && count($object->withto) == 1 && GETPOST('action', 'aZ09') == 'presend' && !getDolGlobalInt('MAIN_MAIL_NO_WITH_TO_SELECTED')) {
+            $recipient = reset($object->withto);
+            $recipient = dol_html_entity_decode(is_array($recipient) ? $recipient['label'] : $recipient, ENT_QUOTES);
+            if (stripos($recipient, '<' . $email . '>') !== false) {
+                return 0;
+            }
+            $conf->global->MAIN_MAIL_NO_WITH_TO_SELECTED = 1;
+        }
+
+        $object->withtofree = dol_escape_htmltag($email);
+
+        return 0;
+    }
 
     /**
      * Overloading the getTooltipContent function : intercepting the tooltip content
@@ -3351,42 +3495,42 @@ class ActionsReedcrm
                 $opt_email     = trim($object->array_options['options_reedcrm_email'] ?? '');
                 $opt_website   = trim($object->array_options['options_reedcrm_website'] ?? '');
                 
-                $hFirstName = $opt_firstname ? dol_escape_htmltag($opt_firstname) : '<span style="color:#cbd5e0; font-style:italic;">Prénom</span>';
-                $hLastName = $opt_lastname ? dol_escape_htmltag($opt_lastname) : '<span style="color:#cbd5e0; font-style:italic;">Nom</span>';
-                $hPhone = $opt_phone ? dol_escape_htmltag($opt_phone) : '<span style="color:#cbd5e0; font-style:italic;">Téléphone</span>';
-                $hEmail = $opt_email ? dol_escape_htmltag($opt_email) : '<span style="color:#cbd5e0; font-style:italic;">Email</span>';
+                $hFirstName = $opt_firstname ? dol_escape_htmltag($opt_firstname) : '<span style="color:#c2d3d0; font-style:italic;">Prénom</span>';
+                $hLastName = $opt_lastname ? dol_escape_htmltag($opt_lastname) : '<span style="color:#c2d3d0; font-style:italic;">Nom</span>';
+                $hPhone = $opt_phone ? dol_escape_htmltag(reedcrm_format_phone($opt_phone)) : '<span style="color:#c2d3d0; font-style:italic;">Téléphone</span>';
+                $hEmail = $opt_email ? dol_escape_htmltag($opt_email) : '<span style="color:#c2d3d0; font-style:italic;">Email</span>';
                 $hWebClean = $opt_website ? preg_replace('#^https?://#', '', $opt_website) : '';
-                $hWeb = $opt_website ? dol_escape_htmltag($hWebClean) : '<span style="color:#cbd5e0; font-style:italic;">Site Web</span>';
+                $hWeb = $opt_website ? dol_escape_htmltag($hWebClean) : '<span style="color:#c2d3d0; font-style:italic;">Site Web</span>';
                 
-                $linkPhone = $opt_phone ? '<a href="tel:'.dol_escape_htmltag($opt_phone).'" style="color: inherit; text-decoration: none;" title="Appeler"><i class="fas fa-phone" style="color: #64748b; margin-right: 6px; cursor: pointer;"></i></a>' : '<i class="fas fa-phone" style="color: #64748b; margin-right: 6px;"></i>';
-                $linkEmail = $opt_email ? '<a href="mailto:'.dol_escape_htmltag($opt_email).'" style="color: inherit; text-decoration: none;" title="Envoyer un email"><i class="fas fa-envelope" style="color: #64748b; margin-right: 6px; cursor: pointer;"></i></a>' : '<i class="fas fa-envelope" style="color: #64748b; margin-right: 6px;"></i>';
-                $linkWeb = $opt_website ? '<a href="' . (strpos($opt_website, 'http') === 0 ? dol_escape_htmltag($opt_website) : 'https://'.dol_escape_htmltag($opt_website)) . '" target="_blank" style="color: inherit; text-decoration: none;" title="Ouvrir le site web"><i class="fas fa-globe" style="color: #64748b; margin-right: 6px; cursor: pointer;"></i></a>' : '<i class="fas fa-globe" style="color: #64748b; margin-right: 6px;"></i>';
+                $linkPhone = $opt_phone ? '<a href="tel:'.dol_escape_htmltag($opt_phone).'" style="color: inherit; text-decoration: none;" title="Appeler"><i class="fas fa-phone" style="color: #4d6468; margin-right: 6px; cursor: pointer;"></i></a>' : '<i class="fas fa-phone" style="color: #4d6468; margin-right: 6px;"></i>';
+                $linkEmail = $opt_email ? '<a href="mailto:'.dol_escape_htmltag($opt_email).'" style="color: inherit; text-decoration: none;" title="Envoyer un email"><i class="fas fa-envelope" style="color: #4d6468; margin-right: 6px; cursor: pointer;"></i></a>' : '<i class="fas fa-envelope" style="color: #4d6468; margin-right: 6px;"></i>';
+                $linkWeb = $opt_website ? '<a href="' . (strpos($opt_website, 'http') === 0 ? dol_escape_htmltag($opt_website) : 'https://'.dol_escape_htmltag($opt_website)) . '" target="_blank" style="color: inherit; text-decoration: none;" title="Ouvrir le site web"><i class="fas fa-globe" style="color: #4d6468; margin-right: 6px; cursor: pointer;"></i></a>' : '<i class="fas fa-globe" style="color: #4d6468; margin-right: 6px;"></i>';
                 
                 $logoPath = dol_buildpath('/reedcrm/img/reedcrm.png', 1);
                 
                 // Append the Contact Editor natively to the refidno block via the hook.
-                $contactHtml = '<div class="contact-inline-wrapper reedcrm-header-contact-master" data-project-id="' . (int)$object->id . '" style="display: inline-flex; align-items: center; background: #f8fbff; border: 1px solid #e2e8f0; border-radius: 6px; padding: 4px 8px 4px 6px; vertical-align: middle; font-weight: 500; font-size: 0.9em; margin-bottom: 2px; color: #4a5568;">' .
-                    '<img src="' . $logoPath . '" style="height: 18px; width: 18px; object-fit: contain; margin-right: 8px; border-right: 1px solid #cbd5e0; padding-right: 8px;" alt="ReedCRM" />' .
+                $contactHtml = '<div class="contact-inline-wrapper reedcrm-header-contact-master" data-project-id="' . (int)$object->id . '" style="display: inline-flex; align-items: center; background: #f1f9f5; border: 1px solid #dde8e5; border-radius: 6px; padding: 4px 8px 4px 6px; vertical-align: middle; font-weight: 500; font-size: 0.9em; margin-bottom: 2px; color: #335155;">' .
+                    '<img src="' . $logoPath . '" style="height: 18px; width: 18px; object-fit: contain; margin-right: 8px; border-right: 1px solid #c2d3d0; padding-right: 8px;" alt="ReedCRM" />' .
                     // Each icon is kept with its value: past the width of the banner, a whole field goes to the next line
                     '<span class="reedcrm-header-contact-item">' .
-                    '<i class="fas fa-address-book" style="color: #64748b; margin-right: 6px;"></i>' .
-                    '<span class="inline-edit-contact" data-field="lastname" data-val="'.dol_escape_htmltag($opt_lastname).'" style="cursor: pointer; border-bottom: 1px dashed #cbd5e0; line-height: 1; padding-bottom: 1px; transition: color 0.3s; margin-right: 4px;" title="Modifier le nom">' . $hLastName . '</span>' .
-                    '<span class="inline-edit-contact" data-field="firstname" data-val="'.dol_escape_htmltag($opt_firstname).'" style="cursor: pointer; border-bottom: 1px dashed #cbd5e0; line-height: 1; padding-bottom: 1px; transition: color 0.3s; margin-right: 8px;" title="Modifier le prénom">' . $hFirstName . '</span>' .
+                    '<i class="fas fa-address-book" style="color: #4d6468; margin-right: 6px;"></i>' .
+                    '<span class="inline-edit-contact" data-field="lastname" data-val="'.dol_escape_htmltag($opt_lastname).'" style="cursor: pointer; border-bottom: 1px dashed #c2d3d0; line-height: 1; padding-bottom: 1px; transition: color 0.3s; margin-right: 4px;" title="Modifier le nom">' . $hLastName . '</span>' .
+                    '<span class="inline-edit-contact" data-field="firstname" data-val="'.dol_escape_htmltag($opt_firstname).'" style="cursor: pointer; border-bottom: 1px dashed #c2d3d0; line-height: 1; padding-bottom: 1px; transition: color 0.3s; margin-right: 8px;" title="Modifier le prénom">' . $hFirstName . '</span>' .
                     '</span>' .
-                    '<span style="color: #cbd5e0; margin-right: 8px;">&bull;</span>' .
+                    '<span style="color: #c2d3d0; margin-right: 8px;">&bull;</span>' .
                     '<span class="reedcrm-header-contact-item">' .
                     $linkPhone .
-                    '<span class="inline-edit-contact" data-field="phone" data-val="'.dol_escape_htmltag($opt_phone).'" style="cursor: pointer; border-bottom: 1px dashed #cbd5e0; line-height: 1; padding-bottom: 1px; transition: color 0.3s; margin-right: 8px;" title="Modifier le téléphone">' . $hPhone . '</span>' .
+                    '<span class="inline-edit-contact" data-field="phone" data-val="'.dol_escape_htmltag($opt_phone).'" style="cursor: pointer; border-bottom: 1px dashed #c2d3d0; line-height: 1; padding-bottom: 1px; transition: color 0.3s; margin-right: 8px;" title="Modifier le téléphone">' . $hPhone . '</span>' .
                     '</span>' .
-                    '<span style="color: #cbd5e0; margin-right: 8px;">&bull;</span>' .
+                    '<span style="color: #c2d3d0; margin-right: 8px;">&bull;</span>' .
                     '<span class="reedcrm-header-contact-item">' .
                     $linkEmail .
-                    '<span class="inline-edit-contact" data-field="email" data-val="'.dol_escape_htmltag($opt_email).'" style="cursor: pointer; border-bottom: 1px dashed #cbd5e0; line-height: 1; padding-bottom: 1px; transition: color 0.3s; margin-right: 8px;" title="Modifier l\'email">' . $hEmail . '</span>' .
+                    '<span class="inline-edit-contact" data-field="email" data-val="'.dol_escape_htmltag($opt_email).'" style="cursor: pointer; border-bottom: 1px dashed #c2d3d0; line-height: 1; padding-bottom: 1px; transition: color 0.3s; margin-right: 8px;" title="Modifier l\'email">' . $hEmail . '</span>' .
                     '</span>' .
-                    '<span style="color: #cbd5e0; margin-right: 8px;">&bull;</span>' .
+                    '<span style="color: #c2d3d0; margin-right: 8px;">&bull;</span>' .
                     '<span class="reedcrm-header-contact-item">' .
                     $linkWeb .
-                    '<span class="inline-edit-contact" data-field="website" data-val="'.dol_escape_htmltag($opt_website).'" style="cursor: pointer; border-bottom: 1px dashed #cbd5e0; line-height: 1; padding-bottom: 1px; transition: color 0.3s;" title="Modifier le site web">' . $hWeb . '</span>' .
+                    '<span class="inline-edit-contact" data-field="website" data-val="'.dol_escape_htmltag($opt_website).'" style="cursor: pointer; border-bottom: 1px dashed #c2d3d0; line-height: 1; padding-bottom: 1px; transition: color 0.3s;" title="Modifier le site web">' . $hWeb . '</span>' .
                     '</span>' .
                 '</div>';
                 
@@ -3457,7 +3601,7 @@ class ActionsReedcrm
                 
                 if (empty($cleanLabelText)) {
                     // The field is named in front of its value: the placeholder only invites to fill it
-                    $oppOriginLabel = '<span style="color:#cbd5e0; font-style:italic;">' . dol_escape_htmltag($langs->transnoentities('ReedCRMBannerSet')) . '</span>';
+                    $oppOriginLabel = '<span style="color:#c2d3d0; font-style:italic;">' . dol_escape_htmltag($langs->transnoentities('ReedCRMBannerSet')) . '</span>';
                 } else {
                     $oppOriginLabel = $cleanLabelText;
                 }
@@ -3470,35 +3614,22 @@ class ActionsReedcrm
                 }
 
                 // Build exactly like contactHtml wrapper
-                $originHtml = '<div class="contact-inline-wrapper reedcrm-header-origin-master" style="display: inline-flex; align-items: center; background: #f8fbff; border: 1px solid #e2e8f0; border-radius: 6px; padding: 4px 8px 4px 6px; vertical-align: middle; font-weight: 500; font-size: 0.9em; margin-bottom: 2px; color: #4a5568;">';
-                $originHtml .= '<img src="' . dol_buildpath('/reedcrm/img/object_reedcrm_color.png', 1) . '" style="height: 18px; width: 18px; object-fit: contain; margin-right: 8px; border-right: 1px solid #cbd5e0; padding-right: 8px;" alt="ReedCRM" />';
-                $originHtml .= '<i class="fas fa-bullseye" style="color: #64748b; margin-right: 6px;"></i>';
+                $originHtml = '<div class="contact-inline-wrapper reedcrm-header-origin-master" style="display: inline-flex; align-items: center; background: #f1f9f5; border: 1px solid #dde8e5; border-radius: 6px; padding: 4px 8px 4px 6px; vertical-align: middle; font-weight: 500; font-size: 0.9em; margin-bottom: 2px; color: #335155;">';
+                $originHtml .= '<img src="' . dol_buildpath('/reedcrm/img/object_reedcrm_color.png', 1) . '" style="height: 18px; width: 18px; object-fit: contain; margin-right: 8px; border-right: 1px solid #c2d3d0; padding-right: 8px;" alt="ReedCRM" />';
+                $originHtml .= '<i class="fas fa-bullseye" style="color: #4d6468; margin-right: 6px;"></i>';
                 $originHtml .= '<span class="reedcrm-banner-field-label">' . $langs->trans('ReedCRMBannerOrigin') . '</span>';
-                $originHtml .= '<a href="#" class="classlink inline-edit-origin-badge" style="cursor: pointer; transition: color 0.3s; color: #0f172a; border-bottom: 1px dashed #cbd5e0; line-height: 1; padding-bottom: 1px;" title="' . dol_escape_htmltag($langs->trans('Edit')) . '">' . $oppOriginLabel . '</a>';
+                $originHtml .= '<a href="#" class="classlink inline-edit-origin-badge" style="cursor: pointer; transition: color 0.3s; color: #012a30; border-bottom: 1px dashed #c2d3d0; line-height: 1; padding-bottom: 1px;" title="' . dol_escape_htmltag($langs->trans('Edit')) . '">' . $oppOriginLabel . '</a>';
                 $originHtml .= '<div class="reedcrm-hidden-origin-selector-wrap" style="display:none; margin-left:6px;">' . $hiddenOriginSelect . '</div>';
                 $originHtml .= '</div>';
 
                 // Fetch linked SALESREPINTERNAL user (Commercial affecté au projet)
-                $salesrepUserId = 0;
-                $salesrepName = '';
-                $sqlSalesRep = "SELECT u.rowid, u.firstname, u.lastname
-                                FROM " . MAIN_DB_PREFIX . "element_contact ec
-                                JOIN " . MAIN_DB_PREFIX . "c_type_contact ctc ON ctc.rowid = ec.fk_c_type_contact
-                                JOIN " . MAIN_DB_PREFIX . "user u ON u.rowid = ec.fk_socpeople
-                                WHERE ec.element_id = " . (int)$object->id . "
-                                  AND ctc.element = 'project'
-                                  AND ctc.code = 'SALESREPINTERNAL'
-                                  AND ctc.source = 'internal'
-                                LIMIT 1";
-                $resqlSalesRep = $db->query($sqlSalesRep);
-                if ($resqlSalesRep && $db->num_rows($resqlSalesRep) > 0) {
-                    $objSalesRep = $db->fetch_object($resqlSalesRep);
-                    $salesrepUserId = (int)$objSalesRep->rowid;
-                    $salesrepName = trim($objSalesRep->firstname . ' ' . $objSalesRep->lastname);
-                }
-                
+                require_once __DIR__ . '/../lib/reedcrm_project_contact.lib.php';
+                $salesReps      = reedcrm_project_get_sales_reps($db, (int) $object->id);
+                $salesrepUserId = $salesReps[0]['user_id'] ?? 0;
+                $salesrepName   = $salesReps[0]['name'] ?? '';
+
                 if (empty($salesrepName)) {
-                    $salesrepLabel = '<span style="color:#cbd5e0; font-style:italic;">' . dol_escape_htmltag($langs->transnoentities('ReedCRMBannerSet')) . '</span>';
+                    $salesrepLabel = '<span style="color:#c2d3d0; font-style:italic;">' . dol_escape_htmltag($langs->transnoentities('ReedCRMBannerSet')) . '</span>';
                 } else {
                     $salesrepLabel = dol_escape_htmltag($salesrepName);
                 }
@@ -3525,11 +3656,11 @@ class ActionsReedcrm
                 $hiddenSalesRepSelect .= '</select>';
 
                 // Build Salesrep HTML badge
-                $salesrepHtml = '<div class="contact-inline-wrapper reedcrm-header-salesrep-master" style="display: inline-flex; align-items: center; background: #f8fbff; border: 1px solid #e2e8f0; border-radius: 6px; padding: 4px 8px 4px 6px; vertical-align: middle; font-weight: 500; font-size: 0.9em; margin-bottom: 2px; color: #4a5568;">';
-                $salesrepHtml .= '<img src="' . dol_buildpath('/reedcrm/img/object_reedcrm_color.png', 1) . '" style="height: 18px; width: 18px; object-fit: contain; margin-right: 8px; border-right: 1px solid #cbd5e0; padding-right: 8px;" alt="ReedCRM" />';
-                $salesrepHtml .= '<i class="fas fa-user-tie" style="color: #64748b; margin-right: 6px;"></i>';
+                $salesrepHtml = '<div class="contact-inline-wrapper reedcrm-header-salesrep-master" style="display: inline-flex; align-items: center; background: #f1f9f5; border: 1px solid #dde8e5; border-radius: 6px; padding: 4px 8px 4px 6px; vertical-align: middle; font-weight: 500; font-size: 0.9em; margin-bottom: 2px; color: #335155;">';
+                $salesrepHtml .= '<img src="' . dol_buildpath('/reedcrm/img/object_reedcrm_color.png', 1) . '" style="height: 18px; width: 18px; object-fit: contain; margin-right: 8px; border-right: 1px solid #c2d3d0; padding-right: 8px;" alt="ReedCRM" />';
+                $salesrepHtml .= '<i class="fas fa-user-tie" style="color: #4d6468; margin-right: 6px;"></i>';
                 $salesrepHtml .= '<span class="reedcrm-banner-field-label">' . $langs->trans('ReedCRMBannerSalesRep') . '</span>';
-                $salesrepHtml .= '<a href="#" class="classlink inline-edit-salesrep-badge" data-empty="' . dol_escape_htmltag($langs->transnoentities('ReedCRMBannerSet')) . '" style="cursor: pointer; transition: color 0.3s; color: #0f172a; border-bottom: 1px dashed #cbd5e0; line-height: 1; padding-bottom: 1px;" title="' . dol_escape_htmltag($langs->trans('Edit')) . '">' . $salesrepLabel . '</a>';
+                $salesrepHtml .= '<a href="#" class="classlink inline-edit-salesrep-badge" data-empty="' . dol_escape_htmltag($langs->transnoentities('ReedCRMBannerSet')) . '" style="cursor: pointer; transition: color 0.3s; color: #012a30; border-bottom: 1px dashed #c2d3d0; line-height: 1; padding-bottom: 1px;" title="' . dol_escape_htmltag($langs->trans('Edit')) . '">' . $salesrepLabel . '</a>';
                 $salesrepHtml .= '<div class="reedcrm-hidden-salesrep-selector-wrap" style="display:none; margin-left:6px;">' . $hiddenSalesRepSelect . '</div>';
                 $salesrepHtml .= '</div>';
 
@@ -3605,15 +3736,15 @@ class ActionsReedcrm
                 $assetsHtml .= '<script>
                     (function() {
                         var badgesConfig = {
-                            "Trop compliqué": { color: "#ffffff", bg: "#e67e22", icon: "fas fa-puzzle-piece" },
-                            "Pas assez cher": { color: "#ffffff", bg: "#f39c12", icon: "fas fa-arrow-down" },
+                            "Trop compliqué": { color: "#ffffff", bg: "#a67c00", icon: "fas fa-puzzle-piece" },
+                            "Pas assez cher": { color: "#ffffff", bg: "#dfb32f", icon: "fas fa-arrow-down" },
                             "Trop cher": { color: "#ffffff", bg: "#e74c3c", icon: "fas fa-money-bill-wave" },
-                            "A signer ailleurs": { color: "#ffffff", bg: "#3498db", icon: "fas fa-pen-fancy" },
-                            "Ce n\'est plus un projet": { color: "#ffffff", bg: "#7f8c8d", icon: "fas fa-ban" },
-                            "Repart sur Excel": { color: "#ffffff", bg: "#2ecc71", icon: "fas fa-file-excel" },
-                            "Ne veulent pas le dire": { color: "#ffffff", bg: "#95a5a6", icon: "fas fa-comment-slash" },
-                            "Interface": { color: "#ffffff", bg: "#9b59b6", icon: "fas fa-desktop" },
-                            "Autre": { color: "#ffffff", bg: "#bdc3c7", icon: "fas fa-ellipsis-h" }
+                            "A signer ailleurs": { color: "#ffffff", bg: "#014751", icon: "fas fa-pen-fancy" },
+                            "Ce n\'est plus un projet": { color: "#ffffff", bg: "#5e7477", icon: "fas fa-ban" },
+                            "Repart sur Excel": { color: "#ffffff", bg: "#1f8a5f", icon: "fas fa-file-excel" },
+                            "Ne veulent pas le dire": { color: "#ffffff", bg: "#7e9496", icon: "fas fa-comment-slash" },
+                            "Interface": { color: "#ffffff", bg: "#7864c4", icon: "fas fa-desktop" },
+                            "Autre": { color: "#ffffff", bg: "#aec1bf", icon: "fas fa-ellipsis-h" }
                         };
 
                         function wrapBadge(text) {
@@ -3714,31 +3845,19 @@ class ActionsReedcrm
                     $assetsHtml .= '<script>
                         (function() {
                             var clWidget = ' . json_encode($callListWidgetHtml) . ';
-                            function mountClWidget() {
+                            // Among the actions of the card, with the same delay as the relaunch block (printCommonFooter):
+                            // the time for contact_inline.js to build the card
+                            jQuery(function() {
                                 setTimeout(function() {
                                     if (document.querySelector(".reedcrm-add-to-call-list-wrapper")) return;
-                                    var t = document.createElement("div");
-                                    t.innerHTML = clWidget;
-                                    var node = t.firstElementChild;
-                                    var statsBlock = document.querySelector(".reedcrm-header-stats");
-                                    if (statsBlock) {
-                                        statsBlock.insertAdjacentElement("afterend", node);
-                                    } else {
-                                        var row = document.querySelector(".rcrm-co-org-row");
-                                        var container = row || document.querySelector(".reedcrm-card-header-blocks") || document.querySelector("div.arearefonsamedir > div:first-child");
-                                        if (!container) return;
-                                        container.appendChild(node);
-                                    }
+                                    var container = document.querySelector(".reedcrm-card-header-blocks") || document.querySelector(".refid");
+                                    if (!container) return;
+                                    container.insertAdjacentHTML("beforeend", clWidget);
                                     if (window.reedcrm && window.reedcrm.call_list_widget) {
                                         window.reedcrm.call_list_widget.initSelect2();
                                     }
-                                }, 300);
-                            }
-                            if (document.readyState === "loading") {
-                                document.addEventListener("DOMContentLoaded", mountClWidget);
-                            } else {
-                                mountClWidget();
-                            }
+                                }, 50);
+                            });
                         })();
                     </script>';
                 }
@@ -3768,8 +3887,21 @@ class ActionsReedcrm
             }
         }
 
+        // The third party itself, from its card and its customer tab
+        if (preg_match('/thirdpartycard|thirdpartycomm/', $parameters['context']) && is_object($object) && $object->element == 'societe') {
+            $widgetHtml = $this->renderCallListWidget('societe', (int) $object->id);
+            if (!empty($widgetHtml)) {
+                $cssPath = saturne_asset_full_url('/reedcrm/css/reedcrm.min.css');
+                $jsPath  = saturne_asset_full_url('/reedcrm/js/reedcrm.min.js');
+                $this->resprints .= '<link href="' . $cssPath . '" rel="stylesheet">';
+                $this->resprints .= '<script src="' . $jsPath . '"></script>';
+                $this->resprints .= $widgetHtml;
+            }
+        }
+
         // "I just hung up" chip of the objects linked to Pocket, printed beside the title of the
-        // banner. The banner parameters are handed over by reference, so the chip is appended to
+        // banner, from where pocket_hangup.js moves it into the call list or relaunch block of the
+        // card. The banner parameters are handed over by reference, so the chip is appended to
         // the ref block rather than to resprints, which the branches above overwrite.
         if (is_object($object) && !empty($object->id) && !empty($parameters['context']) && isset($parameters['morehtmlref'])) {
             require_once __DIR__ . '/../lib/reedcrm_pocketrecording.lib.php';
@@ -3831,28 +3963,42 @@ class ActionsReedcrm
     /**
      * Renders the "Add to call list" widget HTML for a card banner.
      *
-     * @param  string $elementType  'project', 'propal', or 'facture'
+     * Its select also tells the call lists the element already is on: "On 2 lists" in place of "Select a call list",
+     * and those lists first in its dropdown, ticked, a click opening them (call_list_widget.groupOptions()); a click on
+     * another list adds the element to it. Whoever may see these lists gets the select, the star and the lists to add
+     * to need the write right.
+     *
+     * A third party also has a group with the lists where it is to be called about one of its projects, proposals or
+     * invoices: they open too, rather than take it a second time.
+     *
+     * @param  string $elementType  'project', 'propal', 'facture' or 'societe'
      * @param  int    $elementId    ID of the element
-     * @return string               HTML widget, or '' if no permission / no active lists
+     * @return string               HTML widget, or '' when there is neither a list to add to nor a list the element is on
      */
     private function renderCallListWidget(string $elementType, int $elementId): string
     {
         global $user, $langs;
 
-        if (!$user->hasRight('reedcrm', 'call_list', 'write')) {
-            return '';
-        }
-
         $langs->load('reedcrm@reedcrm');
 
         dol_include_once('/reedcrm/class/calllist.class.php');
+        require_once __DIR__ . '/../lib/reedcrm_fields.lib.php';
 
-        $callListObj = new CallList($this->db);
-        $callLists   = $callListObj->fetchAll('ASC', CallList::SORT_FIELDS, 0, 0, [
-            'customsql' => 'status IN (' . CallList::STATUS_DRAFT . ', ' . CallList::STATUS_ACTIVE . ')'
-        ]);
+        $elementCallLists  = reedcrm_fetch_element_call_lists($elementType, [$elementId])[$elementId] ?? [];
+        $documentCallLists = $elementType === 'societe' ? reedcrm_fetch_thirdparty_document_call_lists($elementId) : [];
 
-        if (empty($callLists) || !is_array($callLists)) {
+        $callLists = [];
+        if ($user->hasRight('reedcrm', 'call_list', 'write')) {
+            $callListObj = new CallList($this->db);
+            $callLists   = $callListObj->fetchAll('ASC', CallList::SORT_FIELDS, 0, 0, [
+                'customsql' => 'status IN (' . CallList::STATUS_DRAFT . ', ' . CallList::STATUS_ACTIVE . ')'
+            ]);
+            if (!is_array($callLists)) {
+                $callLists = [];
+            }
+        }
+
+        if (empty($callLists) && empty($elementCallLists) && empty($documentCallLists)) {
             return '';
         }
 
@@ -3862,7 +4008,7 @@ class ActionsReedcrm
 
         $logoPath = dol_buildpath('/reedcrm/img/object_reedcrm_color.png', 1);
 
-        $html  = '<div class="reedcrm-add-to-call-list-wrapper"';
+        $html  = '<div class="reedcrm-add-to-call-list-wrapper' . (empty($callLists) ? ' reedcrm-call-list-widget-readonly' : '') . '"';
         $html .= ' data-element-type="' . dol_escape_htmltag($elementType) . '"';
         $html .= ' data-element-id="' . (int) $elementId . '"';
         $html .= ' data-ajax-url="' . dol_escape_htmltag($ajaxUrl) . '"';
@@ -3874,31 +4020,77 @@ class ActionsReedcrm
         $html .= ' data-save-label="' . dol_escape_htmltag($langs->trans('CallListSaveAndAdd')) . '"';
         $html .= ' data-cancel-label="' . dol_escape_htmltag($langs->trans('Cancel')) . '">';
         $html .= '<img src="' . dol_escape_htmltag($logoPath) . '" class="reedcrm-add-to-call-list-logo" width="18" height="18" alt="ReedCRM" />';
-        $html .= '<i class="fas fa-phone" style="color:#64748b;"></i>';
-        // Star lit when the element already is in the default call list of the user, as it is right after a click. It
-        // keeps the id of the line: a click on the lit star takes the element off the list, through the unlink
-        // endpoint of the call list card and of the App, with its right
-        $defaultCallListId = (int) ($user->conf->REEDCRM_DEFAULT_CALL_LIST ?? 0);
-        $defaultLineId     = 0;
-        if ($defaultCallListId > 0) {
-            dol_include_once('/reedcrm/class/calllistline.class.php');
-            $defaultLineId = (new CallListLine($this->db))->fetchIdByElement($defaultCallListId, $elementType, $elementId);
+        $html .= '<i class="fas fa-phone" style="color:#4d6468;"></i>';
+        if (!empty($callLists)) {
+            // Star lit when the element already is in the default call list of the user, as it is right after a click. It
+            // keeps the id of the line: a click on the lit star takes the element off the list, through the unlink
+            // endpoint of the call list card and of the App, with its right
+            $defaultCallListId = (int) ($user->conf->REEDCRM_DEFAULT_CALL_LIST ?? 0);
+            $defaultLineId     = 0;
+            if ($defaultCallListId > 0) {
+                dol_include_once('/reedcrm/class/calllistline.class.php');
+                $defaultLineId = (new CallListLine($this->db))->fetchIdByElement($defaultCallListId, $elementType, $elementId);
+            }
+            $html .= '<i class="fas fa-star reedcrm-call-list-default-btn' . ($defaultLineId > 0 ? ' is-active' : '') . '"';
+            $html .= ' data-line-id="' . $defaultLineId . '"';
+            // The default list moves in or out of the lists of the element in the select along with the star
+            $html .= ' data-call-list-id="' . $defaultCallListId . '"';
+            $html .= ' data-unlink-url="' . dol_escape_htmltag(dol_buildpath('/reedcrm/ajax/unlink_call_list_line.php', 1)) . '"';
+            $html .= ' data-add-label="' . dol_escape_htmltag($langs->trans('AddToMyCallList')) . '"';
+            $html .= ' data-remove-label="' . dol_escape_htmltag($langs->trans('RemoveFromMyCallList')) . '"';
+            $html .= ' data-removed-label="' . dol_escape_htmltag($langs->trans('RemovedFromMyCallList')) . '"';
+            $html .= ' data-remove-error="' . dol_escape_htmltag($langs->trans('ErrorCallListLineUnlink')) . '"';
+            $html .= ' title="' . dol_escape_htmltag($langs->trans($defaultLineId > 0 ? 'RemoveFromMyCallList' : 'AddToMyCallList')) . '"></i>';
         }
-        $html .= '<i class="fas fa-star reedcrm-call-list-default-btn' . ($defaultLineId > 0 ? ' is-active' : '') . '"';
-        $html .= ' data-line-id="' . $defaultLineId . '"';
+
+        // Options: the lists of the element (also archived ones, which can only be opened), then the lists to add it to,
+        // each with its rank in the order of the call lists. The script groups them and words the first option
+        $elementInLabels = ['project' => 'CallListWidgetProjectIn', 'propal' => 'CallListWidgetPropalIn', 'facture' => 'CallListWidgetInvoiceIn', 'societe' => 'CallListWidgetThirdpartyIn'];
+        $cardUrl         = dol_buildpath('/reedcrm/view/call_list_card.php', 1);
+        $options         = [];
+        foreach ($elementCallLists as $rank => $elementCallList) {
+            // An archived list is not among the lists to add to: after them
+            $options[$elementCallList['id']] = ['label' => $elementCallList['label'], 'title' => $elementCallList['title'], 'rank' => count($callLists) + $rank, 'in' => 1, 'line' => $elementCallList['line_id'], 'addable' => (int) in_array($elementCallList['status'], [CallList::STATUS_DRAFT, CallList::STATUS_ACTIVE])];
+        }
+        foreach ($callLists as $rank => $cl) {
+            if (isset($options[(int) $cl->id])) {
+                $options[(int) $cl->id]['rank'] = $rank;
+            } else {
+                $options[(int) $cl->id] = ['label' => reedcrm_call_list_short_label($cl->label), 'title' => $cl->label, 'rank' => $rank, 'in' => 0, 'line' => 0, 'addable' => 1];
+            }
+        }
+        // Without the write right, they are not among the lists to add to
+        foreach ($documentCallLists as $callListId => $documentCallList) {
+            if (!isset($options[$callListId])) {
+                $options[$callListId] = ['label' => $documentCallList['label'], 'title' => $documentCallList['title'], 'rank' => count($options), 'in' => 0, 'line' => 0, 'addable' => 0];
+            }
+            $options[$callListId]['documents'] = implode(', ', $documentCallList['refs']);
+        }
+
+        $html .= '<select id="reedcrm-call-list-select-' . dol_escape_htmltag($elementType) . '-' . (int) $elementId . '" class="reedcrm-call-list-select"';
+        $html .= ' data-card-url="' . dol_escape_htmltag($cardUrl) . '"';
+        $html .= ' data-select-label="' . dol_escape_htmltag($langs->trans('SelectCallList')) . '"';
+        // The count is put in by the script: the labels keep their %s
+        $html .= ' data-in-one-label="' . dol_escape_htmltag($langs->trans('CallListWidgetInOneList', '%s')) . '"';
+        $html .= ' data-in-many-label="' . dol_escape_htmltag($langs->trans('CallListWidgetInLists', '%s')) . '"';
+        $html .= ' data-group-in-label="' . dol_escape_htmltag($langs->trans($elementInLabels[$elementType] ?? 'CallListWidgetProjectIn')) . '"';
+        $html .= ' data-group-documents-label="' . dol_escape_htmltag($langs->trans('CallListWidgetDocumentsIn')) . '"';
+        $html .= ' data-group-add-label="' . dol_escape_htmltag($langs->trans('CallListWidgetAddTo')) . '"';
+        $html .= ' data-open-label="' . dol_escape_htmltag($langs->trans('CallListWidgetOpenList')) . '"';
+        // Taking the element off one of its lists: the unlink of the call list card, with its right
+        $html .= ' data-can-unlink="' . ($user->hasRight('reedcrm', 'call_list', 'delete') ? 1 : 0) . '"';
         $html .= ' data-unlink-url="' . dol_escape_htmltag(dol_buildpath('/reedcrm/ajax/unlink_call_list_line.php', 1)) . '"';
-        $html .= ' data-add-label="' . dol_escape_htmltag($langs->trans('AddToMyCallList')) . '"';
-        $html .= ' data-remove-label="' . dol_escape_htmltag($langs->trans('RemoveFromMyCallList')) . '"';
-        $html .= ' data-removed-label="' . dol_escape_htmltag($langs->trans('RemovedFromMyCallList')) . '"';
-        $html .= ' data-remove-error="' . dol_escape_htmltag($langs->trans('ErrorCallListLineUnlink')) . '"';
-        $html .= ' title="' . dol_escape_htmltag($langs->trans($defaultLineId > 0 ? 'RemoveFromMyCallList' : 'AddToMyCallList')) . '"></i>';
-        $html .= '<select class="reedcrm-call-list-select">';
+        $html .= ' data-unlink-label="' . dol_escape_htmltag($langs->trans('CallListWidgetUnlink')) . '"';
+        $html .= ' data-unlinked-label="' . dol_escape_htmltag($langs->trans('CallListWidgetUnlinked')) . '"';
+        $html .= ' data-unlink-error="' . dol_escape_htmltag($langs->trans('ErrorCallListLineUnlink')) . '">';
         $html .= '<option value="">' . dol_escape_htmltag($langs->trans('SelectCallList')) . '</option>';
-        foreach ($callLists as $cl) {
-            $html .= '<option value="' . (int) $cl->id . '">' . dol_escape_htmltag($cl->label) . '</option>';
+        foreach ($options as $callListId => $option) {
+            $html .= '<option value="' . (int) $callListId . '" title="' . dol_escape_htmltag($option['title']) . '" data-rank="' . (int) $option['rank'] . '"';
+            $html .= ' data-in-list="' . $option['in'] . '" data-line-id="' . (int) $option['line'] . '" data-addable="' . $option['addable'] . '"';
+            $html .= ' data-documents="' . dol_escape_htmltag($option['documents'] ?? '') . '">' . dol_escape_htmltag($option['label']) . '</option>';
         }
+        // No save button: a list chosen in the dropdown takes the element at once (call_list_widget.onSelectOption())
         $html .= '</select>';
-        $html .= '<button type="button" class="reedcrm-call-list-add-btn" disabled><i class="fas fa-save"></i></button>';
         $html .= '</div>';
 
         return $html;
@@ -3981,76 +4173,6 @@ class ActionsReedcrm
         ob_start();
         require __DIR__ . '/../core/tpl/index/reedcrm_home_dashboard.tpl.php';
         $this->resprints = ob_get_clean();
-
-        return 0;
-    }
-
-    /**
-     * Overloading the objectLineView_ProductSupplier function : hangs the intervention date trigger
-     * under every service line of a proposal. It is the last hook of the description cell, and the
-     * return value stays 0 so the native supplier block is still displayed.
-     *
-     * @param  array       $parameters Hook metadata (context, etc...)
-     * @param  object      $object     Object the displayed line belongs to
-     * @param  string|null $action     Current action
-     * @return int                     0 on success
-     */
-    public function objectLineView_ProductSupplier(array $parameters, $object, ?string $action): int
-    {
-        global $db, $langs, $user;
-
-        require_once __DIR__ . '/../lib/reedcrm_interventiondate.lib.php';
-
-        if (!is_object($object) || $object->element !== 'propal' || !reedcrmInterventionIsEnabled()) {
-            return 0;
-        }
-        if (!$user->hasRight('propal', 'lire') || empty($parameters['line'])) {
-            return 0;
-        }
-
-        // A proposal older than the go-live date of the feature carries no intervention
-        $minPropalDate = reedcrmInterventionMinPropalDate();
-        $propalDate    = !empty($object->date) ? $object->date : ($object->datep ?? 0);
-        if ($minPropalDate > 0 && !empty($propalDate) && $propalDate < $minPropalDate) {
-            return 0;
-        }
-
-        require_once DOL_DOCUMENT_ROOT . '/product/class/product.class.php';
-
-        $line = $parameters['line'];
-        if ((int) $line->product_type !== Product::TYPE_SERVICE) {
-            return 0;
-        }
-        if (!reedcrmInterventionProductHasTag((int) $line->fk_product)) {
-            return 0;
-        }
-
-        require_once __DIR__ . '/interventiondate.class.php';
-
-        $expected = InterventionDate::getExpectedCount((float) $line->qty);
-        if ($expected <= 0) {
-            return 0;
-        }
-
-        // Every line of the card asks for the same counters, they are read once for the whole proposal
-        static $plannedByLine = [];
-        if (!isset($plannedByLine[$object->id])) {
-            $interventionDate               = new InterventionDate($db);
-            $plannedByLine[$object->id]     = $interventionDate->countPlannedByElement('propal', (int) $object->id);
-        }
-        $planned = $plannedByLine[$object->id][(int) $line->id] ?? 0;
-
-        $langs->load('reedcrm@reedcrm');
-
-        $html  = '<div class="reedcrm-intervention-line">';
-        $html .= '<div class="reedcrm-intervention-trigger' . ($planned >= $expected ? ' reedcrm-intervention-trigger-complete' : '') . '"';
-        $html .= ' data-line-id="' . (int) $line->id . '" title="' . dol_escape_htmltag($langs->trans('InterventionDatePlanTooltip')) . '">';
-        $html .= '<i class="fas fa-calendar-alt"></i>';
-        $html .= '<span class="reedcrm-intervention-count">' . $planned . '/' . $expected . '</span>';
-        $html .= '<span class="reedcrm-intervention-trigger-label">' . dol_escape_htmltag($langs->trans('InterventionDates')) . '</span>';
-        $html .= '</div></div>';
-
-        $this->resprints = $html;
 
         return 0;
     }

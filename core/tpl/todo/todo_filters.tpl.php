@@ -26,6 +26,7 @@
  * - $todoUsers   array     Selectable users
  * - $todoProject array     Project filtered on, from reedcrmTodoGetProjectChoice(), empty without one
  * - $todoTypes   array     Selectable types of event
+ * - $todoCreateUrl string  Form of a new task, empty for a user who may not create one
  * - $langs       Translate Translation object
  */
 
@@ -154,5 +155,14 @@ if ($menuId > 0) {
                 <i class="fas fa-times"></i>
             </span>
         </a>
+        <?php if (!empty($todoCreateUrl)) : ?>
+            <?php // The quick event form, in its side modal (eventpro.js) ?>
+            <button type="button" class="tdf-btn tdf-btn-icon tdf-btn-create reedcrm-card-modal-open"
+                    data-modal-url="<?php echo dol_escape_htmltag($todoCreateUrl); ?>"
+                    title="<?php echo dol_escape_htmltag($langs->transnoentities('NewTask')); ?>"
+                    aria-label="<?php echo dol_escape_htmltag($langs->transnoentities('NewTask')); ?>">
+                <i class="fas fa-plus"></i>
+            </button>
+        <?php endif; ?>
     </div>
 </form>

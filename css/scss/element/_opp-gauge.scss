@@ -5,9 +5,9 @@
 // empties the track), the parts inside share their classes.
 
 // Tint and colour of the fill from each level, track, faces and question of a loss
-$gauge-levels: (0 #fca5a5 #ef4444, 20 #fdba74 #f97316, 40 #fcd34d #f59e0b, 60 #93c5fd #3b82f6, 80 #5eead4 #14b8a6, 100 #86efac #22c55e);
-$gauge-track: #e9eef5;
-$gauge-knob: #94a3b8;
+$gauge-levels: (0 #dce7e4 #8aa0a2, 20 #ffeeb4 #f3d466, 40 #f3d466 #dfb32f, 60 #c9f6df #94ecbe, 80 #94ecbe #1f8a5f, 100 #1f8a5f #014751);
+$gauge-track: #e6eeeb;
+$gauge-knob: #8aa0a2;
 $gauge-lost: #ef4444;
 $gauge-lost-pale: #fee2e2;
 $gauge-lost-ring: #fca5a5;
@@ -15,9 +15,81 @@ $gauge-lost-soft: #fef2f2;
 $gauge-lost-line: #fecaca;
 $gauge-lost-chip: #fecaca;
 $gauge-lost-text: #dc2626;
-$gauge-won-pale: #dcfce7;
-$gauge-won-ring: #86efac;
-$gauge-won-text: #16a34a;
+$gauge-won-pale: #e6f9ef;
+$gauge-won-ring: #94ecbe;
+$gauge-won-text: #1f8a5f;
+
+// The bar alone: its track, its fill and its knob, its dots. Also the progress of an event, in its quick close modal
+// (_event-quick-close.scss)
+@mixin opp-gauge-bar($root, $level-colours: true) {
+    // Track, rounded and slightly sunk
+    .reedcrm-opp-gauge-bar {
+        position: relative;
+        display: block;
+        flex: none;
+        width: 110px;
+        height: 8px;
+        // The knob stands out of the track at both ends: room for it before the faces
+        margin: 0 5px;
+        background: $gauge-track;
+        border-radius: 999px;
+        box-shadow: inset 0 1px 2px rgba(1, 42, 48, 0.1);
+    }
+
+    // Fill, with a knob at its end
+    .reedcrm-opp-gauge-fill {
+        position: absolute;
+        top: 0;
+        bottom: 0;
+        left: 0;
+        width: 0;
+        border-radius: 999px;
+        transition: width 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+
+        &::after {
+            content: "";
+            position: absolute;
+            top: 50%;
+            right: -6px;
+            z-index: 2;
+            box-sizing: border-box;
+            width: 12px;
+            height: 12px;
+            background: #ffffff;
+            border: 2px solid $gauge-knob;
+            border-radius: 50%;
+            box-shadow: 0 1px 3px rgba(1, 42, 48, 0.25);
+            transform: translateY(-50%);
+            transition: border-color 0.3s;
+        }
+    }
+
+    // Dots between the steps
+    .reedcrm-opp-gauge-bar::after {
+        content: "";
+        position: absolute;
+        inset: 0;
+        z-index: 1;
+        pointer-events: none;
+        background:
+            radial-gradient(circle, rgba(255, 255, 255, 0.9) 1.5px, transparent 2px) 20% 50% / 4px 4px no-repeat,
+            radial-gradient(circle, rgba(255, 255, 255, 0.9) 1.5px, transparent 2px) 40% 50% / 4px 4px no-repeat,
+            radial-gradient(circle, rgba(255, 255, 255, 0.9) 1.5px, transparent 2px) 60% 50% / 4px 4px no-repeat,
+            radial-gradient(circle, rgba(255, 255, 255, 0.9) 1.5px, transparent 2px) 80% 50% / 4px 4px no-repeat;
+    }
+
+    @if $level-colours {
+        @each $level, $tint, $colour in $gauge-levels {
+            #{$root}[data-level="#{$level}"] .reedcrm-opp-gauge-fill {
+                background: linear-gradient(90deg, $tint, $colour);
+
+                &::after {
+                    border-color: $colour;
+                }
+            }
+        }
+    }
+}
 
 // The gauge under a root: $root is the selector of the element carrying data-level and data-state, its "-asking"
 // and "-busy" classes being the ones of the question of a loss and of a save. Without $level-colours, the fill takes
@@ -71,47 +143,7 @@ $gauge-won-text: #16a34a;
         box-shadow: inset 0 0 0 1px $gauge-won-ring;
     }
 
-    // Track, rounded and slightly sunk
-    .reedcrm-opp-gauge-bar {
-        position: relative;
-        display: block;
-        flex: none;
-        width: 110px;
-        height: 8px;
-        // The knob stands out of the track at both ends: room for it before the faces
-        margin: 0 5px;
-        background: $gauge-track;
-        border-radius: 999px;
-        box-shadow: inset 0 1px 2px rgba(15, 23, 42, 0.1);
-    }
-
-    // Fill, with a knob at its end
-    .reedcrm-opp-gauge-fill {
-        position: absolute;
-        top: 0;
-        bottom: 0;
-        left: 0;
-        width: 0;
-        border-radius: 999px;
-        transition: width 0.3s cubic-bezier(0.4, 0, 0.2, 1);
-
-        &::after {
-            content: "";
-            position: absolute;
-            top: 50%;
-            right: -6px;
-            z-index: 2;
-            box-sizing: border-box;
-            width: 12px;
-            height: 12px;
-            background: #fff;
-            border: 2px solid $gauge-knob;
-            border-radius: 50%;
-            box-shadow: 0 1px 3px rgba(15, 23, 42, 0.25);
-            transform: translateY(-50%);
-            transition: border-color 0.3s;
-        }
-    }
+    @include opp-gauge-bar($root, $level-colours);
 
     // Lost, or about to be: an empty track, no knob
     #{$root}[data-state="lost"],
@@ -119,20 +151,6 @@ $gauge-won-text: #16a34a;
         .reedcrm-opp-gauge-fill::after {
             display: none;
         }
-    }
-
-    // Dots between the steps
-    .reedcrm-opp-gauge-bar::after {
-        content: "";
-        position: absolute;
-        inset: 0;
-        z-index: 1;
-        pointer-events: none;
-        background:
-            radial-gradient(circle, rgba(255, 255, 255, 0.9) 1.5px, transparent 2px) 20% 50% / 4px 4px no-repeat,
-            radial-gradient(circle, rgba(255, 255, 255, 0.9) 1.5px, transparent 2px) 40% 50% / 4px 4px no-repeat,
-            radial-gradient(circle, rgba(255, 255, 255, 0.9) 1.5px, transparent 2px) 60% 50% / 4px 4px no-repeat,
-            radial-gradient(circle, rgba(255, 255, 255, 0.9) 1.5px, transparent 2px) 80% 50% / 4px 4px no-repeat;
     }
 
     // One step a fifth of the track, taller than the track to be easy to hit. Hovered, the step shows on the track
@@ -176,18 +194,6 @@ $gauge-won-text: #16a34a;
             &:focus-visible::before {
                 opacity: 1;
                 transform: translateY(-50%) scale(1);
-            }
-        }
-    }
-
-    @if $level-colours {
-        @each $level, $tint, $colour in $gauge-levels {
-            #{$root}[data-level="#{$level}"] .reedcrm-opp-gauge-fill {
-                background: linear-gradient(90deg, $tint, $colour);
-
-                &::after {
-                    border-color: $colour;
-                }
             }
         }
     }

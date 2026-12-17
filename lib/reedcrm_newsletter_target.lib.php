@@ -19,13 +19,15 @@
  * \file    lib/reedcrm_newsletter_target.lib.php
  * \ingroup reedcrm
  * \brief   Sources of the recipients added to a newsletter by hand, as the selectors of the emailings of Dolibarr:
- *          contacts, third parties, a call list, addresses typed, a file
+ *          contacts, third parties, projects, invoices, recurring invoice templates, a call list, addresses typed,
+ *          a file
  *
- * Every source gives rows [email, firstname, lastname, fk_contact, fk_soc, fk_project], within the third parties the
- * user may open. ReedcrmNewsletter::addListedRecipients() checks the addresses and stores them
+ * Every source gives rows [email, firstname, lastname, fk_contact, fk_soc, fk_project], and source_id for the invoices
+ * and the templates, within the third parties the user may open. ReedcrmNewsletter::addListedRecipients() checks the addresses and stores them
  */
 
 require_once DOL_DOCUMENT_ROOT . '/categories/class/categorie.class.php';
+require_once __DIR__ . '/reedcrm_newsletter.lib.php';
 
 /**
  * Ids of some tags and of all their sub-tags: "Customers" holds the third parties tagged "Customers / VIP"
@@ -483,16 +485,358 @@ function reedcrm_newsletter_target_project_filter_choices(DoliDB $db, User $user
 }
 
 /**
+ * Whether the invoices and the recurring invoice templates sources can be offered: invoices on, readable by the user
+ *
+ * @param  User $user User adding
+ * @return bool
+ */
+function reedcrm_newsletter_target_invoices_enabled(User $user): bool
+{
+    return isModEnabled('invoice') && $user->hasRight('facture', 'lire');
+}
+
+/**
+ * State of a recurring invoice template in SQL, as FactureRec::LibStatut() names it: disabled once suspended, else
+ * active with a frequency and draft without one
+ *
+ * @return string SQL giving disabled, active or draft, the template being f
+ */
+function reedcrm_newsletter_target_template_state_sql(): string
+{
+    return "CASE WHEN f.suspended = 1 THEN 'disabled' WHEN f.frequency > 0 THEN 'active' ELSE 'draft' END";
+}
+
+/**
+ * FROM and WHERE of the invoices source, or of the recurring invoice templates one, with its filters: product or
+ * service, status and year of the invoices; title, product or service, frequency and state of the templates. A credit
+ * note takes an invoice back, it is not one the client has
+ *
+ * @param  DoliDB $db      Database handler
+ * @param  User   $user    User adding
+ * @param  string $source  ReedcrmNewsletter::SOURCE_INVOICE or SOURCE_INVOICEREC
+ * @param  array  $filters See reedcrm_newsletter_target_filters_from_post()
+ * @param  string $joins   More joins, before the WHERE
+ * @return string          SQL from FROM, tables facture or facture_rec as f and societe as s
+ */
+function reedcrm_newsletter_target_invoices_sql(DoliDB $db, User $user, string $source, array $filters = [], string $joins = ''): string
+{
+    require_once DOL_DOCUMENT_ROOT . '/compta/facture/class/facture.class.php';
+
+    $isTemplate = $source === ReedcrmNewsletter::SOURCE_INVOICEREC;
+
+    $sql  = ' FROM ' . MAIN_DB_PREFIX . ($isTemplate ? 'facture_rec' : 'facture') . ' as f';
+    $sql .= ' INNER JOIN ' . MAIN_DB_PREFIX . 'societe as s ON s.rowid = f.fk_soc';
+    $sql .= $joins;
+    $sql .= ' WHERE f.entity IN (' . getEntity('invoice') . ')';
+    $sql .= ReedcrmNewsletter::getPerimeterSql($user, 'f.fk_soc');
+
+    if ((int) ($filters['product'] ?? 0) > 0) {
+        $sql .= ' AND f.rowid IN (SELECT fp.fk_facture FROM ' . MAIN_DB_PREFIX . ($isTemplate ? 'facturedet_rec' : 'facturedet') . ' as fp WHERE fp.fk_product = ' . ((int) $filters['product']) . ')';
+    }
+
+    if ($isTemplate) {
+        if (($filters['title'] ?? '') !== '') {
+            $sql .= natural_search('f.titre', $filters['title']);
+        }
+        if (preg_match('/^(\d+)([a-z])$/', (string) ($filters['frequency'] ?? ''), $matches)) {
+            $sql .= ' AND f.frequency = ' . ((int) $matches[1]) . " AND f.unit_frequency = '" . $db->escape($matches[2]) . "'";
+        }
+        if (($filters['state'] ?? '') !== '') {
+            $sql .= ' AND ' . reedcrm_newsletter_target_template_state_sql() . " = '" . $db->escape($filters['state']) . "'";
+        }
+    } else {
+        $sql .= ' AND f.type <> ' . Facture::TYPE_CREDIT_NOTE;
+        if ((int) ($filters['status'] ?? -1) >= 0) {
+            $sql .= ' AND f.fk_statut = ' . ((int) $filters['status']);
+        }
+        if ((int) ($filters['year'] ?? 0) > 0) {
+            $year = sprintf('%04d', (int) $filters['year']);
+            $sql .= " AND f.datef BETWEEN '" . $year . "-01-01' AND '" . $year . "-12-31'";
+        }
+    }
+
+    return $sql;
+}
+
+/**
+ * Choices of the filters of the invoices source, or of the recurring invoice templates one, each with its number of
+ * clients
+ *
+ * @param  DoliDB    $db     Database handler
+ * @param  User      $user   User adding
+ * @param  string    $source ReedcrmNewsletter::SOURCE_INVOICE or SOURCE_INVOICEREC
+ * @param  Translate $langs  Translations
+ * @return array             Invoices: [products, statuses, years]; templates: [products, frequencies, states], each
+ *                           one [value => [label, nb]]
+ */
+function reedcrm_newsletter_target_invoice_filter_choices(DoliDB $db, User $user, string $source, Translate $langs): array
+{
+    $isTemplate = $source === ReedcrmNewsletter::SOURCE_INVOICEREC;
+    $choices    = ['products' => []];
+
+    $joins  = ' INNER JOIN ' . MAIN_DB_PREFIX . ($isTemplate ? 'facturedet_rec' : 'facturedet') . ' as fd ON fd.fk_facture = f.rowid';
+    $joins .= ' INNER JOIN ' . MAIN_DB_PREFIX . 'product as p ON p.rowid = fd.fk_product';
+    $sql    = 'SELECT p.rowid, p.ref, p.label, COUNT(DISTINCT f.fk_soc) as nb';
+    $sql   .= reedcrm_newsletter_target_invoices_sql($db, $user, $source, [], $joins);
+    $sql   .= ' GROUP BY p.rowid, p.ref, p.label ORDER BY p.ref';
+    $resql  = $db->query($sql);
+    if ($resql) {
+        while ($obj = $db->fetch_object($resql)) {
+            $choices['products'][(int) $obj->rowid] = ['label' => $obj->ref . ' - ' . dol_trunc((string) $obj->label, 60), 'nb' => (int) $obj->nb];
+        }
+        $db->free($resql);
+    }
+
+    // Clients of each value of a column, the values without a label left out
+    $countBy = function (string $column, callable $getLabel) use ($db, $user, $source): array {
+        $options = [];
+        $resql   = $db->query('SELECT ' . $column . ' as value, COUNT(DISTINCT f.fk_soc) as nb' . reedcrm_newsletter_target_invoices_sql($db, $user, $source) . ' GROUP BY ' . $column . ' ORDER BY ' . $column);
+        if ($resql) {
+            while ($obj = $db->fetch_object($resql)) {
+                $label = $getLabel((string) $obj->value);
+                if ($label !== '') {
+                    $options[(string) $obj->value] = ['label' => $label, 'nb' => (int) $obj->nb];
+                }
+            }
+            $db->free($resql);
+        }
+
+        return $options;
+    };
+
+    if ($isTemplate) {
+        $stateLabels            = ['active' => 'Active', 'draft' => 'Draft', 'disabled' => 'Disabled'];
+        $choices['frequencies'] = $countBy('CONCAT(f.frequency, f.unit_frequency)', function (string $value) use ($langs): string {
+            return preg_match('/^([1-9]\d*)([a-z])$/', $value, $matches) ? reedcrm_newsletter_frequency_text((int) $matches[1], $matches[2], $langs) : '';
+        });
+        $choices['states']      = $countBy(reedcrm_newsletter_target_template_state_sql(), function (string $value) use ($langs, $stateLabels): string {
+            return $langs->transnoentitiesnoconv($stateLabels[$value]);
+        });
+    } else {
+        $statusLabels        = [Facture::STATUS_DRAFT => 'BillShortStatusDraft', Facture::STATUS_VALIDATED => 'BillShortStatusNotPaid', Facture::STATUS_CLOSED => 'BillShortStatusPaid', Facture::STATUS_ABANDONED => 'BillShortStatusCanceled'];
+        $choices['statuses'] = $countBy('f.fk_statut', function (string $value) use ($langs, $statusLabels): string {
+            return isset($statusLabels[(int) $value]) ? $langs->transnoentitiesnoconv($statusLabels[(int) $value]) : '';
+        });
+        $choices['years']    = array_reverse($countBy("date_format(f.datef, '%Y')", function (string $value): string {
+            return $value;
+        }), true);
+    }
+
+    return $choices;
+}
+
+/**
+ * People of the clients of some invoices, or of some recurring invoice templates. For each client, the first found of:
+ * the billing contacts of these invoices (a template has none: the ones of the last invoice it generated), the default
+ * billing contacts of the client, the email of the client, its contacts. Each address once, with the invoice or the
+ * template it comes from: the last one of the contact, else of the client
+ *
+ * @param  DoliDB $db      Database handler
+ * @param  User   $user    User adding
+ * @param  string $source  ReedcrmNewsletter::SOURCE_INVOICE or SOURCE_INVOICEREC
+ * @param  array  $filters See reedcrm_newsletter_target_filters_from_post()
+ * @param  int    $noEmail Set to the number of clients without any address
+ * @return array           Rows
+ */
+function reedcrm_newsletter_target_fetch_invoice_clients(DoliDB $db, User $user, string $source, array $filters, int &$noEmail = 0): array
+{
+    $noEmail = 0;
+    $from    = reedcrm_newsletter_target_invoices_sql($db, $user, $source, $filters);
+
+    $clients = [];
+    $resql   = $db->query('SELECT s.rowid, s.nom, s.email, MAX(f.rowid) as source_id' . $from . ' GROUP BY s.rowid, s.nom, s.email ORDER BY s.nom, s.rowid');
+    if ($resql) {
+        while ($obj = $db->fetch_object($resql)) {
+            $clients[(int) $obj->rowid] = $obj;
+        }
+        $db->free($resql);
+    }
+    if (empty($clients)) {
+        return [];
+    }
+
+    $billingTypeIds = [];
+    $resql          = $db->query('SELECT rowid FROM ' . MAIN_DB_PREFIX . "c_type_contact WHERE element = 'facture' AND source = 'external' AND code = 'BILLING'");
+    if ($resql) {
+        while ($obj = $db->fetch_object($resql)) {
+            $billingTypeIds[] = (int) $obj->rowid;
+        }
+        $db->free($resql);
+    }
+    $billingTypes = $db->sanitize(implode(',', $billingTypeIds ?: [0]));
+
+    // Contacts of the clients no person was found for yet, each with its last invoice or template when the query has it
+    $people      = [];
+    $addContacts = function (string $fromContacts, string $clientColumn, string $sourceColumn = '0') use ($db, $user, $clients, &$people): void {
+        $sql  = 'SELECT ' . $clientColumn . ' as client_id, MAX(' . $sourceColumn . ') as source_id, sp.rowid, sp.email, sp.firstname, sp.lastname' . $fromContacts;
+        $sql .= ' AND sp.entity IN (' . getEntity('contact') . ')';
+        $sql .= ' AND sp.statut = 1';
+        $sql .= " AND sp.email LIKE '%@%'";
+        $sql .= ' AND (sp.priv = 0 OR sp.fk_user_creat = ' . ((int) $user->id) . ')';
+        $sql .= ' GROUP BY ' . $clientColumn . ', sp.rowid, sp.email, sp.firstname, sp.lastname';
+        $sql .= ' ORDER BY sp.lastname, sp.firstname, sp.rowid';
+
+        $found = [];
+        $resql = $db->query($sql);
+        if ($resql) {
+            while ($obj = $db->fetch_object($resql)) {
+                $email = reedcrm_newsletter_target_first_email((string) $obj->email);
+                if ($email !== '') {
+                    $clientId           = (int) $obj->client_id;
+                    $found[$clientId][] = ['email' => $email, 'firstname' => (string) $obj->firstname, 'lastname' => (string) $obj->lastname, 'fk_contact' => (int) $obj->rowid, 'fk_soc' => $clientId, 'fk_project' => 0, 'source_id' => (int) $obj->source_id ?: (int) $clients[$clientId]->source_id];
+                }
+            }
+            $db->free($resql);
+        }
+        $people += $found;
+    };
+
+    $invoiceIds   = 'SELECT f.rowid' . $from;
+    $sourceColumn = 'i.rowid';
+    if ($source === ReedcrmNewsletter::SOURCE_INVOICEREC) {
+        $sourceColumn = 'i.fk_fac_rec_source';
+        $invoiceIds   = 'SELECT MAX(fg.rowid) FROM ' . MAIN_DB_PREFIX . 'facture as fg WHERE fg.fk_fac_rec_source IN (' . $invoiceIds . ') GROUP BY fg.fk_fac_rec_source';
+    }
+    $fromContacts  = ' FROM ' . MAIN_DB_PREFIX . 'element_contact as ec';
+    $fromContacts .= ' INNER JOIN ' . MAIN_DB_PREFIX . 'facture as i ON i.rowid = ec.element_id';
+    $fromContacts .= ' INNER JOIN ' . MAIN_DB_PREFIX . 'socpeople as sp ON sp.rowid = ec.fk_socpeople';
+    $fromContacts .= ' WHERE ec.fk_c_type_contact IN (' . $billingTypes . ') AND i.rowid IN (' . $invoiceIds . ')';
+    $addContacts($fromContacts, 'i.fk_soc', $sourceColumn);
+
+    foreach (array_chunk(array_diff(array_keys($clients), array_keys($people)), 500) as $chunk) {
+        $fromContacts  = ' FROM ' . MAIN_DB_PREFIX . 'societe_contacts as sc';
+        $fromContacts .= ' INNER JOIN ' . MAIN_DB_PREFIX . 'socpeople as sp ON sp.rowid = sc.fk_socpeople';
+        $fromContacts .= ' WHERE sc.fk_c_type_contact IN (' . $billingTypes . ') AND sc.fk_soc IN (' . $db->sanitize(implode(',', $chunk)) . ')';
+        $addContacts($fromContacts, 'sc.fk_soc');
+    }
+
+    foreach (array_diff(array_keys($clients), array_keys($people)) as $clientId) {
+        $email = reedcrm_newsletter_target_first_email((string) $clients[$clientId]->email);
+        if ($email !== '') {
+            $people[$clientId][] = ['email' => $email, 'firstname' => '', 'lastname' => (string) $clients[$clientId]->nom, 'fk_contact' => 0, 'fk_soc' => $clientId, 'fk_project' => 0, 'source_id' => (int) $clients[$clientId]->source_id];
+        }
+    }
+
+    foreach (array_chunk(array_diff(array_keys($clients), array_keys($people)), 500) as $chunk) {
+        $addContacts(' FROM ' . MAIN_DB_PREFIX . 'socpeople as sp WHERE sp.fk_soc IN (' . $db->sanitize(implode(',', $chunk)) . ')', 'sp.fk_soc');
+    }
+
+    $rows = [];
+    foreach (array_keys($clients) as $clientId) {
+        if (!isset($people[$clientId])) {
+            $noEmail++;
+            continue;
+        }
+        foreach ($people[$clientId] as $row) {
+            $key = dol_strtolower($row['email']);
+            if (!isset($rows[$key])) {
+                $rows[$key] = $row;
+            }
+        }
+    }
+
+    return array_values($rows);
+}
+
+/**
+ * Names of what the recipients of some lines come from: ref of the call list or of the invoice, title of the recurring
+ * invoice template. One deleted since has no name
+ *
+ * @param  DoliDB $db    Database handler
+ * @param  array  $lines Lines of the tab, see ReedcrmNewsletter::fetchListedRecipients()
+ * @return array         [source => [id => name]]
+ */
+function reedcrm_newsletter_target_source_names(DoliDB $db, array $lines): array
+{
+    $columns = [
+        ReedcrmNewsletter::SOURCE_CALLLIST   => ['reedcrm_call_list', 'ref'],
+        ReedcrmNewsletter::SOURCE_INVOICE    => ['facture', 'ref'],
+        ReedcrmNewsletter::SOURCE_INVOICEREC => ['facture_rec', 'titre'],
+    ];
+
+    $ids = [];
+    foreach ($lines as $line) {
+        if (isset($columns[$line['source_type']]) && $line['source_id'] > 0) {
+            $ids[$line['source_type']][$line['source_id']] = $line['source_id'];
+        }
+    }
+
+    $names = [];
+    foreach ($ids as $source => $sourceIds) {
+        list($table, $column) = $columns[$source];
+        $resql                = $db->query('SELECT rowid, ' . $column . ' as name FROM ' . MAIN_DB_PREFIX . $table . ' WHERE rowid IN (' . $db->sanitize(implode(',', $sourceIds)) . ')');
+        if ($resql) {
+            while ($obj = $db->fetch_object($resql)) {
+                $names[$source][(int) $obj->rowid] = (string) $obj->name;
+            }
+            $db->free($resql);
+        }
+    }
+
+    return $names;
+}
+
+/**
+ * What a recipient comes from, under the name of its source: the call list, the project, the invoice or the recurring
+ * invoice template, linked when the user may open it
+ *
+ * @param  array $line    Line of the tab, see ReedcrmNewsletter::fetchListedRecipients()
+ * @param  array $names   See reedcrm_newsletter_target_source_names()
+ * @param  User  $user    User
+ * @param  bool  $canOpen Whether the user may open the third party of the line
+ * @return string         HTML, '' when the source has nothing to name
+ */
+function reedcrm_newsletter_target_source_html(array $line, array $names, User $user, bool $canOpen): string
+{
+    $source = $line['source_type'];
+    if ($source === ReedcrmNewsletter::SOURCE_PROJECT) {
+        $name    = $line['project_ref'];
+        $picto   = 'project';
+        $url     = DOL_URL_ROOT . '/projet/card.php?id=' . $line['fk_project'];
+        $canRead = $canOpen && isModEnabled('project') && $user->hasRight('projet', 'lire');
+    } elseif ($source === ReedcrmNewsletter::SOURCE_CALLLIST) {
+        $name    = $names[$source][$line['source_id']] ?? '';
+        $picto   = 'fontawesome_fa-phone_fas';
+        $url     = dol_buildpath('/reedcrm/view/call_list_card.php', 1) . '?id=' . $line['source_id'];
+        $canRead = (bool) $user->hasRight('reedcrm', 'call_list', 'read');
+    } elseif ($source === ReedcrmNewsletter::SOURCE_INVOICE || $source === ReedcrmNewsletter::SOURCE_INVOICEREC) {
+        $isTemplate = $source === ReedcrmNewsletter::SOURCE_INVOICEREC;
+        $name       = $names[$source][$line['source_id']] ?? '';
+        $picto      = $isTemplate ? 'recurring' : 'bill';
+        $url        = DOL_URL_ROOT . '/compta/facture/' . ($isTemplate ? 'card-rec.php' : 'card.php') . '?id=' . $line['source_id'];
+        $canRead    = $canOpen && reedcrm_newsletter_target_invoices_enabled($user);
+    } else {
+        return '';
+    }
+    if ($name === '') {
+        return '';
+    }
+
+    $label = img_picto('', $picto, 'class="pictofixedwidth"') . dol_escape_htmltag($name);
+
+    return '<div class="tdoverflowmax250" title="' . dol_escape_htmltag($name) . '">' . ($canRead ? '<a href="' . $url . '">' . $label . '</a>' : $label) . '</div>';
+}
+
+/**
  * Number of unique emails a source would add, as the column of the selectors of the emailings of Dolibarr
  *
  * @param  DoliDB $db      Database handler
  * @param  User   $user    User adding
- * @param  string $source  ReedcrmNewsletter::SOURCE_CONTACT or SOURCE_THIRDPARTY
+ * @param  string $source  One of ReedcrmNewsletter::FILTERED_SOURCES
  * @param  array  $filters Filters of the source
  * @return int
  */
 function reedcrm_newsletter_target_count(DoliDB $db, User $user, string $source, array $filters = []): int
 {
+    if (in_array($source, [ReedcrmNewsletter::SOURCE_INVOICE, ReedcrmNewsletter::SOURCE_INVOICEREC], true)) {
+        if (!reedcrm_newsletter_target_invoices_enabled($user)) {
+            return 0;
+        }
+        $emails = array_column(reedcrm_newsletter_target_fetch_invoice_clients($db, $user, $source, $filters), 'email');
+
+        return count($emails) - count((new ReedcrmNewsletter($db))->fetchUnsubscribedEmails($emails));
+    }
+
     if ($source === ReedcrmNewsletter::SOURCE_THIRDPARTY) {
         $sql = 'SELECT COUNT(DISTINCT LOWER(s.email)) as nb' . reedcrm_newsletter_target_thirdparties_sql($db, $user, $filters);
     } elseif ($source === ReedcrmNewsletter::SOURCE_PROJECT) {
@@ -615,7 +959,7 @@ function reedcrm_newsletter_target_call_lists(DoliDB $db): array
 
 /**
  * People of a call list: the contact of each line, else the email of the opportunity (ReedCRM fields of the project),
- * else the email of the third party of the line (project, proposal or invoice). Lines out of the perimeter of the
+ * else the email of the third party of the line (its own, or the one of its project, proposal or invoice). Lines out of the perimeter of the
  * user are left out
  *
  * @param  DoliDB $db         Database handler
@@ -658,6 +1002,9 @@ function reedcrm_newsletter_target_fetch_call_list(DoliDB $db, User $user, int $
     $projectIds = [];
     foreach ($lines as $line) {
         $line->socId     = (int) ($line->contact_soc ?: ($line->project_soc ?: ($line->propal_soc ?: $line->invoice_soc)));
+        if ($line->element_type === 'societe') {
+            $line->socId = (int) $line->element_id;
+        }
         $line->projectId = (int) ($line->project_id ?: ($line->propal_project ?: $line->invoice_project));
         if ($line->socId > 0) {
             $socIds[$line->socId] = $line->socId;
@@ -893,12 +1240,13 @@ function reedcrm_newsletter_target_link_contacts(DoliDB $db, User $user, array $
 }
 
 /**
- * Filters of the contacts or third parties source, read from its form. The fields have the names of the selectors of
- * the emailings of Dolibarr, -1 meaning "no filter"
+ * Filters of a source, read from its form. The ones of the contacts and third parties have the names of the selectors
+ * of the emailings of Dolibarr, -1 meaning "no filter"
  *
- * @param  string $source ReedcrmNewsletter::SOURCE_CONTACT, SOURCE_THIRDPARTY or SOURCE_PROJECT
+ * @param  string $source One of ReedcrmNewsletter::FILTERED_SOURCES
  * @return array          Contacts: [jobposition, category, nature, category_customer, category_supplier, lang];
- *                        third parties: [category, client, supplier, status]; projects: [category, opp_status, status]
+ *                        third parties: [category, client, supplier, status]; projects: [category, opp_status, status];
+ *                        invoices: [product, status, year]; templates: [title, product, frequency, state]
  */
 function reedcrm_newsletter_target_filters_from_post(string $source): array
 {
@@ -912,6 +1260,26 @@ function reedcrm_newsletter_target_filters_from_post(string $source): array
             'category'   => max(0, GETPOSTINT('filter_category_project')),
             'opp_status' => max(0, GETPOSTINT('filter_opp_status')),
             'status'     => $choice('filter_status_project', [0, 1, 2]),
+        ];
+    }
+
+    if ($source === ReedcrmNewsletter::SOURCE_INVOICE) {
+        return [
+            'product' => max(0, GETPOSTINT('filter_product_invoice')),
+            'status'  => $choice('filter_status_invoice', [0, 1, 2, 3]),
+            'year'    => max(0, GETPOSTINT('filter_year_invoice')),
+        ];
+    }
+
+    if ($source === ReedcrmNewsletter::SOURCE_INVOICEREC) {
+        $frequency = (string) GETPOST('filter_frequency_invoicerec', 'aZ09');
+        $state     = (string) GETPOST('filter_state_invoicerec', 'aZ09');
+
+        return [
+            'title'     => trim((string) GETPOST('filter_title_invoicerec', 'alphanohtml')),
+            'product'   => max(0, GETPOSTINT('filter_product_invoicerec')),
+            'frequency' => preg_match('/^\d+[a-z]$/', $frequency) ? $frequency : '',
+            'state'     => in_array($state, ['active', 'draft', 'disabled'], true) ? $state : '',
         ];
     }
 

@@ -35,7 +35,7 @@ class modReedCRM extends DolibarrModules
     /**
      * @var int[] Minimum version of Saturne required by module, same format as need_dolibarr_version: checked by init() and by the Saturne index page
      */
-    public $need_saturne_version = [23, 13, 0];
+    public $need_saturne_version = [23, 18, 0];
 
     /**
      * Constructor. Define names, constants, directories, boxes, permissions
@@ -86,7 +86,7 @@ class modReedCRM extends DolibarrModules
         //$this->editor_squarred_logo = ''; // Must be image filename into the reedcrm/img directory followed with @reedcrm. Example: 'reedcrm.png@reedcrm'
 
         // Possible values for version are: 'development', 'experimental', 'dolibarr', 'dolibarr_deprecated' or a version string like 'x.y.z'
-        $this->version = '23.5.0';
+        $this->version = '23.6.0';
 
         // Url to the file with your last numberversion of this module
         //$this->url_last_version = 'http://www.example.com/versionmodule.txt';
@@ -253,15 +253,6 @@ class modReedCRM extends DolibarrModules
             // DU_A%, D1 to D5, digirisk.com projects), so it means nothing on a customer install.
             $i++ => ['REEDCRM_DU_FOLLOWUP_ENABLED', 'integer', 0, '', 0, 'current'],
 
-            // CONST INTERVENTION DATE
-            $i++ => ['REEDCRM_INTERVENTION_DATE_ENABLED', 'integer', 1, '', 0, 'current'],
-            $i++ => ['REEDCRM_INTERVENTION_DATE_CREATE_EVENT', 'integer', 1, '', 0, 'current'],
-            $i++ => ['REEDCRM_INTERVENTION_DATE_DEFAULT_DURATION', 'integer', 60, '', 0, 'current'],
-            $i++ => ['REEDCRM_INTERVENTION_DATE_MAX_PER_LINE', 'integer', 24, '', 0, 'current'],
-            $i++ => ['REEDCRM_INTERVENTION_DATE_FROM', 'chaine', '2026-08-15', '', 0, 'current'],
-            // Comma separated list of product category rowids
-            $i++ => ['REEDCRM_INTERVENTION_DATE_PRODUCT_TAG', 'chaine', '', '', 0, 'current'],
-
             // CONST CALL LIST
             $i++ => ['REEDCRM_CALL_LIST_ADDON', 'chaine', 'mod_call_list_standard', '', 0, 'current'],
             $i++ => ['REEDCRM_CALL_LIST_GENERATE_DOCUMENTS_ADDON', 'chaine', 'pdf_calllist_standard', '', 0, 'current'],
@@ -288,6 +279,7 @@ class modReedCRM extends DolibarrModules
             $i++ => ['REEDCRM_NEWSLETTER_MAX_PER_RUN', 'integer', 100, '', 0, 'current'],
             $i++ => ['REEDCRM_NEWSLETTER_UNSUBSCRIBE_LINK', 'integer', 1, '', 0, 'current'],
             $i++ => ['REEDCRM_NEWSLETTER_AGENDA_EVENT', 'integer', 0, '', 0, 'current'],
+            $i++ => ['REEDCRM_NEWSLETTER_TRACKING', 'integer', 1, '', 0, 'current'],
 
             // CONST MODULE
             $i++ => ['REEDCRM_VERSION','chaine', $this->version, '', 0, 'current'],
@@ -612,6 +604,22 @@ class modReedCRM extends DolibarrModules
                 'status'        => 1,
                 'test'          => 'isModEnabled(\'saturne\') && isModEnabled(\'reedcrm\')',
                 'priority'      => 60
+            ],
+            13 => [
+                'label'         => 'KeyyoManagerCronLabel:reedcrm@reedcrm',
+                'jobtype'       => 'method',
+                'class'         => '/reedcrm/class/reedcrmkeyyomanager.class.php',
+                'objectname'    => 'ReedcrmKeyyoManager',
+                'method'        => 'readCallRecords',
+                'parameters'    => '',
+                'comment'       => $langs->transnoentities('KeyyoManagerCronComment'),
+                // A call answered outside Keyyo shows as missed until its record is read. Does nothing without access to Keyyo
+                'frequency'     => 10,
+                'unitfrequency' => 60,
+                'datenextrun'   => dol_mktime(0, 0, 0, (int) date('m'), (int) date('d'), (int) date('Y'), 'tzserver'),
+                'status'        => 1,
+                'test'          => 'isModEnabled(\'saturne\') && isModEnabled(\'reedcrm\')',
+                'priority'      => 61
             ]
         ];
         /* END MODULEBUILDER CRON */
@@ -768,6 +776,13 @@ class modReedCRM extends DolibarrModules
         $this->rights[$r][1] = $langs->transnoentities('NewsletterRightSend');
         $this->rights[$r][4] = 'newsletter';
         $this->rights[$r][5] = 'send';
+        $r++;
+
+        /* TELEPHONY PERMISSION */
+        $this->rights[$r][0] = $this->numero . sprintf('%02d', $r + 1);
+        $this->rights[$r][1] = $langs->transnoentities('ReadTelephonyDashboard');
+        $this->rights[$r][4] = 'dashboard';
+        $this->rights[$r][5] = 'telephony';
 
         /* END MODULEBUILDER PERMISSIONS */
 
@@ -1044,7 +1059,7 @@ class modReedCRM extends DolibarrModules
             'url'      => '',
             'langs'    => 'reedcrm@reedcrm',
             'position' => 1000 + $r,
-            'enabled'  => 'isModEnabled(\'reedcrm\') && (isModEnabled(\'expedition\') || isModEnabled(\'ticket\') || getDolGlobalInt(\'REEDCRM_INTERVENTION_DATE_ENABLED\'))',
+            'enabled'  => 'isModEnabled(\'reedcrm\') && (isModEnabled(\'expedition\') || isModEnabled(\'ticket\'))',
             'perms'    => '$user->hasRight(\'reedcrm\', \'read\')',
             'target'   => '',
             'user'     => 0,
@@ -1062,22 +1077,6 @@ class modReedCRM extends DolibarrModules
             'position' => 1000 + $r,
             'enabled'  => 'isModEnabled(\'reedcrm\') && isModEnabled(\'expedition\')',
             'perms'    => '$user->hasRight(\'expedition\', \'lire\')',
-            'target'   => '',
-            'user'     => 0,
-        ];
-
-        $this->menu[$r++] = [
-            'fk_menu'  => 'fk_mainmenu=reedcrm',
-            'type'     => 'left',
-            'titre'    => $langs->transnoentities('InterventionCalendar'),
-            'prefix'   => '<i class="fas fa-calendar-alt pictofixedwidth"></i>',
-            'mainmenu' => 'reedcrm',
-            'leftmenu' => 'interventioncalendar',
-            'url'      => '/reedcrm/view/intervention_calendar.php',
-            'langs'    => 'reedcrm@reedcrm',
-            'position' => 1000 + $r,
-            'enabled'  => 'isModEnabled(\'reedcrm\') && isModEnabled(\'propal\') && getDolGlobalInt(\'REEDCRM_INTERVENTION_DATE_ENABLED\')',
-            'perms'    => '$user->hasRight(\'reedcrm\', \'read\') && $user->hasRight(\'propal\', \'lire\')',
             'target'   => '',
             'user'     => 0,
         ];
@@ -1210,7 +1209,7 @@ class modReedCRM extends DolibarrModules
             'langs'    => 'reedcrm@reedcrm',
             'position' => 1000 + $r,
             'enabled'  => 'isModEnabled(\'reedcrm\')',
-            'perms'    => '$user->hasRight(\'reedcrm\', \'dashboard\', \'sales\') || $user->hasRight(\'reedcrm\', \'dashboard\', \'direction\')',
+            'perms'    => '$user->hasRight(\'reedcrm\', \'dashboard\', \'sales\') || $user->hasRight(\'reedcrm\', \'dashboard\', \'direction\') || $user->hasRight(\'reedcrm\', \'dashboard\', \'telephony\')',
             'target'   => '',
             'user'     => 0,
         ];
@@ -1243,6 +1242,22 @@ class modReedCRM extends DolibarrModules
             'position' => 1000 + $r,
             'enabled'  => 'isModEnabled(\'reedcrm\')',
             'perms'    => '$user->hasRight(\'reedcrm\', \'dashboard\', \'direction\')',
+            'target'   => '',
+            'user'     => 0,
+        ];
+
+        $this->menu[$r++] = [
+            'fk_menu'  => 'fk_mainmenu=reedcrm',
+            'type'     => 'left',
+            'titre'    => $langs->transnoentities('TelephonyDashboard'),
+            'prefix'   => '<i class="fas fa-phone-volume pictofixedwidth"></i>',
+            'mainmenu' => 'reedcrm',
+            'leftmenu' => 'reedcrmtelephonydashboard',
+            'url'      => '/reedcrm/view/telephony_dashboard.php',
+            'langs'    => 'reedcrm@reedcrm',
+            'position' => 1000 + $r,
+            'enabled'  => 'isModEnabled(\'reedcrm\')',
+            'perms'    => '$user->hasRight(\'reedcrm\', \'dashboard\', \'telephony\')',
             'target'   => '',
             'user'     => 0,
         ];
@@ -1728,6 +1743,14 @@ class modReedCRM extends DolibarrModules
             }
         }
 
+        // Backward compatibility: relaunch events used to be raised without any date, each one
+        // takes the day it was raised. The cron jobs do the same on their next run
+        require_once __DIR__ . '/../../class/reedcrmtodocron.class.php';
+
+        $todoCron = new ReedcrmTodoCron($this->db);
+        $todoCron->dateUndatedRelaunchEvents(REEDCRM_TODO_CODE_PROPAL_RELAUNCH);
+        $todoCron->dateUndatedRelaunchEvents(REEDCRM_TODO_CODE_INVOICE_RELAUNCH);
+
         // Ensure every active employee owns a default call list. External users (client contacts
         // holding a login) are skipped: nobody calls their list and they flood the PWA selector
         require_once DOL_DOCUMENT_ROOT . '/user/class/user.class.php';
@@ -1842,6 +1865,7 @@ class modReedCRM extends DolibarrModules
             ['reedcrm', 'followup', 'read'],
             ['reedcrm', 'dashboard', 'sales_all'],
             ['reedcrm', 'dashboard', 'direction'],
+            ['reedcrm', 'dashboard', 'telephony'],
             ['reedcrm', 'newsletter', 'read'],
             ['reedcrm', 'newsletter', 'write'],
             ['reedcrm', 'newsletter', 'send']

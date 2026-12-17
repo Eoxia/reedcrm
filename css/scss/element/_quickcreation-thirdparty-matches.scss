@@ -1,0 +1,103 @@
+// Existing third parties holding the name typed in the quick creation (view/quickcreation.php), one of them used
+// instead of a new third party (quickcreation.searchThirdparties())
+
+$thirdparty-matches-ink:    #012a30;
+$thirdparty-matches-muted:  #4d6468;
+$thirdparty-matches-border: #dde8e5;
+$thirdparty-matches-soft:   #f1f9f5;
+$thirdparty-matches-accent: #014751;
+
+.reedcrm-thirdparty-quickcreation {
+    .reedcrm-thirdparty-matches {
+        max-width: 520px;
+        margin-top: 6px;
+        padding: 6px 0;
+        border: 1px solid $thirdparty-matches-border;
+        border-radius: 8px;
+        background: #ffffff;
+    }
+
+    .reedcrm-thirdparty-matches-title,
+    .reedcrm-thirdparty-matches-more {
+        padding: 2px 12px 4px;
+        font-size: 11px;
+        font-weight: 700;
+        letter-spacing: 0.03em;
+        text-transform: uppercase;
+        color: $thirdparty-matches-muted;
+    }
+
+    .reedcrm-thirdparty-matches-more {
+        padding-top: 4px;
+        font-weight: 400;
+        text-transform: none;
+        letter-spacing: 0;
+    }
+
+    .reedcrm-thirdparty-match {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        padding: 5px 12px;
+
+        &:hover {
+            background: $thirdparty-matches-soft;
+        }
+
+        > a {
+            font-weight: 600;
+            color: $thirdparty-matches-ink;
+        }
+    }
+
+    .reedcrm-thirdparty-match-details {
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+        font-size: 12px;
+        color: $thirdparty-matches-muted;
+    }
+
+    .reedcrm-thirdparty-match-use {
+        flex: none;
+        margin-left: auto;
+        padding: 3px 12px;
+        border: 1px solid $thirdparty-matches-accent;
+        border-radius: 14px;
+        background: #ffffff;
+        color: $thirdparty-matches-accent;
+        font-size: 12px;
+        font-weight: 600;
+        cursor: pointer;
+
+        &:hover {
+            background: $thirdparty-matches-accent;
+            color: #ffffff;
+        }
+    }
+
+    // The third party used, in place of the name to type
+    .reedcrm-thirdparty-existing {
+        display: none;
+
+        .reedcrm-thirdparty-existing-link {
+            font-weight: 600;
+        }
+    }
+
+    &.is-existing {
+        .reedcrm-thirdparty-existing {
+            display: block;
+        }
+
+        // The name typed, the fields of a new third party and the SIREN search of the module Sirene (its form moved
+        // before the table, its check beside the name) give way to the third party used
+        #name,
+        .reedcrm-thirdparty-matches,
+        .reedcrm-thirdparty-new-only,
+        #sirene_form_bloc,
+        #sirene_check_name {
+            display: none !important;
+        }
+    }
+}

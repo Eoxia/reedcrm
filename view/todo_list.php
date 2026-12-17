@@ -155,6 +155,30 @@ if ($action == 'loadColumn') {
     ]);
 }
 
+// Cards of the events the quick event form has just created or closed. The ones the criteria of the board leave out -
+// for somebody else, out of the period - do not come back
+if ($action == 'loadCards') {
+    header('Content-Type: application/json');
+
+    $todoFilters = reedcrmTodoGetFilters();
+    $todoColumns = reedcrmTodoGetKanbanColumns();
+
+    $cards = [];
+    foreach (GETPOST('event_ids', 'array:int') as $eventId) {
+        $t      = reedcrmTodoGetEventCard($db, (int) $eventId, $todoFilters);
+        $column = !empty($t) ? reedcrmTodoGetColumnForEvent($todoColumns, $t) : [];
+        if (empty($column)) {
+            continue;
+        }
+
+        ob_start();
+        require __DIR__ . '/../core/tpl/todo/todo_kanban_card.tpl.php';
+        $cards[] = ['id' => (int) $t['id'], 'column' => $column['key'], 'html' => ob_get_clean()];
+    }
+
+    reedcrmTodoAjaxAnswer($db, ['success' => 1, 'cards' => $cards]);
+}
+
 // Third parties, contacts or projects the links panel of a card offers as the user types
 if ($action == 'searchLinkTargets') {
     header('Content-Type: application/json');
@@ -377,17 +401,35 @@ $todoPage    = reedcrmTodoGetColumnPages($db, $todoFilters, $todoColumns, $todoC
 $todoUsers   = reedcrmTodoGetSelectableUsers($db, (int) $todoFilters['user']);
 $todoProject = reedcrmTodoGetProjectChoice($db, $user, (int) $todoFilters['project']);
 $todoTypes   = reedcrmTodoGetEventTypes($db);
+// A new task: the quick event form, refused without the EventPro rights. To do, and for the user and the project the
+// board is filtered on
+$todoCreateUrl = '';
+if ($permissionToWrite && $user->hasRight('reedcrm', 'eventpro', 'read') && $user->hasRight('reedcrm', 'eventpro', 'write')) {
+    $todoCreateUrl = dol_buildpath('/reedcrm/view/procard.php', 1) . '?' . http_build_query([
+        'from_type'        => 'project',
+        'from_id'          => (int) $todoFilters['project'],
+        'task'             => 1,
+        'actioncode'       => 'AC_OTH',
+        'event_percentage' => 0,
+        'event_user_id'    => (int) $todoFilters['user'] > 0 ? (int) $todoFilters['user'] : (int) $user->id,
+    ]);
+}
 
 // The board scrolls sideways inside the page: _todo-kanban.scss bounds it with contain: inline-size. The body class
 // classforhorizontalscrolloftabs did it before, but it keeps the width of the open left menu aside even once minimized
 saturne_header(0, '', $title, $helpUrl);
 
-// No tab row: its single "Todo" tab repeated the menu, and events are created from the agenda
+// No tab row: its single "Todo" tab repeated the menu
 // User, period, type of event and text criteria
 require __DIR__ . '/../core/tpl/todo/todo_filters.tpl.php';
 
 // The board itself, one column per event status
 require __DIR__ . '/../core/tpl/todo/todo_list_kanban.tpl.php';
+
+// Side modal the button of a new task opens
+if (!empty($todoCreateUrl)) {
+    require __DIR__ . '/../core/tpl/view/eventpro/eventpro_modal.tpl.php';
+}
 
 // End of page
 llxFooter();

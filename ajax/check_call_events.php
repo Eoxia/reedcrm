@@ -1,5 +1,5 @@
 <?php
-/* Copyright (C) 2025 EVARISK <technique@evarisk.com>
+/* Copyright (C) 2025-2026 EVARISK <technique@evarisk.com>
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -18,7 +18,7 @@
 /**
  * \file    ajax/check_call_events.php
  * \ingroup reedcrm
- * \brief   AJAX endpoint to check for new call events
+ * \brief   Gives the call window the calls of the connected user it has not shown yet, and closes them
  */
 
 if (!defined('NOTOKENRENEWAL')) {
@@ -31,10 +31,10 @@ if (!defined('NOREQUIREHTML')) {
     define('NOREQUIREHTML', '1');
 }
 if (!defined('NOREQUIREAJAX')) {
-    define('NOREQUIREAJAX', '0');
+    define('NOREQUIREAJAX', '1');
 }
 
-// Load main Dolibarr environment
+// Load Dolibarr environment
 if (file_exists(__DIR__ . '/../saturne/saturne.main.inc.php')) {
     require_once __DIR__ . '/../saturne/saturne.main.inc.php';
 } elseif (file_exists(__DIR__ . '/../../saturne/saturne.main.inc.php')) {
@@ -43,10 +43,17 @@ if (file_exists(__DIR__ . '/../saturne/saturne.main.inc.php')) {
     die('Include of saturne main fails: install Saturne next to this module (same parent folder, usually custom/; if this module is a symbolic link, next to its target)');
 }
 
-require_once __DIR__ . '/../lib/reedcrm_function.lib.php';
+// Load ReedCRM libraries
+require_once __DIR__ . '/../class/reedcrmcallnotification.class.php';
+
+// Global variables definitions
+global $db, $langs, $user;
 
 // Load translation files required by the page
-$langs->loadLangs(array("reedcrm@reedcrm"));
+$langs->load('reedcrm@reedcrm');
+
+// Asked for every few seconds: the other pages of the user do not wait for this one
+session_write_close();
 
 /*
  * View
@@ -54,46 +61,35 @@ $langs->loadLangs(array("reedcrm@reedcrm"));
 
 top_httphead('application/json');
 
-global $user, $db, $langs, $conf;
-
-$eventfound = array();
-
-if ($user->id > 0) {
-    // Get pending call events for current user
-    $events = get_pending_call_events($user->id);
-
-    foreach ($events as $event) {
-
-        // Si aucun contact associé (fk_contact = 0), on redirige vers la création de tiers
-        if (empty($event->fk_contact) || $event->fk_contact == 0) {
-            $contact_url = dol_buildpath('/societe/card.php?action=create', 1);
-            $contact_name = $langs->trans("UnknownContact");
-            $contact_label = $langs->trans("IncomingCall") . ': ' . $contact_name;
+$calls = [];
+if ($user->id > 0 && empty($user->socid) && ReedcrmCallNotification::isEnabled()) {
+    $callNotification = new ReedcrmCallNotification($db);
+    foreach ($callNotification->getPending((int) $user->id) as $call) {
+        $number = ReedcrmCallNotification::getReadableNumber($call->caller);
+        if ($call->fk_soc > 0) {
+            $url = dol_buildpath('/reedcrm/view/procard.php', 1) . '?from_id=' . $call->fk_soc . '&from_type=societe';
+        } elseif ($call->fk_contact > 0) {
+            $url = DOL_URL_ROOT . '/contact/card.php?id=' . $call->fk_contact;
         } else {
-            $contact_url = dol_buildpath('/reedcrm/view/procard.php?from_id=' . $event->fk_soc . '&from_type=societe', 1);
-            $contact_name = trim(($event->firstname ?? '') . ' ' . ($event->lastname ?? ''));
-            $contact_label = $langs->trans("IncomingCall") . ': ' . $contact_name;
+            $url = DOL_URL_ROOT . '/societe/card.php?action=create&phone=' . urlencode($number);
         }
 
-        $eventfound[] = array(
-            'type' => 'call',
-            'id' => $event->rowid,
-            'id_contact' => $event->fk_contact ?? 0,
-            'label' => $contact_label,
-            'caller' => $event->caller ?? '',
-            'callee' => $event->callee ?? '',
-            'call_date' => dol_print_date($event->call_date, 'dayhour'),
-            'contact_name' => $contact_name,
-            'contact_phone' => $event->phone ?: ($event->phone_mobile ?? ''),
-            'contact_email' => $event->email ?? '',
-            'url' => $contact_url,
-            'icon' => 'phone'
-        );
+        // Plain texts, the window writes them as such
+        $calls[] = [
+            'id'      => $call->id,
+            'name'    => implode(' - ', array_filter([$call->contact_name, $call->soc_name])) ?: $langs->transnoentities('UnknownContact'),
+            'caller'  => $number !== '' ? $number : $langs->transnoentities('CallerHidden'),
+            'date'    => dol_print_date($call->date, 'dayhour', 'tzuserrel'),
+            'phone'   => reedcrm_format_phone($call->phone),
+            'email'   => $call->email,
+            'url'     => $url,
+            'isKnown' => $call->fk_soc > 0 || $call->fk_contact > 0
+        ];
 
-        // Mark event as processed
-        mark_call_event_processed($event->rowid);
+        $callNotification->close($call->id, $user);
     }
 }
 
-// Output JSON response
-print json_encode($eventfound);
+print json_encode($calls);
+
+$db->close();

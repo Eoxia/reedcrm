@@ -233,11 +233,11 @@ $nextUrl    = $currentPageUrl . '?week_offset=' . $nextOffset;
         y: {
             beginAtZero: true,
             grid: { color: 'rgba(0,0,0,0.05)' },
-            ticks: { font: { size: 9 }, color: '#64748b', maxTicksLimit: 4 }
+            ticks: { font: { size: 9 }, color: '#4d6468', maxTicksLimit: 4 }
         },
         x: {
             grid: { display: false },
-            ticks: { font: { size: 9 }, color: '#64748b' }
+            ticks: { font: { size: 9 }, color: '#4d6468' }
         }
     };
 
@@ -251,8 +251,8 @@ $nextUrl    = $currentPageUrl . '?week_offset=' . $nextOffset;
         data: {
             labels: labels,
             datasets: [
-                Object.assign({ label: 'Montant total (€)',   data: amounts,         backgroundColor: '#A7C7E7', borderColor: '#6fa8d6' }, commonDatasetProps),
-                Object.assign({ label: 'Montant pondéré (€)', data: weightedAmounts, backgroundColor: '#A8E6CF', borderColor: '#5dcca7' }, commonDatasetProps)
+                Object.assign({ label: 'Montant total (€)',   data: amounts,         backgroundColor: '#b5dccb', borderColor: '#3f8084' }, commonDatasetProps),
+                Object.assign({ label: 'Montant pondéré (€)', data: weightedAmounts, backgroundColor: '#94ecbe', borderColor: '#94ecbe' }, commonDatasetProps)
             ]
         },
         options: {
@@ -262,7 +262,7 @@ $nextUrl    = $currentPageUrl . '?week_offset=' . $nextOffset;
                 legend: {
                     display: true,
                     position: 'top',
-                    labels: { font: { size: 9 }, color: '#64748b', boxWidth: 8, padding: 6 }
+                    labels: { font: { size: 9 }, color: '#4d6468', boxWidth: 8, padding: 6 }
                 },
                 tooltip: commonTooltip
             },
@@ -283,9 +283,9 @@ $nextUrl    = $currentPageUrl . '?week_offset=' . $nextOffset;
         data: {
             labels: labels,
             datasets: [
-                Object.assign({ label: 'Total', data: counts,   backgroundColor: '#A7C7E7', borderColor: '#6fa8d6' }, commonDatasetProps),
-                Object.assign({ label: '> 50%', data: counts50, backgroundColor: '#CDB4DB', borderColor: '#a67fc4' }, commonDatasetProps),
-                Object.assign({ label: '> 80%', data: counts80, backgroundColor: '#A8E6CF', borderColor: '#5dcca7' }, commonDatasetProps)
+                Object.assign({ label: 'Total', data: counts,   backgroundColor: '#b5dccb', borderColor: '#3f8084' }, commonDatasetProps),
+                Object.assign({ label: '> 50%', data: counts50, backgroundColor: '#d2c4fb', borderColor: '#014751' }, commonDatasetProps),
+                Object.assign({ label: '> 80%', data: counts80, backgroundColor: '#94ecbe', borderColor: '#94ecbe' }, commonDatasetProps)
             ]
         },
         options: {
@@ -295,13 +295,13 @@ $nextUrl    = $currentPageUrl . '?week_offset=' . $nextOffset;
                 legend: {
                     display: true,
                     position: 'top',
-                    labels: { font: { size: 9 }, color: '#64748b', boxWidth: 8, padding: 6 }
+                    labels: { font: { size: 9 }, color: '#4d6468', boxWidth: 8, padding: 6 }
                 },
                 tooltip: commonTooltip
             },
             scales: Object.assign({}, commonScales, {
                 y: Object.assign({}, commonScales.y, {
-                    ticks: { stepSize: 1, font: { size: 11 }, color: '#64748b' }
+                    ticks: { stepSize: 1, font: { size: 11 }, color: '#4d6468' }
                 })
             }),
             onClick: function (event, elements) {

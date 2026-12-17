@@ -116,7 +116,8 @@ window.reedcrm.eventpro.fixDatePickerTriggers = function ($scope) {
 };
 
 /**
- * Follow the type of event with the duration offered beside its date, as long as it was not typed by hand
+ * Follow the type of event with the duration offered beside its date, as long as it was not typed by hand. The
+ * reminder of the form has a duration of its own, which follows its own type
  *
  * The file is both bundled into reedcrm.min.js and loaded alone on the native cards, hence the namespaced handlers
  *
@@ -128,12 +129,12 @@ window.reedcrm.eventpro.fixDatePickerTriggers = function ($scope) {
  * @returns {void}
  */
 window.reedcrm.eventpro.initEventDuration = function () {
-  $(document).off('input.reedcrmEventDuration').on('input.reedcrmEventDuration', '#event_duration', function () {
+  $(document).off('input.reedcrmEventDuration').on('input.reedcrmEventDuration', '.reedcrm-event-duration input', function () {
     $(this).attr('data-edited', '1');
   });
 
-  $(document).off('change.reedcrmEventDuration').on('change.reedcrmEventDuration', '#addeventform [name="actioncode"]', function () {
-    var $duration = $(this).closest('form').find('#event_duration');
+  $(document).off('change.reedcrmEventDuration').on('change.reedcrmEventDuration', '.reedcrm-reminder-type-choice input[type="radio"]', function () {
+    var $duration = $(this).closest('form').find('.reedcrm-event-duration input[data-type-name="' + this.name + '"]');
     if (!$duration.length || $duration.attr('data-edited') === '1') {
       return;
     }
@@ -253,7 +254,7 @@ window.reedcrm.eventpro.bindModalContentEvents = function () {
     var currentVal = $span.data('val');
     var projectId = $span.data('project-id');
     var isPercent = $span.hasClass('inline-edit-proj-percent');
-    var $input = $('<input type="text" style="width:60px; text-align:right; border:1px solid #3b82f6; border-radius:4px; padding:2px 4px; font-size:inherit; font-weight:inherit; outline:none;">');
+    var $input = $('<input type="text" style="width:60px; text-align:right; border:1px solid #014751; border-radius:4px; padding:2px 4px; font-size:inherit; font-weight:inherit; outline:none;">');
     $input.val(currentVal);
     var originalHtml = $span.html();
     $span.empty().append($input);
@@ -326,7 +327,12 @@ window.reedcrm.eventpro.bindModalContentEvents = function () {
           var projectId = $('#' + window.reedcrm.eventpro.modalId).attr('data-project-id');
           $('#' + window.reedcrm.eventpro.modalId).removeClass('modal-active');
           $('#' + window.reedcrm.eventpro.modalId + '-content').empty();
-          window.reedcrm.eventpro.refreshProjectRow(projectId);
+          // The Todo shows the cards of the events added, any other page its row or itself again
+          if ($('.todo-board').length && response.event_ids) {
+            window.reedcrm.todoKanban.showEvents(response.event_ids, response.message);
+          } else {
+            window.reedcrm.eventpro.refreshProjectRow(projectId);
+          }
 
           if (response.message && typeof window.saturne !== 'undefined' && window.saturne.notification) {
             window.saturne.notification.success(response.message);
@@ -377,7 +383,7 @@ window.reedcrm.eventpro.bindModalContentEvents = function () {
  * @memberof ReedCRM_EventPro
  *
  * @since   1.0.0
- * @version 1.0.0
+ * @version 1.1.0
  *
  * @param {String|Number} projectId The project ID
  * @returns {void}
@@ -391,8 +397,9 @@ window.reedcrm.eventpro.refreshProjectRow = function (projectId) {
   var baseUrl = window.location.href.split('&action=')[0].split('#')[0];
   var curTr = $('tr[data-rowid="' + projectId + '"]');
 
+  // No row: the event was added from the card of the project, which a plain reload can lose (#1494)
   if (!curTr.length) {
-    window.location.reload();
+    window.reedcrm.reloadPage(projectId);
     return;
   }
 
@@ -658,6 +665,7 @@ window.reedcrm.eventpro.submitAddContact = function ($button) {
     socid: socid,
     new_contact_lastname: lastname,
     new_contact_firstname: $form.find('#new_contact_firstname').val().trim(),
+    new_contact_job: $form.find('#new_contact_job').val().trim(),
     new_contact_phone_pro: $form.find('#new_contact_phone_pro').val().trim(),
     new_contact_email: $form.find('#new_contact_email').val().trim()
   };
@@ -845,6 +853,10 @@ window.reedcrm.eventpro.initRelaunchTooltips = function () {
 
   $(document).off('mouseenter', triggers).on('mouseenter.reedcrmRelaunchBtn', triggers, function () {
     var $button = $(this);
+    // Widget rendered without the panel (hoverPanel => false in reedcrm_render_relaunch_widget())
+    if ($button.hasClass('is-static')) {
+      return;
+    }
     var type = $button.data('relaunch-type');
     // #873: the two-button widget asks for a temporal bucket ('past' / 'upcoming') instead of a type
     var scope = $button.data('relaunch-scope') || '';
@@ -919,39 +931,48 @@ window.reedcrm.eventpro.initRelaunchTooltips = function () {
       }
     });
 
-    var buttonOffset = $button.offset();
-    var buttonHeight = $button.outerHeight();
+    // Under the button, or above it when the panel would leave the screen. Placed again once the list
+    // is loaded: measured while loading, the panel was short and its list ran off the bottom of a phone.
+    var $tooltip = $currentTooltip;
+    var placeTooltip = function () {
+      var hidden = !$tooltip.is(':visible');
+      if (hidden) {
+        $tooltip.css({ visibility: 'hidden', display: 'block' });
+      }
+      var tooltipWidth = $tooltip.outerWidth();
+      var tooltipHeight = $tooltip.outerHeight();
+      if (hidden) {
+        $tooltip.css({ visibility: 'visible', display: 'none' });
+      }
 
-    $currentTooltip.css({ visibility: 'hidden', display: 'block' });
-    var tooltipWidth = $currentTooltip.outerWidth();
-    var tooltipHeight = $currentTooltip.outerHeight();
-    $currentTooltip.css({ visibility: 'visible', display: 'none' });
+      var buttonOffset = $button.offset();
+      var left = buttonOffset.left;
+      var top = buttonOffset.top + $button.outerHeight() + 5;
 
-    var left = buttonOffset.left;
-    var top = buttonOffset.top + buttonHeight + 5;
+      var scrollLeft = $(window).scrollLeft();
+      var scrollTop = $(window).scrollTop();
+      var viewportWidth = $(window).width();
+      var viewportHeight = $(window).height();
 
-    var scrollLeft = $(window).scrollLeft();
-    var scrollTop = $(window).scrollTop();
-    var viewportWidth = $(window).width();
-    var viewportHeight = $(window).height();
+      if (left + tooltipWidth > scrollLeft + viewportWidth) {
+        left = scrollLeft + viewportWidth - tooltipWidth - 10;
+      }
+      if (left < scrollLeft + 10) {
+        left = scrollLeft + 10;
+      }
+      if (top + tooltipHeight > scrollTop + viewportHeight) {
+        top = buttonOffset.top - tooltipHeight - 5;
+      }
+      if (top < scrollTop + 10) {
+        top = scrollTop + 10;
+      }
 
-    if (left + tooltipWidth > scrollLeft + viewportWidth) {
-      left = scrollLeft + viewportWidth - tooltipWidth - 10;
-    }
-    if (left < scrollLeft + 10) {
-      left = scrollLeft + 10;
-    }
-    if (top + tooltipHeight > scrollTop + viewportHeight) {
-      top = buttonOffset.top - tooltipHeight - 5;
-    }
-    if (top < scrollTop + 10) {
-      top = scrollTop + 10;
-    }
-
-    $currentTooltip.css({
-      left: left + 'px',
-      top: top + 'px'
-    });
+      $tooltip.css({
+        left: left + 'px',
+        top: top + 'px'
+      });
+    };
+    placeTooltip();
 
     tooltipTimeout = setTimeout(function () {
       $currentTooltip.fadeIn(200);
@@ -982,6 +1003,7 @@ window.reedcrm.eventpro.initRelaunchTooltips = function () {
           loadingTooltip = false;
           if (response && response.success && response.html) {
             $currentTooltip.find('.reedcrm-relaunch-tooltip-content').html(response.html);
+            placeTooltip();
           } else {
             var errorMsg = (response && response.error) ? response.error : 'Erreur lors du chargement';
             $currentTooltip.find('.reedcrm-relaunch-tooltip-content').html('<div class="reedcrm-relaunch-tooltip-empty">' + errorMsg + '</div>');

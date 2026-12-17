@@ -515,7 +515,9 @@ abstract class ReedcrmSalesIndicators
      * Get the join resolving the sales representative of a record from its internal contacts
      *
      * The contact types are tried in the given order, the first one set wins. The join exposes them as rep0,
-     * rep1... on the alias "sr", ready to be passed to a COALESCE with the fallback column of the record.
+     * rep1... on the alias "sr", ready to be passed to a COALESCE with the fallback column of the record. Among
+     * several contacts of the same type, the first one linked is kept, as on the cards of the Pipeline and on the
+     * project card.
      *
      * @param  string   $element  Element of the contact types (project, propal...)
      * @param  string   $idColumn Column holding the id of the record, with its alias
@@ -524,17 +526,23 @@ abstract class ReedcrmSalesIndicators
      */
     protected function getSalesRepJoin(string $element, string $idColumn, array $codes): string
     {
+        $links   = [];
         $columns = [];
+        $joins   = '';
         foreach (array_values($codes) as $index => $code) {
-            $columns[] = "MIN(CASE WHEN tc.code = '" . $this->db->escape($code) . "' THEN ec.fk_socpeople END) AS rep" . $index;
+            $links[]   = "MIN(CASE WHEN tc.code = '" . $this->db->escape($code) . "' THEN ec.rowid END) AS link" . $index;
+            $columns[] = 'ec' . $index . '.fk_socpeople AS rep' . $index;
+            $joins    .= ' LEFT JOIN ' . MAIN_DB_PREFIX . 'element_contact AS ec' . $index . ' ON ec' . $index . '.rowid = fl.link' . $index;
         }
 
-        $sql  = ' LEFT JOIN (SELECT ec.element_id, ' . implode(', ', $columns);
+        $sql  = ' LEFT JOIN (SELECT fl.element_id, ' . implode(', ', $columns);
+        $sql .= ' FROM (SELECT ec.element_id, ' . implode(', ', $links);
         $sql .= ' FROM ' . MAIN_DB_PREFIX . 'element_contact AS ec';
         $sql .= ' INNER JOIN ' . MAIN_DB_PREFIX . 'c_type_contact AS tc ON tc.rowid = ec.fk_c_type_contact';
+        $sql .= ' INNER JOIN ' . MAIN_DB_PREFIX . 'user AS u ON u.rowid = ec.fk_socpeople';
         $sql .= " WHERE tc.element = '" . $this->db->escape($element) . "' AND tc.source = 'internal'";
         $sql .= " AND tc.code IN ('" . implode("','", array_map([$this->db, 'escape'], $codes)) . "')";
-        $sql .= ' GROUP BY ec.element_id) AS sr ON sr.element_id = ' . $idColumn;
+        $sql .= ' GROUP BY ec.element_id) AS fl' . $joins . ') AS sr ON sr.element_id = ' . $idColumn;
 
         return $sql;
     }
@@ -825,6 +833,33 @@ abstract class ReedcrmSalesIndicators
     }
 
     /**
+     * Check whether the customer payments are recorded in Dolibarr
+     *
+     * A company collecting its invoices in another tool records no payment here: the payments are taken as recorded
+     * once one was entered over the last twelve months.
+     *
+     * @return bool True when at least one payment was recorded over the last twelve months
+     */
+    protected function hasRecordedPayments(): bool
+    {
+        $sql  = 'SELECT p.rowid FROM ' . MAIN_DB_PREFIX . 'paiement AS p';
+        $sql .= ' WHERE p.entity IN (' . getEntity('invoice') . ')';
+        $sql .= " AND p.datep >= '" . $this->db->idate(dol_time_plus_duree($this->now, -12, 'm')) . "'";
+        $sql .= $this->db->plimit(1);
+
+        $resql = $this->db->query($sql);
+        if (!$resql) {
+            dol_syslog(__METHOD__ . ' ' . $this->db->lasterror(), LOG_ERR);
+            return false;
+        }
+
+        $hasPayments = $this->db->num_rows($resql) > 0;
+        $this->db->free($resql);
+
+        return $hasPayments;
+    }
+
+    /**
      * Build the row of an opportunity, shared by the opportunity lists
      *
      * @param  stdClass $opportunity Compact opportunity row
@@ -940,11 +975,12 @@ abstract class ReedcrmSalesIndicators
     /**
      * Get the change of a figure against the comparison period, as a colored badge
      *
-     * @param  float  $value    Figure of the period
-     * @param  float  $previous Figure of the comparison period
-     * @return string           HTML of the change, empty when there is nothing to compare with
+     * @param  float  $value         Figure of the period
+     * @param  float  $previous      Figure of the comparison period
+     * @param  bool   $lowerIsBetter True for a figure to bring down, such as the missed calls: its rise is a bad news
+     * @return string                HTML of the change, empty when there is nothing to compare with
      */
-    protected function getEvolution(float $value, float $previous): string
+    protected function getEvolution(float $value, float $previous, bool $lowerIsBetter = false): string
     {
         global $langs;
 
@@ -953,7 +989,8 @@ abstract class ReedcrmSalesIndicators
         }
 
         $change = round(($value - $previous) / abs($previous) * 100);
-        $state  = $change > 0 ? 'up' : ($change < 0 ? 'down' : 'flat');
+        $trend  = $lowerIsBetter ? -$change : $change;
+        $state  = $trend > 0 ? 'up' : ($trend < 0 ? 'down' : 'flat');
 
         return ' <span class="reedcrm-evolution reedcrm-evolution--' . $state . '" title="' . dol_escape_htmltag($langs->transnoentities('SalesComparedWith', dol_print_date($this->comparisonStart, 'day'), dol_print_date($this->comparisonEnd, 'day'))) . '">' . ($change > 0 ? '+' : '') . $change . '&nbsp;%</span>';
     }

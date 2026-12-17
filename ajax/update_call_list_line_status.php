@@ -80,6 +80,11 @@ $warnings = [];
 if ($status !== CallListLine::STATUS_TO_CALL) {
     require_once __DIR__ . '/../lib/reedcrm_call_list.lib.php';
     $warnings = reedcrm_call_list_line_record_status_change($db, $user, $line, $status);
+} elseif ($line->element_type === 'phone_call') {
+    // The event of the "called" status picked before answers the missed call no more, or the line would be closed again
+    require_once __DIR__ . '/../class/reedcrmphonecall.class.php';
+    $phoneCall = new ReedcrmPhoneCall($db);
+    $phoneCall->unlinkCallListEvents((int) $line->element_id);
 }
 
 echo json_encode(['success' => true, 'warnings' => $warnings]);

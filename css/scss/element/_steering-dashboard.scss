@@ -1,8 +1,8 @@
 /* Steering dashboards (sales and management): goal progress and change badges inside the Saturne widget rows. */
 
-$steering-reached: #2e9e6b;
-$steering-ontrack: #0d8aff;
-$steering-late:    #e9a00d;
+$steering-reached: #1f8a5f;
+$steering-ontrack: #014751;
+$steering-late:    #dfb32f;
 $steering-down:    #d64545;
 $steering-track:   rgba(0, 0, 0, .08);
 
@@ -104,6 +104,15 @@ body.reedcrm-steering-dashboard #graph-filters {
   select {
     min-width: 240px;
   }
+
+  // Saturne aligns the button on the bottom of the filters: as tall as a list, its picto faces the last one
+  #dashboard-graph-filter-submit {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 35px;
+    min-height: 35px;
+  }
 }
 
 // A widget figure can be a sentence, the effort left: it wraps instead of pushing the widget out of a phone screen
@@ -127,4 +136,124 @@ body.reedcrm-steering-dashboard .wpeo-infobox .body__row {
   display: flex;
   justify-content: center;
   margin-top: 2px;
+}
+
+// The callers to call back are what the telephony dashboard is opened for: above the graphs, which Saturne prints first,
+// and on the first screen, the figures on a single row and the filters on a single line
+body.reedcrm-telephony-dashboard {
+  #graph-dashboard > #graph-TelephonyToCallBack {
+    order: -1;
+
+    // The buttons of the last column fit the screen of a laptop, without scrolling the list sideways
+    .div-table-responsive-no-min th,
+    .div-table-responsive-no-min td {
+      padding-left: 6px;
+      padding-right: 6px;
+    }
+
+    .reedcrm-relaunch-logo {
+      display: none;
+    }
+  }
+
+  @media (min-width: 1000px) {
+    .graph-filter-container {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px 16px;
+
+      #graph-filters {
+        flex-wrap: wrap;
+        align-items: center;
+        margin-top: 0 !important; // Set inline by Saturne
+
+        > .flex-col {
+          flex-direction: row;
+          align-items: center;
+          gap: 8px;
+          white-space: nowrap;
+        }
+
+        select {
+          min-width: 180px;
+        }
+
+        #dashboard-graph-filter-submit {
+          align-self: center;
+        }
+      }
+    }
+  }
+
+  @media (min-width: 1300px) {
+    #widget-dashboard {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 12px;
+      width: 100%;
+      margin: 0 0 16px;
+
+      .wpeo-infobox {
+        width: auto;
+        margin: 0;
+        padding: 14px;
+      }
+    }
+  }
+}
+
+// The relaunch widget is wider than the figures the cells of a dashboard list are cut for
+.dashboard table.noborder td.reedcrm-callback-events {
+  max-width: none;
+  overflow: visible;
+}
+
+// The event planned for the call, above the buttons adding another one
+.reedcrm-callback-event {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  margin-bottom: 4px;
+  white-space: nowrap;
+}
+
+.reedcrm-callback-add {
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 1px solid #c3d4d1;
+  border-radius: 6px;
+  background: #fff;
+  color: #014751;
+  cursor: pointer;
+
+  &:hover,
+  &:focus-visible {
+    background: #014751;
+    color: #fff;
+  }
+}
+
+// Busy hours of the telephony dashboard: one hue, the darker the more calls
+$steering-heat: (
+  1: (#d5efea, #14393a),
+  2: (#a3dbd1, #14393a),
+  3: (#63bfb0, #0b2b2b),
+  4: (#1b8575, #fff),
+  5: (#0b5449, #fff)
+);
+
+.dashboard table.noborder td.reedcrm-heat {
+  border-left: 2px solid transparent;
+  background-clip: padding-box;
+  font-variant-numeric: tabular-nums;
+
+  @each $level, $colors in $steering-heat {
+    &.reedcrm-heat--#{$level} {
+      background-color: nth($colors, 1);
+      color: nth($colors, 2);
+    }
+  }
 }

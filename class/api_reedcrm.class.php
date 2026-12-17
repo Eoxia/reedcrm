@@ -110,7 +110,7 @@ class ReedCRM extends DolibarrApi
 		$project->date_start        = $request_data['date_start'] ?? dol_now();
 		$project->status            = Project::STATUS_VALIDATED;
 		$project->usage_opportunity = 1;
-		$project->usage_task        = 1;
+		$project->usage_task        = 0; // Followed from its first task on, see reedcrm_project_follow_tasks()
 
 		$project->array_options = [
 			'options_reedcrm_lastname'    => $request_data['lastname'] ?? '',
@@ -178,6 +178,41 @@ class ReedCRM extends DolibarrApi
 		return array(
 			'status' => 'success',
 		);
+	}
+
+	/**
+	 * Name whom telephone numbers belong to.
+	 *
+	 * Asked by the telephony page of another Dolibarr, see ReedcrmRemoteCaller. The numbers come in the body, never in the
+	 * address: an address ends up in the logs.
+	 *
+	 * @param array $request_data {"numbers": ["33412345678", ...]}, an empty list to check the key and its rights
+	 *
+	 * @url POST /callers
+	 *
+	 * @return array {"callers": [{"number", "type": contact, thirdparty or opportunity, "id", "label"}]}, known ones only
+	 *
+	 * @throws RestException 400 Too many numbers, or not a list
+	 * @throws RestException 403 Not allowed: the user of the key must be internal and read all the third parties
+	 */
+	public function identifyCallers($request_data = null)
+	{
+		require_once __DIR__ . '/../lib/reedcrm.lib.php';
+		require_once __DIR__ . '/reedcrmremotecaller.class.php';
+
+		$user = DolibarrApiAccess::$user;
+		if ($user->socid > 0 || !$user->hasRight('societe', 'lire') || !$user->hasRight('societe', 'client', 'voir')) {
+			throw new RestException(403, 'An internal user reading all the third parties is needed');
+		}
+
+		$numbers = $request_data['numbers'] ?? null;
+		if (!is_array($numbers) || count($numbers) > ReedcrmRemoteCaller::MAX_NUMBERS) {
+			throw new RestException(400, 'numbers must be a list of ' . ReedcrmRemoteCaller::MAX_NUMBERS . ' numbers at most');
+		}
+
+		$phoneCall = new ReedcrmPhoneCall($this->db);
+
+		return ['callers' => $phoneCall->identifyNumbers(array_unique(array_filter($numbers, 'is_string')), $user)];
 	}
 
 	/**

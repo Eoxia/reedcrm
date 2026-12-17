@@ -13,6 +13,8 @@ if (file_exists('../reedcrm.main.inc.php')) {
     die('Include of reedcrm main fails');
 }
 
+require_once __DIR__ . '/../../lib/reedcrm_pwa_list.lib.php';
+
 global $conf, $db, $hookmanager, $langs, $user;
 
 saturne_load_langs(['projects', 'users', 'companies']);
@@ -32,15 +34,28 @@ if (!$user->hasRight('societe', 'lire')) {
     exit;
 }
 
+$criteria = reedcrm_pwa_list_get_criteria(array_keys(reedcrm_pwa_list_get_thirdparty_filters()));
+$list     = reedcrm_pwa_list_fetch_thirdparties($db, $user, $criteria);
+
+$listPicto   = 'fa-building';
+$listSummary = $langs->transnoentities($list['pagination']['total'] > 1 ? 'PwaListThirdPartiesSummary' : 'PwaListThirdPartySummary', $list['pagination']['total']);
+$listFilters = [
+    ''         => $langs->transnoentities('PwaListAll'),
+    'customer' => $langs->transnoentities('PwaListCustomers'),
+    'prospect' => $langs->transnoentities('PwaListProspects'),
+    'supplier' => $langs->transnoentities('PwaListSuppliers'),
+];
+
 llxHeader('', $title, $help_url, '', 0, 0, $moreJS, $moreCSS, '', 'template-pwa pwa-tiers-list');
 
-// Define specific indicators for this page (optional)
-$pwaHeaderCenterHtml = '<div style="background: #e2e8f0; padding: 4px 10px; border-radius: 12px; font-size: 13px; font-weight: bold; color: #475569;"><i class="fas fa-building"></i> 99 Tiers</div>';
-require_once __DIR__ . '/../../core/tpl/frontend/reedcrm_pwa_header.tpl.php';
+require_once __DIR__ . '/../../core/tpl/frontend/reedcrm_pwa_list_toolbar.tpl.php';
 
-print '<div class="pwa-container" style="padding: 15px;">';
-print '  <h2><i class="fas fa-building" style="color: #64748b;"></i> ' . $langs->trans('ThirdParties') . '</h2>';
-print '  <p style="color: #64748b;">La liste optimisée App sera développée ici lors de la prochaine étape !</p>';
+print '<div class="pwa-list-container">';
+
+require_once __DIR__ . '/../../core/tpl/frontend/reedcrm_pwa_list_head.tpl.php';
+require_once __DIR__ . '/../../core/tpl/frontend/reedcrm_pwa_list_thirdparties.tpl.php';
+require __DIR__ . '/../../core/tpl/frontend/reedcrm_pwa_list_pages.tpl.php';
+
 print '</div>';
 
 // Include the Bottom Navigation Bar for App

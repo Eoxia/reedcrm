@@ -1,13 +1,13 @@
 // ol is from ol library open layers
 // Styles for the ReedCRM map (view/map.php): filter bar, floating controls and marker popup.
-// Palette aligned with the rest of the ReedCRM theme (slate surfaces, blue accent).
+// Palette aligned with the rest of the ReedCRM theme (pale surfaces, teal accent).
 
-$reedcrm-map-accent:  #2c7be5;
-$reedcrm-map-border:   #e2e8f0;
-$reedcrm-map-ink:      #2b2b2b;
-$reedcrm-map-muted:    #64748b;
+$reedcrm-map-accent:  #014751;
+$reedcrm-map-border:   #dde8e5;
+$reedcrm-map-ink:      #0f2a2e;
+$reedcrm-map-muted:    #4d6468;
 $reedcrm-map-surface:  #ffffff;
-$reedcrm-map-shadow:   0 2px 8px rgba(15, 23, 42, 0.12);
+$reedcrm-map-shadow:   0 2px 8px rgba(1, 42, 48, 0.12);
 
 /* -------------------------------------------------------------------------- *
  * Filter bar                                                                  *
@@ -21,7 +21,7 @@ $reedcrm-map-shadow:   0 2px 8px rgba(15, 23, 42, 0.12);
   padding: 12px 14px;
   margin-bottom: 12px;
   font-size: 0.9em;
-  background: #f8fbff;
+  background: #f1f9f5;
   border: 1px solid $reedcrm-map-border;
   border-radius: 8px;
 
@@ -55,7 +55,7 @@ $reedcrm-map-shadow:   0 2px 8px rgba(15, 23, 42, 0.12);
   // .button is a Dolibarr theme class (gradient/shadow via CSS vars with !important),
   // so the flat themed look needs both higher specificity and !important to win.
   .map-preset-btn.button {
-    background: #fff !important;
+    background: #ffffff !important;
     background-image: none !important;
     border: 1px solid $reedcrm-map-border !important;
     border-radius: 6px !important;
@@ -70,14 +70,14 @@ $reedcrm-map-shadow:   0 2px 8px rgba(15, 23, 42, 0.12);
     &:focus {
       background: $reedcrm-map-accent !important;
       border-color: $reedcrm-map-accent !important;
-      color: #fff !important;
+      color: #ffffff !important;
     }
 
-    // Preset matching the currently applied date range stays filled blue
+    // Preset matching the currently applied date range stays filled teal
     &.is-active {
       background: $reedcrm-map-accent !important;
       border-color: $reedcrm-map-accent !important;
-      color: #fff !important;
+      color: #ffffff !important;
       font-weight: 600;
     }
   }
@@ -89,8 +89,8 @@ $reedcrm-map-shadow:   0 2px 8px rgba(15, 23, 42, 0.12);
 .ol-popup {
   position: absolute;
   background-color: white;
-  -webkit-filter: drop-shadow(0 2px 8px rgba(15, 23, 42, 0.18));
-  filter: drop-shadow(0 2px 8px rgba(15, 23, 42, 0.18));
+  -webkit-filter: drop-shadow(0 2px 8px rgba(1, 42, 48, 0.18));
+  filter: drop-shadow(0 2px 8px rgba(1, 42, 48, 0.18));
   padding: 14px 16px;
   border-radius: 10px;
   border: 1px solid $reedcrm-map-border;
@@ -162,7 +162,7 @@ $reedcrm-map-shadow:   0 2px 8px rgba(15, 23, 42, 0.12);
   }
 
   &-title {
-    color: #333;
+    color: #143034;
   }
 
   &-link {
@@ -182,7 +182,7 @@ $reedcrm-map-shadow:   0 2px 8px rgba(15, 23, 42, 0.12);
     margin-top: 6px;
     padding-top: 6px;
     text-align: right;
-    border-top: 1px solid #eef2f7;
+    border-top: 1px solid #eaf2ef;
   }
 
   &-add {
@@ -192,7 +192,7 @@ $reedcrm-map-shadow:   0 2px 8px rgba(15, 23, 42, 0.12);
     transition: color 0.15s ease;
 
     &:hover {
-      color: #1b5fc4;
+      color: #014751;
     }
   }
 }
@@ -237,7 +237,7 @@ $reedcrm-map-shadow:   0 2px 8px rgba(15, 23, 42, 0.12);
   bottom: 130px;
 
   &.route-active {
-    background: #eaf2fe;
+    background: #f1f9f5;
     border-color: $reedcrm-map-accent;
     border-width: 2px;
   }

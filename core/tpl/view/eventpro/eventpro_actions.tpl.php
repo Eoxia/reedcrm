@@ -47,6 +47,7 @@ if (empty($eventProRedirectAfterTicket)) {
         $contact->socid = GETPOSTINT('socid') ?: (isset($object->thirdparty->id) ? $object->thirdparty->id : 0);
         $contact->lastname = GETPOST('new_contact_lastname', 'alpha');
         $contact->firstname = GETPOST('new_contact_firstname', 'alpha');
+        $contact->poste = GETPOST('new_contact_job', 'alphanohtml');
         $contact->phone_pro = GETPOST('new_contact_phone_pro', 'alpha');
         $contact->email = GETPOST('new_contact_email', 'email');
         $contact->statut = 1; // Active
@@ -131,6 +132,7 @@ if (empty($eventProRedirectAfterTicket)) {
         $project->status     = Project::STATUS_VALIDATED; // The project select disables draft projects: a draft could not be picked
         $project->usage_task = 1;
         if (getDolGlobalInt('PROJECT_USE_OPPORTUNITIES')) {
+            $project->usage_task = 0; // Followed from its first task on, see reedcrm_project_follow_tasks()
             // Same default opportunity status as the quick creation
             $project->usage_opportunity = 1;
             $project->opp_status        = getDolGlobalInt('REEDCRM_PROJECT_OPPORTUNITY_STATUS_VALUE');
@@ -195,11 +197,25 @@ if (empty($eventProRedirectAfterTicket)) {
         }
 
         $actionComm->fk_project   = GETPOST('project_id', 'int');
-        $actionComm->userownerid  = $user->id;
-        $actionComm->userassigned = [$user->id => ['id' => $user->id]];
+        // The form of a task names who it is for, the others log an event of the user
+        $eventUserId              = GETPOSTINT('event_user_id') ?: $user->id;
+        $actionComm->userownerid  = $eventUserId;
+        $actionComm->userassigned = [$eventUserId => ['id' => $eventUserId]];
 
         $actionComm->label        = GETPOST('title');
         $actionComm->note_private = GETPOST('description', 'restricthtml');
+
+        // "@" mentions of the title and of the description (#851): the people mentioned take part in the event
+        require_once __DIR__ . '/../../../../lib/reedcrm_mention.lib.php';
+        $mentionUserIds    = GETPOST('mention_user_ids', 'array:int');
+        $mentionContactIds = GETPOST('mention_contact_ids', 'array:int');
+        $eventMentions     = reedcrm_mention_resolve($db, $user, (int) $actionComm->socid, (int) $actionComm->fk_project, $mentionUserIds, $mentionContactIds, $actionComm->label . "\n" . $actionComm->note_private);
+        foreach (array_keys($eventMentions['users']) as $mentionUserId) {
+            $actionComm->userassigned[$mentionUserId] = ['id' => $mentionUserId, 'transparency' => 0];
+        }
+        foreach (array_keys($eventMentions['contacts']) as $mentionContactId) {
+            $actionComm->socpeopleassigned[$mentionContactId] = $mentionContactId;
+        }
 
         $result = $actionComm->create($user);
 
@@ -224,6 +240,12 @@ if (empty($eventProRedirectAfterTicket)) {
         $eventCreatedMessage = $langs->trans('EventCreated');
         if ($closedEvents > 0) {
             $eventCreatedMessage .= '. ' . $langs->trans('RelaunchEventsClosed', $closedEvents);
+        }
+
+        // Missed calls ticked under the note tab (eventpro_missed_calls.tpl.php): the event answers them
+        $linkedCalls = $result > 0 ? reedcrm_eventpro_link_missed_calls($db, $user, GETPOST('phone_call_ids', 'array:int'), $actionComm) : 0;
+        if ($linkedCalls > 0) {
+            $eventCreatedMessage .= '. ' . $langs->trans('TelephonyCallsLinked', $linkedCalls);
         }
 
         // The duration of a done event is time spent on its project, logged on the commercial follow-up task.
@@ -257,7 +279,9 @@ if (empty($eventProRedirectAfterTicket)) {
             // $result is deliberately not overwritten: a failed reminder used to be reported to the user
             // as a failed event, and blocked the opportunity update below.
             $reminderUserId = GETPOSTINT('reminder_user_id') ?: $user->id;
-            reedcrm_create_call_reminder($db, $user, $reminderLabel, $dateReminder > 0 ? $dateReminder : dol_now(), $reminderUserId, (int) $actionComm->fk_project, (int) $actionComm->socid, (int) ($eventContactIds[0] ?? 0), $reminderType);
+            // "@" mentions of the reminder title: the colleagues are reminded too, the contacts linked to it
+            $reminderMentions = reedcrm_mention_resolve($db, $user, (int) $actionComm->socid, (int) $actionComm->fk_project, $mentionUserIds, $mentionContactIds, $reminderLabel);
+            reedcrm_create_call_reminder($db, $user, $reminderLabel, $dateReminder > 0 ? $dateReminder : dol_now(), $reminderUserId, (int) $actionComm->fk_project, (int) $actionComm->socid, (int) ($eventContactIds[0] ?? 0), $reminderType, array_keys($reminderMentions['users']), ['duration' => GETPOSTINT('reminder_duration'), 'contact_ids' => array_keys($reminderMentions['contacts'])]);
         }
 
         $newOpportunityPercent = GETPOST('new_opportunity_percent');
@@ -271,7 +295,9 @@ if (empty($eventProRedirectAfterTicket)) {
         if ($result > 0) {
             if ($isModal) {
                 header('Content-Type: application/json');
-                echo json_encode(['success' => true, 'message' => $eventCreatedMessage, 'warning' => $timeSpentError]);
+                // The Todo shows the cards of the events this changed, the one created first (todo_kanban.js)
+                $changedEventIds = array_merge([(int) $actionComm->id], array_map('intval', $closeEventIds));
+                echo json_encode(['success' => true, 'message' => $eventCreatedMessage, 'warning' => $timeSpentError, 'event_ids' => $changedEventIds]);
                 exit;
             }
             setEventMessages($eventCreatedMessage, null);
@@ -303,22 +329,33 @@ if (empty($eventProRedirectAfterTicket)) {
 
         $reminderId = -1;
         if ($reminderLabel !== '') {
+            // "@" mentions of the title and of the note (#851): the colleagues are reminded too, the contacts linked to it
+            require_once __DIR__ . '/../../../../lib/reedcrm_mention.lib.php';
+            $reminderProjectId = GETPOSTINT('project_id') ?: ($fromType == 'project' ? (int) $id : 0);
+            $reminderMentions  = reedcrm_mention_resolve($db, $user, GETPOSTINT('socid'), $reminderProjectId, GETPOST('mention_user_ids', 'array:int'), GETPOST('mention_contact_ids', 'array:int'), $reminderLabel . "\n" . $reminderNote);
+
             $reminderId = reedcrm_create_call_reminder(
                 $db,
                 $user,
                 $reminderLabel,
                 $reminderDate > 0 ? $reminderDate : dol_now(),
                 GETPOSTINT('reminder_user_id') ?: $user->id,
-                GETPOSTINT('project_id') ?: ($fromType == 'project' ? (int) $id : 0),
+                $reminderProjectId,
                 GETPOSTINT('socid'),
                 GETPOSTINT('contactid'),
                 GETPOST('actioncode', 'aZ09') ?: 'AC_OTH',
-                [],
-                $reminderNote !== '' ? ['note' => $reminderNote] : []
+                array_keys($reminderMentions['users']),
+                ['duration' => GETPOSTINT('reminder_duration'), 'note' => $reminderNote, 'contact_ids' => array_keys($reminderMentions['contacts'])]
             );
         }
 
         if ($reminderId > 0) {
+            // Reminder added from the list of the missed calls: it is planned for that call
+            $actionComm->id         = $reminderId;
+            $actionComm->socid      = GETPOSTINT('socid');
+            $actionComm->contact_id = GETPOSTINT('contactid');
+            reedcrm_eventpro_link_missed_calls($db, $user, GETPOST('phone_call_ids', 'array:int'), $actionComm);
+
             if ($isModal) {
                 header('Content-Type: application/json');
                 echo json_encode(['success' => true, 'message' => $langs->trans('RelaunchReminderCreated')]);

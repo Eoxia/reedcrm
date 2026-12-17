@@ -205,6 +205,7 @@ if (empty($reshook)) {
                                 }
                                 $task->add_contact($user->id, 'TASKEXECUTIVE', 'internal');
                                 $project->array_options['commtask'] = $commTaskID;
+                                $project->usage_task                = 1;
                                 $project->update($user);
                             } else {
                                 setEventMessages($task->error, $task->errors, 'errors');

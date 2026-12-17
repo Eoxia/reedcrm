@@ -81,7 +81,7 @@ require_once __DIR__ . '/../../lib/reedcrm_function.lib.php';
 
             <?php // Checked by default when the ticket setup asks to notify at closing, as the confirmation of the ticket card ?>
             <label class="reedcrm-quick-close-toggle">
-                <input type="checkbox" id="reedcrm-ticket-quick-close-notify" data-default="<?php echo getDolGlobalString('TICKET_NOTIFY_AT_CLOSING') ? 1 : 0; ?>">
+                <input type="checkbox" id="reedcrm-ticket-quick-close-notify" class="noborderfocus" data-default="<?php echo getDolGlobalString('TICKET_NOTIFY_AT_CLOSING') ? 1 : 0; ?>">
                 <span><?php echo dol_escape_htmltag($langs->trans('TicketQuickCloseNotify')); ?></span>
             </label>
         </div>

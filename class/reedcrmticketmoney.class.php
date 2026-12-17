@@ -97,7 +97,7 @@ class ReedcrmTicketMoney
     public $tickets = [];
 
     /**
-     * @var array<int,stdClass> Customers of the tickets, by id : overdue invoices and support credit
+     * @var array<int,stdClass> Customers of the tickets, by id : overdue invoices, outstanding amount and support credit
      */
     public $societies = [];
 
@@ -279,7 +279,7 @@ class ReedcrmTicketMoney
         if ($this->loadTickets($socIds) < 0 || $this->loadTimeEntries() < 0 || $this->loadSocieties($socIds) < 0) {
             return -1;
         }
-        if ($this->loadSubscriptions($socIds) < 0 || $this->loadOverdueInvoices($socIds) < 0) {
+        if ($this->loadSubscriptions($socIds) < 0 || $this->loadUnpaidInvoices($socIds) < 0) {
             return -1;
         }
         if ($this->loadLinkedProposals() < 0 || $this->loadLastActivity() < 0) {
@@ -836,15 +836,34 @@ class ReedcrmTicketMoney
     {
         foreach ($socIds as $socId) {
             $this->societies[$socId] = (object) [
-                'id'             => $socId,
-                'overdue'        => 0.0,
-                'overdue_count'  => 0,
-                'overdue_oldest' => 0,
-                'periods'        => [],
-                'period'         => null,
-                'frozen'         => false,
+                'id'                => $socId,
+                'overdue'           => 0.0,
+                'overdue_count'     => 0,
+                'overdue_oldest'    => 0,
+                'overdue_invoices'  => [],
+                'outstanding'       => 0.0,
+                'outstanding_limit' => null,
+                'credit_notes'      => 0.0,
+                'periods'           => [],
+                'period'            => null,
+                'frozen'            => false,
             ];
         }
+        if (empty($socIds)) {
+            return 1;
+        }
+
+        $sql  = 'SELECT s.rowid, s.outstanding_limit FROM ' . MAIN_DB_PREFIX . 'societe AS s';
+        $sql .= ' WHERE s.rowid IN (' . implode(',', $socIds) . ') AND s.outstanding_limit IS NOT NULL';
+
+        $resql = $this->db->query($sql);
+        if (!$resql) {
+            return $this->setDbError(__METHOD__);
+        }
+        while ($obj = $this->db->fetch_object($resql)) {
+            $this->societies[(int) $obj->rowid]->outstanding_limit = (float) $obj->outstanding_limit;
+        }
+        $this->db->free($resql);
 
         return 1;
     }
@@ -911,12 +930,17 @@ class ReedcrmTicketMoney
     }
 
     /**
-     * Read the overdue invoices of the customers, net of the payments and the credit notes used
+     * Read the unpaid invoices of the customers, net of the payments and the credit notes used : the overdue ones, and
+     * the total outstanding
+     *
+     * The outstanding amount follows Societe::getOutstandingBills(), the one of the customer card : every validated and
+     * unpaid invoice, whatever its type, the credit notes not used yet coming off it. Read here in one query for all the
+     * customers, the core method makes several per invoice.
      *
      * @param  int[] $socIds Customers
      * @return int           Negative if KO, positive if OK
      */
-    protected function loadOverdueInvoices(array $socIds): int
+    protected function loadUnpaidInvoices(array $socIds): int
     {
         if (empty($socIds)) {
             return 1;
@@ -924,33 +948,47 @@ class ReedcrmTicketMoney
 
         $limit = dol_time_plus_duree(dol_get_first_hour(dol_now()), -getDolGlobalInt('REEDCRM_TICKET_MONEY_OVERDUE_GRACE_DAYS'), 'd');
 
-        $sql  = 'SELECT f.rowid, f.fk_soc, f.total_ttc, f.date_lim_reglement,';
+        $sql  = 'SELECT f.rowid, f.ref, f.fk_soc, f.type, f.total_ttc, f.date_lim_reglement,';
         $sql .= ' (SELECT COALESCE(SUM(pf.amount), 0) FROM ' . MAIN_DB_PREFIX . 'paiement_facture AS pf WHERE pf.fk_facture = f.rowid) AS paid,';
         $sql .= ' (SELECT COALESCE(SUM(re.amount_ttc), 0) FROM ' . MAIN_DB_PREFIX . 'societe_remise_except AS re WHERE re.fk_facture = f.rowid) AS credited';
         $sql .= ' FROM ' . MAIN_DB_PREFIX . 'facture AS f';
         $sql .= ' WHERE f.entity IN (' . getEntity('invoice') . ')';
         $sql .= ' AND f.fk_soc IN (' . implode(',', $socIds) . ')';
         $sql .= ' AND f.fk_statut = ' . Facture::STATUS_VALIDATED . ' AND f.paye = 0';
-        $sql .= ' AND f.type IN (' . Facture::TYPE_STANDARD . ',' . Facture::TYPE_REPLACEMENT . ',' . Facture::TYPE_DEPOSIT . ')';
-        $sql .= " AND f.date_lim_reglement < '" . $this->db->idate($limit) . "'";
+        $sql .= ' ORDER BY f.date_lim_reglement ASC, f.rowid ASC';
 
         $resql = $this->db->query($sql);
         if (!$resql) {
             return $this->setDbError(__METHOD__);
         }
+        $overdueTypes = [Facture::TYPE_STANDARD, Facture::TYPE_REPLACEMENT, Facture::TYPE_DEPOSIT];
         while ($obj = $this->db->fetch_object($resql)) {
-            $remain = (float) $obj->total_ttc - (float) $obj->paid - (float) $obj->credited;
-            if ($remain < 0.01) {
+            $society = $this->societies[(int) $obj->fk_soc];
+            $remain  = (float) $obj->total_ttc - (float) $obj->paid - (float) $obj->credited;
+            $dueDate = (int) $this->db->jdate($obj->date_lim_reglement);
+
+            $society->outstanding += $remain;
+            if ((int) $obj->type === Facture::TYPE_CREDIT_NOTE) {
+                $society->credit_notes += $remain;
+            }
+            if ($remain < 0.01 || empty($dueDate) || $dueDate >= $limit || !in_array((int) $obj->type, $overdueTypes, true)) {
                 continue;
             }
-            $society = $this->societies[(int) $obj->fk_soc];
-            $dueDate = (int) $this->db->jdate($obj->date_lim_reglement);
 
             $society->overdue += $remain;
             $society->overdue_count++;
-            if (empty($society->overdue_oldest) || $dueDate < $society->overdue_oldest) {
+            if (empty($society->overdue_oldest)) {
+                // Read by due date, the first one is the oldest
                 $society->overdue_oldest = $dueDate;
             }
+            $society->overdue_invoices[] = (object) [
+                'id'       => (int) $obj->rowid,
+                'ref'      => (string) $obj->ref,
+                'due_date' => $dueDate,
+                'late'     => (int) round((dol_get_first_hour(dol_now()) - $dueDate) / 86400),
+                'total'    => (float) $obj->total_ttc,
+                'remain'   => $remain,
+            ];
         }
         $this->db->free($resql);
 
