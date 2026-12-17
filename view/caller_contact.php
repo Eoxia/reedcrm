@@ -122,7 +122,7 @@ if (empty($resHook)) {
                 $event->elementid         = $contact->id;
                 $event->socid             = (int) $contact->socid;
                 $event->contact_id        = $contact->id;
-                $event->socpeopleassigned = [$contact->id => ['id' => $contact->id]];
+                $event->socpeopleassigned = [$contact->id => ['id' => $contact->id, 'mandatory' => 0, 'answer_status' => 0, 'transparency' => 0]];
                 $event->label             = $langs->transnoentities('TelephonyAddToContactEvent', $fieldLabel);
                 $event->note_private      = $langs->transnoentities('TelephonyAddToContactEventNote', $fieldLabel, $dialedNumber, $lastCall > 0 ? dol_print_date($lastCall, 'dayhour', 'tzuser') : '-');
                 $event->datep             = dol_now();
