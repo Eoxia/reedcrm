@@ -165,6 +165,30 @@ class ReedcrmPhoneCall
     }
 
     /**
+     * Get the link creating a contact for a caller nobody knows, the number already typed in
+     *
+     * The contact saved, the calls already received from the number are given to it (the trigger of CONTACT_CREATE).
+     *
+     * @param  string $number     Number in international format, digits only
+     * @param  string $backToPage Url the contact card goes back to once saved
+     * @return string             HTML, empty for a hidden number, a number selling by phone or a user who may not create a contact
+     */
+    public static function getCreateContactLink(string $number, string $backToPage): string
+    {
+        global $langs, $user;
+
+        if (strlen($number) < self::MATCH_DIGITS || self::isMarketingNumber($number) || !$user->hasRight('societe', 'contact', 'creer')) {
+            return '';
+        }
+
+        // A French mobile goes in its own field: the one the button to send a text message reads
+        $field = preg_match('/^33[67]\d{8}$/', $number) ? 'phone_mobile' : 'phone_pro';
+        $url   = DOL_URL_ROOT . '/contact/card.php?action=create&' . $field . '=' . urlencode(self::getDialedNumber($number)) . '&backtopage=' . urlencode($backToPage);
+
+        return '<a class="reedcrm-create-caller-contact" href="' . dol_escape_htmltag($url) . '" title="' . dol_escape_htmltag($langs->transnoentities('TelephonyCreateContactHelp')) . '">' . img_picto('', 'fa-user-plus', 'class="paddingright"') . $langs->trans('TelephonyCreateContact') . '</a>';
+    }
+
+    /**
      * Record a notification of Keyyo
      *
      * @param  array<string,string> $notification Values of NOTIFICATION_FIELDS, missing ones allowed

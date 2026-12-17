@@ -1532,7 +1532,14 @@ class ReedcrmTelephonyDashboard extends ReedcrmSalesIndicators
             $links[] = '<span class="opacitymedium">' . $langs->trans('RemoteCallerKnownBy', $row->remote->name) . '</span>';
         }
 
-        return empty($links) ? '-' : implode('<br>', $links);
+        if (empty($links)) {
+            // Callers often say who they are: saved here, they get their calls, those received and those to come
+            $createLink = ReedcrmPhoneCall::getCreateContactLink($row->number, dol_buildpath('/reedcrm/view/telephony_dashboard.php', 1));
+
+            return $createLink !== '' ? $createLink : '-';
+        }
+
+        return implode('<br>', $links);
     }
 
     /**
