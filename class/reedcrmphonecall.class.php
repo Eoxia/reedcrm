@@ -135,6 +135,19 @@ class ReedcrmPhoneCall
     }
 
     /**
+     * Get a number as it is typed in a phone field of Dolibarr
+     *
+     * @param  string $number Number in international format, digits only
+     * @return string         04 67 00 00 00 for a French one, as dialed otherwise (see getDialedNumber())
+     */
+    public static function getTypedNumber(string $number): string
+    {
+        $dialed = self::getDialedNumber($number);
+
+        return preg_match('/^0\d{9}$/', $dialed) ? trim(chunk_split($dialed, 2, ' ')) : $dialed;
+    }
+
+    /**
      * Tell whether a number belongs to a range kept for the call centers selling by phone
      *
      * The other way round proves nothing: such a call may come from any other number, in breach of the rule.
@@ -183,9 +196,31 @@ class ReedcrmPhoneCall
 
         // A French mobile goes in its own field: the one the button to send a text message reads
         $field = preg_match('/^33[67]\d{8}$/', $number) ? 'phone_mobile' : 'phone_pro';
-        $url   = DOL_URL_ROOT . '/contact/card.php?action=create&' . $field . '=' . urlencode(self::getDialedNumber($number)) . '&backtopage=' . urlencode($backToPage);
+        $url   = DOL_URL_ROOT . '/contact/card.php?action=create&' . $field . '=' . urlencode(self::getTypedNumber($number)) . '&backtopage=' . urlencode($backToPage);
 
         return '<a class="reedcrm-create-caller-contact" href="' . dol_escape_htmltag($url) . '" title="' . dol_escape_htmltag($langs->transnoentities('TelephonyCreateContactHelp')) . '">' . img_picto('', 'fa-user-plus', 'class="paddingright"') . $langs->trans('TelephonyCreateContact') . '</a>';
+    }
+
+    /**
+     * Get the links saving a caller nobody knows: as a new contact, or on a contact who called from another number
+     *
+     * @param  string $number     Number in international format, digits only
+     * @param  string $backToPage Url to go back to once the contact is saved
+     * @return string             HTML, one link a line, empty when none applies (see getCreateContactLink())
+     */
+    public static function getUnknownCallerLinks(string $number, string $backToPage): string
+    {
+        global $langs;
+
+        $createLink = self::getCreateContactLink($number, $backToPage);
+        if ($createLink === '') {
+            return '';
+        }
+
+        $url     = dol_buildpath('/reedcrm/view/caller_contact.php', 1) . '?number=' . urlencode($number) . '&backtopage=' . urlencode($backToPage);
+        $addLink = '<a class="reedcrm-add-caller-to-contact" href="' . dol_escape_htmltag($url) . '" title="' . dol_escape_htmltag($langs->transnoentities('TelephonyAddToContactHelp')) . '">' . img_picto('', 'fa-address-book', 'class="paddingright"') . $langs->trans('TelephonyAddToContact') . '</a>';
+
+        return $createLink . '<br>' . $addLink;
     }
 
     /**
