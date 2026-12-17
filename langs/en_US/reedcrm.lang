@@ -2703,6 +2703,7 @@ KeyyoWebhookParametersHelp = URL to paste as is in the Keyyo Manager, for each l
 TelephonyLines = Telephone lines
 TelephonyLinesHelp = A line shows up here from its first call notified by Keyyo. The service groups the lines in the statistics: give the same name to the lines of the same service.
 TelephonyNoLineYet = No call received from Keyyo yet. The statistics start once the webhook URL (Setup > Call notifications) is pasted in the Keyyo Manager.
+TelephonyNoCallInPeriod = No call over this period
 TelephonyLine = Line
 TelephonyService = Service
 TelephonyRingGroup = Group number

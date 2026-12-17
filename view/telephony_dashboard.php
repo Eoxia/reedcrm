@@ -117,6 +117,14 @@ if (empty($phoneCall->getLines())) {
 } else {
     $dashboard->show_dashboard(['LoadTelephonyDashboard' => 1]);
 
+    // A period without call leaves nothing below the filters, which reads as a fault. The block is printed even when empty: a
+    // change of filter replaces it with the one of its answer
+    print '<div id="reedcrm-telephony-no-call">';
+    if (class_exists('ReedcrmTelephonyDashboard') && ReedcrmTelephonyDashboard::$periodCallCount === 0) {
+        print '<div class="opacitymedium center margintoponly marginbottomonly">' . $langs->trans('TelephonyNoCallInPeriod') . '</div>';
+    }
+    print '</div>';
+
     // Side modal the buttons of the missed calls open
     if (isModEnabled('agenda')) {
         require __DIR__ . '/../core/tpl/view/eventpro/eventpro_modal.tpl.php';

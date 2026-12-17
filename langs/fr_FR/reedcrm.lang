@@ -2710,6 +2710,7 @@ KeyyoWebhookParametersHelp = Adresse à coller telle quelle dans le Manager Keyy
 TelephonyLines = Lignes téléphoniques
 TelephonyLinesHelp = Une ligne apparaît ici dès son premier appel notifié par Keyyo. Le service regroupe les lignes dans les statistiques : donnez le même nom aux lignes d'un même service.
 TelephonyNoLineYet = Aucun appel reçu de Keyyo pour l'instant. Les statistiques commencent une fois l'adresse du webhook (Configuration > Notifications d'appel) collée dans le Manager Keyyo.
+TelephonyNoCallInPeriod = Aucun appel sur cette période
 TelephonyLine = Ligne
 TelephonyService = Service
 TelephonyRingGroup = Numéro de groupe
