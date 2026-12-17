@@ -364,7 +364,9 @@ class ReedcrmPhoneCall
             return true;
         }
 
-        return (int) $this->db->fetch_object($resql)->nb > 0;
+        $obj = $this->db->fetch_object($resql);
+
+        return !$obj || (int) $obj->nb > 0;
     }
 
     /**
