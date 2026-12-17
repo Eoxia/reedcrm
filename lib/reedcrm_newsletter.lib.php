@@ -48,6 +48,12 @@ function newsletter_prepare_head(CommonObject $object): array
         $head[$h][1] = $langs->trans('NewsletterTargetsTab') . ($nbListed > 0 ? '<span class="badge marginleftonlyshort">' . $nbListed . '</span>' : '');
         $head[$h][2] = 'targets';
         $h++;
+
+        // Openings, clicks and unsubscribes of the mails sent
+        $head[$h][0] = dol_buildpath('/reedcrm/view/newsletter/newsletter_stats.php', 1) . '?id=' . $object->id;
+        $head[$h][1] = $langs->trans('NewsletterStatsTab');
+        $head[$h][2] = 'stats';
+        $h++;
     }
 
     complete_head_from_modules($conf, $langs, $object, $head, $h, 'newsletter@reedcrm');

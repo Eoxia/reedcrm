@@ -25,7 +25,7 @@
  * @var ReedcrmNewsletter $object        Newsletter open
  * @var Form              $form          Form helper
  * @var Translate         $langs         Translations
- * @var array             $editionSeries Editions: [[newsletter, stats => [sent, errors, unsubscribed]]]
+ * @var array             $editionSeries Editions: [[newsletter, stats => see ReedcrmNewsletter::getSendStats()]]
  */
 
 $hasSent = false;
@@ -47,7 +47,8 @@ $rate = function (array $stats): string {
 ?>
 <?php if ($hasSent) : ?>
     <div class="reedcrm-newsletter-results">
-        <?php print load_fiche_titre($langs->trans('NewsletterResults'), '', 'fontawesome_fa-chart-line_fas'); ?>
+        <?php $statsLink = '<a href="' . dol_buildpath('/reedcrm/view/newsletter/newsletter_stats.php', 1) . '?id=' . ((int) $object->id) . '">' . img_picto('', 'fontawesome_fa-chart-bar_fas', 'class="pictofixedwidth"') . $langs->trans('NewsletterStatsSeeAll') . '</a>'; ?>
+        <?php print load_fiche_titre($langs->trans('NewsletterResults'), $statsLink, 'fontawesome_fa-chart-line_fas'); ?>
         <?php // On a phone each edition is a card: its month, then one line per figure (see .reedcrm-newsletter-stack) ?>
         <div class="div-table-responsive-no-min">
             <table class="noborder centpercent reedcrm-newsletter-stack">
@@ -56,6 +57,8 @@ $rate = function (array $stats): string {
                     <th><?php echo $langs->trans('NewsletterResultsSent'); ?></th>
                     <th class="right"><?php echo $langs->trans('NewsletterNbSent'); ?></th>
                     <th class="right"><?php echo $langs->trans('NewsletterNbErrors'); ?></th>
+                    <th class="right"><?php echo $form->textwithpicto($langs->trans('NewsletterStatsOpenRate'), $langs->trans('NewsletterStatsOpenRateHelp')); ?></th>
+                    <th class="right"><?php echo $langs->trans('NewsletterStatsClickRate'); ?></th>
                     <th class="right"><?php echo $langs->trans('NewsletterUnsubscribes'); ?></th>
                     <th class="right"><?php echo $form->textwithpicto($langs->trans('NewsletterUnsubscribeRate'), $langs->trans('NewsletterUnsubscribeRateHelp')); ?></th>
                 </tr>
@@ -81,6 +84,9 @@ $rate = function (array $stats): string {
                         </td>
                         <td class="right" data-label="<?php echo dol_escape_htmltag($langs->transnoentitiesnoconv('NewsletterNbSent')); ?>"><?php echo (int) $stats['sent']; ?></td>
                         <td class="right" data-label="<?php echo dol_escape_htmltag($langs->transnoentitiesnoconv('NewsletterNbErrors')); ?>"><?php echo $stats['errors'] > 0 ? '<span class="badge badge-danger">' . ((int) $stats['errors']) . '</span>' : '0'; ?></td>
+                        <?php // On the mails that left with their measure only: a dash for an edition sent before it ?>
+                        <td class="right nowraponall" data-label="<?php echo dol_escape_htmltag($langs->transnoentitiesnoconv('NewsletterStatsOpenRate')); ?>"><?php echo dol_escape_htmltag(reedcrm_newsletter_rate_text($stats['opened'], $stats['tracked'])); ?></td>
+                        <td class="right nowraponall" data-label="<?php echo dol_escape_htmltag($langs->transnoentitiesnoconv('NewsletterStatsClickRate')); ?>"><?php echo dol_escape_htmltag(reedcrm_newsletter_rate_text($stats['clicked'], $stats['tracked'])); ?></td>
                         <td class="right" data-label="<?php echo dol_escape_htmltag($langs->transnoentitiesnoconv('NewsletterUnsubscribes')); ?>"><?php echo (int) $stats['unsubscribed']; ?></td>
                         <td class="right" data-label="<?php echo dol_escape_htmltag($langs->transnoentitiesnoconv('NewsletterUnsubscribeRate')); ?>"><?php echo dol_escape_htmltag($rate($stats)); ?></td>
                     </tr>

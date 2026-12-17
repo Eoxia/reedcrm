@@ -837,3 +837,70 @@ $unsubscribe-orange: #dfb32f;
     }
   }
 }
+
+/* Tab "Statistics" (view/newsletter/newsletter_stats.php): the tiles, the chart and the cards of the home page
+   (_home-dashboard.scss), the clicks in green beside the openings in the teal of the data */
+$newsletter-clicked: #1f8a5f;
+
+.reedcrm-newsletter-stats {
+  .reedcrm-home-chart__bar--previous {
+    fill: $newsletter-clicked;
+  }
+
+  .reedcrm-home-chart__tooltip .reedcrm-home-chart__tooltip-key.reedcrm-home-chart__tooltip-key--previous:before,
+  .reedcrm-newsletter-stats-legend--clicked:before {
+    background: $newsletter-clicked;
+  }
+
+  // The tile of the recipients shown below
+  .reedcrm-home-kpi.is-active {
+    border-color: var(--home-tone);
+    box-shadow: inset 0 -3px 0 var(--home-tone);
+  }
+}
+
+// Just under the tiles, closer to them than the cards
+.reedcrm-newsletter-stats-help {
+  margin-top: -8px;
+  line-height: 1.5;
+}
+
+// A link: its site in bold, its page after it, cut at the end
+.reedcrm-newsletter-stats-link {
+  display: flex;
+  overflow: hidden;
+
+  .reedcrm-newsletter-stats-link__host {
+    flex: 0 0 auto;
+    font-weight: 600;
+  }
+
+  .reedcrm-newsletter-stats-link__path {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-weight: 400;
+    opacity: .7;
+  }
+}
+
+.reedcrm-newsletter-stats-recipients {
+  margin-top: 24px;
+}
+
+// The filters beside the title of the list wrap under it on a phone
+.reedcrm-newsletter-stats-filters {
+  flex-wrap: wrap;
+  vertical-align: middle;
+}
+
+// Opened, clicked: under "Sent" in the logs of the card and of the contacts
+.reedcrm-newsletter-engagement {
+  margin-top: 2px;
+  white-space: nowrap;
+
+  &.reedcrm-newsletter-engagement--clicked {
+    color: $newsletter-clicked;
+  }
+}
