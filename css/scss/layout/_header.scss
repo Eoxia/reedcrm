@@ -1,7 +1,7 @@
 .page-header {
-    background: #fff;
+    background: #ffffff;
     padding: 2rem 1rem 0rem 1rem;
-    border-bottom: 2px solid #D8D8D8;
+    border-bottom: 2px solid #c6d6d3;
     height: 80px;
     display: flex;
     justify-content: space-between;
@@ -18,7 +18,7 @@
     align-items: center;
     padding: 0 15px;
     height: 60px;
-    border-bottom: 1px solid #e2e8f0;
+    border-bottom: 1px solid #dde8e5;
     box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
     
     .company-logo-wrapper {
@@ -43,7 +43,7 @@
             align-items: center;
             height: 100%;
             padding: 0 10px;
-            color: #64748b;
+            color: #4d6468;
             text-decoration: none;
             font-size: 15px;
             font-weight: 600;
@@ -56,12 +56,12 @@
             }
             
             &:hover {
-                color: #334155;
+                color: #1f3d42;
             }
             
             &.active {
-                color: var(--primary, #0f172a);
-                border-bottom-color: var(--primary, #0f172a);
+                color: var(--primary, #012a30);
+                border-bottom-color: var(--primary, #012a30);
             }
         }
     }

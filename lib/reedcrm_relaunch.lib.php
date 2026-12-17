@@ -32,6 +32,7 @@
  */
 
 require_once __DIR__ . '/reedcrm_function.lib.php';
+require_once __DIR__ . '/reedcrm_todo.lib.php';
 
 /**
  * Categories that make an agenda event a relaunch.
@@ -82,10 +83,10 @@ function reedcrm_get_relaunch_late_delay(): int
  * @param  DoliDB $db          Database handler
  * @param  int    $projectId   Project id, 0 when rendering on a thirdparty or proposal card
  * @param  int    $socid       Thirdparty id, used only when $projectId is 0
- * @param  bool   $withUndated Also the events without a date, tagged or not
+ * @param  bool   $withUntagged Also the relaunches the cron jobs raise and the events without a date, tagged or not
  * @return string              SQL fragment, empty when nothing can be scoped
  */
-function reedcrm_get_relaunch_sql_filter(DoliDB $db, int $projectId, int $socid = 0, bool $withUndated = false): string
+function reedcrm_get_relaunch_sql_filter(DoliDB $db, int $projectId, int $socid = 0, bool $withUntagged = false): string
 {
     if ($projectId > 0) {
         $scope = 'a.fk_project = ' . $projectId;
@@ -95,20 +96,20 @@ function reedcrm_get_relaunch_sql_filter(DoliDB $db, int $projectId, int $socid 
         return '';
     }
 
-    return reedcrm_get_relaunch_scope_sql_filter($scope, $withUndated);
+    return reedcrm_get_relaunch_scope_sql_filter($scope, $withUntagged);
 }
 
 /**
  * SQL restriction selecting the relaunch events matching a scope condition on the agenda events (alias a).
  *
  * @param  string $scope       Condition on the events, a correlation with the list row in a subquery
- * @param  bool   $withUndated Also the events without a date, tagged or not
+ * @param  bool   $withUntagged Also the relaunches the cron jobs raise and the events without a date, tagged or not
  * @return string              SQL fragment, empty when the module was never configured
  */
-function reedcrm_get_relaunch_scope_sql_filter(string $scope, bool $withUndated = false): string
+function reedcrm_get_relaunch_scope_sql_filter(string $scope, bool $withUntagged = false): string
 {
     $categoryIds = reedcrm_get_relaunch_category_ids();
-    if (empty($categoryIds) && !$withUndated) {
+    if (empty($categoryIds) && !$withUntagged) {
         return '';
     }
 
@@ -116,8 +117,9 @@ function reedcrm_get_relaunch_scope_sql_filter(string $scope, bool $withUndated 
     if (!empty($categoryIds)) {
         $kinds[] = 'a.id IN (SELECT c.fk_actioncomm FROM ' . MAIN_DB_PREFIX . 'categorie_actioncomm as c WHERE c.fk_categorie IN (' . implode(',', $categoryIds) . '))';
     }
-    if ($withUndated) {
-        // The relaunches raised by the cron jobs carry neither a date nor a tag (reedcrmtodocron.class.php)
+    if ($withUntagged) {
+        // The relaunches raised by the cron jobs carry no tag, only their code (reedcrmtodocron.class.php)
+        $kinds[] = reedcrmTodoGetRelaunchCodeCondition('a');
         $kinds[] = 'a.datep IS NULL';
     }
 
@@ -303,12 +305,12 @@ function reedcrm_get_relaunch_day_label(int $timestamp): string
  * @param  int    $socid       Thirdparty id, used only when $projectId is 0
  * @param  string $scope       'past', 'upcoming', 'todo' (still to do, past or not, the oldest first) or '' for everything
  * @param  int    $limit       Maximum number of rows
- * @param  bool   $withUndated Also the events without a date, tagged or not
+ * @param  bool   $withUntagged Also the relaunches the cron jobs raise and the events without a date, tagged or not
  * @return array[]             Rows ready to print
  */
-function reedcrm_get_relaunch_rows(DoliDB $db, int $projectId, int $socid = 0, string $scope = '', int $limit = 20, bool $withUndated = false): array
+function reedcrm_get_relaunch_rows(DoliDB $db, int $projectId, int $socid = 0, string $scope = '', int $limit = 20, bool $withUntagged = false): array
 {
-    $filter = reedcrm_get_relaunch_sql_filter($db, $projectId, $socid, $withUndated);
+    $filter = reedcrm_get_relaunch_sql_filter($db, $projectId, $socid, $withUntagged);
     if (empty($filter)) {
         return [];
     }
@@ -546,8 +548,8 @@ function reedcrm_get_relaunch_object_scope(CommonObject $object): array
 
 /**
  * Relaunches still to do of a project (or a thirdparty) that the user may close, the most overdue first: listed under
- * the complete event form, to tick the ones whose subject the exchange dealt with. The events still to do without a
- * date come last, tagged or not: nothing else lists them on the card.
+ * the complete event form, to tick the ones whose subject the exchange dealt with. The relaunches the cron jobs raise
+ * are listed too, though untagged, and so are the events still to do without a date, which come last.
  *
  * @param  DoliDB $db        Database handler
  * @param  User   $user      User filling the form
@@ -566,7 +568,8 @@ function reedcrm_get_relaunch_closable_rows(DoliDB $db, User $user, int $project
 
 /**
  * Close the relaunches ticked under the complete event form: their subjects were dealt with during the exchange the
- * new event logs. Only what the form could list is closed, an open relaunch (or an open event without a date) of the
+ * new event logs. Only what the form could list is closed, an open relaunch (tagged, raised by the cron jobs, or an open
+ * event without a date) of the
  * same project (or thirdparty) that the user may edit. One still to come, or without a date, is closed now, as from the
  * panel of the widget. Each one closed names the new event at the end of its description.
  *
@@ -600,8 +603,9 @@ function reedcrm_close_relaunch_events(DoliDB $db, User $user, array $eventIds, 
 
         $inScope = $projectId > 0 ? (int) $actionComm->fk_project === $projectId : ($socid > 0 && (int) $actionComm->socid === $socid);
         $isOpen  = $actionComm->percentage >= 0 && $actionComm->percentage < 100;
-        // The form lists the events without a date whatever their tags
-        $isListed = empty($actionComm->datep) || reedcrm_is_relaunch_event($db, $eventId);
+        // The form lists the relaunches of the cron jobs and the events without a date whatever their tags
+        $isCronRelaunch = in_array((string) $actionComm->code, [REEDCRM_TODO_CODE_PROPAL_RELAUNCH, REEDCRM_TODO_CODE_INVOICE_RELAUNCH], true);
+        $isListed       = empty($actionComm->datep) || $isCronRelaunch || reedcrm_is_relaunch_event($db, $eventId);
         if (!$inScope || !$isOpen || !$isListed
             || !reedcrm_user_can_edit_relaunch($user, (int) $actionComm->authorid, (int) $actionComm->userownerid)) {
             continue;
@@ -690,7 +694,8 @@ function reedcrm_get_relaunch_segments(array $counts): array
  *                       extraQuery appended to the creation urls, wrapperClass, fullEventFocus (selector
  *                       of the complete event form when the page already shows it, as the CardPro does:
  *                       the "+" of the left button goes to it instead of opening a second copy, with the
- *                       same ids, in the modal)
+ *                       same ids, in the modal), hoverPanel (false: hovering a button does not open the list
+ *                       of the relaunches, as in the App: opportunity page and call list)
  * @return string        HTML output
  */
 function reedcrm_render_relaunch_widget(array $params): string
@@ -703,6 +708,7 @@ function reedcrm_render_relaunch_widget(array $params): string
     $extraQuery     = (string) ($params['extraQuery'] ?? '');
     $wrapperClass   = (string) ($params['wrapperClass'] ?? '');
     $fullEventFocus = (string) ($params['fullEventFocus'] ?? '');
+    $hoverPanel     = (bool) ($params['hoverPanel'] ?? true);
     // The "+" open the CardPro form (view/procard.php, view/frontend/pwa_relaunch.php), refused without the
     // EventPro rights: an agenda right alone showed the access denied page inside the modal
     $canCreate    = array_key_exists('canCreate', $params)
@@ -747,16 +753,23 @@ function reedcrm_render_relaunch_widget(array $params): string
 
     foreach ($segments as $scope => $segment) {
         $classes = array_merge(['reedcrm-relaunch-button', 'reedcrm-relaunch-seg', 'reedcrm-relaunch-seg-' . $scope], $states[$scope]['classes']);
+        if (!$hoverPanel) {
+            // Skipped by the hover panel (eventpro.js) and drawn without the look of a clickable button
+            $classes[] = 'is-static';
+        }
 
         $out .= '<div class="' . implode(' ', $classes) . '"';
         $out .= ' data-relaunch-scope="' . $scope . '"';
-        // Kept for the hover panel, which still keys on the historical attribute
-        $out .= ' data-relaunch-type="all"';
         $out .= ' data-project-id="' . $projectId . '"';
         $out .= ' data-socid="' . $socid . '"';
-        $out .= ' data-dialog-url="' . dol_escape_htmltag($dialogUrl) . '"';
-        $out .= ' data-dialog-title="' . dol_escape_htmltag($segment['title']) . '"';
-        $out .= ' data-limit="20">';
+        if ($hoverPanel) {
+            // Kept for the hover panel, which still keys on the historical attribute
+            $out .= ' data-relaunch-type="all"';
+            $out .= ' data-dialog-url="' . dol_escape_htmltag($dialogUrl) . '"';
+            $out .= ' data-dialog-title="' . dol_escape_htmltag($segment['title']) . '"';
+            $out .= ' data-limit="20"';
+        }
+        $out .= '>';
 
         $out .= '<div class="reedcrm-relaunch-btn-content">' . $states[$scope]['content'] . '</div>';
 

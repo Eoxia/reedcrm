@@ -23,8 +23,10 @@
 
 // Load Dolibarr libraries
 require_once DOL_DOCUMENT_ROOT . '/comm/action/class/actioncomm.class.php';
+require_once DOL_DOCUMENT_ROOT . '/compta/facture/class/facture.class.php';
 
 // Load ReedCRM libraries
+require_once __DIR__ . '/../lib/reedcrm_todo.lib.php';
 require_once __DIR__ . '/reedcrmsalesindicators.class.php';
 require_once __DIR__ . '/calllist.class.php';
 require_once __DIR__ . '/calllistline.class.php';
@@ -208,8 +210,10 @@ class ReedcrmSalesDashboard extends ReedcrmSalesIndicators
     }
 
     /**
-     * Load the to-do events of the team: due today, late, or waiting without a date like the relaunches
+     * Load the to-do events of the team: due today, late, or waiting like the relaunches of the todo board
      *
+     * The relaunches the cron jobs raise are counted apart, whatever their date, as the todo board keeps them in
+     * their own columns: they stay out of the actions due today or late, and so do the events without a date.
      * The events Dolibarr logs by itself are left out, they are nothing anybody has to do. The rows of the list
      * are read for the selected scope only, the counters for everybody so the team board can show them.
      *
@@ -221,25 +225,26 @@ class ReedcrmSalesDashboard extends ReedcrmSalesIndicators
         $todayEnd   = "'" . $this->db->idate(dol_get_last_hour($this->now)) . "'";
         // An action is due on its end date when it has one, on its start date otherwise
         $dueDate    = 'COALESCE(a.datep2, a.datep)';
+        $isRelaunch = reedcrmTodoGetRelaunchCodeCondition('a');
 
         $from  = ' FROM ' . MAIN_DB_PREFIX . 'actioncomm AS a';
         $from .= ' LEFT JOIN ' . MAIN_DB_PREFIX . 'c_actioncomm AS ca ON ca.id = a.fk_action';
         $where  = ' WHERE a.entity IN (' . getEntity('agenda') . ')';
         $where .= ' AND a.percent >= 0 AND a.percent < 100';
         $where .= " AND (ca.type IS NULL OR ca.type <> 'systemauto')";
-        $where .= ' AND (a.datep IS NULL OR ' . $dueDate . ' <= ' . $todayEnd . ')';
+        $where .= ' AND (a.datep IS NULL OR ' . $dueDate . ' <= ' . $todayEnd . ' OR ' . $isRelaunch . ')';
 
         $sql  = 'SELECT a.fk_user_action,';
-        $sql .= ' SUM(CASE WHEN ' . $dueDate . ' >= ' . $todayStart . ' THEN 1 ELSE 0 END) AS nb_today,';
-        $sql .= ' SUM(CASE WHEN ' . $dueDate . ' < ' . $todayStart . ' THEN 1 ELSE 0 END) AS nb_late,';
-        $sql .= ' SUM(CASE WHEN a.datep IS NULL THEN 1 ELSE 0 END) AS nb_undated';
+        $sql .= ' SUM(CASE WHEN ' . $isRelaunch . ' THEN 0 WHEN ' . $dueDate . ' >= ' . $todayStart . ' THEN 1 ELSE 0 END) AS nb_today,';
+        $sql .= ' SUM(CASE WHEN ' . $isRelaunch . ' THEN 0 WHEN ' . $dueDate . ' < ' . $todayStart . ' THEN 1 ELSE 0 END) AS nb_late,';
+        $sql .= ' SUM(CASE WHEN ' . $isRelaunch . ' OR a.datep IS NULL THEN 1 ELSE 0 END) AS nb_waiting';
         $sql .= $from . $where;
         $sql .= ' GROUP BY a.fk_user_action';
 
         $resql = $this->db->query($sql);
         if ($resql) {
             while ($obj = $this->db->fetch_object($resql)) {
-                $this->todoPerUser[(int) $obj->fk_user_action] = ['today' => (int) $obj->nb_today, 'late' => (int) $obj->nb_late, 'undated' => (int) $obj->nb_undated];
+                $this->todoPerUser[(int) $obj->fk_user_action] = ['today' => (int) $obj->nb_today, 'late' => (int) $obj->nb_late, 'waiting' => (int) $obj->nb_waiting];
             }
             $this->db->free($resql);
         } else {
@@ -254,6 +259,7 @@ class ReedcrmSalesDashboard extends ReedcrmSalesIndicators
         $sql .= ' LEFT JOIN ' . MAIN_DB_PREFIX . 'projet AS p ON p.rowid = a.fk_project';
         $sql .= $where;
         $sql .= ' AND a.datep IS NOT NULL';
+        $sql .= ' AND (a.code IS NULL OR NOT ' . $isRelaunch . ')';
         if ($this->filterUserId > 0) {
             $sql .= ' AND a.fk_user_action = ' . $this->filterUserId;
         }
@@ -322,7 +328,7 @@ class ReedcrmSalesDashboard extends ReedcrmSalesIndicators
         $todayPace    = $this->getWorkdayElapsedRatio();
         $weekPace     = $weekDays > 0 ? max(0, $weekElapsed - 1 + $todayPace) / $weekDays : 1;
 
-        $todo = ['today' => 0, 'late' => 0, 'undated' => 0];
+        $todo = ['today' => 0, 'late' => 0, 'waiting' => 0];
         foreach ($this->todoPerUser as $userId => $counters) {
             if ($this->isInScope($userId)) {
                 foreach ($counters as $key => $value) {
@@ -345,7 +351,7 @@ class ReedcrmSalesDashboard extends ReedcrmSalesIndicators
         $array['title']      = $langs->transnoentities('SalesToday') . $this->getScopeSuffix();
         $array['widgetName'] = $array['title'];
         $array['picto']      = 'fas fa-phone-alt';
-        $array['pictoColor'] = '#0D8AFF';
+        $array['pictoColor'] = '#014751';
 
         // Widget labels parameters
         $array['label'] = [
@@ -367,7 +373,7 @@ class ReedcrmSalesDashboard extends ReedcrmSalesIndicators
             $this->countCalls($todayStart, $this->now, -1, true),
             $todo['today'],
             $todo['late'],
-            $todo['undated'],
+            $todo['waiting'],
             $callListLines
         ];
         $array['moreContent'] = [
@@ -376,7 +382,7 @@ class ReedcrmSalesDashboard extends ReedcrmSalesIndicators
             '',
             $todo['today'] > 0 ? $this->getListLink($todoUrl) : '',
             $todo['late'] > 0 ? $this->getListLink($todoUrl) : '',
-            $todo['undated'] > 0 ? $this->getListLink($todoUrl) : '',
+            $todo['waiting'] > 0 ? $this->getListLink($todoUrl) : '',
             $callListLines > 0 ? $this->getListLink(dol_buildpath('/saturne/view/saturne_list.php?object_type=call_list', 1)) : ''
         ];
 
@@ -413,7 +419,7 @@ class ReedcrmSalesDashboard extends ReedcrmSalesIndicators
         $array['title']      = $langs->transnoentities('SalesGoalsOfPeriod', dol_strtolower($this->getPeriodValues()[$this->period])) . $this->getScopeSuffix();
         $array['widgetName'] = $array['title'];
         $array['picto']      = 'fas fa-bullseye';
-        $array['pictoColor'] = '#E9A00D';
+        $array['pictoColor'] = '#dfb32f';
 
         $array['label']       = [
             $langs->transnoentities('SalesCallsMade'),
@@ -494,7 +500,7 @@ class ReedcrmSalesDashboard extends ReedcrmSalesIndicators
         $array['title']      = $langs->transnoentities('SalesPipeline') . $this->getScopeSuffix();
         $array['widgetName'] = $array['title'];
         $array['picto']      = 'fas fa-funnel-dollar';
-        $array['pictoColor'] = '#32E592';
+        $array['pictoColor'] = '#1f8a5f';
 
         $array['label']       = [
             $langs->transnoentities('SalesOpenOpportunities'),
@@ -571,7 +577,7 @@ class ReedcrmSalesDashboard extends ReedcrmSalesIndicators
         $array['title']      = $langs->transnoentities('SalesConversion') . $this->getScopeSuffix();
         $array['widgetName'] = $array['title'];
         $array['picto']      = 'fas fa-exchange-alt';
-        $array['pictoColor'] = '#A1467E';
+        $array['pictoColor'] = '#4f3f9a';
 
         $array['label']   = [
             $form->textwithpicto($langs->transnoentities('SalesCallsPerOpportunity'), $langs->transnoentities('SalesCallsPerOpportunityDescription')),
@@ -615,7 +621,7 @@ class ReedcrmSalesDashboard extends ReedcrmSalesIndicators
         // Graph title parameters
         $array['title'] = $langs->transnoentities('SalesCallsPerDay') . $this->getScopeSuffix();
         $array['name']  = 'SalesCallsPerDay';
-        $array['picto'] = 'fontawesome_fa-phone-alt_fas_#3bbfa8';
+        $array['picto'] = 'fontawesome_fa-phone-alt_fas_#1f8a5f';
 
         // Graph parameters
         $array['width']      = '100%';
@@ -624,9 +630,9 @@ class ReedcrmSalesDashboard extends ReedcrmSalesIndicators
         $array['showlegend'] = 1;
         $array['dataset']    = $goals['calls_per_day'] > 0 ? 3 : 2;
 
-        $array['labels'] = [['label' => $langs->transnoentities('SalesCallsMade'), 'color' => '#0D8AFF']];
+        $array['labels'] = [['label' => $langs->transnoentities('SalesCallsMade'), 'color' => '#014751']];
         if ($goals['calls_per_day'] > 0) {
-            $array['labels'][] = ['label' => $langs->transnoentities('SalesGoal'), 'color' => '#E9A00D'];
+            $array['labels'][] = ['label' => $langs->transnoentities('SalesGoal'), 'color' => '#dfb32f'];
         }
 
         foreach ($this->getWorkingDays() as $day) {
@@ -654,7 +660,7 @@ class ReedcrmSalesDashboard extends ReedcrmSalesIndicators
         // Graph title parameters
         $array['title'] = $langs->transnoentities('SalesCallsPerWeek') . $this->getScopeSuffix();
         $array['name']  = 'SalesCallsPerWeek';
-        $array['picto'] = 'fontawesome_fa-calendar-week_fas_#3bbfa8';
+        $array['picto'] = 'fontawesome_fa-calendar-week_fas_#1f8a5f';
 
         // Graph parameters
         $array['width']      = '100%';
@@ -663,9 +669,9 @@ class ReedcrmSalesDashboard extends ReedcrmSalesIndicators
         $array['showlegend'] = 1;
         $array['dataset']    = $goals['calls_per_day'] > 0 ? 3 : 2;
 
-        $array['labels'] = [['label' => $langs->transnoentities('SalesCallsMade'), 'color' => '#0D8AFF']];
+        $array['labels'] = [['label' => $langs->transnoentities('SalesCallsMade'), 'color' => '#014751']];
         if ($goals['calls_per_day'] > 0) {
-            $array['labels'][] = ['label' => $langs->transnoentities('SalesGoal'), 'color' => '#E9A00D'];
+            $array['labels'][] = ['label' => $langs->transnoentities('SalesGoal'), 'color' => '#dfb32f'];
         }
 
         $currentWeekStart = $this->getWeekStart($this->now);
@@ -697,7 +703,7 @@ class ReedcrmSalesDashboard extends ReedcrmSalesIndicators
         // Graph title parameters
         $array['title'] = $langs->transnoentities('SalesSignaturesPerMonth') . $this->getScopeSuffix();
         $array['name']  = 'SalesSignaturesPerMonth';
-        $array['picto'] = 'fontawesome_fa-file-signature_fas_#3bbfa8';
+        $array['picto'] = 'fontawesome_fa-file-signature_fas_#1f8a5f';
 
         // Graph parameters
         $array['width']      = '100%';
@@ -707,9 +713,9 @@ class ReedcrmSalesDashboard extends ReedcrmSalesIndicators
         $array['dataset']    = 4;
 
         $array['labels'] = [
-            ['label' => $langs->transnoentities('SalesProposalsSigned'), 'color' => '#32E592'],
-            ['label' => $langs->transnoentities('SalesGoal'), 'color' => '#E9A00D'],
-            ['label' => $langs->transnoentities('SalesSignedAmount'), 'color' => '#A1467E']
+            ['label' => $langs->transnoentities('SalesProposalsSigned'), 'color' => '#1f8a5f'],
+            ['label' => $langs->transnoentities('SalesGoal'), 'color' => '#dfb32f'],
+            ['label' => $langs->transnoentities('SalesSignedAmount'), 'color' => '#4f3f9a']
         ];
 
         $links = [];
@@ -727,18 +733,18 @@ class ReedcrmSalesDashboard extends ReedcrmSalesIndicators
     }
 
     /**
-     * Get the sales funnel of the period, from the calls to the signatures
+     * Get the sales funnel of the period, from the calls to the proposals paid
      *
      * @return array Graph of the volume of each step of the funnel
      */
     protected function getFunnel(): array
     {
-        global $langs;
+        global $langs, $user;
 
         // Graph title parameters
         $array['title'] = $langs->transnoentities('SalesFunnel') . $this->getScopeSuffix();
         $array['name']  = 'SalesFunnel';
-        $array['picto'] = 'fontawesome_fa-filter_fas_#3bbfa8';
+        $array['picto'] = 'fontawesome_fa-filter_fas_#1f8a5f';
 
         // Graph parameters
         $array['width']      = '100%';
@@ -747,7 +753,7 @@ class ReedcrmSalesDashboard extends ReedcrmSalesIndicators
         $array['showlegend'] = 0;
         $array['dataset']    = 2;
 
-        $array['labels'] = [['label' => $langs->transnoentities('Number'), 'color' => '#0D8AFF']];
+        $array['labels'] = [['label' => $langs->transnoentities('Number'), 'color' => '#014751']];
 
         $issued = array_filter($this->proposals, function ($proposal) {
             return $this->isInScope($proposal->fk_user) && $this->isInPeriod($proposal->date_valid);
@@ -760,7 +766,71 @@ class ReedcrmSalesDashboard extends ReedcrmSalesIndicators
             [$langs->transnoentities('SalesProposalsSigned'), count($this->getSignedProposals($this->periodStart, $this->periodEnd))]
         ];
 
+        // A company collecting in another tool would read a step stuck at zero
+        if ($user->hasRight('facture', 'lire') && $this->hasRecordedPayments()) {
+            $array['data'][] = [$langs->transnoentities('SalesProposalsPaid'), $this->countPaidProposals()];
+        }
+
         return $array;
+    }
+
+    /**
+     * Count the signed proposals of the scope whose invoices ended up fully paid over the period
+     *
+     * A proposal is paid once every invoice made from it is, on the date of the last payment. Its invoices are found
+     * as the "not billed" tag of the proposals does: linked to it, or to the order or the contract made from it. A
+     * deposit alone does not make it paid, and an invoice settled without any payment counts on its closing date.
+     *
+     * @return int Number of proposals
+     */
+    protected function countPaidProposals(): int
+    {
+        $linkTable = MAIN_DB_PREFIX . 'element_element';
+
+        // The link is stored either way round depending on how the invoice was made
+        $sqlLinks  = 'SELECT ee.fk_source AS fk_propal, ee.fk_target AS fk_facture FROM ' . $linkTable . ' AS ee';
+        $sqlLinks .= " WHERE ee.sourcetype = 'propal' AND ee.targettype = 'facture'";
+        $sqlLinks .= ' UNION SELECT ee.fk_target, ee.fk_source FROM ' . $linkTable . ' AS ee';
+        $sqlLinks .= " WHERE ee.targettype = 'propal' AND ee.sourcetype = 'facture'";
+        $sqlLinks .= ' UNION SELECT e1.fk_source, e2.fk_target FROM ' . $linkTable . ' AS e1';
+        $sqlLinks .= ' INNER JOIN ' . $linkTable . " AS e2 ON e2.fk_source = e1.fk_target AND e2.sourcetype = e1.targettype AND e2.targettype = 'facture'";
+        $sqlLinks .= " WHERE e1.sourcetype = 'propal' AND e1.targettype IN ('commande', 'contrat')";
+
+        $sqlPayments  = 'SELECT pf.fk_facture, MAX(p.datep) AS last_payment FROM ' . MAIN_DB_PREFIX . 'paiement_facture AS pf';
+        $sqlPayments .= ' INNER JOIN ' . MAIN_DB_PREFIX . 'paiement AS p ON p.rowid = pf.fk_paiement';
+        $sqlPayments .= ' GROUP BY pf.fk_facture';
+
+        $paidDate = 'MAX(COALESCE(pay.last_payment, f.date_closing))';
+
+        $sql  = 'SELECT pr.rowid, MAX(COALESCE(sr.rep0, sr.rep1, pr.fk_user_author)) AS fk_user';
+        $sql .= ' FROM ' . MAIN_DB_PREFIX . 'propal AS pr';
+        $sql .= ' INNER JOIN (' . $sqlLinks . ') AS li ON li.fk_propal = pr.rowid';
+        $sql .= ' INNER JOIN ' . MAIN_DB_PREFIX . 'facture AS f ON f.rowid = li.fk_facture';
+        $sql .= ' LEFT JOIN (' . $sqlPayments . ') AS pay ON pay.fk_facture = f.rowid';
+        $sql .= $this->getSalesRepJoin('propal', 'pr.rowid', ['SALESREPINTERNAL', 'SALESREPFOLL']);
+        $sql .= ' WHERE pr.entity IN (' . getEntity('propal') . ')';
+        $sql .= ' AND pr.fk_statut IN (' . Propal::STATUS_SIGNED . ', ' . Propal::STATUS_BILLED . ')';
+        $sql .= ' AND f.fk_statut <> ' . Facture::STATUS_ABANDONED . ' AND f.type <> ' . Facture::TYPE_CREDIT_NOTE;
+        $sql .= ' GROUP BY pr.rowid';
+        $sql .= ' HAVING MIN(f.paye) = 1 AND MAX(CASE WHEN f.type = ' . Facture::TYPE_DEPOSIT . ' THEN 0 ELSE 1 END) = 1';
+        $sql .= ' AND ' . $paidDate . " >= '" . $this->db->idate($this->periodStart) . "'";
+        $sql .= ' AND ' . $paidDate . " <= '" . $this->db->idate($this->periodEnd) . "'";
+
+        $resql = $this->db->query($sql);
+        if (!$resql) {
+            dol_syslog(__METHOD__ . ' ' . $this->db->lasterror(), LOG_ERR);
+            return 0;
+        }
+
+        $nb = 0;
+        while ($obj = $this->db->fetch_object($resql)) {
+            if ($this->isInScope((int) $obj->fk_user)) {
+                $nb++;
+            }
+        }
+        $this->db->free($resql);
+
+        return $nb;
     }
 
     /**
@@ -775,7 +845,7 @@ class ReedcrmSalesDashboard extends ReedcrmSalesIndicators
         // Graph title parameters
         $array['title'] = $langs->transnoentities('SalesOpenOpportunitiesStatus') . $this->getScopeSuffix();
         $array['name']  = 'SalesOpenOpportunitiesStatus';
-        $array['picto'] = 'fontawesome_fa-project-diagram_fas_#3bbfa8';
+        $array['picto'] = 'fontawesome_fa-project-diagram_fas_#1f8a5f';
 
         // Graph parameters
         $array['width']      = '100%';
@@ -785,8 +855,8 @@ class ReedcrmSalesDashboard extends ReedcrmSalesIndicators
         $array['dataset']    = 3;
 
         $array['labels'] = [
-            ['label' => $langs->transnoentities('NbOfOpportunities'), 'color' => '#0D8AFF'],
-            ['label' => $langs->transnoentities('SalesWeightedPipeline'), 'color' => '#32E592']
+            ['label' => $langs->transnoentities('NbOfOpportunities'), 'color' => '#014751'],
+            ['label' => $langs->transnoentities('SalesWeightedPipeline'), 'color' => '#1f8a5f']
         ];
 
         $perStatus = [];
@@ -827,7 +897,7 @@ class ReedcrmSalesDashboard extends ReedcrmSalesIndicators
         // List title parameters
         $array['title'] = $langs->transnoentities('SalesTeamBoard');
         $array['name']  = 'SalesTeamBoard';
-        $array['picto'] = 'fontawesome_fa-users_fas_#3bbfa8';
+        $array['picto'] = 'fontawesome_fa-users_fas_#1f8a5f';
 
         // List parameters
         $array['type']   = 'list';
@@ -923,7 +993,7 @@ class ReedcrmSalesDashboard extends ReedcrmSalesIndicators
         // List title parameters
         $array['title'] = $langs->transnoentities('SalesTodoList') . $this->getScopeSuffix();
         $array['name']  = 'SalesTodoList';
-        $array['picto'] = 'fontawesome_fa-tasks_fas_#3bbfa8';
+        $array['picto'] = 'fontawesome_fa-tasks_fas_#1f8a5f';
 
         // List parameters
         $array['type']   = 'list';
@@ -990,7 +1060,7 @@ class ReedcrmSalesDashboard extends ReedcrmSalesIndicators
         // List title parameters
         $array['title'] = $langs->transnoentities('SalesOpportunitiesToFollowUp') . $this->getScopeSuffix();
         $array['name']  = 'SalesOpportunitiesToFollowUp';
-        $array['picto'] = 'fontawesome_fa-bell_fas_#3bbfa8';
+        $array['picto'] = 'fontawesome_fa-bell_fas_#1f8a5f';
 
         // List parameters
         $array['type']   = 'list';
@@ -1040,7 +1110,7 @@ class ReedcrmSalesDashboard extends ReedcrmSalesIndicators
         // List title parameters
         $array['title'] = $langs->transnoentities('SalesPendingProposals') . $this->getScopeSuffix();
         $array['name']  = 'SalesPendingProposals';
-        $array['picto'] = 'fontawesome_fa-file-contract_fas_#3bbfa8';
+        $array['picto'] = 'fontawesome_fa-file-contract_fas_#1f8a5f';
 
         // List parameters
         $array['type']   = 'list';

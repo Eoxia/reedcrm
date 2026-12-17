@@ -152,7 +152,8 @@ window.reedcrm.newsletter.event = function() {
   $(window).off('beforeunload.reedcrmNewsletter').on('beforeunload.reedcrmNewsletter', window.reedcrm.newsletter.confirmLeave);
 
   // Tab "Recipients": the emails of the filters of a source, counted again when they change
-  $(document).on('change.reedcrmNewsletter', '.reedcrm-newsletter-source[data-source="contact"] select, .reedcrm-newsletter-source[data-source="thirdparty"] select, .reedcrm-newsletter-source[data-source="project"] select', window.reedcrm.newsletter.scheduleSourceCount);
+  $(document).on('change.reedcrmNewsletter', '.reedcrm-newsletter-source[data-live-count] select', window.reedcrm.newsletter.scheduleSourceCount);
+  $(document).on('input.reedcrmNewsletter', '.reedcrm-newsletter-source[data-live-count] input[type="text"]', window.reedcrm.newsletter.scheduleSourceCount);
 
   // Recipients counted again when the targeting changes (select2 fires change on the select)
   $(document).on('change.reedcrmNewsletter', '#reedcrm-newsletter-form select[name^="tags_"], #reedcrm-newsletter-form select[name^="exclude_tags_"], #reedcrm-newsletter-form [name="thirdparty_type"], #reedcrm-newsletter-form [name="fk_sales_rep"], .reedcrm-newsletter-target-type, .reedcrm-newsletter-mail-type', window.reedcrm.newsletter.scheduleCount);

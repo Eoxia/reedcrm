@@ -54,17 +54,17 @@ print '<style>
     width: 28px;
     height: 28px;
     border-radius: 50%;
-    color: #475569 !important;
+    color: #325054 !important;
     text-decoration: none;
     transition: background 0.2s, color 0.2s;
     cursor: pointer;
 }
 .gmail-pagination-btn:hover {
-    background-color: #e2e8f0;
-    color: #1e293b !important;
+    background-color: #dde8e5;
+    color: #102b2f !important;
 }
 .gmail-pagination-btn.disabled {
-    color: #cbd5e0 !important;
+    color: #c2d3d0 !important;
     cursor: not-allowed;
     background: transparent;
 }
@@ -123,9 +123,9 @@ $searchHtml = '
       <i class="fas fa-search pwa-projects-search__icon"></i>
       <input type="text" name="s" class="pwa-projects-search__input" value="' . dol_escape_htmltag($searchStr) . '">
     </div>
-    <button type="submit" style="background: #3b82f6; color: white; border: none; border-radius: 20px; padding: 0 12px; cursor: pointer; box-shadow: 0 2px 4px rgba(59,130,246,0.3);"><i class="fas fa-arrow-right"></i></button>';
+    <button type="submit" style="background: #014751; color: white; border: none; border-radius: 20px; padding: 0 12px; cursor: pointer; box-shadow: 0 2px 4px rgba(1, 71, 81,0.3);"><i class="fas fa-arrow-right"></i></button>';
 if (!empty($searchStr)) {
-    $searchHtml .= '<a href="' . dol_escape_htmltag($_SERVER['PHP_SELF']) . '" style="display: flex; align-items: center; justify-content: center; background: #e2e8f0; color: #64748b; border: none; border-radius: 20px; padding: 0 10px; text-decoration: none;"><i class="fas fa-times"></i></a>';
+    $searchHtml .= '<a href="' . dol_escape_htmltag($_SERVER['PHP_SELF']) . '" style="display: flex; align-items: center; justify-content: center; background: #dde8e5; color: #4d6468; border: none; border-radius: 20px; padding: 0 10px; text-decoration: none;"><i class="fas fa-times"></i></a>';
 }
 $searchHtml .= '  </form>';
 
@@ -135,7 +135,7 @@ $endItem = min($offset + $nbResults, $totalProjects);
 $paginationHtml = '';
 $totalPages = ceil($totalProjects / $limit);
 if ($totalPages > 1) {
-    $paginationHtml .= '<div class="gmail-pagination" style="display: flex; align-items: center; gap: 4px; font-size: 13px; color: #475569; font-weight: 500; margin-left: 10px; white-space: nowrap;">';
+    $paginationHtml .= '<div class="gmail-pagination" style="display: flex; align-items: center; gap: 4px; font-size: 13px; color: #325054; font-weight: 500; margin-left: 10px; white-space: nowrap;">';
     $paginationHtml .= '<span class="pwa-projects-pagination__count">' . $startItem . '-' . $endItem . ' sur ' . $totalProjects . '</span>';
     
     // Prev Button
@@ -172,8 +172,8 @@ print '<div class="pwa-container" style="padding: 15px; max-width: 1000px; margi
 if (!empty($latestProjects)) {
     require __DIR__ . '/../../core/tpl/frontend/reedcrm_opportunities_list_frontend.tpl.php';
 } else {
-    print '<div style="text-align: center; padding: 40px 20px; color: #94a3b8;">';
-    print '  <i class="fas fa-inbox" style="font-size: 40px; margin-bottom: 15px; color: #cbd5e0;"></i>';
+    print '<div style="text-align: center; padding: 40px 20px; color: #8aa0a2;">';
+    print '  <i class="fas fa-inbox" style="font-size: 40px; margin-bottom: 15px; color: #c2d3d0;"></i>';
     print '  <div style="font-size: 18px;">' . $langs->trans('NoRecordFound') . '</div>';
     print '</div>';
 }

@@ -99,7 +99,9 @@ if ($text === '') {
 }
 
 if (reedcrm_quicknote_append($object, $kind, $text, $user) <= 0) {
-    reedcrm_quick_note_fail($object->error ?: $langs->transnoentitiesnoconv('Error'));
+    // A trigger that refuses the change gives its reason in errors, not in error (see call_trigger())
+    $error = dol_string_nohtmltag($object->errorsToString(), 0);
+    reedcrm_quick_note_fail($error !== '' ? $error : $langs->transnoentitiesnoconv('Error'));
 }
 
 // The badge of the Notes tab goes up when a note empty until now gets its first line

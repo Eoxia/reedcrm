@@ -1,10 +1,10 @@
 // "Remind me later" block of the quick creation frontend (view/frontend/quickcreation.php).
 // Scoped to the page: the spacing around the block is the page's, not the block's.
 
-$quickcreation-reminder-accent: #9b59b6; // Same purple as the submit button
-$quickcreation-reminder-border: #cbd5e1;
-$quickcreation-reminder-ink:    #0f172a;
-$quickcreation-reminder-muted:  #64748b;
+$quickcreation-reminder-accent: #014751; // Same colour as the submit button
+$quickcreation-reminder-border: #c3d4d1;
+$quickcreation-reminder-ink:    #012a30;
+$quickcreation-reminder-muted:  #4d6468;
 
 .quickcreation-frontend .quickcreation-reminder {
     margin-top: 15px;
@@ -57,7 +57,7 @@ $quickcreation-reminder-muted:  #64748b;
         padding: 6px 12px;
         border: 1px solid $quickcreation-reminder-border;
         border-radius: 16px;
-        background: #fff;
+        background: #ffffff;
         color: $quickcreation-reminder-ink;
         font-size: 13px;
         cursor: pointer;
@@ -66,18 +66,18 @@ $quickcreation-reminder-muted:  #64748b;
         &.is-active {
             border-color: $quickcreation-reminder-accent;
             background: $quickcreation-reminder-accent;
-            color: #fff;
+            color: #ffffff;
         }
     }
 
-    // Same box as the text inputs of the form (theme height, #ccc border)
+    // Same box as the text inputs of the form (theme height, #b8cac8 border)
     input[type="datetime-local"] {
         width: 100%;
         height: 28px;
         padding: 0 10px;
-        border: 1px solid #ccc;
+        border: 1px solid #b8cac8;
         border-radius: 4px;
-        background: #fff;
+        background: #ffffff;
         box-sizing: border-box;
         font-size: 13px;
         font-family: inherit;

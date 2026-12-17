@@ -80,11 +80,26 @@ window.reedcrm.quickcreation.event = function() {
   $(document).on('change', '.reedcrm-contact-mode', window.reedcrm.quickcreation.toggleContactMode);
   $(document).on('input', '#name', window.reedcrm.quickcreation.toggleContactMode);
 
+  // Existing third parties holding the name typed, one of them used instead of a new third party
+  $(document).on('input', '.reedcrm-thirdparty-quickcreation #name', window.reedcrm.quickcreation.searchThirdparties);
+  $(document).on('click', '.reedcrm-thirdparty-match-use', window.reedcrm.quickcreation.useThirdparty);
+  $(document).on('click', '.reedcrm-thirdparty-existing-reset', window.reedcrm.quickcreation.resetThirdparty);
+
   // Get current GPS position of navigator user
   window.reedcrm.quickcreation.getCurrentPosition();
 
   // Third party address filled with the detected position, on demand
   $(document).on('click', '.reedcrm-detected-address-use', window.reedcrm.quickcreation.fillDetectedAddress);
+
+  // Required lists of the App form (third party, sales representative, tags), checked before the submit goes on. In the
+  // capture phase of the form: before its other submit listeners (the AJAX submit of quickcreation_form.initFormSubmit),
+  // and before the handlers of the document below (vibration, button turned into a loader)
+  var form = document.querySelector('.quickcreation-form');
+  if (form && !form.dataset.requiredListsChecked) {
+    form.dataset.requiredListsChecked = '1';
+    form.addEventListener('submit', window.reedcrm.quickcreation.checkRequiredLists, true);
+  }
+  $(document).on('change', '.quickcreation-required-missing', window.reedcrm.quickcreation.clearRequiredList);
 
   // Vibrate phone on submit form
   $(document).on('submit', '.quickcreation-form', window.reedcrm.quickcreation.vibratePhone);
@@ -320,6 +335,117 @@ window.reedcrm.quickcreation.toggleContactMode = function() {
 };
 
 /**
+ * Timer of the search of the existing third parties, and number of the last search sent: an answer arriving after a
+ * later search is dropped
+ */
+window.reedcrm.quickcreation.thirdpartySearchTimer = null;
+window.reedcrm.quickcreation.thirdpartySearchSeq   = 0;
+
+/**
+ * Existing third parties whose name or alias holds what is typed in the name of the quick creation, shown under it
+ *
+ * @return {void}
+ */
+window.reedcrm.quickcreation.searchThirdparties = function() {
+  var $block   = $(this).closest('.reedcrm-thirdparty-quickcreation');
+  var $matches = $block.find('.reedcrm-thirdparty-matches');
+  var term     = $.trim($(this).val());
+
+  clearTimeout(window.reedcrm.quickcreation.thirdpartySearchTimer);
+  if (term.length < 2 || $block.hasClass('is-existing')) {
+    $matches.addClass('hideobject').empty();
+    return;
+  }
+
+  window.reedcrm.quickcreation.thirdpartySearchTimer = setTimeout(function() {
+    var seq = ++window.reedcrm.quickcreation.thirdpartySearchSeq;
+    $.getJSON($block.attr('data-search-url'), { term: term }).done(function(result) {
+      if (seq !== window.reedcrm.quickcreation.thirdpartySearchSeq) {
+        return;
+      }
+      window.reedcrm.quickcreation.renderThirdpartyMatches($block, result || {});
+    });
+  }, 250);
+};
+
+/**
+ * List of the existing third parties found: name (to its card), alias and town, and the button using it
+ *
+ * @param {jQuery} $block Third party block of the quick creation
+ * @param {Object} result Answer of ajax/search_thirdparties.php: thirdparties, more
+ *
+ * @return {void}
+ */
+window.reedcrm.quickcreation.renderThirdpartyMatches = function($block, result) {
+  var $matches     = $block.find('.reedcrm-thirdparty-matches').empty();
+  var thirdparties = result.thirdparties || [];
+
+  if (!thirdparties.length) {
+    $matches.addClass('hideobject');
+    return;
+  }
+
+  $matches.append($('<div class="reedcrm-thirdparty-matches-title"></div>').text($block.attr('data-matches-label')));
+  $.each(thirdparties, function(index, thirdparty) {
+    var details = [thirdparty.alias, thirdparty.town].filter(function(detail) {
+      return detail;
+    }).join(' · ');
+    var $line = $('<div class="reedcrm-thirdparty-match"></div>');
+    $line.append($('<a target="_blank"></a>').attr('href', thirdparty.url).text(thirdparty.name));
+    if (details) {
+      $line.append($('<span class="reedcrm-thirdparty-match-details"></span>').text(details));
+    }
+    $line.append($('<button type="button" class="reedcrm-thirdparty-match-use"></button>')
+      .attr({ 'data-id': thirdparty.id, 'data-name': thirdparty.name, 'data-url': thirdparty.url })
+      .text($block.attr('data-use-label')));
+    $matches.append($line);
+  });
+  if (result.more) {
+    $matches.append($('<div class="reedcrm-thirdparty-matches-more"></div>').text($block.attr('data-more-label')));
+  }
+  $matches.removeClass('hideobject');
+};
+
+/**
+ * Use an existing third party: the opportunity and the contact join it, the fields of a new third party give way
+ *
+ * @return {void}
+ */
+window.reedcrm.quickcreation.useThirdparty = function() {
+  var $button = $(this);
+  var $block  = $button.closest('.reedcrm-thirdparty-quickcreation');
+
+  $block.find('#reedcrm_existing_socid').val($button.attr('data-id'));
+  // Its name, for the placeholder of a contact identical to the third party
+  $block.find('#name').val($button.attr('data-name'));
+  $block.find('.reedcrm-thirdparty-existing-link').attr('href', $button.attr('data-url')).text($button.attr('data-name'));
+  $block.find('.reedcrm-thirdparty-matches').addClass('hideobject').empty();
+  $block.addClass('is-existing');
+  window.reedcrm.quickcreation.toggleContactMode();
+};
+
+/**
+ * Back to a new third party, typed from scratch
+ *
+ * @param {Event} event Click on the link
+ *
+ * @return {void}
+ */
+window.reedcrm.quickcreation.resetThirdparty = function(event) {
+  event.preventDefault();
+
+  var $block = $(this).closest('.reedcrm-thirdparty-quickcreation');
+  $block.removeClass('is-existing');
+  $block.find('#reedcrm_existing_socid').val('');
+  // Native focus: jQuery's trigger('focus') does not move it
+  var name = $block.find('#name').val('').get(0);
+  if (name) {
+    name.focus();
+  }
+  window.reedcrm.quickcreation.toggleContactMode();
+};
+
+/**
  * Get current GPS position of navigator user
  *
  * @since   1.3.0
@@ -495,8 +621,8 @@ window.reedcrm.quickcreation.setAddressBlockState = function(state, message) {
   var $block = $('#current-address-block');
 
   if (state === 'success') {
-    $icon.addClass('fa-map-marker-alt').css('color', '#2ecc71');
-    $text.css('color', '#34495e');
+    $icon.addClass('fa-map-marker-alt').css('color', '#1f8a5f');
+    $text.css('color', '#244247');
     $block.addClass('is-visible');
   } else if (state === 'error') {
     $icon.addClass('fa-map-marker-alt').css('color', '#e74c3c');
@@ -504,12 +630,51 @@ window.reedcrm.quickcreation.setAddressBlockState = function(state, message) {
     $text.css('color', '#e74c3c');
     $block.addClass('is-visible');
   } else {
-    $icon.addClass('fa-circle-notch fa-spin').css('color', '#3498db');
-    $text.css('color', '#94a3b8');
+    $icon.addClass('fa-circle-notch fa-spin').css('color', '#014751');
+    $text.css('color', '#8aa0a2');
     $block.removeClass('is-visible');
   }
 
   $text.text(message);
+};
+
+/**
+ * Stop the submit while a required list of the App form is empty. The browser checks the typed fields (required
+ * attribute), not these ones: select2 hides their select, and the third party may be a search field over a hidden input.
+ *
+ * @param {Event} event Submit of the form
+ *
+ * @return {void}
+ */
+window.reedcrm.quickcreation.checkRequiredLists = function(event) {
+  var $missing = $(this).find('.quickcreation-required[data-required-message]').filter(function() {
+    var value = $(this).find('[name="socid"], select').first().val();
+
+    return Array.isArray(value) ? value.length === 0 : (!value || value === '-1' || value === '0');
+  });
+
+  $(this).find('.quickcreation-required-missing').each(window.reedcrm.quickcreation.clearRequiredList);
+  if (!$missing.length) {
+    return;
+  }
+
+  event.preventDefault();
+  event.stopImmediatePropagation();
+
+  $missing.each(function() {
+    $(this).addClass('quickcreation-required-missing')
+      .append($('<div class="quickcreation-required-error"></div>').text($(this).attr('data-required-message')));
+  });
+  $missing.get(0).scrollIntoView({ block: 'center', behavior: 'smooth' });
+};
+
+/**
+ * Take the error off a required list once it is filled in
+ *
+ * @return {void}
+ */
+window.reedcrm.quickcreation.clearRequiredList = function() {
+  $(this).removeClass('quickcreation-required-missing').find('.quickcreation-required-error').remove();
 };
 
 /**

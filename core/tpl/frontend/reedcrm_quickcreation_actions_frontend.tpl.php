@@ -299,39 +299,14 @@ if ($action == 'updateoppsalesrep') {
     if ($projectId > 0) {
         $proj = new Project($db);
         if ($proj->fetch($projectId) > 0) {
-            $db->begin();
-            
-            // Delete existing internal SALESREPINTERNAL contacts for the project
-            $sqlDelete = "DELETE ec FROM " . MAIN_DB_PREFIX . "element_contact ec
-                          JOIN " . MAIN_DB_PREFIX . "c_type_contact ctc ON ctc.rowid = ec.fk_c_type_contact
-                          WHERE ec.element_id = " . (int)$projectId . "
-                            AND ctc.element = 'project'
-                            AND ctc.code = 'SALESREPINTERNAL'
-                            AND ctc.source = 'internal'";
-            $resDelete = $db->query($sqlDelete);
-            
-            $resAdd = 1;
-            if ($salesrepId > 0) {
-                // Add new internal SALESREPINTERNAL contact
-                $resAdd = $proj->add_contact($salesrepId, 'SALESREPINTERNAL', 'internal');
-            }
+            if (reedcrm_project_set_sales_rep($db, $proj, (int) $salesrepId, $user) > 0) {
+                // Without a new one, the next sales representative still linked takes over
+                $salesReps = reedcrm_project_get_sales_reps($db, (int) $proj->id);
 
-            if ($resDelete !== false && $resAdd > 0) {
-                $db->commit();
-                $res['success'] = true;
-                if ($salesrepId > 0) {
-                    require_once DOL_DOCUMENT_ROOT . '/user/class/user.class.php';
-                    $u = new User($db);
-                    if ($u->fetch($salesrepId) > 0) {
-                        $res['new_salesrep_name'] = trim($u->firstname . ' ' . $u->lastname);
-                    } else {
-                        $res['new_salesrep_name'] = '';
-                    }
-                } else {
-                    $res['new_salesrep_name'] = '';
-                }
+                $res['success']           = true;
+                $res['new_salesrep_id']   = $salesReps[0]['user_id'] ?? 0;
+                $res['new_salesrep_name'] = $salesReps[0]['name'] ?? '';
             } else {
-                $db->rollback();
                 $res['error'] = 'Could not update sales representative link';
             }
         }
@@ -764,7 +739,7 @@ if ($action == 'add') {
     $project->date_start        = dol_now();
     $project->status            = getDolGlobalInt('REEDCRM_PWA_CLOSE_PROJECT_WHEN_OPPORTUNITY_ZERO') > 0 && $project->opp_percent == 0 ? Project::STATUS_CLOSED : Project::STATUS_VALIDATED;
     $project->usage_opportunity = 1;
-    $project->usage_task        = 1;
+    $project->usage_task        = 0; // Followed from its first task on, see reedcrm_project_follow_tasks()
 
     $extraFields->setOptionalsFromPost(null, $project);
 
@@ -773,6 +748,27 @@ if ($action == 'add') {
     if (!empty($projectPhone)) {
         if (!preg_match('/^[+0-9\s.\-()]{2,20}$/', $projectPhone) || strlen($projectPhone) > 20) {
             setEventMessages($langs->trans('ErrorInvalidProjectPhone'), null, 'errors');
+            $error++;
+        }
+    }
+
+    // Fields made required in the App settings (admin/App-ReedCRM.php); a hidden field never is
+    require_once __DIR__ . '/../../../lib/reedcrm.lib.php';
+    $requiredValues = [
+        'DESCRIPTION' => GETPOST('description', 'restricthtml'),
+        'THIRDPARTY'  => GETPOSTINT('socid') > 0 ? GETPOSTINT('socid') : '',
+        'AMOUNT'      => GETPOST('opp_amount', 'alpha'),
+        'SALESREP'    => GETPOST('commercial_project', 'array'),
+        'CATEGORIES'  => GETPOST('categories', 'array:int'),
+    ];
+    foreach (reedcrm_pwa_quickcreation_extrafields($extraFields) as $extraFieldKey) {
+        // The website is posted with its protocol alone when nothing was typed
+        $requiredValues[strtoupper($extraFieldKey)] = preg_replace('/^https?:\/\/$/', '', GETPOST('options_' . $extraFieldKey, 'alphanohtml'));
+    }
+    foreach (reedcrm_pwa_quickcreation_fields($extraFields) as $field => $fieldLabel) {
+        $requiredValue = $requiredValues[$field] ?? '';
+        if (reedcrm_pwa_quickcreation_field_required($field) && (is_array($requiredValue) ? empty($requiredValue) : trim((string) $requiredValue) === '')) {
+            setEventMessages($langs->trans('ErrorFieldRequired', $fieldLabel), null, 'errors');
             $error++;
         }
     }
@@ -838,6 +834,14 @@ if ($action == 'add') {
         $project->add_contact($user->id, 'PROJECTLEADER', 'internal');
 
         $salesRepsProject = GETPOST('commercial_project', 'array');
+        // Left empty: the sales representatives of the third party, when the quick creation inherits them (setup.php)
+        if (empty($salesRepsProject) && getDolGlobalInt('REEDCRM_PROJECT_COMMERCIAL_INHERIT') && $project->socid > 0) {
+            require_once DOL_DOCUMENT_ROOT . '/societe/class/societe.class.php';
+            $projectThirdparty = new Societe($db);
+            if ($projectThirdparty->fetch($project->socid) > 0) {
+                $salesRepsProject = $projectThirdparty->getSalesRepresentatives($user, 1);
+            }
+        }
         if (!empty($salesRepsProject) && is_array($salesRepsProject) && count($salesRepsProject) > 0) {
             foreach ($salesRepsProject as $salesrepId) {
                 $project->add_contact($salesrepId, 'SALESREPINTERNAL', 'internal');
@@ -913,7 +917,13 @@ if ($action == 'add') {
             }
             $reminderContactID = $contactid > 0 ? $contactid : (!empty($contactID) && $contactID > 0 ? $contactID : 0);
 
-            $reminderID = reedcrm_create_call_reminder($db, $user, $reminderLabel, $reminderDate, $user->id, $projectID, max(0, (int) $project->socid), (int) $reminderContactID);
+            // Type chosen in the reminder block, "Other" when none or an unknown one
+            $reminderType = GETPOST('reminder_actioncode', 'aZ09');
+            if (!array_key_exists($reminderType, reedcrm_get_relaunch_type_options())) {
+                $reminderType = 'AC_OTH';
+            }
+
+            $reminderID = reedcrm_create_call_reminder($db, $user, $reminderLabel, $reminderDate, $user->id, $projectID, max(0, (int) $project->socid), (int) $reminderContactID, $reminderType);
             // The opportunity is already saved: a warning only, an error would keep the form filled and invite a duplicate
             if ($reminderID <= 0) {
                 setEventMessages($langs->trans('ErrorQuickCreationReminder'), null, 'warnings');

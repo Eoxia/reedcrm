@@ -17,7 +17,7 @@
 /**
  * \file    js/modules/pocket_hangup.js
  * \ingroup reedcrm
- * \brief   Place the Pocket hang up chip under the relaunch block of a card for module ReedCRM
+ * \brief   Place the Pocket hang up chip in the call list or relaunch block of a card for module ReedCRM
  */
 
 'use strict';
@@ -28,14 +28,18 @@ if (!window.reedcrm) {
 
 /**
  * The chip is printed server side next to the title of the banner, because that is the only slot a
- * card offers. The relaunch block it has to sit under is printed hidden at the bottom of the page
- * and teleported into the header by its own script, so the final order can only be settled here,
- * once that block has landed. A card without relaunch block keeps the chip next to its title.
+ * card offers. It belongs with the other telephone actions of the card: in the call list block when
+ * the card has one, else in the relaunch block, and a card with neither keeps it next to its title. The
+ * relaunch block, and the call list block of a project, are put in the header by their own scripts, so
+ * the final place can only be settled here, once one of them has landed.
  */
 window.reedcrm.pocketHangup = {
 
-  // The relaunch block is teleported on a timer, give it room without watching the page forever
+  // The blocks land on a timer, give them room without watching the page forever
   watchDuration: 5000,
+
+  // Blocks the chip may join, in the order they are preferred
+  hostSelector: '.reedcrm-add-to-call-list-wrapper, .reedcrm-header-relaunch-master',
 
   init: function() {
     if (!window.reedcrm.pocketHangup.chip()) {
@@ -57,53 +61,51 @@ window.reedcrm.pocketHangup = {
   chip: function() {
     var chip = document.querySelector('a.reedcrm-pocket-hangup-button');
 
-    return chip && !chip.closest('.reedcrm-pocket-hangup-row') ? chip : null;
+    return chip && !chip.closest(window.reedcrm.pocketHangup.hostSelector) ? chip : null;
   },
 
   /**
-   * The relaunch block, once it left the hidden row it is printed in.
+   * The call list block of the card, or its relaunch block once it left the hidden row it is printed in.
    *
-   * @return {Element|null} Block the chip goes under, null while it has not landed.
+   * @return {Element|null} Block the chip joins, null while none has landed.
    */
-  relaunchBlock: function() {
-    var block = document.querySelector('.reedcrm-header-relaunch-master');
+  host: function() {
+    var callList = document.querySelector('.reedcrm-add-to-call-list-wrapper');
+    if (callList) {
+      return callList;
+    }
 
-    return block && !block.closest('#reedcrm-relaunch-row-hidden') ? block : null;
+    var relaunch = document.querySelector('.reedcrm-header-relaunch-master');
+
+    return relaunch && !relaunch.closest('#reedcrm-relaunch-row-hidden') ? relaunch : null;
   },
 
   /**
-   * Move the chip under the relaunch block.
+   * Move the chip at the end of its block, behind a separator.
    *
    * @return {boolean} True once the chip was moved, false while the block is not there yet.
    */
   place: function() {
-    var block = window.reedcrm.pocketHangup.relaunchBlock();
-    var chip  = window.reedcrm.pocketHangup.chip();
+    var host = window.reedcrm.pocketHangup.host();
+    var chip = window.reedcrm.pocketHangup.chip();
 
-    if (!block || !chip) {
+    if (!host || !chip) {
       return false;
     }
 
-    // The teleport drops the block either in a wrapper of its own or in the flex row of the header
-    // blocks, and the chip belongs under the whole row, not under one of its blocks
-    var host = block.parentElement;
-    var row  = document.createElement('div');
+    var separator = document.createElement('span');
 
-    row.className = 'reedcrm-pocket-hangup-row';
-    row.appendChild(chip);
-
-    // Banner laid out as one card: the chip joins the other actions inside the card
-    if (document.body.classList.contains('reedcrm-banner-card') && host.classList.contains('reedcrm-card-header-blocks')) {
-      host.appendChild(row);
-    } else {
-      host.insertAdjacentElement('afterend', row);
-    }
+    separator.className = 'reedcrm-pocket-hangup-separator';
+    // Lets the block send the button to a line of its own on a narrow screen
+    host.classList.add('reedcrm-pocket-hangup-host');
+    host.appendChild(separator);
+    host.appendChild(chip);
 
     return true;
   },
 
   /**
-   * Wait for the relaunch block to be teleported, then place the chip.
+   * Wait for the block of the chip to land, then place the chip.
    *
    * @return {void}
    */

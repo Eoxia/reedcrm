@@ -37,6 +37,7 @@ require_once __DIR__ . '/../../lib/reedcrm_call_list.lib.php';
 require_once __DIR__ . '/../../lib/reedcrm_relaunch.lib.php';
 require_once __DIR__ . '/../../class/calllist.class.php';
 require_once __DIR__ . '/../../class/calllistline.class.php';
+require_once __DIR__ . '/../../class/reedcrmmissedcalllist.class.php';
 
 global $conf, $db, $langs, $user;
 
@@ -78,6 +79,9 @@ if (!reedcrm_call_list_user_can_read($user, $object)) {
 
 reedcrm_call_list_set_last_opened($db, $user, (int) $object->id);
 
+$missedCallList = new ReedcrmMissedCallList($db);
+$missedCallList->syncList((int) $object->id);
+
 $lines = $lineObject->fetchAllByCallList($object->id);
 
 // Same indicators as the todo cards: object + amount + relaunches, third party, late / upcoming
@@ -100,7 +104,7 @@ $conf->dol_hide_leftmenu = 1;
 
 llxHeader('', $title, $helpUrl, '', 0, 0, $moreJS, $moreCSS, '', 'template-pwa pwa-call-list');
 
-$pwaHeaderCenterHtml = '<div style="background:#e2e8f0;padding:4px 10px;border-radius:12px;font-size:13px;font-weight:bold;color:#475569;">'
+$pwaHeaderCenterHtml = '<div style="background:#dde8e5;padding:4px 10px;border-radius:12px;font-size:13px;font-weight:bold;color:#325054;">'
     . '<i class="fas fa-phone"></i> ' . dol_escape_htmltag($object->label)
     . ' — <span class="pwa-call-list-to-call-count">' . $toCallCount . '</span>/<span class="pwa-call-list-total-count">' . count($lines) . '</span> à appeler'
     . '</div>';
@@ -164,12 +168,13 @@ print '<div class="pwa-call-list-header">';
 
 // Only employees' lists are offered: a default call list is created for every user, external
 // users (client contacts with a login) included, which floods the selector with lists nobody calls.
-// The current user's own lists and the list being displayed always stay reachable.
+// The current user's own lists, the ones assigned to nobody (the missed calls) and the list being displayed always
+// stay reachable.
 $sqlLists = "SELECT cl.rowid, cl.label, cl.fk_user_assign FROM " . MAIN_DB_PREFIX . "reedcrm_call_list cl";
 $sqlLists .= " LEFT JOIN " . MAIN_DB_PREFIX . "user u ON u.rowid = cl.fk_user_assign";
 $sqlLists .= " WHERE cl.entity IN (" . getEntity('call_list') . ")";
 $sqlLists .= " AND cl.status = " . CallList::STATUS_ACTIVE;
-$sqlLists .= " AND (u.employee = 1 OR cl.fk_user_assign = " . ((int) $user->id) . " OR cl.rowid = " . ((int) $object->id) . ")";
+$sqlLists .= " AND (u.employee = 1 OR cl.fk_user_assign IS NULL OR cl.fk_user_assign = 0 OR cl.fk_user_assign = " . ((int) $user->id) . " OR cl.rowid = " . ((int) $object->id) . ")";
 // Same order as the list and the selectors of the cards, see CallList::SORT_FIELDS
 $sqlLists .= " ORDER BY cl.position ASC, cl.label ASC";
 $resqlLists = $db->query($sqlLists);
@@ -269,6 +274,15 @@ if (empty($lines)) {
                     $oppProjectId = $project->id;
                 }
             }
+        } elseif ($line->element_type === 'phone_call' && !empty($lineIndicators[(int) $line->id]['origin']['project']) && isModEnabled('projet')) {
+            // Opportunity the number that called was typed on
+            require_once DOL_DOCUMENT_ROOT . '/projet/class/project.class.php';
+            $project = new Project($db);
+            if ($project->fetch($lineIndicators[(int) $line->id]['origin']['project']) > 0) {
+                $sourceTitleHtml = $project->title;
+                $oppPercent = $project->opp_percent;
+                $oppProjectId = $project->id;
+            }
         } elseif ($line->element_type === 'project' && isModEnabled('projet')) {
             require_once DOL_DOCUMENT_ROOT . '/projet/class/project.class.php';
             $project = new Project($db);
@@ -303,9 +317,9 @@ if (empty($lines)) {
         // Ligne 1 : Nom + prochain événement en retard ou à venir, comme sur la todo
         print '<div class="pwa-call-card-header">';
         if ($lastname || $firstname) {
-            print '<span class="pwa-call-name"><i class="fas fa-user" style="color:#94a3b8;"></i> ' . $lastname . ' ' . $firstname . '</span>';
+            print '<span class="pwa-call-name"><i class="fas fa-user" style="color:#8aa0a2;"></i> ' . $lastname . ' ' . $firstname . '</span>';
         } else {
-            print '<span class="pwa-call-name pwa-call-name--empty"><i class="fas fa-user-slash" style="color:#cbd5e1;"></i> Contact non renseigné</span>';
+            print '<span class="pwa-call-name pwa-call-name--empty"><i class="fas fa-user-slash" style="color:#c3d4d1;"></i> Contact non renseigné</span>';
         }
         if (!empty($indicators['late'])) {
             print '<span class="todo-card-late-badge" title="' . dol_escape_htmltag($indicators['next_event_title']) . '"><i class="fas fa-exclamation-circle"></i> ' . $langs->trans('TodoLateEvent') . '</span>';
@@ -314,8 +328,24 @@ if (empty($lines)) {
         }
         print '</div>';
 
+        // Callers often say who they are on the phone: saved here, they get their calls back and the line its name
+        if ($line->element_type === 'phone_call' && !$lastname && !$firstname) {
+            $missedCaller = reedcrm_call_list_get_missed_callers($db, [(int) $line->element_id])[(int) $line->element_id] ?? null;
+            if ($missedCaller !== null && reedcrm_call_list_is_unknown_caller($missedCaller)) {
+                $createContactLink = ReedcrmPhoneCall::getUnknownCallerLinks($missedCaller->number, dol_buildpath('/reedcrm/view/frontend/pwa_call_list.php', 1) . '?id=' . (int) $object->id);
+                if ($createContactLink !== '') {
+                    print '<div class="pwa-call-create-contact">' . $createContactLink . '</div>';
+                }
+            }
+        }
+
         if (!empty($line->date_creation)) {
             print '<div class="pwa-call-added-date"><i class="far fa-calendar-plus"></i> ' . $langs->trans('CallListLineAddedOn', dol_print_date($line->date_creation, 'day', 'tzuser')) . '</div>';
+        }
+
+        $marketingBadge = $line->element_type === 'phone_call' ? ReedcrmPhoneCall::getMarketingBadge(ReedcrmPhoneCall::normalizeNumber((string) $phone)) : '';
+        if ($marketingBadge !== '') {
+            print '<div>' . $marketingBadge . '</div>';
         }
 
         // Last call made about the object or its project. Always rendered: tapping the number fills it (js/modules/pwa_call_list.js)
@@ -327,11 +357,11 @@ if (empty($lines)) {
         // Ligne 2 : Gros bouton d'appel vert + bouton copier le numéro
         if ($phone) {
             print '<div class="pwa-call-phone-row">';
-            print '<a class="pwa-call-btn-call" href="tel:' . dol_escape_htmltag($phone) . '"><i class="fas fa-phone"></i> ' . $phone . '</a>';
+            print '<a class="pwa-call-btn-call" href="tel:' . dol_escape_htmltag($phone) . '"><i class="fas fa-phone"></i> ' . reedcrm_format_phone($phone) . '</a>';
             print '<button type="button" class="pwa-call-btn-copy" data-action="copy-phone" data-phone="' . dol_escape_htmltag($phone) . '" title="Copier le numéro" aria-label="Copier le numéro"><i class="fas fa-copy"></i></button>';
             print '</div>';
         } else {
-            print '<div><span class="pwa-call-phone" style="color:#94a3b8;"><i class="fas fa-phone-slash" style="color:#94a3b8;"></i> Pas de téléphone</span></div>';
+            print '<div><span class="pwa-call-phone" style="color:#8aa0a2;"><i class="fas fa-phone-slash" style="color:#8aa0a2;"></i> Pas de téléphone</span></div>';
         }
 
         // Ligne 3 : puces des cartes de la todo (objet + montant HT arrondi + relances, tiers) puis % opp
@@ -339,8 +369,10 @@ if (empty($lines)) {
             $originCounted = !empty($origin['amount_ht']) || !empty($origin['relaunch_count']);
             print '<div class="pwa-call-indicators">';
             print '<span class="todo-origin-wrapper">';
-            print '<a class="todo-link-badge todo-link-origin' . ($originCounted ? ' todo-link-origin-counted' : '') . '" href="' . dol_escape_htmltag($origin['url']) . '">';
-            print '<i class="fas ' . $origin['picto'] . '"></i> ' . dol_escape_htmltag($origin['ref']) . '</a>';
+            // The page of a missed call has its own right
+            $originTag = $origin['url'] !== '' ? 'a' : 'span';
+            print '<' . $originTag . ' class="todo-link-badge todo-link-origin' . ($origin['type'] === 'societe' ? ' todo-link-origin-soc' : '') . ($originCounted ? ' todo-link-origin-counted' : '') . '"' . ($origin['url'] !== '' ? ' href="' . dol_escape_htmltag($origin['url']) . '"' : '') . '>';
+            print '<i class="fas ' . $origin['picto'] . '"></i> ' . dol_escape_htmltag($origin['ref']) . '</' . $originTag . '>';
             if (!empty($origin['amount_ht'])) {
                 print '<span class="todo-origin-amount" title="' . dol_escape_htmltag($origin['amount_ht_full']) . '">' . dol_escape_htmltag($origin['amount_ht_short']) . '</span>';
             }
@@ -348,7 +380,8 @@ if (empty($lines)) {
                 print '<span class="todo-relaunch-count" title="' . dol_escape_htmltag($langs->trans('TodoRelaunchCount', $origin['relaunch_count'])) . '"><i class="fas fa-headset"></i> ' . $origin['relaunch_count'] . '</span>';
             }
             print '</span>';
-            if (!empty($indicators['soc_name'])) {
+            // The chip of a third party already is its name
+            if (!empty($indicators['soc_name']) && $origin['type'] !== 'societe') {
                 print '<span class="todo-link-badge todo-link-soc" title="' . dol_escape_htmltag($indicators['soc_name']) . '"><i class="fas fa-building"></i> ' . dol_escape_htmltag($indicators['soc_name']) . '</span>';
             }
             if ($oppPercent !== null) {
@@ -401,6 +434,8 @@ if (empty($lines)) {
                 'canCreate'  => $canAddEvent,
                 // The event form keeps the way back to the call list in its header
                 'extraQuery' => '&call_list_id=' . (int) $object->id,
+                // Same buttons as the bar of the opportunity page, without the hover panel either
+                'hoverPanel' => false,
             ]);
         }
         if ($relaunchHtml !== '' || $canMove) {

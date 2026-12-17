@@ -2,7 +2,7 @@
 
 .rsu-intro {
   margin: 0 0 14px;
-  color: #777;
+  color: #4c6367;
 }
 
 .rsu-tiles {
@@ -16,9 +16,9 @@
   position: relative;
   overflow: hidden;
   padding: 12px 14px;
-  border: 1px solid var(--colortopbordertitle1, #ddd);
+  border: 1px solid var(--colortopbordertitle1, #cddbd8);
   border-radius: 8px;
-  background: var(--colorbacklinepair2, #fff);
+  background: var(--colorbacklinepair2, #ffffff);
 
   &:before {
     content: "";
@@ -31,20 +31,20 @@
   }
 
   &.warn:before {
-    background: #c8871a;
+    background: #dfb32f;
   }
 
   &.info:before {
-    background: #2f6f9f;
+    background: #014751;
   }
 
   &.good:before {
-    background: #2e9e6c;
+    background: #1f8a5f;
   }
 
   .k {
     font-size: .82em;
-    color: #777;
+    color: #4c6367;
     font-weight: 600;
   }
 
@@ -56,7 +56,7 @@
 
   .a {
     font-size: .9em;
-    color: #555;
+    color: #2f4d51;
     font-weight: 600;
   }
 }
@@ -68,14 +68,14 @@
   align-items: flex-end;
   margin: 0 0 12px;
   padding: 12px 14px;
-  border: 1px solid var(--colortopbordertitle1, #ddd);
+  border: 1px solid var(--colortopbordertitle1, #cddbd8);
   border-radius: 8px;
-  background: var(--colorbacklinepair2, #fff);
+  background: var(--colorbacklinepair2, #ffffff);
 
   label {
     display: block;
     font-size: .8em;
-    color: #777;
+    color: #4c6367;
     font-weight: 600;
     margin-bottom: 3px;
   }
@@ -83,7 +83,7 @@
   select,
   input {
     padding: 5px 8px;
-    border: 1px solid var(--colortopbordertitle1, #ccc);
+    border: 1px solid var(--colortopbordertitle1, #b8cac8);
     border-radius: 6px;
     background: transparent;
     color: inherit;
@@ -104,18 +104,18 @@
   }
 
   &.chain {
-    background: #e6f4ec;
-    color: #1f7a52;
+    background: #e6f9ef;
+    color: #0f6b4c;
   }
 
   &.amount {
-    background: #fdf1de;
-    color: #96631b;
+    background: #fff8df;
+    color: #7a5c00;
   }
 
   &.products {
-    background: #eaf1f8;
-    color: #2f6f9f;
+    background: #e8f1ee;
+    color: #014751;
   }
 }
 
@@ -129,7 +129,7 @@
   font-weight: 700;
 
   &.mid {
-    color: #c8871a;
+    color: #7a5c00;
   }
 
   &.old {

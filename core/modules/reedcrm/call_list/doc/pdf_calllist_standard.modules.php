@@ -25,6 +25,7 @@ require_once DOL_DOCUMENT_ROOT . '/core/lib/pdf.lib.php';
 require_once DOL_DOCUMENT_ROOT . '/contact/class/contact.class.php';
 require_once DOL_DOCUMENT_ROOT . '/user/class/user.class.php';
 require_once __DIR__ . '/../../modules_calllist.php';
+require_once __DIR__ . '/../../../../../lib/reedcrm_function.lib.php';
 
 /**
  * Class to generate PDF for CallList.
@@ -124,12 +125,12 @@ class pdf_calllist_standard extends ModelePDFCallList
             $lastname    = $displayInfo['lastname'];
             $firstname   = $displayInfo['firstname'];
             $phone       = $displayInfo['phone'];
-            $sourceRef   = '';
+            $sourceRef   = $line->element_type === 'phone_call' ? $outputlangs->transnoentities('MissedCall') : '';
             $amount      = '';
 
             $sourceElement = reedcrm_call_list_fetch_element($this->db, (string) $line->element_type, (int) $line->element_id);
             if ($sourceElement !== null) {
-                $sourceRef = (string) $sourceElement->ref;
+                $sourceRef = $line->element_type === 'societe' ? dol_trunc((string) $sourceElement->ref, 28) : (string) $sourceElement->ref;
                 if ($line->element_type === 'project') {
                     $amount = !empty($sourceElement->opp_amount) ? price($sourceElement->opp_amount) : '';
                 } else {
@@ -292,7 +293,7 @@ class pdf_calllist_standard extends ModelePDFCallList
             'source'    => $sourceRef,
             'lastname'  => $lastname,
             'firstname' => $firstname,
-            'phone'     => $phone,
+            'phone'     => reedcrm_format_phone($phone),
             'amount'    => $amount,
             'status'    => strip_tags($line->LibStatut((int) $line->status, 4)),
         ];
@@ -313,7 +314,8 @@ class pdf_calllist_standard extends ModelePDFCallList
             }
 
             $pdf->SetXY($col['x'], $y);
-            $pdf->Cell($col['w'], $this->rowH, $value, 0, 0, $col['align'], true);
+            // The name of a third party may be wider than the column of the refs: narrowed, the next cell would cut it
+            $pdf->Cell($col['w'], $this->rowH, $value, 0, 0, $col['align'], true, '', $col['key'] === 'source' ? 1 : 0);
         }
     }
 

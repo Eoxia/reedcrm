@@ -21,6 +21,8 @@
  * \brief   Library files with common functions for fields of custom list
  */
 
+require_once __DIR__ . '/reedcrm_function.lib.php';
+
 /**
  * Render the relaunch commercial field: the two-button widget (past / upcoming).
  *
@@ -108,7 +110,7 @@ function reedcrm_field_contact_details(array $parameters, CommonObject $object):
     $out .= '<div class="reedcrm-bizcard-name">' . $span('firstname', $firstname, $langs->transnoentities('Firstname')) . ' ' . $span('lastname', $lastname, $langs->transnoentities('Lastname')) . '</div>';
     $out .= '<div class="reedcrm-bizcard-line"><span class="reedcrm-bizcard-item reedcrm-bizcard-email"><i class="fas fa-envelope"></i>' . $span('email', $email, $langs->transnoentities('Email')) . '</span></div>';
     $out .= '<div class="reedcrm-bizcard-line">';
-    $out .= '<span class="reedcrm-bizcard-item reedcrm-bizcard-phone"><i class="fas fa-phone-alt"></i>' . $span('phone', $phone, $langs->transnoentities('Phone'), reedcrm_contact_card_phone($phone)) . '</span>';
+    $out .= '<span class="reedcrm-bizcard-item reedcrm-bizcard-phone"><i class="fas fa-phone-alt"></i>' . $span('phone', $phone, $langs->transnoentities('Phone'), reedcrm_format_phone($phone)) . '</span>';
     // An empty website is not shown, its span stays: the inline editor saves the five values together
     $out .= '<span class="reedcrm-bizcard-item reedcrm-bizcard-website' . ($website === '' ? ' is-empty' : '') . '"><i class="fas fa-globe"></i>' . $span('website', $website, $langs->transnoentities('ContactCardWebsite'), preg_replace('#^https?://(www\.)?#i', '', rtrim($website, '/'))) . '</span>';
     $out .= '</div>';
@@ -150,26 +152,6 @@ function reedcrm_field_contact_details(array $parameters, CommonObject $object):
     $out .= '</div>';
 
     return $out;
-}
-
-/**
- * Phone number of the business card, grouped to be read at a glance: by pairs for a French number
- * (06 12 34 56 78, +33 6 12 34 56 78), unchanged otherwise.
- *
- * @param  string $phone Phone number as typed
- * @return string        Phone number to show
- */
-function reedcrm_contact_card_phone(string $phone): string
-{
-    $digits = preg_replace('/[^0-9+]/', '', $phone);
-    if (preg_match('/^0[1-9][0-9]{8}$/', $digits)) {
-        return trim(chunk_split($digits, 2, ' '));
-    }
-    if (preg_match('/^\+33([1-9])([0-9]{8})$/', $digits, $matches)) {
-        return '+33 ' . $matches[1] . ' ' . trim(chunk_split($matches[2], 2, ' '));
-    }
-
-    return $phone;
 }
 
 /**
@@ -861,12 +843,25 @@ function reedcrm_call_list_short_label(string $label): string
 /**
  * Load, for a whole page of listed opportunities, the call lists each of them is on.
  *
- * One query for the page instead of one per row, like the tags. Only the lists the user may see
- * are kept (all of them, their subordinates' ones or their own, by right).
+ * One query for the page instead of one per row, like the tags.
  *
- * @return array Call lists by project id: [projectId => [['id', 'line_id', 'label', 'status'], ...]]
+ * @return array Call lists by project id: [projectId => [['id', 'line_id', 'label', 'title', 'status'], ...]]
  */
 function reedcrm_load_list_call_lists(): array
+{
+    return reedcrm_fetch_element_call_lists('project', reedcrm_load_list_page_ids());
+}
+
+/**
+ * Call lists some elements are on: a page of the opportunity list, or the object of a card.
+ *
+ * Only the lists the user may see are kept (all of them, their subordinates' ones or their own, by right).
+ *
+ * @param  string $elementType Type of the elements on the call list lines (project, propal, facture, societe)
+ * @param  int[]  $elementIds  IDs of the elements
+ * @return array               Call lists by element id: [elementId => [['id', 'line_id', 'label', 'title', 'status'], ...]]
+ */
+function reedcrm_fetch_element_call_lists(string $elementType, array $elementIds): array
 {
     global $db, $user;
 
@@ -874,21 +869,82 @@ function reedcrm_load_list_call_lists(): array
     dol_include_once('/reedcrm/class/calllistline.class.php');
     dol_include_once('/reedcrm/lib/reedcrm_call_list.lib.php');
 
-    $objectIds = reedcrm_load_list_page_ids();
-    if (empty($objectIds)) {
+    $elementIds = array_filter(array_map('intval', $elementIds));
+    if (empty($elementType) || empty($elementIds)) {
         return [];
     }
 
     $sql   = 'SELECT line.rowid AS line_id, line.element_id, cl.rowid, cl.label, cl.status, cl.fk_user_assign';
     $sql  .= ' FROM ' . MAIN_DB_PREFIX . 'reedcrm_call_list_line AS line';
     $sql  .= ' INNER JOIN ' . MAIN_DB_PREFIX . 'reedcrm_call_list AS cl ON cl.rowid = line.fk_call_list';
-    $sql  .= " WHERE line.element_type = 'project'";
-    $sql  .= ' AND line.element_id IN (' . implode(',', $objectIds) . ')';
+    $sql  .= " WHERE line.element_type = '" . $db->escape($elementType) . "'";
+    $sql  .= ' AND line.element_id IN (' . implode(',', $elementIds) . ')';
     // An unlinked line stays in the table with the deleted status
     $sql  .= ' AND line.status != ' . CallListLine::STATUS_DELETED;
     $sql  .= ' AND cl.entity IN (' . getEntity('call_list') . ')';
-    $sql  .= ' ORDER BY cl.position ASC, cl.label ASC';
+    $sql  .= ' ORDER BY cl.position ASC, cl.label ASC, line.rowid ASC';
     $resql = $db->query($sql);
+    if (!$resql) {
+        return [];
+    }
+
+    $callList  = new CallList($db);
+    $callLists = [];
+    while ($obj = $db->fetch_object($resql)) {
+        $callList->fk_user_assign = (int) $obj->fk_user_assign;
+        // Once per list: an element may have been put twice on the same list, its first line is kept
+        if (isset($callLists[(int) $obj->element_id][(int) $obj->rowid]) || !reedcrm_call_list_user_can_read($user, $callList)) {
+            continue;
+        }
+        $callLists[(int) $obj->element_id][(int) $obj->rowid] = ['id' => (int) $obj->rowid, 'line_id' => (int) $obj->line_id, 'label' => reedcrm_call_list_short_label($obj->label), 'title' => $obj->label, 'status' => (int) $obj->status];
+    }
+    $db->free($resql);
+
+    return array_map('array_values', $callLists);
+}
+
+/**
+ * Call lists where a third party still is to be called about one of its projects, proposals or invoices.
+ *
+ * The lines already called and the archived lists are left out: nobody is about to call it through them. Only the
+ * lists the user may see are kept, as in reedcrm_fetch_element_call_lists().
+ *
+ * @param  int   $socId ID of the third party
+ * @return array        Call lists by id, in their order: [callListId => ['label', 'title', 'refs' => string[]]]
+ */
+function reedcrm_fetch_thirdparty_document_call_lists(int $socId): array
+{
+    global $db, $user;
+
+    dol_include_once('/reedcrm/class/calllist.class.php');
+    dol_include_once('/reedcrm/class/calllistline.class.php');
+    dol_include_once('/reedcrm/lib/reedcrm_call_list.lib.php');
+
+    if ($socId <= 0) {
+        return [];
+    }
+
+    $queries = [];
+    foreach (reedcrm_call_list_get_line_sources() as $elementType => $source) {
+        if ($elementType === 'societe') {
+            continue;
+        }
+        $sql  = 'SELECT cl.rowid, cl.label, cl.position, cl.fk_user_assign, o.' . $source['ref'] . ' AS ref';
+        $sql .= ' FROM ' . MAIN_DB_PREFIX . $source['table'] . ' AS o';
+        $sql .= ' INNER JOIN ' . MAIN_DB_PREFIX . "reedcrm_call_list_line AS line ON line.element_id = o.rowid AND line.element_type = '" . $db->escape($elementType) . "'";
+        $sql .= ' INNER JOIN ' . MAIN_DB_PREFIX . 'reedcrm_call_list AS cl ON cl.rowid = line.fk_call_list';
+        $sql .= ' WHERE o.' . $source['fk_soc'] . ' = ' . $socId;
+        $sql .= ' AND line.status NOT IN (' . CallListLine::STATUS_DELETED . ', ' . CallListLine::STATUS_CALLED . ')';
+        $sql .= ' AND cl.status IN (' . CallList::STATUS_DRAFT . ', ' . CallList::STATUS_ACTIVE . ')';
+        $sql .= ' AND cl.entity IN (' . getEntity('call_list') . ')';
+
+        $queries[] = $sql;
+    }
+    if (empty($queries)) {
+        return [];
+    }
+
+    $resql = $db->query(implode(' UNION ', $queries) . ' ORDER BY position ASC, label ASC, ref ASC');
     if (!$resql) {
         return [];
     }
@@ -900,7 +956,9 @@ function reedcrm_load_list_call_lists(): array
         if (!reedcrm_call_list_user_can_read($user, $callList)) {
             continue;
         }
-        $callLists[(int) $obj->element_id][] = ['id' => (int) $obj->rowid, 'line_id' => (int) $obj->line_id, 'label' => reedcrm_call_list_short_label($obj->label), 'title' => $obj->label, 'status' => (int) $obj->status];
+        $callLists[(int) $obj->rowid]['label']  = reedcrm_call_list_short_label($obj->label);
+        $callLists[(int) $obj->rowid]['title']  = $obj->label;
+        $callLists[(int) $obj->rowid]['refs'][] = $obj->ref;
     }
     $db->free($resql);
 
@@ -1171,4 +1229,36 @@ function reedcrm_field_lifecycle(array $parameters, CommonObject $object): strin
     print '</div>';
 
     return ob_get_clean();
+}
+
+/**
+ * Last call cell of the list of the call lists: who was called, then when.
+ *
+ * @param  array        $parameters Hook parameters (key, context, obj, ...)
+ * @param  CommonObject $object     The call list
+ * @return string                   HTML output
+ */
+function reedcrm_field_call_list_last_call(array $parameters, CommonObject $object): string
+{
+    global $db;
+
+    require_once __DIR__ . '/reedcrm_call_list.lib.php';
+
+    // Never an empty string: the list would fall back on its generic rendering, which prints the sort key
+    $lastCall = reedcrm_call_list_get_last_call_details($db, (string) ($parameters['obj']->last_call ?? ''));
+    if (empty($lastCall)) {
+        return '<span></span>';
+    }
+
+    $out = '';
+    if ($lastCall['name'] !== '') {
+        $name = dol_escape_htmltag($lastCall['name']);
+        $out .= '<div class="tdoverflowmax300">';
+        $out .= $lastCall['url'] !== '' ? '<a class="classfortooltip bold" href="' . dol_escape_htmltag($lastCall['url']) . '" title="' . dol_escape_htmltag($lastCall['label']) . '">' . $name . '</a>' : '<span class="bold">' . $name . '</span>';
+        $out .= $lastCall['company'] !== '' ? ' <span class="opacitymedium">' . dol_escape_htmltag($lastCall['company']) . '</span>' : '';
+        $out .= '</div>';
+    }
+    $out .= '<div class="small nowraponall">' . dol_print_date($lastCall['date'], 'dayhour', 'tzuserrel') . '</div>';
+
+    return $out;
 }

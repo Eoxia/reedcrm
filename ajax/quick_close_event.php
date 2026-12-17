@@ -62,6 +62,7 @@ $delayTime   = GETPOST('delay_time', 'alphanohtml');
 $newLabel    = GETPOST('new_label', 'alphanohtml');
 $newType     = GETPOST('new_type', 'aZ09');
 $newUserID   = GETPOSTINT('new_user_id');
+$newDuration = max(0, GETPOSTINT('new_duration'));
 // 100% closes the event, what a caller sending nothing still asks for. A lower percentage only
 // records how far the event went, it stays to do.
 $percentage  = GETPOSTISSET('percentage') ? max(0, min(100, GETPOSTINT('percentage'))) : 100;
@@ -225,9 +226,10 @@ if ($reschedule > 0) {
     }
 
     $clone->datep        = $newDatep;
-    // A reminder is a single moment: carrying over the span of the closed event would push its end
-    // weeks after its start, an imported reminder running from its import day to its deadline
-    $clone->datef        = $newDatep;
+    // A reminder lasts the minutes typed beside its date, none is a single moment: carrying over the span of the
+    // closed event would push its end weeks after its start, an imported reminder running from its import day to
+    // its deadline
+    $clone->datef        = $newDatep + $newDuration * 60;
     // create() falls back on the deprecated note property when note_private is empty, both must be reset
     $clone->note_private = $originalNote;
     $clone->note         = $originalNote;
@@ -280,6 +282,8 @@ echo json_encode([
     'success'     => true,
     'percentage'  => $percentage,
     'status_html' => $actionComm->LibStatut($percentage, 2, 0, $actionComm->datep),
+    // The latest events of a card (FormActions::showactions()) show the status as a bare dot
+    'status_dot_html' => $actionComm->LibStatut($percentage, 3, 0, $actionComm->datep),
     // A renamed event still shows its former name wherever the closure repaints in place
     'label'       => $actionComm->label,
     'renamed'     => $actionComm->label !== $originalLabel ? 1 : 0,

@@ -390,9 +390,7 @@ foreach ($todo as $row) {
         $societyStatic->name   = $row->soc_name;
         $societyStatic->status = $row->soc_status;
         print $societyStatic->getNomUrl(1, '', 28);
-        if ($society->overdue > 0) {
-            print '<div class="rtm-line"><span class="rtm-badge bad">' . $langs->trans('TicketMoneyOverdue', price($society->overdue, 0, $langs, 1, 0, 0, $currency)) . '</span></div>';
-        }
+        print reedcrm_ticket_money_payment_state($society, false);
     }
     print '</td>';
 
@@ -461,13 +459,10 @@ foreach ($clients as $clientId => $client) {
     $societyStatic->name   = $client['name'];
     $societyStatic->status = $client['status'];
     print $societyStatic->getNomUrl(1, '', 28);
-    print '<div class="rtm-line">';
-    if ($society !== null && $society->overdue > 0) {
-        print '<span class="rtm-badge bad">' . $langs->trans('TicketMoneyOverdue', price($society->overdue, 0, $langs, 1, 0, 0, $currency)) . '</span>';
-    } else {
-        print '<span class="rtm-badge good">' . $langs->trans('TicketMoneyUpToDate') . '</span>';
+    if ($society !== null) {
+        print reedcrm_ticket_money_payment_state($society);
     }
-    print '</div></td>';
+    print '</td>';
 
     print '<td class="rtm-col-ticket">';
     foreach ($client['tickets'] as $line) {

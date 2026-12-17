@@ -50,6 +50,14 @@ $reminderPresets = [
     </label>
 
     <div class="quickcreation-reminder__fields<?php echo $reminderChecked ? ' is-open' : ''; ?>">
+        <?php
+        // Type of the reminder, as beside an event: a call now may be followed by a visit or an email
+        $typeChoicesSelected = GETPOSTISSET('reminder_actioncode') ? GETPOST('reminder_actioncode', 'aZ09') : 'AC_OTH';
+        $typeChoicesClass    = 'quickcreation-reminder__types';
+        $typeChoicesName     = 'reminder_actioncode';
+        require __DIR__ . '/../view/eventpro/eventpro_type_choices.tpl.php';
+        unset($typeChoicesName);
+        ?>
         <div class="quickcreation-reminder__presets">
             <?php foreach ($reminderPresets as $reminderPreset) : ?>
                 <button type="button" class="quickcreation-reminder__preset" data-days="<?php echo $reminderPreset['days']; ?>" data-months="<?php echo $reminderPreset['months']; ?>"><?php echo $langs->trans($reminderPreset['label']); ?></button>

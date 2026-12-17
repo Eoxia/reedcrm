@@ -115,7 +115,7 @@ $manifest->display_override = ['window-controls-overlay'];
 // installed App capture every Dolibarr URL (third party, proposal, ticket) and reopen it in its
 // own window, and leaves no way out since no navigation is out of scope anymore
 $manifest->scope            = dol_buildpath('/reedcrm/view/frontend/', 1);
-$manifest->theme_color      = '#ffffff';
+$manifest->theme_color      = '#014751';
 $manifest->description      = 'ReedCRMDescription';
 
 $img                     = new stdClass();

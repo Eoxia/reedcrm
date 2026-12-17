@@ -128,12 +128,15 @@ window.reedcrm.oppKanban = {
 
   /**
    * Turn the criteria into select2, as the user criteria of the todo board: the sales representatives, the groups and
-   * the origins are picked through by typing, the sales representatives with their face. The few states need no
-   * search field.
+   * the origins are picked through by typing, the sales representatives with their face, the tags in their tree. The
+   * few states need no search field. Several sales representatives and several tags can be picked.
    *
    * @return {void}
    */
   initCriteriaSelects: function() {
+    var self    = window.reedcrm.oppKanban;
+    var tagTerm = '';
+
     if (typeof $.fn.select2 === 'undefined') {
       return;
     }
@@ -141,17 +144,30 @@ window.reedcrm.oppKanban = {
     // Sized on the chosen value, as the other words of the criteria sentence
     var options = {
       width: 'auto',
-      dropdownAutoWidth: true
+      dropdownAutoWidth: true,
+      dropdownCssClass: 'opk-dropdown'
     };
 
     $('#search_state').select2($.extend({}, options, { minimumResultsForSearch: Infinity }));
-    $('#search_user').select2($.extend({}, options, {
-      minimumResultsForSearch: 0,
+    self.initMultiCriteria($('#search_user'), $.extend({}, options, {
+      // The faces alone take little room
+      summaryCount: 6,
       templateResult: window.reedcrm.todoKanban.renderUserChoice,
       templateSelection: window.reedcrm.todoKanban.renderUserChoice
     }));
     $('#search_group').select2($.extend({}, options, { minimumResultsForSearch: 0 }));
-    $('#search_tag').select2($.extend({}, options, { minimumResultsForSearch: 0 }));
+    self.initMultiCriteria($('#search_tag'), $.extend({}, options, {
+      summaryCount: 2,
+      // The tags are drawn right after they are matched: the term read here is the one they are drawn for
+      matcher: function(params, choice) {
+        tagTerm = self.normalizeText($.trim(params.term || ''));
+        return self.matchTag(tagTerm, choice) ? choice : null;
+      },
+      templateResult: function(choice) {
+        return self.renderTagChoice(choice, tagTerm !== '');
+      },
+      templateSelection: self.renderTagSelection
+    }));
     $('#search_origin').select2($.extend({}, options, { minimumResultsForSearch: 0 }));
 
     // A group is picked to see its whole team: the connected user chosen by default would narrow it down to him
@@ -160,6 +176,160 @@ window.reedcrm.oppKanban = {
         $('#search_user').val('0').trigger('change');
       }
     });
+  },
+
+  /**
+   * Turn a criteria taking several values into a select2 that looks like the ones taking a single value: the values
+   * picked are summed up in the field, the search field stays on top of the list, which stays open.
+   *
+   * @param  {jQuery} $select Criteria, its option 0 standing for "all"
+   * @param  {Object} options Options of select2, with summaryCount: values shown in the field, the others being counted
+   * @return {void}
+   */
+  initMultiCriteria: function($select, options) {
+    if (!$select.length) {
+      return;
+    }
+
+    $select.select2($.extend({}, options, window.reedcrm.oppKanban.getMultiAdapters(), {
+      dropdownCssClass: options.dropdownCssClass + ' opk-dropdown-multi'
+    }));
+
+    // "All" gives way to the first value picked, and comes back with the last one taken off
+    $select.on('select2:select select2:unselect', function(event) {
+      var values = event.params.data.id === '0' ? [] : $select.val().filter(function(value) {
+        return value !== '0';
+      });
+
+      $select.val(values.length ? values : ['0']).trigger('change');
+      // The list is still open, with the boxes as they were ticked before
+      $select.data('select2').results.setClasses();
+    });
+  },
+
+  /**
+   * Adapters of the select2 of initMultiCriteria(). By default, a select2 taking several values shows them as a row of
+   * boxes ending with the search field: too long for the criteria sentence.
+   *
+   * @return {Object} Selection and dropdown adapters
+   */
+  getMultiAdapters: function() {
+    var amd             = $.fn.select2.amd;
+    var utils           = amd.require('select2/utils');
+    var SingleSelection = amd.require('select2/selection/single');
+
+    function SummarySelection() {
+      SummarySelection.__super__.constructor.apply(this, arguments);
+    }
+    utils.Extend(SummarySelection, SingleSelection);
+
+    // Built from elements: select2 does not escape what a template hands back as such
+    SummarySelection.prototype.update = function(choices) {
+      var self      = this;
+      var $rendered = this.$selection.find('.select2-selection__rendered');
+      var shown     = choices.slice(0, this.options.get('summaryCount'));
+      var labels    = choices.map(function(choice) {
+        return choice.title || $.trim(choice.text);
+      });
+
+      $rendered.empty().toggleClass('opk-several', choices.length > 1).attr('title', labels.join(', '));
+      shown.forEach(function(choice, index) {
+        $rendered.append($(self.display(choice, $rendered)).attr('title', labels[index]));
+      });
+      if (choices.length > shown.length) {
+        $rendered.append($('<span class="opk-more"></span>')
+          .text('+' + (choices.length - shown.length))
+          .attr('title', labels.slice(shown.length).join(', ')));
+      }
+    };
+
+    return {
+      selectionAdapter: utils.Decorate(SummarySelection, amd.require('select2/selection/eventRelay')),
+      dropdownAdapter: ['dropdown/search', 'compat/dropdownCss', 'dropdown/attachBody'].reduce(function(adapter, name) {
+        return utils.Decorate(adapter, amd.require('select2/' + name));
+      }, amd.require('select2/dropdown'))
+    };
+  },
+
+  /**
+   * Lower case a text without its accents: "securite" finds "Sécurité".
+   *
+   * @param  {string} text Text
+   * @return {string}      Text to compare
+   */
+  normalizeText: function(text) {
+    return String(text).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+  },
+
+  /**
+   * Tell whether a tag answers the text typed, by its own label or by the one of its parents.
+   *
+   * @param  {string}  term   Text typed, from normalizeText()
+   * @param  {Object}  choice Entry of select2, its element being the <option>
+   * @return {boolean}        True when the tag is kept
+   */
+  matchTag: function(term, choice) {
+    var parents = choice.element ? $(choice.element).attr('data-parents') || '' : '';
+
+    return term === '' || window.reedcrm.oppKanban.normalizeText(parents + ' ' + choice.text).indexOf(term) !== -1;
+  },
+
+  /**
+   * Show a tag of the list in its tree: the lines linking it to its parent, its colour and its label. While typing,
+   * the lines would link tags no longer shown: its parents are written before it instead.
+   *
+   * Built from text nodes: select2 does not escape what a template hands back as an element.
+   *
+   * @param  {Object}        choice      Entry of select2, its element being the <option>
+   * @param  {boolean}       isSearching True when a text is typed
+   * @return {jQuery|string}             Tag, or the bare text of a row that is not an option
+   */
+  renderTagChoice: function(choice, isSearching) {
+    var $tag = window.reedcrm.oppKanban.renderTagSelection(choice);
+
+    if (!choice.element) {
+      return $tag;
+    }
+
+    // attr() and not data(): jQuery would turn a label made of digits into a number
+    var $option = $(choice.element);
+    var parents = $option.attr('data-parents');
+    var branch  = $option.attr('data-branch');
+
+    $tag.toggleClass('opk-tag-root', !branch);
+    if (isSearching && parents) {
+      $tag.prepend($('<span class="opk-tag-parents"></span>').text(parents + ' ›'));
+    } else if (branch) {
+      var guides = ($option.attr('data-guides') || '').split(',').filter(Boolean).map(function(guide) {
+        return $('<span class="opk-tag-guide"></span>').addClass('opk-tag-guide-' + guide);
+      });
+      $tag.prepend(guides, $('<span class="opk-tag-branch"></span>').addClass('opk-tag-branch-' + branch));
+    }
+
+    return $tag;
+  },
+
+  /**
+   * Show the tag picked: its colour and its label, its parents being in its tooltip.
+   *
+   * @param  {Object}        choice Entry of select2, its element being the <option>
+   * @return {jQuery|string}        Tag, or the bare text of a row that is not an option
+   */
+  renderTagSelection: function(choice) {
+    if (!choice.element) {
+      return choice.text;
+    }
+
+    var color = $(choice.element).attr('data-color');
+    var $mark = $('<span class="opk-tag-dot"></span>');
+
+    if (choice.id === '0') {
+      $mark = $('<i class="fas fa-tags opk-tag-all" aria-hidden="true"></i>');
+    } else if (color) {
+      $mark.css('background', '#' + color);
+    }
+
+    return $('<span class="opk-tag"></span>').append($mark, $('<span class="opk-tag-label"></span>').text($.trim(choice.text)));
   },
 
   /**
@@ -1303,7 +1473,15 @@ window.reedcrm.oppKanban = {
 
     self.closeDropdowns();
     self.paintSalesRep($wrapper, userId, userId > 0 ? String($option.attr('data-initial') || '') : '?', userId > 0 ? $option.text().trim() : '', String($option.attr('data-photo') || ''));
-    self.post('updateoppsalesrep', { salesrepid: userId }, $card, null, function() {
+    self.post('updateoppsalesrep', { salesrepid: userId }, $card, function(response) {
+      var newId = parseInt(response.new_salesrep_id, 10) || 0;
+
+      // Once removed, the sales representative gives way to the next one, until then among the other people of the card
+      if (newId !== userId) {
+        var $person = $wrapper.siblings('.opk-person[data-user-id="' + newId + '"]');
+        self.paintSalesRep($wrapper, newId, $person.text(), response.new_salesrep_name, $person.find('.opk-photo').attr('src') || '');
+      }
+    }, function() {
       self.paintSalesRep($wrapper, before.id, before.initials, before.id > 0 ? before.name : '', before.photo);
     });
   },

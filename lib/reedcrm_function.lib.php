@@ -25,6 +25,27 @@
 dol_include_once('/saturne/lib/asset.lib.php');
 
 /**
+ * Phone number to show on a screen, grouped to be read at a glance: by pairs for a French number
+ * (06 12 34 56 78, +33 6 12 34 56 78), unchanged otherwise. The links (tel:) and
+ * the values edited in place keep the number as typed.
+ *
+ * @param  string $phone Phone number as typed
+ * @return string        Phone number to show
+ */
+function reedcrm_format_phone(string $phone): string
+{
+    $digits = preg_replace('/[^0-9+]/', '', $phone);
+    if (preg_match('/^0[1-9][0-9]{8}$/', $digits)) {
+        return trim(chunk_split($digits, 2, ' '));
+    }
+    if (preg_match('/^\+33([1-9])([0-9]{8})$/', $digits, $matches)) {
+        return '+33 ' . $matches[1] . ' ' . trim(chunk_split($matches[2], 2, ' '));
+    }
+
+    return $phone;
+}
+
+/**
  * Set notation object contact
  *
  * @param  CommonObject $object Object
@@ -141,79 +162,6 @@ function reedcrm_fetch_dictionary(string $tableName, string $moreWhere = '')
     }
 }
 
-
-function _normalize_phone(string $s): string {
-    // Garde chiffres et + uniquement
-    $s = preg_replace('~[^0-9+]~', '', $s ?? '');
-    // Optionnel : transformer +33X... en 0X... (à activer si tu veux un match strict FR)
-    // if (strpos($s, '+33') === 0) $s = '0'.substr($s, 3);
-    return $s;
-}
-
-function _phone_tail(string $s, int $len = 9): string {
-    $s = _normalize_phone($s);
-    $s = ltrim($s, '+');               // retire + pour éviter faux négatifs
-    return substr($s, -$len);          // fins de numéro robustes
-}
-
-
-function get_and_show_contact(string $caller, string $callee): array
-{
-    global $db, $user, $langs;
-    require_once DOL_DOCUMENT_ROOT . '/contact/class/contact.class.php';
-    require_once DOL_DOCUMENT_ROOT . '/user/class/user.class.php';
-    dol_include_once('/saturne/lib/object.lib.php');
-
-    $contact = new Contact($db);
-    $userCalled = new User($db);
-    $result = ['user' => null, 'contact' => null, 'call_event_id' => null];
-
-    $callerTail = _phone_tail($caller);
-    $calleeTail = _phone_tail($callee);
-
-    log_to_file("Searching for user with phone ending: " . $calleeTail);
-    log_to_file("Searching for contact with phone ending: " . $callerTail);
-
-    // Recherche de l'utilisateur appelé
-    $userMatches = saturne_fetch_all_object_type('User', '', '', 0, 0, ['customsql' => 'office_phone LIKE "%'.$calleeTail.'" OR personal_mobile LIKE "%'.$calleeTail.'" OR user_mobile LIKE "%'.$calleeTail.'"'] );
-
-    // Recherche du contact appelant
-    $contactMatches = saturne_fetch_all_object_type('Contact', '', '', 0, 0, ['customsql' => 'phone LIKE "%'.$callerTail.'" OR phone_mobile LIKE "%'.$callerTail.'"' ] );
-
-    if (is_array($userMatches) && !empty($userMatches)) {
-        $userMatch = array_shift($userMatches);
-        $userCalled->fetch($userMatch->id);
-        $result['user'] = $userCalled;
-        log_to_file("Found user: " . $userCalled->login . " (ID: " . $userCalled->id . ")");
-    }
-
-    if (is_array($contactMatches) && !empty($contactMatches)) {
-        $contactMatch = array_shift($contactMatches);
-        $contact->fetch($contactMatch->id);
-        $result['contact'] = $contact;
-        log_to_file("Found contact: " . $contact->getFullName($langs) . " (ID: " . $contact->id . ")");
-    }
-
-    // Sans utilisateur appelé, l'événement n'aurait pas de propriétaire : personne ne le verrait
-    if (empty($result['user'])) {
-        log_to_file("No user found for the called number, no call event stored");
-        return $result;
-    }
-
-    $recentCallEventId = reedcrm_get_recent_call_event_id((int) $result['user']->id, $caller);
-    if ($recentCallEventId > 0) {
-        $result['call_event_id'] = $recentCallEventId;
-        log_to_file("Same call as event ID: " . $recentCallEventId . ", no new call event stored");
-        return $result;
-    }
-
-    $call_event_id = store_call_event($result['user']->id, $result['contact'] ? $result['contact']->id : 0, $caller, $callee);
-    $result['call_event_id'] = $call_event_id;
-    log_to_file("Stored call event with ID: " . $call_event_id . ($result['contact'] ? '' : " for contact ID 0 (no contact found)"));
-
-    return $result;
-}
-
 /**
  * Build the Translate object a text saved in database has to be written with.
  *
@@ -264,266 +212,6 @@ function reedcrm_get_output_langs(int $userId = 0, array $langFiles = ['reedcrm@
     }
 
     return $cache[$cacheKey];
-}
-
-/**
- * Find the call event a Keyyo notification belongs to.
- *
- * Keyyo notifies one call several times: once per call state (SETUP, CONNECT, RELEASE) when the
- * notification URL does not filter on the type, and once per ringing line of the same user. A
- * call event of the same caller created for that user a few minutes ago is that same call.
- *
- * @param  int    $userId Row ID of the called user
- * @param  string $caller Caller number, as sent by Keyyo
- * @return int            Row ID of the call event, 0 when the notification is a new call
- */
-function reedcrm_get_recent_call_event_id(int $userId, string $caller): int
-{
-    global $db;
-
-    if ($caller === '') {
-        return 0;
-    }
-
-    $delay = getDolGlobalInt('REEDCRM_KEYYO_SAME_CALL_DELAY', 5) * 60;
-
-    // The caller is matched as a bare string: extraparams is JSON encoded twice by ActionComm
-    $sql  = 'SELECT a.id FROM ' . MAIN_DB_PREFIX . 'actioncomm as a';
-    $sql .= " WHERE a.code = 'AC_TEL'";
-    $sql .= ' AND a.entity IN (' . getEntity('agenda') . ')';
-    $sql .= ' AND a.fk_user_action = ' . $userId;
-    $sql .= " AND a.datec >= '" . $db->idate(dol_now() - $delay) . "'";
-    $sql .= " AND a.extraparams LIKE '%" . $db->escape($db->escapeforlike($caller)) . "%'";
-    $sql .= ' ORDER BY a.id DESC';
-    $sql .= $db->plimit(1);
-
-    $resql = $db->query($sql);
-    if (!$resql) {
-        return 0;
-    }
-    $obj = $db->fetch_object($resql);
-    $db->free($resql);
-
-    return $obj ? (int) $obj->id : 0;
-}
-
-/**
- * Stocker l'événement d'appel en base de données via ActionComm
- */
-function store_call_event($user_id, $contact_id, $caller, $callee) {
-    global $db, $user, $langs, $conf;
-    require_once DOL_DOCUMENT_ROOT . '/comm/action/class/actioncomm.class.php';
-    require_once DOL_DOCUMENT_ROOT . '/contact/class/contact.class.php';
-
-    // The label lands in database and the webhook has no browser to read the language from
-    $outputLangs = reedcrm_get_output_langs((int) $user_id, ['reedcrm@reedcrm', 'companies']);
-
-    $contact = new Contact($db);
-    $contact_socid = 0;
-
-    if ($contact_id > 0) {
-        $contact->fetch($contact_id);
-        $contact_name = $contact->getFullName($outputLangs);
-        $contact_socid = $contact->fk_soc;
-    } else {
-        $contact_name = $outputLangs->trans("UnknownContact");
-    }
-
-    $actioncomm = new ActionComm($db);
-    $actioncomm->type_code = 'AC_TEL';
-    $actioncomm->label = $outputLangs->trans("IncomingCall") . ' - ' . $contact_name;
-    $actioncomm->datep = dol_now();
-    $actioncomm->datef = dol_now();
-    $actioncomm->percentage = 0;
-    $actioncomm->userownerid = $user_id;
-    $actioncomm->fk_user_action = $user_id;
-    $actioncomm->contact_id = $contact_id;
-    $actioncomm->socid = $contact_socid;
-
-    $call_data = [
-        'caller' => $caller,
-        'callee' => $callee,
-        'call_date' => dol_print_date(dol_now(), 'dayhour')
-    ];
-    $actioncomm->note_private = "Appel téléphonique entrant\n";
-    $actioncomm->note_private .= "De: " . $caller . "\n";
-    $actioncomm->note_private .= "Vers: " . $callee . "\n";
-    $actioncomm->note_private .= "Date: " . $call_data['call_date'];
-
-    $actioncomm->extraparams = json_encode($call_data);
-
-    $savedUser = null;
-    if (empty($user) || $user->id <= 0) {
-        $savedUser = $user;
-        $user = new User($db);
-        $user->fetch($user_id);
-    }
-
-    $result = $actioncomm->create($user);
-
-    if ($savedUser !== null) {
-        $user = $savedUser;
-    }
-
-    if ($result > 0) {
-        log_to_file("Created ActionComm ID: " . $actioncomm->id);
-        return $actioncomm->id;
-    } else {
-        log_to_file('Error creating ActionComm: ' . $actioncomm->error);
-        return false;
-    }
-}
-
-/**
- * Incoming calls received by the Keyyo webhook and not shown yet to the user
- *
- * Only the events written by store_call_event() qualify: a relaunch "Phone call" typed by hand is also an AC_TEL at 0 %,
- * and check_call_events.php would show it as an incoming call then close it.
- *
- * @param  int      $user_id Id of the user who owns the calls
- * @return object[]          Pending calls, with the contact fields and the caller/callee read from extraparams
- */
-function get_pending_call_events($user_id) {
-    global $db;
-
-    $sql = "SELECT a.id as rowid, a.fk_contact, a.datep as call_date, a.label, a.extraparams, a.fk_soc, ";
-    $sql .= "c.lastname, c.firstname, c.phone, c.phone_mobile, c.email ";
-    $sql .= "FROM " . MAIN_DB_PREFIX . "actioncomm a ";
-    $sql .= "LEFT JOIN " . MAIN_DB_PREFIX . "socpeople c ON a.fk_contact = c.rowid ";
-    $sql .= "WHERE a.fk_user_action = " . (int)$user_id . " ";
-    $sql .= "AND a.entity IN (" . getEntity('agenda') . ") ";
-    $sql .= "AND a.code = 'AC_TEL' ";
-    $sql .= "AND a.percent = 0 ";
-    // Written by store_call_event() only (a relaunch has no caller), as a bare string: extraparams is JSON encoded twice by ActionComm
-    $sql .= "AND a.extraparams LIKE '%caller%' ";
-    // A call already happened: a relaunch planned later is never an incoming call
-    $sql .= "AND a.datep <= '" . $db->idate(dol_now()) . "' ";
-    $sql .= "ORDER BY a.datep DESC";
-
-    $resql = $db->query($sql);
-    $events = [];
-
-    if ($resql) {
-        while ($obj = $db->fetch_object($resql)) {
-            if (!empty($obj->extraparams)) {
-                $extraparams = json_decode($obj->extraparams, true);
-                if (is_string($extraparams)) {
-                    $extraparams = json_decode($extraparams, true);
-                }
-                if (is_array($extraparams)) {
-                    $obj->caller = $extraparams['caller'] ?? '';
-                    $obj->callee = $extraparams['callee'] ?? '';
-                }
-            }
-            $events[] = $obj;
-        }
-        $db->free($resql);
-    }
-
-    return $events;
-}
-
-/**
- * Marquer un événement d'appel comme traité dans ActionComm
- */
-function mark_call_event_processed($event_id) {
-    global $db, $user;
-    require_once DOL_DOCUMENT_ROOT . '/comm/action/class/actioncomm.class.php';
-
-    $actioncomm = new ActionComm($db);
-    $result = $actioncomm->fetch($event_id);
-
-    if ($result > 0) {
-        $actioncomm->percentage = 100;
-
-        return $actioncomm->update($user, 1);
-    }
-
-    return false;
-}
-
-/**
- * Compter le nombre d'appels pour un tiers (via ses contacts)
- */
-function count_thirdparty_calls($socid) {
-    global $db;
-
-    $sql = "SELECT COUNT(DISTINCT a.id) as nb";
-    $sql .= " FROM " . MAIN_DB_PREFIX . "actioncomm a";
-    $sql .= " LEFT JOIN " . MAIN_DB_PREFIX . "socpeople c ON a.fk_contact = c.rowid";
-    $sql .= " WHERE c.fk_soc = " . (int)$socid;
-    $sql .= " AND a.code = 'AC_TEL'";
-
-    $resql = $db->query($sql);
-    if ($resql) {
-        $obj = $db->fetch_object($resql);
-        return $obj->nb;
-    }
-
-    return 0;
-}
-
-/**
- * Récupérer tous les appels pour un tiers (via ses contacts)
- */
-function get_thirdparty_calls($socid, $sortfield = 'a.datep', $sortorder = 'DESC', $limit = 0, $offset = 0, $filters = array()) {
-    global $db;
-
-    $sql = "SELECT a.id, a.datep, a.datef, a.label, a.percent, a.fk_contact, a.fk_user_action, a.extraparams, a.note_private,";
-    $sql .= " c.lastname, c.firstname, c.phone, c.phone_mobile, c.email,";
-    $sql .= " u.lastname as user_lastname, u.firstname as user_firstname, u.login";
-    $sql .= " FROM " . MAIN_DB_PREFIX . "actioncomm a";
-    $sql .= " LEFT JOIN " . MAIN_DB_PREFIX . "socpeople c ON a.fk_contact = c.rowid";
-    $sql .= " LEFT JOIN " . MAIN_DB_PREFIX . "user u ON a.fk_user_action = u.rowid";
-    $sql .= " WHERE c.fk_soc = " . (int)$socid;
-    $sql .= " AND a.code = 'AC_TEL'";
-
-    // Filters
-    if (!empty($filters['status'])) {
-        if ($filters['status'] == 'new') {
-            $sql .= " AND a.percent = 0";
-        } elseif ($filters['status'] == 'processed') {
-            $sql .= " AND a.percent = 100";
-        }
-    }
-
-    if (!empty($filters['contact_id'])) {
-        $sql .= " AND a.fk_contact = " . (int)$filters['contact_id'];
-    }
-
-    if (!empty($filters['user_id'])) {
-        $sql .= " AND a.fk_user_action = " . (int)$filters['user_id'];
-    }
-
-    // Sorting
-    if ($sortfield && $sortorder) {
-        $sql .= " ORDER BY " . $sortfield . " " . $sortorder;
-    }
-
-    // Limit
-    if ($limit > 0) {
-        $sql .= $db->plimit($limit, $offset);
-    }
-
-    $resql = $db->query($sql);
-    $calls = [];
-
-    if ($resql) {
-        while ($obj = $db->fetch_object($resql)) {
-            // Récupérer les infos caller/callee depuis extraparams
-            if (!empty($obj->extraparams)) {
-                $extraparams = json_decode($obj->extraparams, true);
-                if (is_array($extraparams)) {
-                    $obj->caller = $extraparams['caller'] ?? '';
-                    $obj->callee = $extraparams['callee'] ?? '';
-                }
-            }
-            $calls[] = $obj;
-        }
-        $db->free($resql);
-    }
-
-    return $calls;
 }
 
 /**
@@ -975,16 +663,19 @@ function reedcrm_flag_call_reminder(DoliDB $db, User $user, ActionComm $actionCo
  * @param  int    $contactId Linked contact id (0 = none)
  * @param  string $typeCode  Type of the reminder event, one of reedcrm_get_relaunch_types()
  * @param  int[]  $otherUserIds Other users to remind, assigned to the same event and notified too
- * @param  array{due_date?: int, note?: string, notify?: bool} $options 'due_date': deadline of the event (its end date),
- *                           notified before it rather than before $date; 'note': private note of the event;
- *                           'notify': false to create no browser notification
+ * @param  array{due_date?: int, duration?: int, note?: string, notify?: bool, contact_ids?: int[]} $options 'due_date':
+ *                           deadline of the event (its end date), notified before it rather than before $date;
+ *                           'duration': minutes it takes, setting its end date when it has no deadline; 'note':
+ *                           private note of the event; 'notify': false to create no browser notification;
+ *                           'contact_ids': other contacts linked to the event
  * @return int               Id of the reminder event (> 0), or -1 on error
  */
 function reedcrm_create_call_reminder(DoliDB $db, User $user, string $label, int $date, int $userId, int $projectId = 0, int $socId = 0, int $contactId = 0, string $typeCode = 'AC_OTH', array $otherUserIds = [], array $options = []): int
 {
     require_once DOL_DOCUMENT_ROOT . '/comm/action/class/actioncomm.class.php';
 
-    $dueDate = (int) ($options['due_date'] ?? 0);
+    $dueDate  = (int) ($options['due_date'] ?? 0);
+    $duration = (int) ($options['duration'] ?? 0);
 
     $db->begin();
 
@@ -994,6 +685,8 @@ function reedcrm_create_call_reminder(DoliDB $db, User $user, string $label, int
     $actionComm->datep        = $date;
     if ($dueDate > 0) {
         $actionComm->datef = $dueDate;
+    } elseif ($duration > 0) {
+        $actionComm->datef = $date + $duration * 60;
     }
     if (!empty($options['note'])) {
         $actionComm->note_private = $options['note'];
@@ -1011,6 +704,11 @@ function reedcrm_create_call_reminder(DoliDB $db, User $user, string $label, int
     }
     if ($contactId > 0) {
         $actionComm->socpeopleassigned = [$contactId => $contactId];
+    }
+    foreach ($options['contact_ids'] ?? [] as $otherContactId) {
+        if ((int) $otherContactId > 0) {
+            $actionComm->socpeopleassigned[(int) $otherContactId] = (int) $otherContactId;
+        }
     }
 
     $actionCommID = $actionComm->create($user);
@@ -1090,6 +788,63 @@ function reedcrm_get_project_contact_details(Project $project): array
     }
 
     return $details;
+}
+
+/**
+ * Existing third parties whose name or alias holds every word typed, for the quick creation (view/quickcreation.php):
+ * the user picks one instead of creating a duplicate. "AMARYS" finds "BEST WESTERN AMARYS", which the name check of
+ * the module Sirene misses, looking only for the names starting with what is typed. Active third parties the user may
+ * see only: without the right to see them all, those they are a sales representative of.
+ *
+ * @param  DoliDB $db    Database handler
+ * @param  User   $user  Current user
+ * @param  string $term  Name typed
+ * @param  int    $limit Number of third parties at most
+ * @return array{thirdparties: array<int, array{id: int, name: string, alias: string, town: string, url: string}>, more: bool}
+ */
+function reedcrm_quickcreation_find_thirdparties(DoliDB $db, User $user, string $term, int $limit = 6): array
+{
+    $found = ['thirdparties' => [], 'more' => false];
+    if (dol_strlen(trim($term)) < 2 || !$user->hasRight('societe', 'lire')) {
+        return $found;
+    }
+
+    $sql  = 'SELECT s.rowid, s.nom, s.name_alias, s.town';
+    $sql .= ' FROM ' . MAIN_DB_PREFIX . 'societe AS s';
+    if (!$user->hasRight('societe', 'client', 'voir')) {
+        $sql .= ' INNER JOIN ' . MAIN_DB_PREFIX . 'societe_commerciaux AS sc ON sc.fk_soc = s.rowid AND sc.fk_user = ' . (int) $user->id;
+    }
+    $sql .= ' WHERE s.entity IN (' . getEntity('societe') . ')';
+    $sql .= ' AND s.status = 1';
+    if ($user->socid > 0) {
+        $sql .= ' AND s.rowid = ' . (int) $user->socid;
+    }
+    $sql .= natural_search(['s.nom', 's.name_alias'], trim($term));
+    $sql .= ' ORDER BY s.nom ASC';
+    // One more than shown: tells there are others, to be narrowed down by typing more
+    $sql .= $db->plimit($limit + 1);
+
+    $resql = $db->query($sql);
+    if (!$resql) {
+        return $found;
+    }
+
+    while ($obj = $db->fetch_object($resql)) {
+        if (count($found['thirdparties']) >= $limit) {
+            $found['more'] = true;
+            break;
+        }
+        $found['thirdparties'][] = [
+            'id'    => (int) $obj->rowid,
+            'name'  => (string) $obj->nom,
+            'alias' => (string) $obj->name_alias,
+            'town'  => (string) $obj->town,
+            'url'   => dol_buildpath('/societe/card.php', 1) . '?socid=' . (int) $obj->rowid,
+        ];
+    }
+    $db->free($resql);
+
+    return $found;
 }
 
 /**

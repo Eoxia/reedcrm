@@ -36,7 +36,7 @@
         left: -50%;
         height: 2px;
         margin: 0 11px;
-        background: #dfe3e8;
+        background: #d6e2df;
     }
 
     &:first-child::before {
@@ -54,10 +54,10 @@
     box-sizing: border-box;
     width: 18px;
     height: 18px;
-    border: 2px solid #dfe3e8;
+    border: 2px solid #d6e2df;
     border-radius: 50%;
-    background: #fff;
-    color: #a6aeb8;
+    background: #ffffff;
+    color: #96abac;
     font-size: 9px;
     cursor: default;
 
@@ -73,14 +73,14 @@
     display: block;
     overflow: hidden;
     margin-top: 2px;
-    color: #6b7580;
+    color: #4b6367;
     white-space: nowrap;
     text-overflow: ellipsis;
 }
 
 .reedcrm-lifecycle-date {
     display: block;
-    color: #98a1ab;
+    color: #849a9c;
     font-size: 10px;
     white-space: nowrap;
 }
@@ -105,9 +105,10 @@
         display: grid;
         grid-template-areas:
             "photo ref nav"
-            "photo ref status";
+            "photo ref status"
+            "photo ref statusbis";
         grid-template-columns: auto minmax(0, 1fr) auto;
-        grid-template-rows: auto 1fr;
+        grid-template-rows: auto auto 1fr;
         column-gap: 16px;
         align-items: start;
 
@@ -131,6 +132,16 @@
             grid-area: status;
         }
 
+        // Second status block of Dolibarr, opened when the accounting module is on ("Not yet transferred in
+        // accounting"), the timeline printed after it by the hook. Sharing the cell of the badge, it was
+        // painted under it. Its own row puts it under the badge, as Dolibarr does; the margin of the badge
+        // already holds it clear, and the text ends on the right edge of the badge
+        > .statusref.statusrefbis {
+            grid-area: statusbis;
+            margin-top: 0;
+            padding-right: 0;
+        }
+
         // Blocks moved in after the ref block by script (relaunch widget, Pocket chip): Dolibarr clears them
         // under the whole banner. Left to the grid, each took a cell of its own and widened the photo column
         > :not(.floatleft):not(.pagination):not(.statusref) {
@@ -142,21 +153,21 @@
 // Milestone reached
 .reedcrm-lifecycle-step-done {
     &::before {
-        background: #2c7be5;
+        background: #014751;
     }
 
     .reedcrm-lifecycle-dot {
-        border-color: #2c7be5;
-        background: #2c7be5;
-        color: #fff;
+        border-color: #014751;
+        background: #014751;
+        color: #ffffff;
     }
 
     .reedcrm-lifecycle-label {
-        color: #2f3640;
+        color: #173438;
     }
 
     .reedcrm-lifecycle-date {
-        color: #4a5563;
+        color: #304e53;
         font-weight: 600;
     }
 }
@@ -194,7 +205,7 @@
     .reedcrm-lifecycle-dot {
         border-color: #e2574c;
         background: #e2574c;
-        color: #fff;
+        color: #ffffff;
     }
 
     .reedcrm-lifecycle-label {
@@ -210,7 +221,7 @@
 // Where the object stands right now
 .reedcrm-lifecycle-step-current {
     .reedcrm-lifecycle-dot {
-        box-shadow: 0 0 0 3px rgba(44, 123, 229, 0.18);
+        box-shadow: 0 0 0 3px rgba(1, 71, 81, 0.18);
     }
 
     .reedcrm-lifecycle-label {
@@ -222,30 +233,62 @@
     }
 }
 
-// Below this width the banner no longer holds the ref block and a full rail side by side: the rail
-// would push the ref of the card down onto its own line. The steps fold into a narrow grid of chips
-// instead, which fits next to the ref, and the rail joining them goes. A Dolibarr card cannot scroll
-// sideways on its own, so folding is the only way out
+// Caption of the banner timeline: the labels and dates of the steps say it all on a wide screen
+.statusref .reedcrm-lifecycle-caption {
+    display: none;
+}
+
+// Below this width the banner no longer holds the ref block and a full rail with its labels side by
+// side: the rail would push the ref of the card down onto its own line. The rail stays on one line with
+// its dots only, the step reached written once under it (with the overdue one), the label and date of
+// every step in the tooltip of its dot, as the compact form of the lists does. The grid of chips it
+// replaces took three or four lines and stretched its last row out of the columns above it. A Dolibarr
+// card cannot scroll sideways on its own, so the band has to stay this narrow
 @media (max-width: 1499px) {
-    .reedcrm-lifecycle {
+    .statusref .reedcrm-lifecycle {
         flex-wrap: wrap;
-        row-gap: 6px;
-    }
+        // Right aligned under the status badge, as the steps of the wide rail are
+        justify-content: flex-end;
+        row-gap: 4px;
 
-    .reedcrm-lifecycle-step {
-        // 32% rather than 33%: three columns then always fit on a row, whatever the rounding
-        flex: 1 0 32%;
-        min-width: 74px;
-        max-width: none;
+        .reedcrm-lifecycle-step {
+            flex: 0 0 38px;
+            min-width: 0;
+            max-width: none;
+            padding: 0;
+        }
 
-        &::before {
+        .reedcrm-lifecycle-label,
+        .reedcrm-lifecycle-date {
             display: none;
         }
-    }
 
-    // Held narrow on purpose, so the ref of the card keeps its place on the left
+        .reedcrm-lifecycle-caption {
+            display: block;
+            text-align: right;
+        }
+    }
+}
+
+// Phone: Dolibarr holds the status column to 55% of the banner, where eight steps of 38px went on two lines.
+// The dots take the size of the compact form of the lists
+@media (max-width: 570px) {
     .statusref .reedcrm-lifecycle {
-        max-width: 250px;
+        .reedcrm-lifecycle-step {
+            flex-basis: 22px;
+
+            // Centred on a 16px dot, then held clear of it on both ends
+            &::before {
+                top: 7px;
+                margin: 0 8px;
+            }
+        }
+
+        .reedcrm-lifecycle-dot {
+            width: 16px;
+            height: 16px;
+            font-size: 8px;
+        }
     }
 }
 
@@ -292,25 +335,136 @@
 .reedcrm-lifecycle-caption {
     // Its own row under the dots
     flex: 0 0 100%;
-    color: #98a1ab;
+    color: #849a9c;
     white-space: nowrap;
 }
 
 .reedcrm-lifecycle-caption-label {
-    color: #2f3640;
+    color: #173438;
     font-weight: 600;
 }
 
-// Documents behind a milestone, listed in the tooltip of its dot. Dolibarr appends the tooltip to the
-// body, away from the timeline, so the table carries its own class
+// Step whose date went by, on a line of its own under the step reached
+.reedcrm-lifecycle-caption-overdue {
+    display: block;
+    color: #e2574c;
+    font-weight: 600;
+}
+
+// Tooltip of a dot. Dolibarr appends the tooltip to the body, away from the timeline, and gives every tooltip
+// of the page the same bubble: 550px wide at least, padded for a paragraph, shaded in grey. The bubble of the
+// timeline takes the frame of the other panels of the module (call lists, contact picker of the banner) and the
+// width of what it holds. It is told apart by its content: the subject is the bubble and the argument goes down
+// by child combinators only, so the browser checks it on the tooltips alone, not on every change of the page
+// as with a body:has()
+div.ui-tooltip.mytooltip:has(> .ui-tooltip-content > .reedcrm-lifecycle-tooltip) {
+    min-width: 0;
+    padding: 10px 12px;
+    // Dolibarr sets both with !important, the dark mode border too
+    border: 1px solid #dde8e5 !important;
+    background: #ffffff !important;
+    border-radius: 8px;
+    box-shadow: 0 8px 24px rgba(1, 42, 48, 0.15);
+    color: #1f3d42;
+    font-size: 12px;
+    font-stretch: normal;
+    line-height: 1.4;
+}
+
+// Picto of the dot on the left, the label of the step over its date beside it
+.reedcrm-lifecycle-tooltip-head {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    column-gap: 8px;
+    align-items: center;
+}
+
+// Drawn as the dot of the timeline in each of its states, larger
+.reedcrm-lifecycle-tooltip-picto {
+    display: inline-flex;
+    grid-row: span 2;
+    align-items: center;
+    justify-content: center;
+    box-sizing: border-box;
+    width: 26px;
+    height: 26px;
+    border: 2px dashed #d6e2df;
+    border-radius: 50%;
+    background: #ffffff;
+    color: #96abac;
+    font-size: 11px;
+
+    i {
+        color: inherit;
+    }
+
+    .reedcrm-lifecycle-tooltip-done & {
+        border-style: solid;
+        border-color: #014751;
+        background: #014751;
+        color: #ffffff;
+    }
+
+    .reedcrm-lifecycle-tooltip-late & {
+        border-style: solid;
+        border-color: #e2574c;
+        color: #e2574c;
+    }
+
+    .reedcrm-lifecycle-tooltip-ko & {
+        border-style: solid;
+        border-color: #e2574c;
+        background: #e2574c;
+        color: #ffffff;
+    }
+}
+
+.reedcrm-lifecycle-tooltip-title {
+    overflow: hidden;
+    color: #012a30;
+    font-size: 13px;
+    font-weight: 700;
+    line-height: 1.25;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+}
+
+.reedcrm-lifecycle-tooltip-date {
+    color: #4d6468;
+    font-size: 11.5px;
+    white-space: nowrap;
+
+    // "Step not reached yet" stands where the date goes
+    .reedcrm-lifecycle-tooltip-todo & {
+        color: #8aa0a2;
+    }
+}
+
+// Lines under the head, lined up on the label rather than on the picto
+.reedcrm-lifecycle-tooltip-overdue,
+.reedcrm-lifecycle-tooltip-detail {
+    padding-left: 34px;
+    color: #4d6468;
+}
+
+.reedcrm-lifecycle-tooltip-head + div {
+    margin-top: 6px;
+}
+
+.reedcrm-lifecycle-tooltip-overdue {
+    color: #e2574c;
+    font-weight: 600;
+}
+
+// Documents behind the milestone, with the small capitals of the column titles of the card as headers
 .reedcrm-lifecycle-tooltip-documents {
     width: 100%;
-    margin-top: 8px;
+    margin-top: 10px;
     border-collapse: collapse;
 
     th,
     td {
-        padding: 3px 12px 3px 0;
+        padding: 5px 14px 5px 0;
         text-align: left;
         white-space: nowrap;
         vertical-align: middle;
@@ -321,16 +475,32 @@
     }
 
     th {
-        color: #98a1ab;
-        font-weight: normal;
+        padding-top: 0;
+        padding-bottom: 4px;
+        color: #8aa0a2;
+        font-size: 10.5px;
+        font-weight: 600;
+        letter-spacing: 0.45px;
+        text-transform: uppercase;
     }
 
     td {
-        border-top: 1px solid #eef0f3;
+        border-top: 1px solid #eaf2ef;
+        color: #4d6468;
+    }
+
+    // Open and validated documents in the mint and teal of the charter, as on the pages of the module: the
+    // tooltip also opens on the native cards, which keep the green of Dolibarr, or the pale one of the Saturne
+    // theme for the users who chose it. That theme sets it from the id of the body: the rule needs that weight
+    body#mainbody & .badge-status4:not(.badge-dot) {
+        border-color: #94ecbe !important;
+        background-color: #94ecbe !important;
+        color: #014751 !important;
     }
 }
 
-.reedcrm-lifecycle-tooltip-ref {
+td.reedcrm-lifecycle-tooltip-ref {
+    color: #012a30;
     font-weight: 600;
 }
 
@@ -339,7 +509,13 @@ td.reedcrm-lifecycle-tooltip-amount {
     text-align: right;
 }
 
+td.reedcrm-lifecycle-tooltip-amount {
+    color: #014751;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+}
+
 .reedcrm-lifecycle-tooltip-more {
-    margin-top: 4px;
-    color: #98a1ab;
+    margin-top: 6px;
+    color: #8aa0a2;
 }

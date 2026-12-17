@@ -19,7 +19,8 @@
  * \file    lib/reedcrm_ticket_money.lib.php
  * \ingroup reedcrm
  * \brief   Pieces of a ticket line shared by the money list (view/ticket_money.php) and the tech view
- *          (view/ticket_tech.php) : next action button, priority badge, project link.
+ *          (view/ticket_tech.php) : next action button, priority badge, project link, payment state of the customer
+ *          (also used by the banner of the ticket card).
  */
 
 require_once __DIR__ . '/../class/reedcrmticketmoney.class.php';
@@ -109,4 +110,104 @@ function reedcrm_ticket_money_project_link(stdClass $row): string
     $label = $row->project_ref . ($row->project_title !== '' ? ' - ' . dol_trunc($row->project_title, 45) : '');
 
     return '<a class="rtm-project" href="' . DOL_URL_ROOT . '/projet/card.php?id=' . $row->fk_project . '" title="' . dol_escape_htmltag($row->project_ref . ' - ' . $row->project_title) . '">' . img_picto('', 'project', 'class="pictofixedwidth"') . dol_escape_htmltag($label) . '</a>';
+}
+
+/**
+ * Payment state of a customer : overdue amount, invoices concerned, total outstanding
+ *
+ * The invoices and the outstanding amount are shown to the users who may read the invoices ; the others keep the overdue
+ * amount, the number of invoices and the oldest due date.
+ *
+ * @param  stdClass $society      Customer with its figures (ReedcrmTicketMoney::getSociety())
+ * @param  bool     $showUpToDate False to show nothing for a customer who owes nothing yet
+ * @return string                 HTML
+ */
+function reedcrm_ticket_money_payment_state(stdClass $society, bool $showUpToDate = true): string
+{
+    global $conf, $langs, $user;
+
+    if ($society->overdue <= 0 && !$showUpToDate) {
+        return '';
+    }
+
+    $canReadInvoices = $user->hasRight('facture', 'lire');
+    $out             = '';
+
+    if ($society->overdue <= 0) {
+        $out .= '<div class="rtm-line"><span class="rtm-badge good">' . $langs->trans('TicketMoneyUpToDate') . '</span></div>';
+    } else {
+        $label = $langs->trans('TicketMoneyOverdue', price($society->overdue, 0, $langs, 1, 0, 0, $conf->currency));
+        if (!$canReadInvoices) {
+            $out .= '<div class="rtm-line"><span class="rtm-badge bad">' . $label . '</span></div>';
+            $out .= '<div class="rtm-meta">' . $langs->trans('TicketMoneyOverdueTooltip', $society->overdue_count, dol_print_date($society->overdue_oldest, 'day')) . '</div>';
+        } else {
+            $out .= '<div class="rtm-line"><span class="rtm-badge bad classfortooltip" title="' . dol_escape_htmltag(reedcrm_ticket_money_invoices_tooltip($society), 1, -1) . '">' . $label . '</span></div>';
+
+            // The invoice to chase : the only one, or the oldest
+            $oldest = $society->overdue_invoices[0];
+            $out   .= '<div class="rtm-meta">';
+            if ($society->overdue_count > 1) {
+                $out .= '<a href="' . dol_escape_htmltag(DOL_URL_ROOT . '/compta/facture/list.php?socid=' . $society->id . '&search_status=1&search_option=late') . '">' . $langs->trans('TicketMoneyOverdueInvoices', $society->overdue_count) . '</a>';
+                $out .= ' ' . $langs->trans('TicketMoneyOverdueIncluding') . ' ';
+            }
+            $out .= '<a class="nowraponall" href="' . DOL_URL_ROOT . '/compta/facture/card.php?id=' . $oldest->id . '" title="' . dol_escape_htmltag($langs->trans('TicketMoneyOverdueOldest')) . '">' . dol_escape_htmltag($oldest->ref) . '</a>';
+            $out .= ' <span class="nowraponall">' . $langs->trans('TicketMoneyOverdueSince', dol_print_date($oldest->due_date, 'day'), $oldest->late) . '</span></div>';
+        }
+    }
+
+    if ($canReadInvoices && abs($society->outstanding) >= 0.01) {
+        $out .= '<div class="rtm-meta">' . $langs->trans('TicketMoneyOutstanding', price($society->outstanding, 0, $langs, 1, 0, 0, $conf->currency));
+        if ($society->outstanding_limit !== null && $society->outstanding > $society->outstanding_limit) {
+            $out .= ' <span class="rtm-over-limit">' . $langs->trans('TicketMoneyOutstandingReached', price($society->outstanding_limit, 0, $langs, 1, 0, 0, $conf->currency)) . '</span>';
+        }
+        $out .= '</div>';
+    }
+
+    return $out;
+}
+
+/**
+ * Tooltip of the overdue amount of a customer : each overdue invoice, then what makes the outstanding amount
+ *
+ * @param  stdClass $society Customer with its figures
+ * @return string            HTML, to escape for a title attribute
+ */
+function reedcrm_ticket_money_invoices_tooltip(stdClass $society): string
+{
+    global $conf, $langs;
+
+    // The ticket card does not load the labels of the invoices
+    $langs->load('bills');
+
+    // Beyond that, the tooltip no longer fits the screen : the list of the late invoices is one click away
+    $maxInvoices = 10;
+
+    $out  = '<table class="rtm-tooltip"><tr><th>' . $langs->trans('Invoice') . '</th><th>' . $langs->trans('DateMaxPayment') . '</th>';
+    $out .= '<th class="right">' . $langs->trans('TicketMoneyLate') . '</th><th class="right">' . $langs->trans('RemainderToPay') . '</th></tr>';
+    foreach (array_slice($society->overdue_invoices, 0, $maxInvoices) as $invoice) {
+        $out .= '<tr><td>' . dol_escape_htmltag($invoice->ref) . '</td><td>' . dol_print_date($invoice->due_date, 'day') . '</td>';
+        $out .= '<td class="right">' . $langs->trans('TicketMoneyLateDays', $invoice->late) . '</td>';
+        $out .= '<td class="right">' . price($invoice->remain, 0, $langs, 1, -1, -1, $conf->currency);
+        if ($invoice->total - $invoice->remain >= 0.01) {
+            $out .= ' ' . $langs->trans('TicketMoneyRemainOf', price($invoice->total, 0, $langs, 1, -1, -1, $conf->currency));
+        }
+        $out .= '</td></tr>';
+    }
+    if ($society->overdue_count > $maxInvoices) {
+        $out .= '<tr><td colspan="4">' . $langs->trans('TicketMoneyMoreInvoices', $society->overdue_count - $maxInvoices) . '</td></tr>';
+    }
+
+    $totals = ['TicketMoneyTotalOverdue' => $society->overdue];
+    if ($society->credit_notes <= -0.01) {
+        $totals['TicketMoneyCreditNotes'] = $society->credit_notes;
+    }
+    $totals['TicketMoneyTotalOutstanding'] = $society->outstanding;
+    if ($society->outstanding_limit !== null) {
+        $totals['TicketMoneyOutstandingLimit'] = $society->outstanding_limit;
+    }
+    foreach ($totals as $key => $amount) {
+        $out .= '<tr class="rtm-tooltip-total"><td colspan="3">' . $langs->trans($key) . '</td><td class="right">' . price($amount, 0, $langs, 1, -1, -1, $conf->currency) . '</td></tr>';
+    }
+
+    return $out . '</table>';
 }

@@ -21,10 +21,103 @@
  * \brief   Library files with common functions for the todo board (agenda events Kanban)
  */
 
+require_once __DIR__ . '/reedcrm_function.lib.php';
+
 // Codes carried by the events the relaunch cron jobs create. They sit on the AC_OTH type
 // of the dictionary, the same way Dolibarr flags its own events with AC_OTH_AUTO.
 const REEDCRM_TODO_CODE_PROPAL_RELAUNCH  = 'AC_REEDCRM_PROPAL_RELAUNCH';
 const REEDCRM_TODO_CODE_INVOICE_RELAUNCH = 'AC_REEDCRM_INVOICE_RELAUNCH';
+
+// Length in minutes of a relaunch put into the calendar, and how many a day takes at most when
+// many are put at once, until the setup says otherwise
+const REEDCRM_TODO_RELAUNCH_DEFAULT_DURATION = 15;
+const REEDCRM_TODO_RELAUNCH_DEFAULT_PER_DAY  = 8;
+
+/**
+ * Tell whether the relaunches can be put into the calendar: DoliCal knows the free time of a user,
+ * DoliSIRH his working hours
+ *
+ * @return bool False when one of them is off, or DoliCal older than its search of the free time
+ */
+function reedcrmTodoCanScheduleRelaunches(): bool
+{
+    if (!isModEnabled('dolical') || !isModEnabled('dolisirh')) {
+        return false;
+    }
+    dol_include_once('/dolical/lib/dolical_booking.lib.php');
+
+    return function_exists('dolical_booking_quiet_times');
+}
+
+/**
+ * Read the working hours of users, as typed in the "Working hours" tab of DoliSIRH
+ *
+ * Read with a query of our own: Workinghours::fetchCurrentWorkingHours() searches the user with a
+ * LIKE, and gives the hours of the user 16 for the user 6.
+ *
+ * @param  DoliDB $db      Database handler
+ * @param  int[]  $userIds Row IDs of the users
+ * @return array           [user ID => [ISO day, 1 monday to 7 sunday => "9-12 14-18"]], the days
+ *                         not worked and the users without any hours left out
+ */
+function reedcrmTodoGetWorkingHours(DoliDB $db, array $userIds): array
+{
+    if (empty($userIds)) {
+        return [];
+    }
+
+    $columns = [1 => 'schedule_monday', 2 => 'schedule_tuesday', 3 => 'schedule_wednesday', 4 => 'schedule_thursday', 5 => 'schedule_friday', 6 => 'schedule_saturday', 7 => 'schedule_sunday'];
+
+    $sql  = 'SELECT element_id, ' . implode(', ', $columns) . ' FROM ' . MAIN_DB_PREFIX . 'element_workinghours';
+    $sql .= " WHERE element_type = 'user' AND status = 1 AND entity IN (" . getEntity('element_workinghours') . ')';
+    $sql .= ' AND element_id IN (' . $db->sanitize(implode(',', array_map('intval', $userIds))) . ')';
+    $sql .= ' ORDER BY rowid ASC';
+
+    $resql = $db->query($sql);
+    if (!$resql) {
+        dol_syslog(__FUNCTION__ . ': ' . $db->lasterror(), LOG_ERR);
+        return [];
+    }
+
+    $workingHours = [];
+    while ($obj = $db->fetch_object($resql)) {
+        $week = [];
+        foreach ($columns as $isoDay => $column) {
+            // "Closed", or an empty day, has no hour in it
+            if (preg_match('/\d/', (string) $obj->$column)) {
+                $week[$isoDay] = (string) $obj->$column;
+            }
+        }
+        if (!empty($week)) {
+            $workingHours[(int) $obj->element_id] = $week;
+        }
+    }
+    $db->free($resql);
+
+    return $workingHours;
+}
+
+/**
+ * Return the names of users, as a message shows them
+ *
+ * @param  DoliDB   $db      Database handler
+ * @param  int[]    $userIds Row IDs of the users
+ * @return string[]          Full names, the login of a user without any
+ */
+function reedcrmTodoGetUserNames(DoliDB $db, array $userIds): array
+{
+    $sql  = 'SELECT firstname, lastname, login FROM ' . MAIN_DB_PREFIX . 'user';
+    $sql .= ' WHERE rowid IN (' . $db->sanitize(implode(',', array_map('intval', $userIds))) . ')';
+    $sql .= ' ORDER BY lastname, firstname';
+
+    $names = [];
+    $resql = $db->query($sql);
+    while ($resql && ($obj = $db->fetch_object($resql))) {
+        $names[] = trim(dolGetFirstLastname((string) $obj->firstname, (string) $obj->lastname)) ?: $obj->login;
+    }
+
+    return $names;
+}
 
 /**
  * Return the Kanban columns of the todo board.
@@ -43,21 +136,20 @@ function reedcrmTodoGetKanbanColumns(): array
     global $langs;
 
     return [
-        ['key' => 'relaunch_propal',  'label' => $langs->trans('TodoColumnPropalRelaunch'),  'icon' => 'fa-file-signature',      'color' => '#9b59b6', 'min' => null, 'max' => null, 'code' => REEDCRM_TODO_CODE_PROPAL_RELAUNCH],
-        ['key' => 'relaunch_invoice', 'label' => $langs->trans('TodoColumnInvoiceRelaunch'), 'icon' => 'fa-file-invoice-dollar', 'color' => '#e67e22', 'min' => null, 'max' => null, 'code' => REEDCRM_TODO_CODE_INVOICE_RELAUNCH],
-        ['key' => 'todo',             'label' => $langs->trans('StatusActionToDo'),          'icon' => 'fa-hourglass-start',     'color' => '#e9ad4f', 'min' => 0,    'max' => 0,    'code' => ''],
-        ['key' => 'progress',         'label' => $langs->trans('StatusActionInProcess'),     'icon' => 'fa-play',                'color' => '#3085d6', 'min' => 1,    'max' => 99,   'code' => ''],
-        ['key' => 'done',             'label' => $langs->trans('StatusActionDone'),          'icon' => 'fa-check',               'color' => '#47e58e', 'min' => 100,  'max' => 100,  'code' => ''],
-        ['key' => 'na',               'label' => $langs->trans('StatusNotApplicable'),       'icon' => 'fa-ban',                 'color' => '#8c9ba5', 'min' => -1,   'max' => -1,   'code' => ''],
+        ['key' => 'relaunch_propal',  'label' => $langs->trans('TodoColumnPropalRelaunch'),  'icon' => 'fa-file-signature',      'color' => '#d2c4fb', 'min' => null, 'max' => null, 'code' => REEDCRM_TODO_CODE_PROPAL_RELAUNCH],
+        ['key' => 'relaunch_invoice', 'label' => $langs->trans('TodoColumnInvoiceRelaunch'), 'icon' => 'fa-file-invoice-dollar', 'color' => '#f3d466', 'min' => null, 'max' => null, 'code' => REEDCRM_TODO_CODE_INVOICE_RELAUNCH],
+        ['key' => 'todo',             'label' => $langs->trans('StatusActionToDo'),          'icon' => 'fa-hourglass-start',     'color' => '#94ecbe', 'min' => 0,    'max' => 0,    'code' => ''],
+        ['key' => 'progress',         'label' => $langs->trans('StatusActionInProcess'),     'icon' => 'fa-play',                'color' => '#014751', 'min' => 1,    'max' => 99,   'code' => ''],
+        ['key' => 'done',             'label' => $langs->trans('StatusActionDone'),          'icon' => 'fa-check',               'color' => '#1f8a5f', 'min' => 100,  'max' => 100,  'code' => ''],
+        ['key' => 'na',               'label' => $langs->trans('StatusNotApplicable'),       'icon' => 'fa-ban',                 'color' => '#768c8f', 'min' => -1,   'max' => -1,   'code' => ''],
     ];
 }
 
 /**
  * Return the column an event belongs to
  *
- * A relaunch is raised without any date and waits in its own backlog: marking it done (100%)
- * or not applicable (-1) takes it out, and so does planning it. A relaunch carrying a date has
- * been taken in hand, it belongs to the column of its percentage like any other event.
+ * A relaunch waits in its own backlog until it is marked done (100%) or not applicable (-1),
+ * whatever its date: postponing it keeps it there, under its new date.
  *
  * @param  array $columns Columns from reedcrmTodoGetKanbanColumns()
  * @param  array $event   One enriched event of reedcrmTodoGetEvents()
@@ -69,8 +161,7 @@ function reedcrmTodoGetColumnForEvent(array $columns, array $event): array
 
     foreach ($columns as $column) {
         if (!empty($column['code'])) {
-            if (($event['code'] ?? '') === $column['code'] && $percent >= 0 && $percent < 100
-                && empty($event['date_start'])) {
+            if (($event['code'] ?? '') === $column['code'] && $percent >= 0 && $percent < 100) {
                 return $column;
             }
             continue;
@@ -135,6 +226,50 @@ function reedcrmTodoCloseSettledRelaunches(DoliDB $db, User $user, string $eleme
     }
 
     return $closed;
+}
+
+/**
+ * Close the relaunches of a proposal or an invoice somebody has just modified
+ *
+ * The cron raises a relaunch on an object nobody touched for the delay of the configuration.
+ * Changing the proposal or the invoice afterwards (its dates, its terms, its customer reference,
+ * one of its extra fields, back to draft...) is working on it: its relaunch is marked done
+ * instead of waiting on the board for somebody to move it by hand. The cron raises the next one
+ * a delay later if the object still waits, see ReedcrmTodoCron::relaunchExists().
+ *
+ * Every relaunch still in its backlog is closed, that is every one neither done nor dropped,
+ * whatever its date.
+ *
+ * @param  DoliDB $db          Database handler
+ * @param  User   $user        User the relaunches are closed by
+ * @param  string $elementType 'propal' or 'invoice'
+ * @param  int    $elementId   Row ID of the proposal or the invoice
+ * @return int                 Number of relaunches closed, < 0 if KO
+ */
+function reedcrmTodoCloseModifiedObjectRelaunches(DoliDB $db, User $user, string $elementType, int $elementId): int
+{
+    $codes = ['propal' => REEDCRM_TODO_CODE_PROPAL_RELAUNCH, 'invoice' => REEDCRM_TODO_CODE_INVOICE_RELAUNCH];
+    if (empty($codes[$elementType]) || $elementId <= 0) {
+        return 0;
+    }
+
+    // The backlog condition of reedcrmTodoGetBacklogCondition(), without its alias: PostgreSQL
+    // refuses one on the table an UPDATE writes
+    $sql  = 'UPDATE ' . MAIN_DB_PREFIX . 'actioncomm';
+    $sql .= ' SET percent = 100, fk_user_mod = ' . ($user->id > 0 ? (int) $user->id : 'NULL');
+    $sql .= " WHERE code = '" . $db->escape($codes[$elementType]) . "'";
+    $sql .= " AND elementtype = '" . $db->escape($elementType) . "'";
+    $sql .= ' AND fk_element = ' . $elementId;
+    $sql .= ' AND entity IN (' . getEntity('agenda') . ')';
+    $sql .= ' AND percent >= 0 AND percent < 100';
+
+    $resql = $db->query($sql);
+    if (!$resql) {
+        dol_syslog(__FUNCTION__ . ': ' . $db->lasterror(), LOG_ERR);
+        return -1;
+    }
+
+    return (int) $db->affected_rows($resql);
 }
 
 /**
@@ -267,7 +402,7 @@ function reedcrmTodoGetUserCondition(int $userId): string
  * resolve what their cards display in a single batch, rather than once per column.
  *
  * A status column sorted on its date is read in two passes. The events carrying a start date -
- * all but the relaunches - are read on the module index, which hands them over already ordered
+ * nearly all of them, relaunches included since they are dated - are read on the module index, which hands them over already ordered
  * on that date and lets the database stop at the page instead of sorting everything the
  * criteria matched. The few carrying none are read apart, on the same index, and ordered on the
  * object they were raised on; merging the two ordered lists gives back exactly the order a
@@ -392,12 +527,13 @@ function reedcrmTodoGetSelectFields(): string
  *
  * @param  DoliDB $db      Database handler
  * @param  int    $eventId Event row ID
+ * @param  array  $filters Criteria of the board the event has to meet, none by default
  * @return array           Enriched event, empty when it is not on the board of the user
  */
-function reedcrmTodoGetEventCard(DoliDB $db, int $eventId): array
+function reedcrmTodoGetEventCard(DoliDB $db, int $eventId, array $filters = []): array
 {
     $sql  = 'SELECT ' . reedcrmTodoGetSelectFields();
-    $sql .= reedcrmTodoBuildEventsFrom($db, [], ['origin' => false]);
+    $sql .= reedcrmTodoBuildEventsFrom($db, $filters, ['origin' => false]);
     $sql .= ' AND a.id = ' . $eventId;
 
     $resql = $db->query($sql);
@@ -655,8 +791,8 @@ function reedcrmTodoBuildEventsFrom(DoliDB $db, array $filters, array $options =
     if ($withProject) {
         $sql .= ' LEFT JOIN ' . MAIN_DB_PREFIX . 'projet as p ON p.rowid = a.fk_project';
     }
-    // A relaunch carries no start date: it is ordered on the date of the object it was raised
-    // on, the very one its note prints
+    // An event without a start date (a relaunch raised before they were dated) is ordered on the
+    // date of the object it was raised on, the very one its note prints
     if (!empty($options['origin'])) {
         $sql .= ' LEFT JOIN ' . MAIN_DB_PREFIX . "propal as rp ON a.elementtype = 'propal' AND rp.rowid = a.fk_element";
         $sql .= ' LEFT JOIN ' . MAIN_DB_PREFIX . "facture as rf ON a.elementtype = 'invoice' AND rf.rowid = a.fk_element";
@@ -670,7 +806,7 @@ function reedcrmTodoBuildEventsFrom(DoliDB $db, array $filters, array $options =
     if (!empty($filters['user'])) {
         $sql .= ' AND ' . reedcrmTodoGetUserCondition((int) $filters['user']);
     }
-    // The relaunch events carry no date on purpose: a period must never hide them
+    // An event without a date has nothing a period could be compared with: never hide it
     if (!empty($filters['date_start'])) {
         $sql .= " AND (a.datep IS NULL OR a.datep >= '" . $db->idate($filters['date_start']) . "')";
     }
@@ -707,9 +843,9 @@ function reedcrmTodoBuildEventsFrom(DoliDB $db, array $filters, array $options =
 /**
  * Date a column is ordered on, same cascade as the date_sort_ts of a card
  *
- * It is not only the relaunch backlogs that need the fallback: a relaunch marked done or
- * dropped leaves its backlog for a status column while still carrying no start date, and it
- * has to keep sorting on the object it was raised on rather than land at one end of the
+ * Relaunches are dated since the cron raises them on the day, the fallback only serves the ones
+ * raised before, until the cron or the module activation dates them too: an event without a
+ * start date keeps sorting on the object it was raised on rather than land at one end of the
  * column. Reaching that object costs the proposal and the invoice joins, which is why the
  * events that do carry a start date are read without this expression.
  *
@@ -723,14 +859,25 @@ function reedcrmTodoGetSortExpression(): string
 /**
  * Return the SQL condition an event still waiting in a relaunch backlog matches
  *
- * Mirrors reedcrmTodoGetColumnForEvent(): the cron raises a relaunch without any date, and
- * giving it one is what takes it out of its backlog, just like finishing or dropping it.
+ * Mirrors reedcrmTodoGetColumnForEvent(): a relaunch stays in its backlog, whatever its date,
+ * until it is finished or dropped.
  *
  * @return string SQL condition, on the alias of the events table
  */
 function reedcrmTodoGetBacklogCondition(): string
 {
-    return 'a.percent >= 0 AND a.percent < 100 AND a.datep IS NULL';
+    return 'a.percent >= 0 AND a.percent < 100';
+}
+
+/**
+ * Return the SQL condition matching the relaunch events the cron jobs raise
+ *
+ * @param  string $alias Alias of the events table
+ * @return string        SQL condition
+ */
+function reedcrmTodoGetRelaunchCodeCondition(string $alias = 'a'): string
+{
+    return $alias . ".code IN ('" . REEDCRM_TODO_CODE_PROPAL_RELAUNCH . "', '" . REEDCRM_TODO_CODE_INVOICE_RELAUNCH . "')";
 }
 
 /**
@@ -948,9 +1095,9 @@ function reedcrmTodoEnrichEvents(DoliDB $db, array $events): array
 
         $origin = $originInfos[$eventId] ?? [];
 
-        // Date the columns of the board are sorted on. A relaunch carries no start date on
-        // purpose, so that a period never hides it: it falls back on the date of the object
-        // it was raised on, the very one its note prints, then on its own creation date
+        // Date the columns of the board are sorted on. An event without a start date (a relaunch
+        // raised before they were dated) falls back on the date of the object it was raised on,
+        // the very one its note prints, then on its own creation date
         $dateSortTs = 0;
         if ($obj->datep) {
             $dateSortTs = (int) $db->jdate($obj->datep);
@@ -1112,7 +1259,7 @@ function reedcrmTodoGetOriginInfos(DoliDB $db, array $events): array
  * @param  string $table      Table of the lines, without prefix
  * @param  string $parentKey  Column of the lines pointing to their object
  * @param  array  $objectIds  IDs of the objects
- * @return array              [object id => ['lines' => [['label' => , 'amount' => ]], 'more' => ]]
+ * @return array              [object id => ['lines' => [['label' => , 'amount' => , 'total_ht' => ]], 'more' => ]]
  */
 function reedcrmTodoGetOriginLines(DoliDB $db, string $table, string $parentKey, array $objectIds): array
 {
@@ -1152,8 +1299,9 @@ function reedcrmTodoGetOriginLines(DoliDB $db, string $table, string $parentKey,
         }
 
         $linesByObject[$objectId]['lines'][] = [
-            'label'  => dol_trunc($label, 90),
-            'amount' => price((float) $obj->total_ht, 0, $langs, 1, -1, -1, $conf->currency),
+            'label'    => dol_trunc($label, 90),
+            'amount'   => price((float) $obj->total_ht, 0, $langs, 1, -1, -1, $conf->currency),
+            'total_ht' => (float) $obj->total_ht,
         ];
     }
     $db->free($resql);
@@ -1346,7 +1494,7 @@ function reedcrmTodoGetProjectInfos(DoliDB $db, array $events): array
             $details[] = ['label' => $langs->transnoentities('TodoProjectContact'), 'value' => $contactName];
         }
         if (!empty($obj->projectphone)) {
-            $details[] = ['label' => $langs->transnoentities('TodoProjectPhone'), 'value' => $obj->projectphone];
+            $details[] = ['label' => $langs->transnoentities('TodoProjectPhone'), 'value' => reedcrm_format_phone($obj->projectphone)];
         }
         if (!empty($obj->reedcrm_email)) {
             $details[] = ['label' => $langs->transnoentities('TodoProjectEmail'), 'value' => $obj->reedcrm_email];
@@ -1495,7 +1643,7 @@ function reedcrmTodoGetAssignedUsers(DoliDB $db, array $eventIds): array
         return [];
     }
 
-    $sql  = 'SELECT r.fk_actioncomm, u.rowid, u.firstname, u.lastname, u.photo';
+    $sql  = 'SELECT r.fk_actioncomm, u.rowid, u.firstname, u.lastname, u.photo, u.email, u.entity';
     $sql .= ' FROM ' . MAIN_DB_PREFIX . 'actioncomm_resources as r';
     $sql .= ' INNER JOIN ' . MAIN_DB_PREFIX . 'user as u ON u.rowid = r.fk_element';
     $sql .= " WHERE r.element_type = 'user'";
@@ -1530,7 +1678,7 @@ function reedcrmTodoGetUserInfos(DoliDB $db, array $userIds): array
         return [];
     }
 
-    $sql  = 'SELECT u.rowid, u.firstname, u.lastname, u.photo FROM ' . MAIN_DB_PREFIX . 'user as u';
+    $sql  = 'SELECT u.rowid, u.firstname, u.lastname, u.photo, u.email, u.entity FROM ' . MAIN_DB_PREFIX . 'user as u';
     $sql .= ' WHERE u.rowid IN (' . implode(',', $userIds) . ')';
 
     $resql = $db->query($sql);
@@ -1556,17 +1704,21 @@ function reedcrmTodoGetUserInfos(DoliDB $db, array $userIds): array
  * selectors, hence out of reach of the board.
  *
  * @param  DoliDB $db            Database handler
- * @param  int    $alwaysInclude User to return whatever the criteria, so that the selector
+ * @param  int|int[] $alwaysInclude User or users to return whatever the criteria, so that the selector
  *                               always holds an option for the one it is filtering on
  * @return array                 User infos, ordered by name
  */
-function reedcrmTodoGetSelectableUsers(DoliDB $db, int $alwaysInclude = 0): array
+function reedcrmTodoGetSelectableUsers(DoliDB $db, $alwaysInclude = 0): array
 {
-    $sql  = 'SELECT u.rowid, u.firstname, u.lastname, u.photo, u.entity FROM ' . MAIN_DB_PREFIX . 'user as u';
+    $alwaysInclude = array_filter(array_map('intval', (array) $alwaysInclude), static function (int $userId): bool {
+        return $userId > 0;
+    });
+
+    $sql  = 'SELECT u.rowid, u.firstname, u.lastname, u.photo, u.email, u.entity FROM ' . MAIN_DB_PREFIX . 'user as u';
     $sql .= ' WHERE (';
     $sql .= '   (u.statut = 1 AND u.fk_soc IS NULL AND u.entity IN (0, ' . getEntity('user') . '))';
-    if ($alwaysInclude > 0) {
-        $sql .= ' OR u.rowid = ' . $alwaysInclude;
+    if (!empty($alwaysInclude)) {
+        $sql .= ' OR u.rowid IN (' . implode(',', $alwaysInclude) . ')';
     }
     $sql .= ' )';
     $sql .= ' ORDER BY u.lastname, u.firstname';
@@ -1589,13 +1741,11 @@ function reedcrmTodoGetSelectableUsers(DoliDB $db, int $alwaysInclude = 0): arra
 /**
  * Build the display infos of a user row
  *
- * @param  object $obj Row holding rowid, firstname, lastname and photo, entity being optional
+ * @param  object $obj Row holding rowid, firstname, lastname, photo, email and entity
  * @return array       Display infos
  */
 function reedcrmTodoBuildUserInfos($obj): array
 {
-    global $conf;
-
     $firstname = (string) $obj->firstname;
     $lastname  = (string) $obj->lastname;
 
@@ -1605,22 +1755,54 @@ function reedcrmTodoBuildUserInfos($obj): array
         $initials = strtoupper(mb_substr($fullname, 0, 2));
     }
 
-    // Same thumbnail as Form::showphoto(): the photos sit in <id>/photos/, the only path viewimage.php opens to
-    // any connected user, and a user shared by every entity (0) is read from the current one. noalt keeps the
-    // "no photo" picture of a missing thumbnail away, so the page falls back on the initials
-    $photoUrl = '';
-    if (!empty($obj->photo)) {
-        $photoEntity = !empty($obj->entity) ? (int) $obj->entity : (int) $conf->entity;
-        $photoUrl    = DOL_URL_ROOT . '/viewimage.php?modulepart=userphoto&noalt=1&entity=' . $photoEntity;
-        $photoUrl   .= '&file=' . urlencode((int) $obj->rowid . '/photos/' . getImageFileNameForSize($obj->photo, '_mini'));
-    }
-
     return [
         'id'       => (int) $obj->rowid,
         'fullname' => $fullname,
         'initials' => $initials,
-        'photo'    => $photoUrl,
+        'photo'    => reedcrmTodoGetUserPhotoUrl($obj),
     ];
+}
+
+/**
+ * Photo of a user as Dolibarr shows it everywhere: the one of his card, else the one of Gravatar when that module is on
+ *
+ * @param  object $obj Row holding rowid, photo, email and entity of the user
+ * @return string      URL of the photo, empty for a user to show by his initials
+ */
+function reedcrmTodoGetUserPhotoUrl($obj): string
+{
+    global $db;
+
+    // A board shows the same few people over and over
+    static $photoUrls = [];
+
+    $userId = (int) $obj->rowid;
+    if (isset($photoUrls[$userId])) {
+        return $photoUrls[$userId];
+    }
+
+    require_once DOL_DOCUMENT_ROOT . '/core/class/html.form.class.php';
+    require_once DOL_DOCUMENT_ROOT . '/user/class/user.class.php';
+
+    $userTmp         = new User($db);
+    $userTmp->id     = $userId;
+    $userTmp->photo  = (string) $obj->photo;
+    $userTmp->email  = (string) $obj->email;
+    $userTmp->entity = (int) $obj->entity;
+
+    $photoUrl = '';
+    if (preg_match('/\ssrc="([^"]+)"/', Form::showphoto('userphoto', $userTmp, 64, 0, 0, '', 'mini', 0, 1), $matches)) {
+        $photoUrl = html_entity_decode($matches[1]);
+    }
+
+    // The initials tell who the user is, the anonymous figure of Dolibarr does not, nor does the pattern Gravatar draws
+    // for an e-mail it does not know: asked for an error instead, the page falls back on the initials
+    if (strpos($photoUrl, '/public/theme/common/') !== false) {
+        $photoUrl = '';
+    }
+    $photoUrls[$userId] = str_replace('&d=identicon', '&d=404', $photoUrl);
+
+    return $photoUrls[$userId];
 }
 
 /**

@@ -228,7 +228,7 @@
                 meta.innerHTML = html;
 
                 iframe.srcdoc = '<!doctype html><meta charset="utf-8"><base target="_blank">'
-                    + '<style>body{font-family:Arial,Helvetica,sans-serif;font-size:13px;color:#1a2d40;margin:12px;word-wrap:break-word;}'
+                    + '<style>body{font-family:Arial,Helvetica,sans-serif;font-size:13px;color:#102b2f;margin:12px;word-wrap:break-word;}'
                     + 'img{max-width:100%;height:auto;}table{max-width:100%;}pre.reedcrm-email-text{white-space:pre-wrap;font-family:inherit;margin:0;}</style>'
                     + (d.body || '');
 

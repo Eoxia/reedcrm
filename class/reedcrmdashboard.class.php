@@ -76,6 +76,14 @@ class ReedcrmDashboard
             return ['direction' => $directionDashboard->load_dashboard()];
         }
 
+        if (!empty($moreParams['LoadTelephonyDashboard'])) {
+            require_once __DIR__ . '/reedcrmtelephonydashboard.class.php';
+
+            $telephonyDashboard = new ReedcrmTelephonyDashboard($this->db);
+
+            return ['telephony' => $telephonyDashboard->load_dashboard()];
+        }
+
         // The home page is printed by ActionsReedcrm::saturneIndex, the Saturne dashboard has nothing to add to it
         return [];
 	}

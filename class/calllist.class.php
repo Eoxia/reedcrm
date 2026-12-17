@@ -164,6 +164,16 @@ class CallList extends SaturneObject
     public $status = 0;
 
     /**
+     * @var int|null Number of lines, only filled by the list, see ActionsReedcrm::saturneListAddCustomFields()
+     */
+    public $nb_lines;
+
+    /**
+     * @var string|null Last call, only filled by the list, see reedcrm_call_list_get_last_call_sql()
+     */
+    public $last_call;
+
+    /**
      * Constructor.
      *
      * @param DoliDB $db Database handler.
