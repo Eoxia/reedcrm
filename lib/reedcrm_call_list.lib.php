@@ -338,6 +338,17 @@ function reedcrm_call_list_get_missed_callers(DoliDB $db, array $callIds): array
 }
 
 /**
+ * Tell whether nothing in Dolibarr, nor in the other Dolibarr, says who made a missed call
+ *
+ * @param  stdClass $caller Caller of reedcrm_call_list_get_missed_callers()
+ * @return bool             True when no third party, contact, opportunity or remote name is known for the number
+ */
+function reedcrm_call_list_is_unknown_caller(stdClass $caller): bool
+{
+    return $caller->fk_soc <= 0 && $caller->fk_contact <= 0 && $caller->soc_id <= 0 && $caller->project_id <= 0 && $caller->remote === null;
+}
+
+/**
  * Resolve contact and phone number for an element following the call-list fallback chain:
  *   1. Opportunity (Project) phone extrafield (options_projectphone)
  *   2. Associated contact on the element (or its linked project / projectaddress)
