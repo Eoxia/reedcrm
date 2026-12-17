@@ -22,5 +22,12 @@ CREATE TABLE llx_reedcrm_newsletter_send(
     status        smallint DEFAULT 0 NOT NULL,
     error_msg     varchar(255),
     -- Set when the recipient unsubscribed through the link of this mail: the unsubscribes of each edition
-    date_unsubscribe datetime
+    date_unsubscribe datetime,
+    -- 1 when the mail left with its image of opening and its links counted: only those mails make the rates
+    tracking      smallint DEFAULT 0 NOT NULL,
+    -- First opening and first click of the mail, and how many of each
+    date_open     datetime,
+    nb_open       integer DEFAULT 0 NOT NULL,
+    date_click    datetime,
+    nb_click      integer DEFAULT 0 NOT NULL
 ) ENGINE=innodb;

@@ -60,6 +60,12 @@
         </tr>
 
         <tr class="oddeven">
+            <td><?php echo $langs->trans('NewsletterTrackingSetting'); ?></td>
+            <td><?php echo $langs->trans('NewsletterTrackingSettingDesc'); ?></td>
+            <td class="center"><?php echo ajax_constantonoff('REEDCRM_NEWSLETTER_TRACKING'); ?></td>
+        </tr>
+
+        <tr class="oddeven">
             <td><?php echo $langs->trans('NewsletterAgendaEventSetting'); ?></td>
             <td><?php echo $langs->trans('NewsletterAgendaEventSettingDesc'); ?></td>
             <td class="center"><?php echo ajax_constantonoff('REEDCRM_NEWSLETTER_AGENDA_EVENT'); ?></td>
