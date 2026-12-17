@@ -1542,7 +1542,7 @@ class ReedcrmTelephonyDashboard extends ReedcrmSalesIndicators
 
         if (empty($links)) {
             // Callers often say who they are: saved here, they get their calls, those received and those to come
-            $createLink = ReedcrmPhoneCall::getCreateContactLink($row->number, dol_buildpath('/reedcrm/view/telephony_dashboard.php', 1));
+            $createLink = ReedcrmPhoneCall::getUnknownCallerLinks($row->number, dol_buildpath('/reedcrm/view/telephony_dashboard.php', 1));
 
             return $createLink !== '' ? $createLink : '-';
         }
