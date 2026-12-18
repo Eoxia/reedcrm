@@ -13,6 +13,8 @@ if (file_exists('../reedcrm.main.inc.php')) {
     die('Include of reedcrm main fails');
 }
 
+require_once __DIR__ . '/../../lib/reedcrm_pwa_icon.lib.php';
+
 global $conf, $db, $hookmanager, $langs, $user;
 
 require_once DOL_DOCUMENT_ROOT . '/ticket/class/ticket.class.php';
@@ -37,7 +39,6 @@ $moreCSS  = [
 
 $conf->dol_hide_topmenu  = 1;
 $conf->dol_hide_leftmenu = 1;
-$conf->global->MAIN_FAVICON_URL = dol_buildpath('/reedcrm/img/reedcrm_color_512.png', 1);
 
 // --- SERVER-SIDE SORT ---
 $sortfield = GETPOST('sortfield', 'aZ09') ?: 'datec';
@@ -181,7 +182,7 @@ if ($action == 'savecolwidths') {
 }
 
 // --- PERMISSION CHECK ---
-llxHeader('', $title, $help_url, '', 0, 0, $moreJS, $moreCSS, '', 'template-pwa pwa-tickets-list');
+llxHeader(reedcrm_pwa_icon_head(), $title, $help_url, '', 0, 0, $moreJS, $moreCSS, '', 'template-pwa pwa-tickets-list');
 
 if (!$user->hasRight('ticket', 'read')) {
     accessforbidden($langs->trans('NotEnoughPermissions'));

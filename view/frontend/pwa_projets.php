@@ -13,6 +13,8 @@ if (file_exists('../reedcrm.main.inc.php')) {
     die('Include of reedcrm main fails');
 }
 
+require_once __DIR__ . '/../../lib/reedcrm_pwa_icon.lib.php';
+
 global $conf, $db, $hookmanager, $langs, $user;
 
 require_once DOL_DOCUMENT_ROOT . '/projet/class/project.class.php';
@@ -30,7 +32,6 @@ $moreCSS  = ['/saturne/css/saturne.min.css', '/reedcrm/css/reedcrm.min.css'];
 
 $conf->dol_hide_topmenu  = 1;
 $conf->dol_hide_leftmenu = 1;
-$conf->global->MAIN_FAVICON_URL = dol_buildpath('/reedcrm/img/reedcrm_color_512.png', 1);
 
 $action = GETPOST('action', 'aZ09');
 if (!empty($action)) {
@@ -44,7 +45,7 @@ if (!empty($action)) {
     require_once __DIR__ . '/../../core/tpl/frontend/reedcrm_quickcreation_actions_frontend.tpl.php';
 }
 
-llxHeader('', $title, $help_url, '', 0, 0, $moreJS, $moreCSS, '', 'template-pwa pwa-projets-list');
+llxHeader(reedcrm_pwa_icon_head(), $title, $help_url, '', 0, 0, $moreJS, $moreCSS, '', 'template-pwa pwa-projets-list');
 
 print '<style>
 .gmail-pagination-btn {

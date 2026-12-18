@@ -30,6 +30,8 @@ if (file_exists('../reedcrm.main.inc.php')) {
     die('Include of reedcrm main fails');
 }
 
+require_once __DIR__ . '/../../lib/reedcrm_pwa_icon.lib.php';
+
 // Load Dolibarr libraries
 if (isModEnabled('project')) {
     require_once DOL_DOCUMENT_ROOT . '/core/class/html.formprojet.class.php';
@@ -118,9 +120,7 @@ $moreCSS  = ['/saturne/css/saturne.min.css', '/reedcrm/css/reedcrm.min.css'];
 $conf->dol_hide_topmenu  = 1;
 $conf->dol_hide_leftmenu = 1;
 
-$conf->global->MAIN_FAVICON_URL = dol_buildpath('/reedcrm/img/reedcrm_color_512.png', 1);
-
-llxHeader('', $title, $help_url, '', 0, 0, $moreJS, $moreCSS, '', 'template-pwa quickcreation-frontend');
+llxHeader(reedcrm_pwa_icon_head(), $title, $help_url, '', 0, 0, $moreJS, $moreCSS, '', 'template-pwa quickcreation-frontend');
 
 if (empty($permissionToAddProject)) {
     accessforbidden($langs->trans('NotEnoughPermissions'));

@@ -31,6 +31,8 @@ if (file_exists('../reedcrm.main.inc.php')) {
     die('Include of reedcrm main fails');
 }
 
+require_once __DIR__ . '/../../lib/reedcrm_pwa_icon.lib.php';
+
 // Load Dolibarr libraries
 require_once DOL_DOCUMENT_ROOT . '/comm/action/class/actioncomm.class.php';
 require_once DOL_DOCUMENT_ROOT . '/projet/class/project.class.php';
@@ -116,7 +118,7 @@ $moreCSS = ['/saturne/css/saturne.min.css', '/reedcrm/css/reedcrm.min.css'];
 $conf->dol_hide_topmenu  = 1;
 $conf->dol_hide_leftmenu = 1;
 
-llxHeader('', $title, $helpUrl, '', 0, 0, $moreJS, $moreCSS, '', 'template-pwa pwa-opportunity');
+llxHeader(reedcrm_pwa_icon_head(), $title, $helpUrl, '', 0, 0, $moreJS, $moreCSS, '', 'template-pwa pwa-opportunity');
 
 // Coming from a call list: keep its indicator in the header and offer the way back
 $pwaHeaderCenterHtml = '';

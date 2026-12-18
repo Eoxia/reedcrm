@@ -30,6 +30,8 @@ if (file_exists('../reedcrm.main.inc.php')) {
     die('Include of reedcrm main fails');
 }
 
+require_once __DIR__ . '/../../lib/reedcrm_pwa_icon.lib.php';
+
 // Load Dolibarr librairies
 require_once DOL_DOCUMENT_ROOT . '/projet/class/project.class.php';
 require_once DOL_DOCUMENT_ROOT . '/contact/class/contact.class.php';
@@ -228,9 +230,8 @@ $moreCSS = ['/reedcrm/css/reedcrm.min.css'];
 
 $conf->dol_hide_topmenu  = 1;
 $conf->dol_hide_leftmenu = 1;
-$conf->global->MAIN_FAVICON_URL = dol_buildpath('/reedcrm/img/reedcrm_color_512.png', 1);
 
-llxHeader('', $title, '', '', 0, 0, $moreJS, $moreCSS, '', 'template-pwa pwa-geoloc');
+llxHeader(reedcrm_pwa_icon_head(), $title, '', '', 0, 0, $moreJS, $moreCSS, '', 'template-pwa pwa-geoloc');
 
 $pwaHeaderCenterHtml = '<div style="background: #dde8e5; padding: 4px 10px; border-radius: 12px; font-size: 13px; font-weight: bold; color: #325054;"><i class="fas fa-map-marked-alt"></i> ' . $num . ' ' . $langs->trans('Opportunities') . '</div>';
 require_once __DIR__ . '/../../core/tpl/frontend/reedcrm_pwa_header.tpl.php';

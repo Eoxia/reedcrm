@@ -1553,8 +1553,13 @@ class ActionsReedcrm
      */
     public function hookSetManifest(array $parameters): int
     {
+        global $conf;
+
         if (strpos($_SERVER['PHP_SELF'], 'reedcrm') !== false) {
-            $this->resprints = dol_buildpath('/reedcrm/manifest.json.php', 1);
+            // Entity: the manifest is read without session, it would give the name and the icon of the first company.
+            // Version: the manifest is cached 3 hours, a change of the file or of the App icon would not reach the install dialog
+            $version         = md5(filemtime(dirname(__DIR__) . '/manifest.json.php') . getDolGlobalInt('REEDCRM_PWA_COMPANY_LOGO') . getDolGlobalString('MAIN_INFO_SOCIETE_LOGO_SQUARRED'));
+            $this->resprints = dol_buildpath('/reedcrm/manifest.json.php', 1) . '?entity=' . ((int) $conf->entity) . '&v=' . substr($version, 0, 8);
 
             return 1;
         }

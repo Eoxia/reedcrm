@@ -58,6 +58,12 @@ if (!defined('NOBROWSERNOTIF')) {
     define('NOBROWSERNOTIF', '1');
 }
 
+// The manifest is read without session: the entity given by the App page picks the name and the icon of its company
+$entity = (!empty($_GET['entity']) ? (int) $_GET['entity'] : 0);
+if ($entity > 0 && !defined('DOLENTITY')) {
+    define('DOLENTITY', $entity);
+}
+
 // Load Dolibarr environment
 if (file_exists('../main.inc.php')) {
     require_once __DIR__ . '/../main.inc.php';
@@ -66,6 +72,8 @@ if (file_exists('../main.inc.php')) {
 } else {
     die('Include of main fails');
 }
+
+require_once __DIR__ . '/lib/reedcrm_pwa_icon.lib.php';
 
 top_httphead('text/json');
 
@@ -86,25 +94,7 @@ $manifest = new stdClass();
 
 $manifest->short_name = getDolGlobalString('MAIN_INFO_SOCIETE_NOM') . '-ReedCRM';
 $manifest->name       = getDolGlobalString('MAIN_INFO_SOCIETE_NOM') . '-ReedCRM';
-$manifest->icons      = [];
-
-//$img               = new stdClass();
-//$img->src          = dol_buildpath('/custom/reedcrm/img/reedcrm_color2.svg', 1);
-//$img->type         = 'image/svg+xml';
-//$img->sizes        = '512x512';
-//$manifest->icons[] = $img;
-
-$img               = new stdClass();
-$img->src          = dol_buildpath('/reedcrm/img/reedcrm_color_192.png', 1);
-$img->type         = 'image/png';
-$img->sizes        = '192x192';
-$manifest->icons[] = $img;
-
-$img               = new stdClass();
-$img->src          = dol_buildpath('/reedcrm/img/reedcrm_color_512.png', 1);
-$img->type         = 'image/png';
-$img->sizes        = '512x512';
-$manifest->icons[] = $img;
+$manifest->icons      = reedcrm_pwa_get_icons();
 
 $manifest->id               = dol_buildpath('/reedcrm/view/frontend/quickcreation.php?source=pwa', 1);
 $manifest->start_url        = dol_buildpath('/reedcrm/view/frontend/quickcreation.php?source=pwa', 1);
@@ -117,19 +107,6 @@ $manifest->display_override = ['window-controls-overlay'];
 $manifest->scope            = dol_buildpath('/reedcrm/view/frontend/', 1);
 $manifest->theme_color      = '#014751';
 $manifest->description      = 'ReedCRMDescription';
-
-$img                     = new stdClass();
-$img->src                = dol_buildpath('/reedcrm/img/reedcrm_color_512.png', 1);
-$img->type               = 'image/png';
-$img->sizes              = '512x512';
-$img->form_factor        = 'narrow';
-$manifest->screenshots[] = $img;
-
-$img                     = new stdClass();
-$img->src                = dol_buildpath('/reedcrm/img/reedcrm_color_512.png', 1);
-$img->type               = 'image/png';
-$img->sizes              = '512x512';
-$img->form_factor        = 'wide';
-$manifest->screenshots[] = $img;
+// No screenshots: Chrome shows them full size in the install dialog, a logo there looks broken. Only real captures of the App belong here
 
 print json_encode($manifest);
