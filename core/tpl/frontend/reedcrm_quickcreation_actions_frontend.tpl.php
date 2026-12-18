@@ -755,6 +755,7 @@ if ($action == 'add') {
     // Fields made required in the App settings (admin/App-ReedCRM.php); a hidden field never is
     require_once __DIR__ . '/../../../lib/reedcrm.lib.php';
     $requiredValues = [
+        'TITLE'       => GETPOST('title'),
         'DESCRIPTION' => GETPOST('description', 'restricthtml'),
         'THIRDPARTY'  => GETPOSTINT('socid') > 0 ? GETPOSTINT('socid') : '',
         'AMOUNT'      => GETPOST('opp_amount', 'alpha'),
@@ -913,7 +914,8 @@ if ($action == 'add') {
         if ($reminderDate > 0) {
             $reminderLabel = trim(GETPOST('reminder_title', 'alphanohtml'));
             if ($reminderLabel === '') {
-                $reminderLabel = $langs->transnoentities('QuickCreationReminderDefaultLabel', $project->title);
+                // The label of the project is hidden by default in the App: its reference names it then
+                $reminderLabel = $langs->transnoentities('QuickCreationReminderDefaultLabel', trim((string) $project->title) !== '' ? $project->title : $project->ref);
             }
             $reminderContactID = $contactid > 0 ? $contactid : (!empty($contactID) && $contactID > 0 ? $contactID : 0);
 

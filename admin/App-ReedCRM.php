@@ -172,12 +172,19 @@ print '</tr>';
 
 foreach (reedcrm_pwa_quickcreation_fields($extraFields) as $field => $label) {
     print '<tr class="oddeven"><td>' . dol_escape_htmltag($label);
+    if ($field == 'TITLE') {
+        print '<div class="opacitymedium small">' . $langs->trans('PwaQuickCreationTitleHelp') . '</div>';
+    }
     if ($field == 'SALESREP') {
         print '<div class="opacitymedium small">' . $langs->trans('PwaQuickCreationSalesRepHelp') . '</div>';
     }
     print '</td>';
-    // Stored as "hidden", shown reversed: every field is shown until hidden here, no constant to create at the activation
-    print '<td class="center">' . ajax_constantonoff('REEDCRM_PWA_QUICKCREATION_' . $field . '_HIDDEN', [], null, 1) . '</td>';
+    if (in_array($field, reedcrm_pwa_quickcreation_hidden_by_default(), true)) {
+        print '<td class="center">' . ajax_constantonoff('REEDCRM_PWA_QUICKCREATION_' . $field . '_VISIBLE') . '</td>';
+    } else {
+        // Stored as "hidden", shown reversed: the field is shown until hidden here, no constant to create at the activation
+        print '<td class="center">' . ajax_constantonoff('REEDCRM_PWA_QUICKCREATION_' . $field . '_HIDDEN', [], null, 1) . '</td>';
+    }
     print '<td class="center">' . ajax_constantonoff('REEDCRM_PWA_QUICKCREATION_' . $field . '_REQUIRED') . '</td>';
     print '</tr>';
 }
