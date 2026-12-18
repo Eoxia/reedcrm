@@ -117,19 +117,6 @@ $manifest->display_override = ['window-controls-overlay'];
 $manifest->scope            = dol_buildpath('/reedcrm/view/frontend/', 1);
 $manifest->theme_color      = '#014751';
 $manifest->description      = 'ReedCRMDescription';
-
-$img                     = new stdClass();
-$img->src                = dol_buildpath('/reedcrm/img/reedcrm_color_512.png', 1);
-$img->type               = 'image/png';
-$img->sizes              = '512x512';
-$img->form_factor        = 'narrow';
-$manifest->screenshots[] = $img;
-
-$img                     = new stdClass();
-$img->src                = dol_buildpath('/reedcrm/img/reedcrm_color_512.png', 1);
-$img->type               = 'image/png';
-$img->sizes              = '512x512';
-$img->form_factor        = 'wide';
-$manifest->screenshots[] = $img;
+// No screenshots: Chrome shows them full size in the install dialog, a logo there looks broken. Only real captures of the App belong here
 
 print json_encode($manifest);
