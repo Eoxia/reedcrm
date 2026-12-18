@@ -216,10 +216,13 @@ require_once dol_buildpath('/saturne/core/tpl/medias/media_editor_modal.tpl.php'
         </div>
 
 
-        <!-- Project label: always required, starred like the fields made required in the App settings -->
-        <div class="form-group quickcreation-required">
-            <input type="text" id="title" name="title" placeholder="<?php echo $langs->trans('ProjectLabel'); ?> (ex: Projet Refonte Web...)" value="<?php echo dol_escape_htmltag((GETPOSTISSET('title') ? GETPOST('title') : '')); ?>" required>
-        </div>
+        <!-- Project label: hidden until shown in the App settings, the reference names the opportunity -->
+        <?php if (reedcrm_pwa_quickcreation_field_visible('TITLE')) : ?>
+            <?php $quickCreationRequired = reedcrm_pwa_quickcreation_field_required('TITLE'); ?>
+            <div class="form-group<?php echo $quickCreationRequired ? ' quickcreation-required' : ''; ?>">
+                <input type="text" id="title" name="title" placeholder="<?php echo $langs->trans('ProjectLabel'); ?> (ex: Projet Refonte Web...)" value="<?php echo dol_escape_htmltag((GETPOSTISSET('title') ? GETPOST('title') : '')); ?>"<?php echo $quickCreationRequired ? ' required' : ''; ?>>
+            </div>
+        <?php endif; ?>
 
         <!-- Description -->
         <?php if (reedcrm_pwa_quickcreation_field_visible('DESCRIPTION')) : ?>

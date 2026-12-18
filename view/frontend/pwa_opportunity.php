@@ -107,7 +107,8 @@ if ($relaunchTagId > 0) {
  * View
  */
 
-$title   = $project->ref . ' - ' . $project->title;
+// The quick creation of the App leaves the label empty unless shown in its settings
+$title   = $project->ref . (trim((string) $project->title) !== '' ? ' - ' . $project->title : '');
 $helpUrl = 'FR:Module_ReedCRM';
 $moreJS  = ['/saturne/js/saturne.min.js', '/reedcrm/js/reedcrm.min.js'];
 $moreCSS = ['/saturne/css/saturne.min.css', '/reedcrm/css/reedcrm.min.css'];

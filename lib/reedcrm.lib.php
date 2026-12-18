@@ -265,8 +265,8 @@ function reedcrm_pwa_quickcreation_extrafields(ExtraFields $extraFields): array
 }
 
 /**
- * Fields of the quick opportunity creation of the App that its settings show, hide or make required. The label of
- * the project is always shown and required; the probability is always shown, at 0 % it may close the project.
+ * Fields of the quick opportunity creation of the App that its settings show, hide or make required. The probability
+ * is always shown, at 0 % it may close the project.
  *
  * @param  ExtraFields $extraFields Extrafields, those of the project loaded
  * @return array<string,string>     Label of each field by its code, in the order of the form
@@ -278,6 +278,7 @@ function reedcrm_pwa_quickcreation_fields(ExtraFields $extraFields): array
     $langs->loadLangs(['commercial', 'projects']);
 
     $fields = [
+        'TITLE'       => $langs->transnoentities('ProjectLabel'),
         'DESCRIPTION' => $langs->transnoentities('Description'),
         'THIRDPARTY'  => $langs->transnoentities('ThirdParty'),
     ];
@@ -296,13 +297,29 @@ function reedcrm_pwa_quickcreation_fields(ExtraFields $extraFields): array
 }
 
 /**
- * Whether a field of the quick opportunity creation of the App is shown: all of them, until hidden in its settings.
+ * Fields of the quick opportunity creation of the App hidden until shown in its settings: the label of the project, a
+ * lead is typed quicker without it and its reference names it. The other fields are shown until hidden.
+ *
+ * @return string[] Codes of the fields, see reedcrm_pwa_quickcreation_fields()
+ */
+function reedcrm_pwa_quickcreation_hidden_by_default(): array
+{
+    return ['TITLE'];
+}
+
+/**
+ * Whether a field of the quick opportunity creation of the App is shown, as set in its settings.
  *
  * @param  string $field Code of the field, see reedcrm_pwa_quickcreation_fields()
  * @return bool          True when the field is shown
  */
 function reedcrm_pwa_quickcreation_field_visible(string $field): bool
 {
+    // Stored as "visible" for a field hidden by default, as "hidden" for the others: no constant to create at the activation
+    if (in_array($field, reedcrm_pwa_quickcreation_hidden_by_default(), true)) {
+        return getDolGlobalInt('REEDCRM_PWA_QUICKCREATION_' . $field . '_VISIBLE') > 0;
+    }
+
     return !getDolGlobalInt('REEDCRM_PWA_QUICKCREATION_' . $field . '_HIDDEN');
 }
 

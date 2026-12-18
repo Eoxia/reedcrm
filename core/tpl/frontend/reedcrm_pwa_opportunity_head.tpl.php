@@ -46,7 +46,9 @@ $oppFullName    = trim($oppContact['firstname'] . ' ' . $oppContact['lastname'])
         <?php endif; ?>
     </div>
 
-    <div class="pwa-call-title"><?php echo dol_escape_htmltag($project->title); ?></div>
+    <?php if (trim((string) $project->title) !== '') : ?>
+        <div class="pwa-call-title"><?php echo dol_escape_htmltag($project->title); ?></div>
+    <?php endif; ?>
 
     <div class="pwa-opp-contact<?php echo $pwaHeadCompact ? ' pwa-opp-contact--compact' : ''; ?>">
         <?php if ($oppFullName !== '') : ?>
