@@ -13,6 +13,7 @@ if (file_exists('../reedcrm.main.inc.php')) {
     die('Include of reedcrm main fails');
 }
 
+require_once __DIR__ . '/../../lib/reedcrm_pwa_icon.lib.php';
 require_once DOL_DOCUMENT_ROOT . '/comm/propal/class/propal.class.php';
 require_once __DIR__ . '/../../lib/reedcrm_pwa_list.lib.php';
 
@@ -27,7 +28,6 @@ $moreCSS  = ['/reedcrm/css/reedcrm.min.css'];
 
 $conf->dol_hide_topmenu  = 1;
 $conf->dol_hide_leftmenu = 1;
-$conf->global->MAIN_FAVICON_URL = dol_buildpath('/reedcrm/img/reedcrm_color_512.png', 1);
 
 // Before the header: accessforbidden() prints its own page
 if (!$user->hasRight('propal', 'lire')) {
@@ -53,7 +53,7 @@ $proposalStatic     = new Propal($db);
 $canReadThirdparty  = $user->hasRight('societe', 'lire');
 $canOpenOpportunity = $user->hasRight('reedcrm', 'eventpro', 'read');
 
-llxHeader('', $title, $help_url, '', 0, 0, $moreJS, $moreCSS, '', 'template-pwa pwa-devis-list');
+llxHeader(reedcrm_pwa_icon_head(), $title, $help_url, '', 0, 0, $moreJS, $moreCSS, '', 'template-pwa pwa-devis-list');
 
 require_once __DIR__ . '/../../core/tpl/frontend/reedcrm_pwa_list_toolbar.tpl.php';
 

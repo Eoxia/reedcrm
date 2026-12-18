@@ -38,6 +38,7 @@ require_once DOL_DOCUMENT_ROOT . '/core/class/extrafields.class.php';
 
 // Load Module Libraries
 require_once __DIR__ . '/../lib/reedcrm.lib.php';
+require_once __DIR__ . '/../lib/reedcrm_pwa_icon.lib.php';
 
 // Global variables definitions
 global $conf, $db, $langs, $user;
@@ -151,6 +152,18 @@ print '</td><td>';
 print $langs->transnoentities('CallListCreateActioncommDesc');
 print '</td><td class="center">';
 print ajax_constantonoff('REEDCRM_CALL_LIST_CREATE_ACTIONCOMM');
+print '</td></tr>';
+
+// Icon of the installed App: ReedCRM logo, or square logo of the company
+print '<tr class="oddeven"><td>';
+print $langs->trans('AppCompanyLogo');
+print '</td><td>';
+print $langs->trans('AppCompanyLogoDescription');
+if (getDolGlobalInt('REEDCRM_PWA_COMPANY_LOGO') && empty(reedcrm_pwa_get_company_icon())) {
+    print '<div class="warning">' . img_warning() . ' ' . $langs->trans('AppCompanyLogoUnusable') . '</div>';
+}
+print '</td><td class="center">';
+print ajax_constantonoff('REEDCRM_PWA_COMPANY_LOGO');
 print '</td></tr>';
 
 print '</table>';
