@@ -1307,7 +1307,7 @@ window.saturne.quickcreation_form.initPhoneValidation = function() {
     var utilsPath = dataDiv.getAttribute('data-utils-path') || '';
     var phoneInput = document.getElementById('projectphone');
     if (!phoneInput || typeof window.intlTelInput === 'undefined') return;
-    var iti = window.intlTelInput(phoneInput, {initialCountry:'fr', utilsScript:utilsPath, formatOnDisplay:true, nationalMode:true, autoPlaceholder:'aggressive', preferredCountries:['fr','be','ch','lu','mc']});
+    var iti = window.intlTelInput(phoneInput, {initialCountry:'fr', utilsScript:utilsPath, formatOnDisplay:true, nationalMode:true, autoPlaceholder:'off', preferredCountries:['fr','be','ch','lu','mc']});
     phoneInput.addEventListener('input', function() {
         var val = phoneInput.value;
         var correctedVal = val.replace(/^(?:\+33|0033)[\s\-.]*0([1-9])/, '+33 $1');

@@ -753,7 +753,8 @@ class ReedcrmPhoneCall
      * @param  string[]                   $numbers     Numbers in international format
      * @param  string                     $readableSql Condition on the projects the user may read, alias t, empty for all
      * @return array<int|string,stdClass>              Keyed by number, the latest opportunity still open, else the latest:
-     *                                                 id, ref, title, status, public, fk_soc, soc_name, contact, nb (opportunities)
+     *                                                 id, ref, title, status, public, fk_soc, soc_name, soc_alias, contact, nb
+     *                                                 (opportunities)
      */
     public function findOpportunities(array $numbers, string $readableSql = ''): array
     {
@@ -769,7 +770,7 @@ class ReedcrmPhoneCall
 
         $tailSql = 'RIGHT(' . $this->getBareNumberSql('ef.projectphone') . ', ' . self::MATCH_DIGITS . ')';
 
-        $sql  = 'SELECT t.rowid, t.ref, t.title, t.fk_statut, t.public, t.fk_soc, s.nom AS soc_name, ef.reedcrm_lastname, ef.reedcrm_firstname, ' . $tailSql . ' AS tail';
+        $sql  = 'SELECT t.rowid, t.ref, t.title, t.fk_statut, t.public, t.fk_soc, s.nom AS soc_name, s.name_alias AS soc_alias, ef.reedcrm_lastname, ef.reedcrm_firstname, ' . $tailSql . ' AS tail';
         $sql .= ' FROM ' . MAIN_DB_PREFIX . 'projet AS t';
         $sql .= ' INNER JOIN ' . MAIN_DB_PREFIX . 'projet_extrafields AS ef ON ef.fk_object = t.rowid';
         $sql .= ' LEFT JOIN ' . MAIN_DB_PREFIX . 'societe AS s ON s.rowid = t.fk_soc';
@@ -792,15 +793,16 @@ class ReedcrmPhoneCall
                     continue;
                 }
                 $opportunities[$number] = (object) [
-                    'id'       => (int) $obj->rowid,
-                    'ref'      => (string) $obj->ref,
-                    'title'    => (string) $obj->title,
-                    'status'   => (int) $obj->fk_statut,
-                    'public'   => (int) $obj->public,
-                    'fk_soc'   => (int) $obj->fk_soc,
-                    'soc_name' => (string) $obj->soc_name,
-                    'contact'  => trim($obj->reedcrm_firstname . ' ' . $obj->reedcrm_lastname),
-                    'nb'       => 1
+                    'id'        => (int) $obj->rowid,
+                    'ref'       => (string) $obj->ref,
+                    'title'     => (string) $obj->title,
+                    'status'    => (int) $obj->fk_statut,
+                    'public'    => (int) $obj->public,
+                    'fk_soc'    => (int) $obj->fk_soc,
+                    'soc_name'  => (string) $obj->soc_name,
+                    'soc_alias' => (string) $obj->soc_alias,
+                    'contact'   => trim($obj->reedcrm_firstname . ' ' . $obj->reedcrm_lastname),
+                    'nb'        => 1
                 ];
             }
         }

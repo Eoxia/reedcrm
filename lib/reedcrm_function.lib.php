@@ -1113,6 +1113,44 @@ function reedcrm_quickcreation_media_block(string $subDir): string
 }
 
 /**
+ * Whether a folder of the documents of the projects is the one of a project the user may edit
+ *
+ * The folder carries the reference of the project cleaned as a file name: "AF/26-001" is stored under "AF_26-001",
+ * so the project is not read from the name of its folder alone.
+ *
+ * @param  User   $user   User
+ * @param  string $folder Folder, under the project directory
+ * @return bool
+ */
+function reedcrm_user_can_edit_project_folder(User $user, string $folder): bool
+{
+    global $db;
+
+    require_once DOL_DOCUMENT_ROOT . '/projet/class/project.class.php';
+
+    // Any character may stand behind a "_" or a space of the folder: the exact name is compared below
+    $sql  = 'SELECT p.rowid, p.ref FROM ' . MAIN_DB_PREFIX . 'projet AS p';
+    $sql .= ' WHERE p.entity IN (' . getEntity('project') . ')';
+    $sql .= " AND p.ref LIKE '" . $db->escape(str_replace(['_', ' '], '%', $folder)) . "'";
+
+    $resql = $db->query($sql);
+    if (!$resql) {
+        return false;
+    }
+
+    $canEdit = false;
+    while (!$canEdit && ($obj = $db->fetch_object($resql))) {
+        if (dol_sanitizeFileName($obj->ref) === $folder) {
+            $project = new Project($db);
+            $canEdit = $project->fetch((int) $obj->rowid) > 0 && $project->restrictedProjectArea($user, 'write') > 0;
+        }
+    }
+    $db->free($resql);
+
+    return $canEdit;
+}
+
+/**
  * Delete the time spent on the tasks of projects about to be deleted, as Dolibarr announces it will.
  *
  * Task::delete() refuses a task holding time spent, so the deletion of its project fails without a

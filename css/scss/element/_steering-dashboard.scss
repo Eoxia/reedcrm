@@ -285,3 +285,47 @@ $steering-heat: (
     text-align: center;
   }
 }
+
+// The alternative name of a third party follows its name when there is room for both, else it goes right under it: the
+// column does not push the buttons of the list out of the screen of a laptop
+.dashboard table.noborder {
+  .reedcrm-soc-named {
+    box-sizing: border-box;
+    display: inline-block;
+    max-width: 100%;
+    padding-left: 24px;
+    text-indent: -24px;
+    white-space: normal;
+    vertical-align: top;
+
+    a {
+      white-space: nowrap;
+
+      > * {
+        text-indent: 0;
+      }
+    }
+  }
+
+  .reedcrm-soc-alias {
+    display: inline-block;
+    max-width: 100%;
+    overflow: hidden;
+    text-indent: 0;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    vertical-align: bottom;
+  }
+
+  @media (min-width: 1600px) {
+    td.reedcrm-caller {
+      max-width: 290px;
+    }
+  }
+
+  @media (min-width: 1800px) {
+    td.reedcrm-caller {
+      max-width: 420px;
+    }
+  }
+}

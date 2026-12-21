@@ -1,0 +1,24 @@
+// Phone of the quick creation of the App: the phone icon, then the country flag of intl-tel-input, then the number
+
+.quickcreation-form-container .quickcreation-phone {
+    // Above the field, that intl-tel-input positions. Opacity: eldy dims every phone icon
+    .input-icon {
+        z-index: 1;
+        opacity: 1;
+    }
+
+    // Only here: on a phone, the countries open in another .iti at the end of the page, that has its own width
+    .iti {
+        display: block;
+        width: 100%;
+    }
+
+    .iti__flag-container {
+        left: 26px;
+    }
+
+    // !important: eldy and Saturne style every field of the page
+    input[type="tel"] {
+        padding-left: 78px !important;
+    }
+}

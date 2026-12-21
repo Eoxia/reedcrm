@@ -110,18 +110,15 @@ if ($action == 'uploadPhoto' && !empty($saturneModule)) {
 }
 
 if ($action == 'delete_audio' && !empty($saturneModule)) {
-    $audioFilename  = GETPOST('filename', 'alpha');
-    $audioModLower  = dol_strtolower($saturneModule);
+    $audioFilename = basename(GETPOST('filename', 'alpha'));
 
-    $uploadDir = !empty($conf->$audioModLower->dir_output)
-        ? $conf->$audioModLower->dir_output
-        : $conf->ecm->dir_output . '/' . $audioModLower;
-    if (!empty($saturneSubDir)) {
-        $uploadDir .= '/' . $saturneSubDir;
-    }
+    // The browser names the folder: only the one of the quick creation of the user, or the one of an opportunity
+    // he may edit (list of the App), may lose a recording
+    $audioFolderAllowed = $saturneModule === 'project' && !empty($saturneSubDir)
+        && ($saturneSubDir === $quickCreationSubDir || reedcrm_user_can_edit_project_folder($user, $saturneSubDir));
 
-    $filePath = $uploadDir . '/' . basename($audioFilename);
-    if (!empty($audioFilename) && file_exists($filePath) && dol_delete_file($filePath)) {
+    $filePath = $conf->project->dir_output . '/' . $saturneSubDir . '/' . $audioFilename;
+    if ($audioFolderAllowed && !empty($audioFilename) && dol_is_file($filePath) && dol_delete_file($filePath)) {
         setEventMessages($langs->trans('FileDeleted'), null, 'mesgs');
     } else {
         setEventMessages($langs->trans('ErrorFileNotDeleted'), null, 'errors');
@@ -972,26 +969,6 @@ if ($action == 'add') {
         exit;
     } else {
         $action = '';
-    }
-}
-
-if ($subaction == 'unlinkFile') {
-    $data = json_decode(file_get_contents('php://input'), true);
-
-    $filePath = $data['filepath'];
-    $fileName = $data['filename'];
-    $fullPath = $filePath . '/' . $fileName;
-
-    if (is_file($fullPath)) {
-        unlink($fullPath);
-    }
-
-    $sizesArray = ['mini', 'small', 'medium', 'large'];
-    foreach($sizesArray as $size) {
-        $thumbName = $filePath . '/thumbs/' . saturne_get_thumb_name($fileName, $size);
-        if (is_file($thumbName)) {
-            unlink($thumbName);
-        }
     }
 }
 

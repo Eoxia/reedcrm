@@ -1071,7 +1071,7 @@ class ActionsReedcrm
         }
 
         if (strpos($parameters['context'], 'ticketcard') !== false && $object instanceof Ticket) {
-            global $db, $langs;
+            global $db, $langs, $user;
             $langs->load('reedcrm@reedcrm');
 
             // Quick time logging block, shared with the project card. Printed before the severity and assignment
@@ -1137,27 +1137,32 @@ class ActionsReedcrm
 
             $logoSrcSev = dol_buildpath('/reedcrm/img/object_reedcrm_color.png', 1);
 
+            // Same rule as core/ajax/ticket_severity.php and ticket_assign.php: the others read the value, without a way to change it
+            $canEditTicket = empty($user->socid) && $user->hasRight('ticket', 'write');
+            $ticketBadge   = function (string $name, string $label, string $options, int $width) use ($canEditTicket, $langs): string {
+                if (!$canEditTicket) {
+                    return '<span>' . $label . '</span>';
+                }
+
+                return '<a href="#" id="reedcrm-ticket-' . $name . '-badge" class="classlink" style="cursor: pointer; transition: color 0.3s; color: #012a30; border-bottom: 1px dashed #c2d3d0; line-height: 1; padding-bottom: 1px;" title="' . dol_escape_htmltag($langs->trans('Edit')) . '">' . $label . '</a>
+                <div id="reedcrm-ticket-' . $name . '-selector-wrap" style="display:none; margin-left:6px;">
+                    <select id="reedcrm-ticket-' . $name . '-select" class="reedcrm-select2" style="min-width: ' . $width . 'px;">
+                        ' . $options . '
+                    </select>
+                </div>';
+            };
+
             $html .= '
             <div id="reedcrm-ticket-severity-block" class="contact-inline-wrapper" style="display:none; align-self: center; align-items: center; background: #f1f9f5; border: 1px solid #dde8e5; border-radius: 6px; padding: 4px 8px 4px 6px; vertical-align: middle; font-weight: 500; font-size: 0.9em; margin-bottom: 2px; color: #335155;">
                 <img src="' . dol_escape_htmltag($logoSrcSev) . '" style="height: 18px; width: 18px; object-fit: contain; margin-right: 8px; border-right: 1px solid #c2d3d0; padding-right: 8px;" alt="ReedCRM" />
                 <i class="far fa-exclamation-triangle" style="color: #4d6468; margin-right: 6px;"></i>
-                <a href="#" id="reedcrm-ticket-severity-badge" class="classlink" style="cursor: pointer; transition: color 0.3s; color: #012a30; border-bottom: 1px dashed #c2d3d0; line-height: 1; padding-bottom: 1px;" title="' . dol_escape_htmltag($langs->trans('Edit')) . '">' . $currentSevLabel . '</a>
-                <div id="reedcrm-ticket-severity-selector-wrap" style="display:none; margin-left:6px;">
-                    <select id="reedcrm-ticket-severity-select" class="reedcrm-select2" style="min-width: 120px;">
-                        ' . $sevOptions . '
-                    </select>
-                </div>
+                ' . $ticketBadge('severity', $currentSevLabel, $sevOptions, 120) . '
             </div>
             
             <div id="reedcrm-ticket-assign-block" class="contact-inline-wrapper" style="display:none; align-self: center; align-items: center; background: #f1f9f5; border: 1px solid #dde8e5; border-radius: 6px; padding: 4px 8px 4px 6px; vertical-align: middle; font-weight: 500; font-size: 0.9em; margin-bottom: 2px; color: #335155;">
                 <img src="' . dol_escape_htmltag($logoSrcSev) . '" style="height: 18px; width: 18px; object-fit: contain; margin-right: 8px; border-right: 1px solid #c2d3d0; padding-right: 8px;" alt="ReedCRM" />
                 <i class="fas fa-user-tie" style="color: #4d6468; margin-right: 6px;"></i>
-                <a href="#" id="reedcrm-ticket-assign-badge" class="classlink" style="cursor: pointer; transition: color 0.3s; color: #012a30; border-bottom: 1px dashed #c2d3d0; line-height: 1; padding-bottom: 1px;" title="' . dol_escape_htmltag($langs->trans('Edit')) . '">' . $assignLabel . '</a>
-                <div id="reedcrm-ticket-assign-selector-wrap" style="display:none; margin-left:6px;">
-                    <select id="reedcrm-ticket-assign-select" class="reedcrm-select2" style="min-width: 150px;">
-                        ' . $assignOptions . '
-                    </select>
-                </div>
+                ' . $ticketBadge('assign', $assignLabel, $assignOptions, 150) . '
             </div>
             
             <script>

@@ -345,7 +345,7 @@ class ReedcrmTelephonyDashboard extends ReedcrmSalesIndicators
     {
         global $conf;
 
-        $sql  = 'SELECT c.rowid, c.group_ref, c.line_number, c.direction, c.other_number, c.fk_soc, s.nom AS soc_name, c.date_start, c.date_connect, c.date_end';
+        $sql  = 'SELECT c.rowid, c.group_ref, c.line_number, c.direction, c.other_number, c.fk_soc, s.nom AS soc_name, s.name_alias AS soc_alias, c.date_start, c.date_connect, c.date_end';
         $sql .= ', sp.rowid AS fk_contact, sp.lastname AS contact_lastname, sp.firstname AS contact_firstname';
         $sql .= ' FROM ' . MAIN_DB_PREFIX . 'reedcrm_phone_call AS c';
         $sql .= ' LEFT JOIN ' . MAIN_DB_PREFIX . 'societe AS s ON s.rowid = c.fk_soc';
@@ -381,6 +381,7 @@ class ReedcrmTelephonyDashboard extends ReedcrmSalesIndicators
                     'number'            => (string) $obj->other_number,
                     'fk_soc'            => (int) $obj->fk_soc,
                     'soc_name'          => (string) $obj->soc_name,
+                    'soc_alias'         => (string) $obj->soc_alias,
                     'fk_contact'        => (int) $obj->fk_contact,
                     'contact_lastname'  => (string) $obj->contact_lastname,
                     'contact_firstname' => (string) $obj->contact_firstname,
@@ -1205,7 +1206,7 @@ class ReedcrmTelephonyDashboard extends ReedcrmSalesIndicators
     /**
      * Get the numbers not reached since their last missed call of the period
      *
-     * @return stdClass[] Numbers: id of the last call, number, fk_soc, soc_name, fk_contact, contact_lastname,
+     * @return stdClass[] Numbers: id of the last call, number, fk_soc, soc_name, soc_alias, fk_contact, contact_lastname,
      *                    contact_firstname, lines, nb, last, events, opportunity (see loadCallerOpportunities()), remote (see
      *                    loadRemoteCallers()), the latest first
      */
@@ -1222,6 +1223,7 @@ class ReedcrmTelephonyDashboard extends ReedcrmSalesIndicators
                     'number'            => $call->number,
                     'fk_soc'            => 0,
                     'soc_name'          => '',
+                    'soc_alias'         => '',
                     'fk_contact'        => 0,
                     'contact_lastname'  => '',
                     'contact_firstname' => '',
@@ -1236,8 +1238,9 @@ class ReedcrmTelephonyDashboard extends ReedcrmSalesIndicators
             $row = $numbers[$call->number];
             // The calls come oldest first: the third party and the contact are the ones the latest call was given to
             if ($call->fk_soc > 0) {
-                $row->fk_soc   = $call->fk_soc;
-                $row->soc_name = $call->soc_name;
+                $row->fk_soc    = $call->fk_soc;
+                $row->soc_name  = $call->soc_name;
+                $row->soc_alias = $call->soc_alias;
             }
             if ($call->fk_contact > 0) {
                 $row->fk_contact        = $call->fk_contact;
@@ -1554,7 +1557,7 @@ class ReedcrmTelephonyDashboard extends ReedcrmSalesIndicators
 
         $links = [];
         if ($row->fk_soc > 0 && $user->hasRight('societe', 'lire')) {
-            $links[] = $this->getSocietyLink($row->fk_soc, $row->soc_name);
+            $links[] = $this->getNamedSocietyLink($row->fk_soc, $row->soc_name, $row->soc_alias);
         }
         if ($row->fk_contact > 0 && $user->hasRight('societe', 'contact', 'lire')) {
             $contact            = new Contact($this->db);
@@ -1566,7 +1569,7 @@ class ReedcrmTelephonyDashboard extends ReedcrmSalesIndicators
         }
         if ($row->opportunity !== null) {
             if ($row->fk_soc <= 0 && $row->opportunity->fk_soc > 0 && $user->hasRight('societe', 'lire')) {
-                $links[] = $this->getSocietyLink($row->opportunity->fk_soc, $row->opportunity->soc_name);
+                $links[] = $this->getNamedSocietyLink($row->opportunity->fk_soc, $row->opportunity->soc_name, $row->opportunity->soc_alias);
             }
             $links = array_merge($links, $this->getOpportunityLinks($row->opportunity));
         }
@@ -1583,6 +1586,25 @@ class ReedcrmTelephonyDashboard extends ReedcrmSalesIndicators
         }
 
         return implode('<br>', $links);
+    }
+
+    /**
+     * Get the link of a third party followed by its alternative name, often the one it is known by on the phone
+     *
+     * @param  int    $socId Id of the third party
+     * @param  string $name  Name of the third party
+     * @param  string $alias Alternative name, left out when the name already holds it
+     * @return string        HTML
+     */
+    protected function getNamedSocietyLink(int $socId, string $name, string $alias): string
+    {
+        $link  = $this->getSocietyLink($socId, $name);
+        $alias = trim($alias);
+        if ($socId <= 0 || $alias === '' || stripos(dol_string_unaccent($name), dol_string_unaccent($alias)) !== false) {
+            return $link;
+        }
+
+        return '<span class="reedcrm-soc-named">' . $link . ' <span class="opacitymedium reedcrm-soc-alias" title="' . dol_escape_htmltag($alias) . '">(' . dol_escape_htmltag($alias) . ')</span></span>';
     }
 
     /**
@@ -1929,7 +1951,7 @@ class ReedcrmTelephonyDashboard extends ReedcrmSalesIndicators
         foreach (array_slice($thirdParties, 0, self::LIST_LIMIT, true) as $socId => $socCalls) {
             $counts = $this->countByOutcome($socCalls);
             $data[] = [
-                'Ref'      => ['value' => $this->getSocietyLink((int) $socId, $socCalls[0]->soc_name)],
+                'Ref'      => ['value' => $this->getNamedSocietyLink((int) $socId, $socCalls[0]->soc_name, $socCalls[0]->soc_alias)],
                 'Received' => ['value' => $counts['incoming']],
                 'Missed'   => ['value' => $counts['missed']],
                 'Made'     => ['value' => $counts['outgoing']],
