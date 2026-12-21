@@ -103,7 +103,7 @@
                             <?php // Tied to nothing yet: any open project, the third party 0 would only list the ones without any ?>
                             <?php echo $formProject->select_projects(-1, 0, 'project_id', 64, 0, $langs->trans('Project'), -1); ?>
                         <?php else : ?>
-                            <?php echo $formProject->select_projects(!empty($object->thirdparty) ? $object->thirdparty->id : 0, $object->id, 'project_id', 64); ?>
+                            <?php echo $formProject->select_projects(!empty($object->thirdparty) ? $object->thirdparty->id : 0, $object->element === 'project' ? $object->id : GETPOSTINT('project_id'), 'project_id', 64); ?>
                         <?php endif; ?>
                     </div>
                 </label>

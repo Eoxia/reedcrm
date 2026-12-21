@@ -217,7 +217,11 @@ if (empty($eventProRedirectAfterTicket)) {
             $actionComm->socpeopleassigned[$mentionContactId] = $mentionContactId;
         }
 
-        $result = $actionComm->create($user);
+        // Proposals ticked under the note tab (eventpro_proposals.tpl.php): what the relaunch was about
+        require_once __DIR__ . '/../../../../lib/reedcrm_relaunch.lib.php';
+        $relaunchProposalIds = reedcrm_get_posted_relaunch_proposals($db, $user, $object);
+
+        $result = reedcrm_create_event_about_proposals($actionComm, $user, $relaunchProposalIds);
 
         $category->fetch(getDolGlobalInt('REEDCRM_ACTIONCOMM_COMMERCIAL_RELAUNCH_TAG'));
         $category->add_type($actionComm, 'actioncomm');
@@ -232,8 +236,6 @@ if (empty($eventProRedirectAfterTicket)) {
         $closedEvents = 0;
         $closeEventIds = GETPOST('close_event_ids', 'array:int');
         if ($result > 0 && !empty($closeEventIds)) {
-            require_once __DIR__ . '/../../../../lib/reedcrm_relaunch.lib.php';
-
             [$closeProjectId, $closeSocid] = reedcrm_get_relaunch_object_scope($object);
             $closedEvents = reedcrm_close_relaunch_events($db, $user, $closeEventIds, $closeProjectId, $closeSocid, $actionComm);
         }
@@ -281,7 +283,7 @@ if (empty($eventProRedirectAfterTicket)) {
             $reminderUserId = GETPOSTINT('reminder_user_id') ?: $user->id;
             // "@" mentions of the reminder title: the colleagues are reminded too, the contacts linked to it
             $reminderMentions = reedcrm_mention_resolve($db, $user, (int) $actionComm->socid, (int) $actionComm->fk_project, $mentionUserIds, $mentionContactIds, $reminderLabel);
-            reedcrm_create_call_reminder($db, $user, $reminderLabel, $dateReminder > 0 ? $dateReminder : dol_now(), $reminderUserId, (int) $actionComm->fk_project, (int) $actionComm->socid, (int) ($eventContactIds[0] ?? 0), $reminderType, array_keys($reminderMentions['users']), ['duration' => GETPOSTINT('reminder_duration'), 'contact_ids' => array_keys($reminderMentions['contacts'])]);
+            reedcrm_create_call_reminder($db, $user, $reminderLabel, $dateReminder > 0 ? $dateReminder : dol_now(), $reminderUserId, (int) $actionComm->fk_project, (int) $actionComm->socid, (int) ($eventContactIds[0] ?? 0), $reminderType, array_keys($reminderMentions['users']), ['duration' => GETPOSTINT('reminder_duration'), 'contact_ids' => array_keys($reminderMentions['contacts']), 'proposal_ids' => $relaunchProposalIds]);
         }
 
         $newOpportunityPercent = GETPOST('new_opportunity_percent');
@@ -331,6 +333,7 @@ if (empty($eventProRedirectAfterTicket)) {
         if ($reminderLabel !== '') {
             // "@" mentions of the title and of the note (#851): the colleagues are reminded too, the contacts linked to it
             require_once __DIR__ . '/../../../../lib/reedcrm_mention.lib.php';
+            require_once __DIR__ . '/../../../../lib/reedcrm_relaunch.lib.php';
             $reminderProjectId = GETPOSTINT('project_id') ?: ($fromType == 'project' ? (int) $id : 0);
             $reminderMentions  = reedcrm_mention_resolve($db, $user, GETPOSTINT('socid'), $reminderProjectId, GETPOST('mention_user_ids', 'array:int'), GETPOST('mention_contact_ids', 'array:int'), $reminderLabel . "\n" . $reminderNote);
 
@@ -345,7 +348,7 @@ if (empty($eventProRedirectAfterTicket)) {
                 GETPOSTINT('contactid'),
                 GETPOST('actioncode', 'aZ09') ?: 'AC_OTH',
                 array_keys($reminderMentions['users']),
-                ['duration' => GETPOSTINT('reminder_duration'), 'note' => $reminderNote, 'contact_ids' => array_keys($reminderMentions['contacts'])]
+                ['duration' => GETPOSTINT('reminder_duration'), 'note' => $reminderNote, 'contact_ids' => array_keys($reminderMentions['contacts']), 'proposal_ids' => reedcrm_get_posted_relaunch_proposals($db, $user, $object)]
             );
         }
 

@@ -77,6 +77,10 @@ $reminderDate      = GETPOSTISSET('reminder_year') ? dol_mktime(0, 0, 0, GETPOST
         $reminderAutofocus        = true;
         $reminderMentionable      = true;
         require __DIR__ . '/eventpro_reminder_fields.tpl.php';
+
+        // What the reminder is about, on one line until a proposal is ticked: the form stays short
+        $proposalsFolded = true;
+        require __DIR__ . '/eventpro_proposals.tpl.php';
         ?>
 
         <?php if (!empty($permissiontoadd)) : ?>
