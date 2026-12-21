@@ -647,6 +647,33 @@ function reedcrm_flag_call_reminder(DoliDB $db, User $user, ActionComm $actionCo
 }
 
 /**
+ * Create an agenda event about proposals. An event only has one linked object: the first proposal is that one, the
+ * others are linked to it through the related objects of Dolibarr.
+ *
+ * @param  ActionComm $actionComm  Event to create
+ * @param  User       $user        User creating it
+ * @param  int[]      $proposalIds Ids of the proposals, empty for an event about none
+ * @return int                     Id of the event (> 0), result of ActionComm::create() on error
+ */
+function reedcrm_create_event_about_proposals(ActionComm $actionComm, User $user, array $proposalIds): int
+{
+    $firstProposalId = (int) array_shift($proposalIds);
+    if ($firstProposalId > 0) {
+        $actionComm->fk_element  = $firstProposalId;
+        $actionComm->elementtype = 'propal';
+    }
+
+    $result = $actionComm->create($user);
+    if ($result > 0) {
+        foreach ($proposalIds as $proposalId) {
+            $actionComm->add_object_linked('propal', (int) $proposalId, $user);
+        }
+    }
+
+    return $result;
+}
+
+/**
  * Create an automatic call reminder: a future to-do event and its browser notification.
  *
  * Same reminder as the ProCard/EventPro "AddReminder" checkbox: tagged with the dedicated call
@@ -663,11 +690,11 @@ function reedcrm_flag_call_reminder(DoliDB $db, User $user, ActionComm $actionCo
  * @param  int    $contactId Linked contact id (0 = none)
  * @param  string $typeCode  Type of the reminder event, one of reedcrm_get_relaunch_types()
  * @param  int[]  $otherUserIds Other users to remind, assigned to the same event and notified too
- * @param  array{due_date?: int, duration?: int, note?: string, notify?: bool, contact_ids?: int[]} $options 'due_date':
+ * @param  array{due_date?: int, duration?: int, note?: string, notify?: bool, contact_ids?: int[], proposal_ids?: int[]} $options 'due_date':
  *                           deadline of the event (its end date), notified before it rather than before $date;
  *                           'duration': minutes it takes, setting its end date when it has no deadline; 'note':
  *                           private note of the event; 'notify': false to create no browser notification;
- *                           'contact_ids': other contacts linked to the event
+ *                           'contact_ids': other contacts linked to the event; 'proposal_ids': proposals to relaunch
  * @return int               Id of the reminder event (> 0), or -1 on error
  */
 function reedcrm_create_call_reminder(DoliDB $db, User $user, string $label, int $date, int $userId, int $projectId = 0, int $socId = 0, int $contactId = 0, string $typeCode = 'AC_OTH', array $otherUserIds = [], array $options = []): int
@@ -711,7 +738,7 @@ function reedcrm_create_call_reminder(DoliDB $db, User $user, string $label, int
         }
     }
 
-    $actionCommID = $actionComm->create($user);
+    $actionCommID = reedcrm_create_event_about_proposals($actionComm, $user, $options['proposal_ids'] ?? []);
     if ($actionCommID <= 0) {
         dol_syslog(__FUNCTION__ . ' ' . $actionComm->error . ' ' . implode(', ', $actionComm->errors), LOG_ERR);
         $db->rollback();
