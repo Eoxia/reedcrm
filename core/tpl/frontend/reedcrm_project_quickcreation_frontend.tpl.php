@@ -285,13 +285,13 @@ require_once dol_buildpath('/saturne/core/tpl/medias/media_editor_modal.tpl.php'
                     }
                     
                     print '<div class="form-group' . ($quickCreationRequired ? ' quickcreation-required' : '') . '">';
-                    print '<div class="website-input-group url-group-'.$key.'" style="display: flex; border: 1px solid #c3d4d1; border-radius: 4px; overflow: hidden; background: #fff; transition: all 0.2s;">';
-                    print '<select class="url-protocol" style="border: none; background: transparent; padding: 0 0 0 10px; color: #012a30; outline: none; cursor: pointer; font-size: inherit; width: 98px;">';
+                    print '<div class="website-input-group url-group-'.$key.'">';
+                    print '<select class="url-protocol">';
                     print '<option value="https://"'.($protocol=='https://'?' selected':'').'>https://</option>';
                     print '<option value="http://"'.($protocol=='http://'?' selected':'').'>http://</option>';
                     print '</select>';
                     // The domain typed is the field the browser checks: the hidden one always holds at least the protocol
-                    print '<input type="text" class="url-domain" placeholder="'.$langs->trans($extraFields->attributes['projet']['label'][$key]).'" value="'.dol_escape_htmltag($val).'" style="border: none; flex: 1; outline: none; background: transparent; padding: 10px 10px 10px 5px; min-width: 0; font-size: inherit;"' . $requiredAttribute . '>';
+                    print '<input type="text" class="url-domain noborderfocus" placeholder="'.$langs->trans($extraFields->attributes['projet']['label'][$key]).'" value="'.dol_escape_htmltag($val).'"' . $requiredAttribute . '>';
                     print '<input type="hidden" id="'.$key.'" class="url-hidden" name="options_'.$key.'" value="'.dol_escape_htmltag($protocol.$val).'">';
                     print '</div>';
                     print '</div>';
@@ -405,19 +405,11 @@ require_once dol_buildpath('/saturne/core/tpl/medias/media_editor_modal.tpl.php'
 <!-- intl-tel-input (Local libphonenumber integration) -->
 <link rel="stylesheet" href="<?php echo saturne_asset_full_url('/reedcrm/js/intl-tel-input/css/intlTelInput.css'); ?>">
 <style>
-    /* Material Design Error State for Inputs (and Custom Groups) */
-    input.input-invalid-material, .website-input-group.input-invalid-material {
+    /* Material Design Error State for Inputs, the website has its own (_quickcreation-website.scss) */
+    input.input-invalid-material {
         border: 1px solid #e53935 !important;
         color: #e53935 !important;
         box-shadow: inset 0 0 0 1px #e53935 !important;
-    }
-    .website-input-group.input-invalid-material input, .website-input-group.input-invalid-material select {
-        color: #e53935 !important;
-    }
-    
-    .website-input-group:focus-within {
-        border-color: #014751 !important;
-        box-shadow: 0 0 0 2px rgba(1, 71, 81, 0.2) !important;
     }
 </style>
 <?php

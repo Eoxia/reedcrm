@@ -1,0 +1,58 @@
+// Website of the quick creation of the App: the protocol then the domain, in the frame of a single field, as high as
+// the phone and the email next to it. !important: the page frames every list, eldy and Saturne style every field
+
+$quickcreation-invalid-red: #e53935; // Same red as the invalid phone and email of the form
+
+.quickcreation-form-container .website-input-group {
+    display: flex;
+    align-items: stretch;
+    height: 38px;
+    border: 1px solid #b8cac8;
+    border-radius: 4px;
+    box-sizing: border-box;
+    overflow: hidden;
+    background: #ffffff;
+    transition: border-color 0.2s, box-shadow 0.2s;
+
+    &:focus-within {
+        border-color: #014751;
+        box-shadow: 0 0 0 2px rgba(1, 71, 81, 0.2);
+    }
+
+    // Set by quickcreation_form.initWebsiteValidation(), also while the domain is being typed
+    &.input-invalid-material {
+        border-color: $quickcreation-invalid-red;
+        box-shadow: inset 0 0 0 1px $quickcreation-invalid-red;
+
+        .url-protocol,
+        .url-domain {
+            color: $quickcreation-invalid-red !important;
+        }
+    }
+
+    .url-protocol,
+    .url-domain {
+        height: 100% !important;
+        margin: 0 !important;
+        border: none !important;
+        border-radius: 0 !important;
+        outline: none;
+        box-shadow: none !important;
+        background: transparent !important;
+        font-size: 13px;
+    }
+
+    .url-protocol {
+        flex: 0 0 auto;
+        width: 84px;
+        padding: 0 0 0 6px !important;
+        color: #012a30;
+        cursor: pointer;
+    }
+
+    .url-domain {
+        flex: 1;
+        min-width: 0;
+        padding: 0 10px 0 5px !important;
+    }
+}
