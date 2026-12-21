@@ -553,10 +553,13 @@ if ($action == 'updateoppsocid') {
 
 if ($action == 'updateoppamount') {
     $projectId = GETPOST('projectid', 'int');
-    $newAmount = price2num(GETPOST('amount', 'alpha'));
+    $newAmount = reedcrm_read_typed_amount(GETPOST('amount', 'alpha'));
     $res = array('success' => false);
 
-    if ($projectId > 0) {
+    if ($newAmount === null) {
+        $langs->loadLangs(['errors', 'projects']);
+        $res['error'] = $langs->trans('ErrorFieldMustBeANumeric', $langs->transnoentities('OpportunityAmount'));
+    } elseif ($projectId > 0) {
         $proj = new Project($db);
         if ($proj->fetch($projectId) > 0) {
             $oldAmount = $proj->opp_amount;

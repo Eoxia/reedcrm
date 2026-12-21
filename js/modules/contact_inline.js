@@ -921,7 +921,7 @@ window.saturne.contact_inline.editAmount = function(e) {
     
     let span = $(this);
     let projId = span.data('project-id');
-    let currentVal = parseFloat(span.data('val'));
+    let currentVal = parseFloat(span.data('val')) || 0;
     let originalText = span.text();
     
     let inputWidth = originalText.length > 8 ? '80px' : '65px';
@@ -931,11 +931,10 @@ window.saturne.contact_inline.editAmount = function(e) {
     input.focus();
     
     let submitValueAmount = function() {
-        let userStr = input.val().replace(',', '.');
-        let newVal = parseFloat(userStr);
-        if (isNaN(newVal) || newVal < 0) newVal = 0;
+        // Sent as typed: the server reads the thousands separator and the decimal one, parseFloat() stopped at the first space
+        let typed = $.trim(input.val());
         
-        if (newVal === currentVal) {
+        if (typed === String(currentVal)) {
             span.html(originalText);
             return;
         }
@@ -949,14 +948,17 @@ window.saturne.contact_inline.editAmount = function(e) {
         $.ajax({
             url: targetUrl,
             type: 'POST',
-            data: { token: token, projectid: projId, amount: newVal },
+            data: { token: token, projectid: projId, amount: typed },
             success: function(res) {
                 if(res && res.success) {
-                    span.data('val', newVal);
+                    span.data('val', res.amount);
                     span.html(res.formatted_amount);
                     span.css({color: '#1f8a5f'});
                     setTimeout(() => span.css({color: '#014751'}), 1500);
                 } else {
+                    if (res && res.error && $.jnotify) {
+                        $.jnotify([].concat(res.error).join('<br>'), 'error', true);
+                    }
                     span.html(originalText).css({color: '#e74c3c'});
                     setTimeout(() => span.css({color: '#014751'}), 1500);
                 }
