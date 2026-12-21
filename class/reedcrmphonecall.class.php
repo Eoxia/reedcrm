@@ -252,14 +252,15 @@ class ReedcrmPhoneCall
     }
 
     /**
-     * Get the condition leaving out the contacts carrying the address of an opportunity
+     * Get the condition leaving out the contacts who are nobody: the ones carrying the address of an opportunity nobody
+     * is named on, and the ones the App used to save without any name for the same reason
      *
      * @param  string $alias Alias of the table of the contacts
      * @return string        SQL
      */
     public static function getPersonSql(string $alias): string
     {
-        return "COALESCE(" . $alias . ".firstname, '') <> '" . self::ADDRESS_CONTACT_FIRSTNAME . "'";
+        return "(COALESCE(" . $alias . ".firstname, '') <> '" . self::ADDRESS_CONTACT_FIRSTNAME . "' AND CONCAT(COALESCE(" . $alias . ".firstname, ''), COALESCE(" . $alias . ".lastname, '')) <> '')";
     }
 
     /**
@@ -892,7 +893,7 @@ class ReedcrmPhoneCall
 
             $where  = ' WHERE entity = ' . ((int) $conf->entity) . " AND other_number = '" . $this->db->escape($number) . "'";
             $where .= ' AND fk_soc IS NULL';
-            // The contact carrying the address of an opportunity is nobody: its calls are still to be given
+            // A contact who is nobody (see getPersonSql()) does not keep its calls: they are still to be given
             $where .= ' AND (fk_contact IS NULL OR fk_contact IN (SELECT sp.rowid FROM ' . MAIN_DB_PREFIX . 'socpeople AS sp WHERE NOT (' . self::getPersonSql('sp') . ')))';
 
             // Most numbers never called: the search among the third parties is only worth it for the others
