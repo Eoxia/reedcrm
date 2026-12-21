@@ -33,8 +33,13 @@ $quickcreation-required-red: #e53935; // Same red as the invalid phone and email
     }
 }
 
-// Sales representative, under its icon like the tags of the next row
-.quickcreation-frontend .category-select-container > span.fa-user-tie {
+// Icons of the sales representative and of the tags, of the same width: their wordings start at the same place
+.quickcreation-frontend .category-select-container > span.fa-user-tie,
+.quickcreation-frontend .category-select-container > span.fa-tag {
+    flex: 0 0 16px;
+    width: 16px;
+    padding-right: 0;
     font-size: 16px;
+    text-align: center;
     color: #012a30;
 }
