@@ -1415,6 +1415,23 @@ class modReedCRM extends DolibarrModules
             'user'     => 0,
         ];
 
+        // The projects filling an opportunity when it is won
+        $this->menu[$r++] = [
+            'fk_menu'  => 'fk_mainmenu=project,fk_leftmenu=projects',
+            'type'     => 'left',
+            'titre'    => 'ProjectModelList',
+            'prefix'   => '',
+            'mainmenu' => 'project',
+            'leftmenu' => 'projects_model',
+            'url'      => '/reedcrm/view/project_model_list.php',
+            'langs'    => 'reedcrm@reedcrm',
+            'position' => 1000 + $r,
+            'enabled'  => 'isModEnabled(\'reedcrm\') && isModEnabled(\'project\')',
+            'perms'    => '$user->hasRight(\'projet\', \'lire\')',
+            'target'   => '',
+            'user'     => 0,
+        ];
+
         $this->menu[$r++] = [
             'fk_menu'  => 'fk_mainmenu=project,fk_leftmenu=projects',
             'type'     => 'left',
@@ -1621,6 +1638,10 @@ class modReedCRM extends DolibarrModules
         // Tag of the signed proposals still to bill, put on them from the setup, tab Proposals
         require_once __DIR__ . '/../../lib/reedcrm_propal_unbilled.lib.php';
         reedcrmPropalUnbilledGetTagID($this->db, $user);
+
+        // Tag of the projects offered as templates when an opportunity is won
+        require_once __DIR__ . '/../../lib/reedcrm_project_model.lib.php';
+        reedcrm_project_model_get_tag_id($this->db, $user);
 
         if (getDolGlobalInt('REEDCRM_PROJECT_GEOLOC_TO_CONTACT_COMPAT') < 2) {
             require_once DOL_DOCUMENT_ROOT . '/contact/class/contact.class.php';

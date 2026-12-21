@@ -1528,6 +1528,21 @@ PropalModelHelp = The lines of the template are copied into the new proposal, an
 PropalModelCreateFromProject = Create a proposal from a template
 PropalModelNotFound = The template picked is no longer a proposal template: the proposal was created without its lines.
 
+# Project templates
+ProjectModelTag = Project template
+ProjectModelList = Project templates
+ProjectModelListHelp = These templates are offered when an opportunity is won: their team, their tasks and their description are copied into the project. A template is a project carrying the tag <b>%s</b>. Close it to stop offering it.
+ProjectModelTeam = Team
+ProjectModelQuestion = Which project template?
+ProjectModelNone = No template
+ProjectModelNoTask = no task
+ProjectModelTask = %s task
+ProjectModelTasks = %s tasks
+ProjectModelUsed = Template: %s
+ProjectModelApplied = Template "%s" applied to the project (%s)
+ProjectModelNotFound = This template is no longer offered. Reload the page to see the templates available.
+ProjectModelError = The template could not be applied, the opportunity is not won: %s
+
 # Not billed contracts
 ContractUnbilledBanner = This contract is not billed
 
