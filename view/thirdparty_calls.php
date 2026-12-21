@@ -35,6 +35,12 @@ require_once DOL_DOCUMENT_ROOT . '/core/lib/company.lib.php';
 require_once DOL_DOCUMENT_ROOT . '/core/lib/functions2.lib.php';
 require_once DOL_DOCUMENT_ROOT . '/societe/class/societe.class.php';
 
+// Load Saturne libraries
+require_once dol_buildpath('/saturne/class/saturnedashboard.class.php');
+
+// Load ReedCRM libraries
+require_once __DIR__ . '/../class/reedcrmtelephonydashboard.class.php';
+
 // Global variables definitions
 global $conf, $db, $hookmanager, $langs, $user;
 
@@ -74,8 +80,8 @@ $object = new Societe($db);
 // Initialize a technical object to manage hooks of page
 $hookmanager->initHooks(array('thirdpartycalls', 'globalcard'));
 
-// Security check
-$socid = GETPOSTINT('id');
+// Security check. The tab gives the id, the arrows of the banner and the sort links give the socid
+$socid = GETPOSTINT('socid') ?: GETPOSTINT('id');
 if ($user->socid) {
     $socid = $user->socid;
 }
@@ -120,8 +126,8 @@ $title = $langs->trans("ThirdParty") . ' - ' . $langs->trans("KeyyoCalls");
 if (getDolGlobalString('MAIN_HTML_TITLE') && preg_match('/thirdpartynameonly/', getDolGlobalString('MAIN_HTML_TITLE')) && $object->name) {
     $title = $object->name . " - " . $title;
 }
-// Modern back office theme of Saturne, as on the pages built with saturne_header()
-llxHeader('', $title, '', '', 0, 0, '', ['/saturne/css/saturne.min.css'], '', 'saturne-theme');
+// The body class lets the journal of the calls scroll in its own box instead of stretching the page
+saturne_header(0, '', $title, '', '', 0, 0, [], [], '', 'reedcrm-steering-dashboard');
 
 $head = societe_prepare_head($object);
 
@@ -144,6 +150,18 @@ print '</div>';
 
 print dol_get_fiche_end();
 
+// Calls of the lines with the third party, the events typed by hand coming after them
+if (empty($user->socid) && $user->hasRight('reedcrm', 'dashboard', 'telephony')) {
+    $telephonyDashboard = new ReedcrmTelephonyDashboard($db);
+    $phoneCallJournal   = $telephonyDashboard->getThirdPartyJournal((int) $object->id);
+    require __DIR__ . '/../core/tpl/reedcrm_phone_call_journal.tpl.php';
+
+    // Side modal the buttons of the calls open
+    if (isModEnabled('agenda')) {
+        require __DIR__ . '/../core/tpl/view/eventpro/eventpro_modal.tpl.php';
+    }
+}
+
 // Actions buttons
 $objthirdparty = $object;
 $objcon = new stdClass();
@@ -160,7 +178,7 @@ if ((!empty($objthirdparty->id) || !empty($objcon->id)) && $permok) {
 
 $morehtmlright = '';
 
-$messagingUrl = dol_buildpath('/reedcrm/view/thirdparty_calls.php', 1) . '?socid=' . $object->id;
+$messagingUrl = dol_buildpath('/reedcrm/view/thirdparty_calls.php', 1) . '?id=' . $object->id;
 $morehtmlright .= dolGetButtonTitle($langs->trans('ShowAsConversation'), '', 'fa fa-comments imgforviewmode', $messagingUrl, '', 1);
 $messagingUrl = DOL_URL_ROOT . '/societe/agenda.php?socid=' . $object->id . '&actioncode=AC_TEL';
 $morehtmlright .= dolGetButtonTitle($langs->trans('MessageListViewType'), '', 'fa fa-bars imgforviewmode', $messagingUrl, '', 2);

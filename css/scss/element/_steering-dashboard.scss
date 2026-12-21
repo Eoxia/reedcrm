@@ -221,6 +221,61 @@ body.reedcrm-telephony-dashboard {
   overflow: visible;
 }
 
+// Journal of the calls: what followed a call comes after the button adding to it, which stays on the screen of a laptop
+.dashboard table.noborder {
+  td.reedcrm-call-lines {
+    max-width: 150px;
+  }
+
+  td.reedcrm-call-follow-up {
+    max-width: 170px;
+    white-space: normal !important;
+
+    @media (min-width: 1600px) {
+      max-width: 180px;
+    }
+
+    @media (min-width: 1800px) {
+      max-width: 340px;
+    }
+
+    .reedcrm-callback-event {
+      display: inline-flex;
+      flex-wrap: wrap;
+      justify-content: flex-start;
+      margin-bottom: 0;
+    }
+  }
+}
+
+.reedcrm-call-followed {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+
+  > .reedcrm-callback-add {
+    flex-shrink: 0;
+  }
+
+  > div {
+    min-width: 0;
+  }
+
+  // Two lines at most per event, its whole subject in the tooltip
+  .reedcrm-call-event {
+    display: -webkit-inline-box;
+    max-width: 100%;
+    overflow: hidden;
+    vertical-align: bottom;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+
+    > .far {
+      width: 20px;
+    }
+  }
+}
+
 // The event planned for the call, above the buttons adding another one
 .reedcrm-callback-event {
   display: flex;
