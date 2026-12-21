@@ -734,7 +734,8 @@ if ($action == 'add') {
             break;
     }
 
-    $project->opp_amount        = price2num(GETPOST('opp_amount', 'int'));
+    $typedAmount                = reedcrm_read_typed_amount(GETPOST('opp_amount', 'alpha'));
+    $project->opp_amount        = (string) $typedAmount;
     $project->date_c            = dol_now();
     $project->date_start        = dol_now();
     $project->status            = getDolGlobalInt('REEDCRM_PWA_CLOSE_PROJECT_WHEN_OPPORTUNITY_ZERO') > 0 && $project->opp_percent == 0 ? Project::STATUS_CLOSED : Project::STATUS_VALIDATED;
@@ -744,6 +745,12 @@ if ($action == 'add') {
     $extraFields->setOptionalsFromPost(null, $project);
 
     $error = 0;
+    if ($typedAmount === null) {
+        $langs->loadLangs(['errors', 'projects']);
+        setEventMessages($langs->trans('ErrorFieldMustBeANumeric', $langs->transnoentities('OpportunityAmount')), null, 'errors');
+        $error++;
+    }
+
     $projectPhone = GETPOST('options_projectphone', 'alpha');
     if (!empty($projectPhone)) {
         if (!preg_match('/^[+0-9\s.\-()]{2,20}$/', $projectPhone) || strlen($projectPhone) > 20) {

@@ -327,7 +327,7 @@ require_once dol_buildpath('/saturne/core/tpl/medias/media_editor_modal.tpl.php'
                 <div class="form-group<?php echo $quickCreationRequired ? ' quickcreation-required' : ''; ?>" style="width: 100%; margin-bottom: 0;">
                     <div class="input-with-icon" style="margin-top: 0; line-height: 1;">
                         <span class="input-icon">€</span>
-                        <input type="text" inputmode="decimal" name="opp_amount" id="opp_amount" placeholder="Montant" value="<?php echo dol_escape_htmltag((GETPOSTISSET('opp_amount') ? GETPOST('opp_amount', 'int') : '')); ?>" style="width: 100%;"<?php echo $quickCreationRequired ? ' required' : ''; ?>>
+                        <input type="text" inputmode="decimal" name="opp_amount" id="opp_amount" placeholder="Montant" value="<?php echo dol_escape_htmltag(GETPOST('opp_amount', 'alpha')); ?>" style="width: 100%;"<?php echo $quickCreationRequired ? ' required' : ''; ?>>
                     </div>
                 </div>
                 <?php endif; ?>
