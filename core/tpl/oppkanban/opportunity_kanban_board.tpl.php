@@ -28,6 +28,7 @@
  * - $oppKanbanUsers       array     Selectable users, the sales representatives a card may be given
  * - $permissionToWrite    bool      Whether the user may move or change a card
  * - $permissionToCallList bool      Whether the user may create a call list
+ * - $projectModels        array     Project templates offered on a win, from reedcrm_project_model_get_models()
  * - $langs                Translate Translation object
  */
 
@@ -157,4 +158,11 @@ $oppKanbanToday = dol_print_date(dol_now(), 'day');
             <button type="button" class="opk-popover-cancel"><?php echo $langs->trans('Cancel'); ?></button>
         </div>
     </div>
+
+    <?php // Asked beside a card moved to won, as on the project card, only when there are templates ?>
+    <?php if (!empty($projectModels)) : ?>
+        <div class="opk-popover opk-popover-models reedcrm-project-models" id="opkModelPopover" tabindex="-1" hidden>
+            <?php require __DIR__ . '/../reedcrm_project_model_choices.tpl.php'; ?>
+        </div>
+    <?php endif; ?>
 <?php endif; ?>

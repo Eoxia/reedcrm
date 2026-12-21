@@ -29,7 +29,8 @@ if (!window.reedcrm) {
 /**
  * Gauge of the probability line, in the Deal column of the project card (reedcrm_project_banner_columns.tpl.php):
  * - a step, 20 to 80 %, sets the probability, in place;
- * - the last step (100 %) or the happy face closes the opportunity as won;
+ * - the last step (100 %) or the happy face closes the opportunity as won, asking before which project template
+ *   fills the project when there are some;
  * - the sad face asks why: a reason closes the opportunity as lost, with the details typed before it;
  * - an opportunity won or lost opens again from a step, or is closed the other way from the other face.
  * Closing or opening an opportunity changes the status of the project, its timeline and its events: the page is
@@ -69,7 +70,16 @@ window.reedcrm.oppGauge = {
     $(document).on('click', '.reedcrm-banner-opp-why-cancel', function() {
       self.cancel(document.querySelector('.reedcrm-opp-gauge'));
     });
-    $(document).on('keydown', '.reedcrm-banner-opp-why input', function(event) {
+    $(document).on('click', '.reedcrm-banner-opp-models [data-model]', function() {
+      self.close(document.querySelector('.reedcrm-opp-gauge'), { status: 'WON', model: this.getAttribute('data-model') });
+    });
+    $(document).on('click', '.reedcrm-banner-opp-models .reedcrm-project-models-none', function() {
+      self.close(document.querySelector('.reedcrm-opp-gauge'), { status: 'WON' });
+    });
+    $(document).on('click', '.reedcrm-banner-opp-models .reedcrm-project-models-cancel', function() {
+      self.cancel(document.querySelector('.reedcrm-opp-gauge'));
+    });
+    $(document).on('keydown', '.reedcrm-banner-opp-why input, .reedcrm-banner-opp-models', function(event) {
       if (event.key === 'Escape') {
         self.cancel(document.querySelector('.reedcrm-opp-gauge'));
       }
@@ -85,6 +95,7 @@ window.reedcrm.oppGauge = {
   render: function(gauge) {
     var state   = gauge.getAttribute('data-state');
     var asking  = gauge.classList.contains('reedcrm-opp-gauge-asking');
+    var picking = gauge.classList.contains('reedcrm-opp-gauge-picking');
     var percent = Math.max(0, Math.min(100, parseInt(gauge.getAttribute('data-percent'), 10) || 0));
 
     // Won fills the gauge, lost empties it, and so does the question of a loss before its answer
@@ -101,7 +112,7 @@ window.reedcrm.oppGauge = {
     gauge.setAttribute('data-level', String(level));
     gauge.querySelector('.reedcrm-opp-gauge-fill').style.width = percent + '%';
     gauge.querySelector('.reedcrm-opp-gauge-lost').setAttribute('aria-pressed', String(state === 'lost' || asking));
-    gauge.querySelector('.reedcrm-opp-gauge-won').setAttribute('aria-pressed', String(state === 'won'));
+    gauge.querySelector('.reedcrm-opp-gauge-won').setAttribute('aria-pressed', String(state === 'won' || picking));
   },
 
   /**
@@ -152,20 +163,37 @@ window.reedcrm.oppGauge = {
   },
 
   /**
-   * Close the opportunity as won. One lost opens again first.
+   * Close the opportunity as won, one lost opening again first. The project template is asked before, under the line,
+   * when there are some: the happy face pressed again puts the question away.
    *
    * @param  {Element} gauge Probability line.
    * @return {void}
    */
   markWon: function(gauge) {
-    var self = window.reedcrm.oppGauge;
+    var self    = window.reedcrm.oppGauge;
+    var models  = document.querySelector('.reedcrm-banner-opp-models');
+    var picking = gauge.classList.contains('reedcrm-opp-gauge-picking');
 
-    self.cancel(gauge);
-    if (gauge.getAttribute('data-state') === 'won') {
+    if (gauge.classList.contains('reedcrm-opp-gauge-busy')) {
       return;
     }
 
-    self.close(gauge, { status: 'WON' });
+    self.cancel(gauge);
+    if (picking || gauge.getAttribute('data-state') === 'won') {
+      return;
+    }
+
+    if (!models) {
+      self.close(gauge, { status: 'WON' });
+      return;
+    }
+
+    gauge.classList.add('reedcrm-opp-gauge-picking');
+    models.hidden = false;
+    // On the panel, not on its first template: Enter held on the face would pick it
+    models.focus({ preventScroll: true });
+    models.scrollIntoView({ block: 'nearest' });
+    self.render(gauge);
   },
 
   /**
@@ -186,6 +214,7 @@ window.reedcrm.oppGauge = {
       return;
     }
 
+    self.cancel(gauge);
     gauge.classList.add('reedcrm-opp-gauge-asking');
     why.hidden = false;
     why.querySelector('input').focus();
@@ -193,22 +222,26 @@ window.reedcrm.oppGauge = {
   },
 
   /**
-   * Put the question of a loss away, the details typed in it with it.
+   * Put the question of a loss away, the details typed in it with it, or the one of a win.
    *
    * @param  {Element} gauge Probability line.
    * @return {void}
    */
   cancel: function(gauge) {
-    var why = document.querySelector('.reedcrm-banner-opp-why');
+    var why    = document.querySelector('.reedcrm-banner-opp-why');
+    var models = document.querySelector('.reedcrm-banner-opp-models');
 
-    if (!gauge.classList.contains('reedcrm-opp-gauge-asking')) {
+    if (!gauge.classList.contains('reedcrm-opp-gauge-asking') && !gauge.classList.contains('reedcrm-opp-gauge-picking')) {
       return;
     }
 
-    gauge.classList.remove('reedcrm-opp-gauge-asking');
+    gauge.classList.remove('reedcrm-opp-gauge-asking', 'reedcrm-opp-gauge-picking');
     if (why) {
       why.hidden = true;
       why.querySelector('input').value = '';
+    }
+    if (models) {
+      models.hidden = true;
     }
     window.reedcrm.oppGauge.render(gauge);
   },
@@ -235,11 +268,17 @@ window.reedcrm.oppGauge = {
    * Close the opportunity, after opening it again when it is already closed, then show the page again.
    *
    * @param  {Element} gauge Probability line.
-   * @param  {Object}  data  Status, and reason of a loss.
+   * @param  {Object}  data  Status, and reason of a loss or project template of a win.
    * @return {void}
    */
   close: function(gauge, data) {
-    var self  = window.reedcrm.oppGauge;
+    var self = window.reedcrm.oppGauge;
+
+    // Enter pressed twice on a template would fill the project twice: the panel only stops the mouse
+    if (gauge.classList.contains('reedcrm-opp-gauge-busy')) {
+      return;
+    }
+
     var close = function() {
       self.post(gauge, self.closeUrl(), $.extend({ id: gauge.getAttribute('data-project-id'), type: 'project' }, data), function() {
         self.reload(gauge);
@@ -285,7 +324,7 @@ window.reedcrm.oppGauge = {
     };
 
     gauge.classList.add('reedcrm-opp-gauge-busy');
-    $('.reedcrm-banner-opp-why').addClass('reedcrm-opp-gauge-busy');
+    $('.reedcrm-banner-opp-why, .reedcrm-banner-opp-models').addClass('reedcrm-opp-gauge-busy');
 
     $.ajax({
       url: url,
@@ -306,14 +345,14 @@ window.reedcrm.oppGauge = {
   },
 
   /**
-   * Let the gauge and the question of a loss be pressed again.
+   * Let the gauge and its questions be pressed again.
    *
    * @param  {Element} gauge Probability line.
    * @return {void}
    */
   idle: function(gauge) {
     gauge.classList.remove('reedcrm-opp-gauge-busy');
-    $('.reedcrm-banner-opp-why').removeClass('reedcrm-opp-gauge-busy');
+    $('.reedcrm-banner-opp-why, .reedcrm-banner-opp-models').removeClass('reedcrm-opp-gauge-busy');
   },
 
   /**

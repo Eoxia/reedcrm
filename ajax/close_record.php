@@ -30,6 +30,7 @@ $comment = GETPOST('comment', 'alpha'); // Custom typed comment
 $end_date = GETPOST('end_date', 'alpha'); // End date for WON
 $budget = GETPOST('budget', 'int'); // Budget for WON
 $action = GETPOST('action', 'alpha'); // Action type ('reopen' or empty/close)
+$modelId = GETPOSTINT('model'); // Project template picked for WON, 0 when none
 
 // Protection
 if (empty($id) || empty($user->rights->projet->creer)) {
@@ -171,8 +172,23 @@ if ($type === 'projet' || $type === 'project') {
             $actioncomm->create($user);
         }
 
+        // 5. Won with a project template: its team, its tasks and its description fill the project. The win is given
+        // up when they cannot be copied, for the user to try again rather than find half a project
+        $message = '';
+        if ($statusStr === 'WON' && $modelId > 0) {
+            require_once __DIR__ . '/../lib/reedcrm_project_model.lib.php';
+
+            $modelResult = reedcrm_project_model_apply($db, $user, $object, $modelId);
+            if ($modelResult['error'] !== '') {
+                $db->rollback();
+                echo json_encode(['error' => $modelResult['error']]);
+                exit;
+            }
+            $message = $modelResult['message'];
+        }
+
         $db->commit();
-        echo json_encode(['success' => true]);
+        echo json_encode(['success' => true, 'message' => $message]);
         exit;
     }
 }

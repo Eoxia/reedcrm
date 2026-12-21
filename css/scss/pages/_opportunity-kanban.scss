@@ -682,6 +682,13 @@ input.opk-popover-input {
     }
 }
 
+/* Which project template fills the project of an opportunity won: the panel of the project card (_project-models.scss) */
+.opk-popover-models {
+    border-color: #94ecbe;
+    background: #e6f9ef;
+    outline: 0;
+}
+
 .opk-reasons {
     display: flex;
     flex-wrap: wrap;

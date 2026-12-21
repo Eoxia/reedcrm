@@ -33,6 +33,7 @@ if (file_exists('../reedcrm.main.inc.php')) {
 
 // Load ReedCRM libraries
 require_once __DIR__ . '/../lib/reedcrm_opportunity_kanban.lib.php';
+require_once __DIR__ . '/../lib/reedcrm_project_model.lib.php';
 
 // Global variables definitions
 global $conf, $db, $hookmanager, $langs, $moduleName, $user;
@@ -53,6 +54,9 @@ $permissionToRead     = $user->hasRight('reedcrm', 'read') && $user->hasRight('p
 $permissionToWrite    = $user->hasRight('projet', 'creer');
 $permissionToCallList = $user->hasRight('reedcrm', 'call_list', 'write');
 saturne_check_access($permissionToRead);
+
+// Project templates offered when a card is moved to won
+$projectModels = $permissionToWrite ? reedcrm_project_model_get_models($db, $user) : [];
 
 /**
  * Answer an AJAX call of the board and stop the page
