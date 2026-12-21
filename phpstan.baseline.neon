@@ -663,24 +663,6 @@ parameters:
 		-
 			message: '#^Variable \$db might not be defined\.$#'
 			identifier: variable.undefined
-			count: 1
-			path: core/ajax/ticket_assign.php
-
-		-
-			message: '#^Variable \$user might not be defined\.$#'
-			identifier: variable.undefined
-			count: 1
-			path: core/ajax/ticket_assign.php
-
-		-
-			message: '#^Variable \$db might not be defined\.$#'
-			identifier: variable.undefined
-			count: 3
-			path: core/ajax/ticket_severity.php
-
-		-
-			message: '#^Variable \$db might not be defined\.$#'
-			identifier: variable.undefined
 			count: 8
 			path: core/ajax/ticket_time.php
 
