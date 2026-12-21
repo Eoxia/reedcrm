@@ -40,6 +40,9 @@ $eventStatusChecked = GETPOSTISSET('event_percentage') ? GETPOSTINT('event_perce
         </div>
     </div>
 
+    <?php // Open proposals of the third party, ticked when the exchange was about them ?>
+    <?php require __DIR__ . '/eventpro_proposals.tpl.php'; ?>
+
     <?php // Relaunches still to do of the object, ticked when the exchange dealt with their subject ?>
     <?php require __DIR__ . '/eventpro_close_todo_events.tpl.php'; ?>
 

@@ -342,6 +342,7 @@ window.reedcrm.eventpro.bindModalContentEvents = function () {
             $.jnotify(response.warning, 'warning', true);
           }
         } else {
+          $form.find('.eventpro-voicemail-submit').prop('disabled', false).siblings('input[name="voicemail"]').val(0);
           var errorMsg = (response && response.error) ? response.error : 'Erreur';
           if (typeof window.saturne !== 'undefined' && window.saturne.notification) {
             window.saturne.notification.error(errorMsg);
@@ -469,6 +470,14 @@ window.reedcrm.eventpro.event = function () {
   // so on the page the ticked box showed nothing
   $(document).on('change.reedcrmEventProModal', '.reedcrm-cardpro #toggle_reminder', function () {
     $(this).closest('form').find('#reminder_fields').slideToggle(200);
+  });
+
+  // "Voicemail" (eventpro_voicemail.tpl.php): the form is sent as it is, the server logs the call and its call back. Once
+  // only: the page of the card and the App post the form themselves, the button stays there until they are reloaded
+  $(document).on('click.reedcrmEventProModal', '.eventpro-voicemail-submit', function () {
+    var $button = $(this).prop('disabled', true);
+    $button.siblings('input[name="voicemail"]').val(1);
+    $button.closest('form').trigger('submit');
   });
 
   // Relaunches to close with the event (eventpro_close_todo_events.tpl.php): folded under one line, which unfolds the

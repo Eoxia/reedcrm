@@ -72,7 +72,8 @@ $scope      = GETPOST('scope', 'aZ09'); // #873: 'past' or 'upcoming'
 if (!empty($scope) && (!empty($projectId) || !empty($socid))) {
     require_once __DIR__ . '/../lib/reedcrm_relaunch.lib.php';
 
-    $rows = reedcrm_get_relaunch_rows($db, $projectId, $socid, $scope, GETPOSTINT('limit'));
+    $rows         = reedcrm_get_relaunch_rows($db, $projectId, $socid, $scope, GETPOSTINT('limit'));
+    $rowProposals = reedcrm_get_events_proposals($db, $user, array_column($rows, 'id'));
 
     ob_start();
     require __DIR__ . '/../core/tpl/view/eventpro/relaunch_list_panel.tpl.php';

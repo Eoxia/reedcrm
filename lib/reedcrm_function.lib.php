@@ -647,6 +647,33 @@ function reedcrm_flag_call_reminder(DoliDB $db, User $user, ActionComm $actionCo
 }
 
 /**
+ * Create an agenda event about proposals. An event only has one linked object: the first proposal is that one, the
+ * others are linked to it through the related objects of Dolibarr.
+ *
+ * @param  ActionComm $actionComm  Event to create
+ * @param  User       $user        User creating it
+ * @param  int[]      $proposalIds Ids of the proposals, empty for an event about none
+ * @return int                     Id of the event (> 0), result of ActionComm::create() on error
+ */
+function reedcrm_create_event_about_proposals(ActionComm $actionComm, User $user, array $proposalIds): int
+{
+    $firstProposalId = (int) array_shift($proposalIds);
+    if ($firstProposalId > 0) {
+        $actionComm->fk_element  = $firstProposalId;
+        $actionComm->elementtype = 'propal';
+    }
+
+    $result = $actionComm->create($user);
+    if ($result > 0) {
+        foreach ($proposalIds as $proposalId) {
+            $actionComm->add_object_linked('propal', (int) $proposalId, $user);
+        }
+    }
+
+    return $result;
+}
+
+/**
  * Create an automatic call reminder: a future to-do event and its browser notification.
  *
  * Same reminder as the ProCard/EventPro "AddReminder" checkbox: tagged with the dedicated call
@@ -663,11 +690,11 @@ function reedcrm_flag_call_reminder(DoliDB $db, User $user, ActionComm $actionCo
  * @param  int    $contactId Linked contact id (0 = none)
  * @param  string $typeCode  Type of the reminder event, one of reedcrm_get_relaunch_types()
  * @param  int[]  $otherUserIds Other users to remind, assigned to the same event and notified too
- * @param  array{due_date?: int, duration?: int, note?: string, notify?: bool, contact_ids?: int[]} $options 'due_date':
+ * @param  array{due_date?: int, duration?: int, note?: string, notify?: bool, contact_ids?: int[], proposal_ids?: int[]} $options 'due_date':
  *                           deadline of the event (its end date), notified before it rather than before $date;
  *                           'duration': minutes it takes, setting its end date when it has no deadline; 'note':
  *                           private note of the event; 'notify': false to create no browser notification;
- *                           'contact_ids': other contacts linked to the event
+ *                           'contact_ids': other contacts linked to the event; 'proposal_ids': proposals to relaunch
  * @return int               Id of the reminder event (> 0), or -1 on error
  */
 function reedcrm_create_call_reminder(DoliDB $db, User $user, string $label, int $date, int $userId, int $projectId = 0, int $socId = 0, int $contactId = 0, string $typeCode = 'AC_OTH', array $otherUserIds = [], array $options = []): int
@@ -711,7 +738,7 @@ function reedcrm_create_call_reminder(DoliDB $db, User $user, string $label, int
         }
     }
 
-    $actionCommID = $actionComm->create($user);
+    $actionCommID = reedcrm_create_event_about_proposals($actionComm, $user, $options['proposal_ids'] ?? []);
     if ($actionCommID <= 0) {
         dol_syslog(__FUNCTION__ . ' ' . $actionComm->error . ' ' . implode(', ', $actionComm->errors), LOG_ERR);
         $db->rollback();
@@ -916,14 +943,15 @@ function reedcrm_get_relaunch_type_key(string $typeCode): string
 }
 
 /**
- * Duration offered beside the date of the quick event form, set in the module setup for each relaunch bucket.
+ * Duration offered beside the date of the quick event form, set in the module setup for each relaunch bucket, and the one
+ * counted for a call nobody answered.
  *
- * @return array<string, int> Minutes indexed by bucket key of reedcrm_get_relaunch_types()
+ * @return array<string, int> Minutes indexed by bucket key of reedcrm_get_relaunch_types(), plus 'voicemail'
  */
 function reedcrm_get_event_default_durations(): array
 {
     // Same values as the constants of the module descriptor, for an instance that has not been reactivated since
-    $defaults = ['call' => 15, 'email' => 5, 'rdv' => 60, 'other' => 15];
+    $defaults = ['call' => 15, 'email' => 5, 'rdv' => 60, 'other' => 15, 'voicemail' => 5];
 
     $durations = [];
     foreach ($defaults as $key => $minutes) {
@@ -932,6 +960,53 @@ function reedcrm_get_event_default_durations(): array
     }
 
     return $durations;
+}
+
+/**
+ * Moment a call nobody answered is put back to: the next working day (weekends and public holidays of the dictionary
+ * skipped), at the hour of the call.
+ *
+ * @param  int $timestamp Date giving the hour of the call, now when empty
+ * @return int            Timestamp
+ */
+function reedcrm_get_voicemail_callback_date(int $timestamp = 0): int
+{
+    require_once DOL_DOCUMENT_ROOT . '/core/lib/date.lib.php';
+
+    $day = new DateTime(dol_print_date(dol_now(), '%Y-%m-%d'), new DateTimeZone('UTC'));
+    // Bounded: a setup making every day of the week a day off would never end
+    for ($i = 0; $i < 15; $i++) {
+        $day->modify('+1 day');
+        if ((int) num_public_holiday($day->getTimestamp(), $day->getTimestamp(), '', 1) === 0) {
+            break;
+        }
+    }
+
+    return (int) strtotime($day->format('Y-m-d') . ' ' . dol_print_date($timestamp ?: dol_now(), '%H:%M:%S'));
+}
+
+/**
+ * Button logging a call nobody answered in one click: the call is recorded as done, its minutes are counted and it is put
+ * back to the next working day. Shared by the event form and by the quick close modal.
+ *
+ * @param  string $class Classes of the button, the JS of each form binds its own
+ * @return string        HTML output
+ */
+function reedcrm_get_voicemail_button(string $class): string
+{
+    global $langs;
+
+    require_once __DIR__ . '/reedcrm_relaunch.lib.php';
+
+    $callbackDate = reedcrm_get_voicemail_callback_date();
+    $help         = $langs->trans('VoicemailHelp', reedcrm_get_event_default_durations()['voicemail'], dol_print_date($callbackDate, 'day'));
+
+    $out  = '<button type="button" class="reedcrm-voicemail ' . $class . '" title="' . dol_escape_htmltag($help) . '">';
+    $out .= '<i class="fas fa-voicemail"></i><span>' . $langs->trans('Voicemail') . '</span>';
+    $out .= '<span class="reedcrm-voicemail__day"><i class="fas fa-arrow-right"></i>' . $langs->trans('VoicemailCallBack', dol_strtolower(reedcrm_get_relaunch_day_label($callbackDate))) . '</span>';
+    $out .= '</button>';
+
+    return $out;
 }
 
 /**

@@ -630,6 +630,152 @@ function reedcrm_close_relaunch_events(DoliDB $db, User $user, array $eventIds, 
 }
 
 /**
+ * Proposals a relaunch may be about: the open ones (validated, waiting for an answer) of the third party, those of the
+ * project first. The proposal the form was opened from is listed too, whatever its status. Only what the user may read.
+ *
+ * @param  DoliDB $db         Database handler
+ * @param  User   $user       User filling the form
+ * @param  int    $socid      Third party relaunched, 0 to list the proposals of the project alone
+ * @param  int    $projectId  Project relaunched, 0 for none
+ * @param  int    $proposalId Proposal the form was opened from, 0 for none
+ * @return array<int, array{id: int, ref: string, ref_client: string, date: int, total_ht: float, project: string}> Keyed by proposal id
+ */
+function reedcrm_get_relaunch_proposals(DoliDB $db, User $user, int $socid, int $projectId = 0, int $proposalId = 0): array
+{
+    if (($socid <= 0 && $projectId <= 0) || !isModEnabled('propal') || !$user->hasRight('propal', 'lire')) {
+        return [];
+    }
+
+    require_once DOL_DOCUMENT_ROOT . '/comm/propal/class/propal.class.php';
+    require_once __DIR__ . '/reedcrm_pwa_list.lib.php';
+
+    $sql  = 'SELECT p.rowid, p.ref, p.ref_client, p.datep, p.total_ht, pr.title as project_title';
+    $sql .= ' FROM ' . MAIN_DB_PREFIX . 'propal as p';
+    $sql .= ' LEFT JOIN ' . MAIN_DB_PREFIX . 'projet as pr ON pr.rowid = p.fk_projet';
+    $sql .= ' WHERE p.entity IN (' . getEntity('propal') . ')';
+    $sql .= $socid > 0 ? ' AND p.fk_soc = ' . $socid : ' AND p.fk_projet = ' . $projectId;
+    $sql .= ' AND (p.fk_statut = ' . Propal::STATUS_VALIDATED . ' OR p.rowid = ' . $proposalId . ')';
+    $sql .= reedcrm_pwa_list_get_thirdparty_sql($user, 'p.fk_soc');
+    $sql .= ' ORDER BY CASE WHEN p.rowid = ' . $proposalId . ' THEN 0 WHEN p.fk_projet = ' . $projectId . ' THEN 1 ELSE 2 END, p.datep DESC, p.rowid DESC';
+    $sql .= $db->plimit(50);
+
+    $resql = $db->query($sql);
+    if (!$resql) {
+        dol_syslog('reedcrm_get_relaunch_proposals ' . $db->lasterror(), LOG_ERR);
+        return [];
+    }
+
+    $proposals = [];
+    while ($obj = $db->fetch_object($resql)) {
+        $proposals[(int) $obj->rowid] = [
+            'id'         => (int) $obj->rowid,
+            'ref'        => (string) $obj->ref,
+            'ref_client' => (string) $obj->ref_client,
+            'date'       => (int) $db->jdate($obj->datep),
+            'total_ht'   => (float) $obj->total_ht,
+            'project'    => (string) $obj->project_title,
+        ];
+    }
+    $db->free($resql);
+
+    return $proposals;
+}
+
+/**
+ * Project and third party whose proposals the forms of the relaunch widget list. Unlike its relaunches
+ * (reedcrm_get_relaunch_object_scope()), the proposals of a project are searched on its whole third party: one call may
+ * deal with the proposals of several projects.
+ *
+ * @param  CommonObject $object Project, third party, or any object carrying a third party
+ * @return array{0: int, 1: int} Project id, third party id
+ */
+function reedcrm_get_relaunch_proposal_scope(CommonObject $object): array
+{
+    return [
+        $object->element === 'project' ? (int) $object->id : 0,
+        $object->element === 'societe' ? (int) $object->id : (int) $object->socid,
+    ];
+}
+
+/**
+ * Proposals ticked under the forms of the relaunch widget, reduced to the ones those forms could list.
+ *
+ * @param  DoliDB       $db     Database handler
+ * @param  User         $user   User posting the form
+ * @param  CommonObject $object Object of the form
+ * @return int[]                Ids of the proposals
+ */
+function reedcrm_get_posted_relaunch_proposals(DoliDB $db, User $user, CommonObject $object): array
+{
+    $ticked = array_map('intval', GETPOST('proposal_ids', 'array:int'));
+    if (empty($ticked)) {
+        return [];
+    }
+
+    [$projectId, $socid] = reedcrm_get_relaunch_proposal_scope($object);
+
+    return array_values(array_intersect($ticked, array_keys(reedcrm_get_relaunch_proposals($db, $user, $socid, $projectId, GETPOSTINT('propal_id')))));
+}
+
+/**
+ * Proposals agenda events are about: the linked object of the event, then the other proposals relaunched with it, kept
+ * in the links between objects (reedcrm_create_event_about_proposals()).
+ *
+ * @param  DoliDB $db       Database handler
+ * @param  User   $user     User reading them
+ * @param  int[]  $eventIds Ids of the events
+ * @return array<int, array<int, string>> References of the proposals by proposal id, by event id
+ */
+function reedcrm_get_events_proposals(DoliDB $db, User $user, array $eventIds): array
+{
+    $eventIds = array_filter(array_map('intval', $eventIds));
+    if (empty($eventIds) || !isModEnabled('propal') || !$user->hasRight('propal', 'lire')) {
+        return [];
+    }
+
+    $idList = implode(',', $eventIds);
+    $entity = ' AND p.entity IN (' . getEntity('propal') . ')';
+
+    $sql  = 'SELECT a.id as event_id, p.rowid, p.ref FROM ' . MAIN_DB_PREFIX . 'actioncomm as a';
+    $sql .= ' INNER JOIN ' . MAIN_DB_PREFIX . 'propal as p ON p.rowid = a.fk_element';
+    $sql .= " WHERE a.elementtype = 'propal' AND a.id IN (" . $idList . ')' . $entity;
+    $sql .= ' UNION SELECT ee.fk_target as event_id, p.rowid, p.ref FROM ' . MAIN_DB_PREFIX . 'element_element as ee';
+    $sql .= ' INNER JOIN ' . MAIN_DB_PREFIX . 'propal as p ON p.rowid = ee.fk_source';
+    $sql .= " WHERE ee.sourcetype = 'propal' AND ee.targettype = 'action' AND ee.fk_target IN (" . $idList . ')' . $entity;
+
+    $resql = $db->query($sql);
+    if (!$resql) {
+        dol_syslog('reedcrm_get_events_proposals ' . $db->lasterror(), LOG_ERR);
+        return [];
+    }
+
+    $proposals = [];
+    while ($obj = $db->fetch_object($resql)) {
+        $proposals[(int) $obj->event_id][(int) $obj->rowid] = (string) $obj->ref;
+    }
+    $db->free($resql);
+
+    return $proposals;
+}
+
+/**
+ * Widen the query of the events of a proposal to the relaunches made for several proposals at once: such an event only
+ * carries the first one, the core would show nothing on the others.
+ *
+ * @param  string $sql        Query of the core listing the events of the proposal (events under the alias a)
+ * @param  string $condition  Condition of that query on the linked object of the event
+ * @param  int    $proposalId Proposal
+ * @return string             Query, unchanged when the condition is not in it
+ */
+function reedcrm_add_relaunches_of_proposal(string $sql, string $condition, int $proposalId): string
+{
+    $linked  = 'a.id IN (SELECT ee.fk_target FROM ' . MAIN_DB_PREFIX . 'element_element as ee';
+    $linked .= " WHERE ee.sourcetype = 'propal' AND ee.targettype = 'action' AND ee.fk_source = " . $proposalId . ')';
+
+    return str_replace($condition, '((' . $condition . ') OR ' . $linked . ')', $sql);
+}
+
+/**
  * What the two buttons print for a set of counters: the content of each one and the classes that
  * colour it. Shared by the widget and by the status toggle of the panel, which repaints the buttons
  * of the page after a change instead of reloading it.
