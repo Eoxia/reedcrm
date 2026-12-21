@@ -21,7 +21,8 @@
  * \brief   Missed calls of the third party or of the opportunity not dealt with yet, under the complete event form (desktop card, its modal
  *          and the App): the user ticks the ones the event answers, and they are linked when the event is added
  *          (add_event, eventpro_actions.tpl.php). Once the event is done, they leave the callers to call back of the
- *          telephony dashboard. Expects $object, $db, $user and $langs.
+ *          telephony dashboard. Opened from another call, answered or made, the form names it above: the event is linked
+ *          to it as well. Expects $object, $db, $user and $langs.
  */
 if (!defined('DOL_DOCUMENT_ROOT')) {
     exit;
@@ -39,6 +40,22 @@ $missedCallers      = $telephonyDashboard->getMissedCallersOf(
     GETPOSTINT('phone_call_id'),
     $object->element === 'project' ? (string) ($object->array_options['options_projectphone'] ?? '') : ''
 );
+
+// The call the form was opened from, unless it is one of the missed calls below
+$openedCall = '';
+if (GETPOSTINT('phone_call_id') > 0 && empty(array_filter(array_column($missedCallers, 'requested')))) {
+    $openedCall = $telephonyDashboard->getCallSummary(GETPOSTINT('phone_call_id'));
+}
+if ($openedCall !== '') : ?>
+<div>
+    <div class="eventpro-opened-call">
+        <i class="fas fa-phone"></i>
+        <span><?php echo dol_escape_htmltag($langs->transnoentities('TelephonyNoteLinked', $openedCall)); ?></span>
+        <input type="hidden" name="phone_call_ids[]" value="<?php echo GETPOSTINT('phone_call_id'); ?>">
+    </div>
+</div>
+<?php endif;
+
 if (empty($missedCallers)) {
     return;
 }

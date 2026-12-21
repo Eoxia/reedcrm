@@ -843,6 +843,23 @@ body > .select2-drop.select2-drop-active {
 }
 
 
+// Call the event form was opened from (eventpro_missed_calls.tpl.php): the event is linked to it
+.eventpro-opened-call {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin: 4px 0 8px;
+    padding: 9px 12px;
+    border: 1px solid #dde8e5;
+    border-radius: 6px;
+    background: #f6faf8;
+    color: #1f3d42;
+
+    .fas {
+        color: #014751;
+    }
+}
+
 // Relaunches still to do of the object under the event form (eventpro_close_todo_events.tpl.php), on the desktop card,
 // in its modal and in the App: the ticked ones are closed with the event. Folded under one line, boxed like the reminder
 // toggle below it, which unfolds the list
