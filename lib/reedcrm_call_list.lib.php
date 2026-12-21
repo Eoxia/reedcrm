@@ -21,6 +21,8 @@
  * \brief   Library functions for CallList card (tabs preparation).
  */
 
+require_once __DIR__ . '/reedcrm_quicknote.lib.php';
+
 /**
  * Prepare array of tabs for the CallList card.
  *
@@ -138,6 +140,18 @@ function reedcrm_call_list_user_can_read(User $user, CallList $callList): bool
     }
 
     return $user->hasRight('reedcrm', 'call_list', 'read') && $callList->fk_user_assign == $user->id;
+}
+
+/**
+ * Check whether a user may add elements to a call list: the ones he may see, and the ones he created for somebody else.
+ *
+ * @param  User     $user     User to check
+ * @param  CallList $callList Call list
+ * @return bool               true if the user may add elements to the call list
+ */
+function reedcrm_call_list_user_can_add(User $user, CallList $callList): bool
+{
+    return $user->hasRight('reedcrm', 'call_list', 'write') && (reedcrm_call_list_user_can_read($user, $callList) || $callList->fk_user_creat == $user->id);
 }
 
 /**
@@ -687,8 +701,13 @@ function reedcrm_call_list_save_element_phone(DoliDB $db, User $user, string $el
         return ['success' => false, 'saved_on' => '', 'message' => $langs->transnoentitiesnoconv('CallListWidgetError')];
     }
 
+    $notAllowed = ['success' => false, 'saved_on' => '', 'message' => $langs->transnoentitiesnoconv('NotEnoughPermissions')];
+
     $project = reedcrm_call_list_resolve_project($db, $element, $elementType);
     if ($project !== null) {
+        if ($project->restrictedProjectArea($user, 'write') <= 0) {
+            return $notAllowed;
+        }
         $project->array_options['options_projectphone'] = $cleanPhone;
         if ($project->updateExtraField('projectphone', null, $user) > 0) {
             return ['success' => true, 'saved_on' => 'project', 'message' => ''];
@@ -697,16 +716,15 @@ function reedcrm_call_list_save_element_phone(DoliDB $db, User $user, string $el
         return ['success' => false, 'saved_on' => '', 'message' => $project->error ?: $langs->transnoentitiesnoconv('CallListWidgetError')];
     }
 
-    if ($elementType === 'societe' && !$user->hasRight('societe', 'creer')) {
-        return ['success' => false, 'saved_on' => '', 'message' => $langs->transnoentitiesnoconv('NotEnoughPermissions')];
-    }
-
     // Orphan propal/facture without a linked project: persist on its first external contact or thirdparty
     $contactIds = $elementType === 'societe' ? [] : reedcrm_call_list_collect_contact_ids($element);
     if (!empty($contactIds)) {
         require_once DOL_DOCUMENT_ROOT . '/contact/class/contact.class.php';
         $contact = new Contact($db);
         if ($contact->fetch($contactIds[0]) > 0) {
+            if (!$user->hasRight('societe', 'contact', 'creer') || reedcrm_quicknote_fetch_object('contact', (int) $contact->id) === null) {
+                return $notAllowed;
+            }
             $contact->phone_pro = $cleanPhone;
             if ($contact->update($contact->id, $user) > 0) {
                 return ['success' => true, 'saved_on' => 'contact', 'message' => ''];
@@ -721,6 +739,9 @@ function reedcrm_call_list_save_element_phone(DoliDB $db, User $user, string $el
         require_once DOL_DOCUMENT_ROOT . '/societe/class/societe.class.php';
         $soc = new Societe($db);
         if ($soc->fetch($socid) > 0) {
+            if (!$user->hasRight('societe', 'creer') || reedcrm_quicknote_fetch_object('societe', $socid) === null) {
+                return $notAllowed;
+            }
             $soc->phone = $cleanPhone;
             if ($soc->update($soc->id, $user) > 0) {
                 return ['success' => true, 'saved_on' => 'thirdparty', 'message' => ''];
@@ -783,7 +804,8 @@ function reedcrm_call_list_get_line_contact_display(DoliDB $db, CallListLine $li
  * Shared business core used by the card form, select widget endpoint, default-list star endpoint
  * and list mass actions. Resolves phone/contact via the fallback chain (opportunity -> element contact
  * -> thirdparty -> thirdparty contacts), optionally persists a manually entered phone on the opportunity,
- * guards against duplicates, and creates the CallListLine.
+ * guards against duplicates, and creates the CallListLine. The user must be allowed to add to the list, to read the
+ * element, and to edit what the typed phone is saved on.
  *
  * @param  DoliDB $db                Database handler
  * @param  User   $user              Acting user
@@ -810,6 +832,9 @@ function reedcrm_add_element_to_call_list(DoliDB $db, User $user, int $callListI
     if ($callList->fetch($callListId) <= 0) {
         return ['success' => false, 'message' => $langs->transnoentitiesnoconv('CallListNotFound')];
     }
+    if (!reedcrm_call_list_user_can_add($user, $callList)) {
+        return ['success' => false, 'message' => $langs->transnoentitiesnoconv('NotEnoughPermissions')];
+    }
     if (!in_array($callList->status, [CallList::STATUS_DRAFT, CallList::STATUS_ACTIVE])) {
         return ['success' => false, 'message' => $langs->transnoentitiesnoconv('CallListCannotAddToArchivedList')];
     }
@@ -822,8 +847,21 @@ function reedcrm_add_element_to_call_list(DoliDB $db, User $user, int $callListI
         return ['success' => false, 'duplicate' => true, 'line_id' => $existingLineId, 'message' => $langs->transnoentitiesnoconv('CallListWidgetDuplicate')];
     }
 
-    if (reedcrm_call_list_fetch_element($db, $elementType, $elementId) === null) {
+    $element = reedcrm_call_list_fetch_element($db, $elementType, $elementId);
+    if ($element === null) {
         return ['success' => false, 'message' => $langs->transnoentitiesnoconv('CallListWidgetError')];
+    }
+    if (reedcrm_quicknote_fetch_object($elementType, $elementId) === null) {
+        return ['success' => false, 'message' => $langs->transnoentitiesnoconv('NotEnoughPermissions')];
+    }
+
+    // The contact picked is one of the element, one of its third party or one the user may read: left out otherwise
+    if ($selectedContactId > 0 && !in_array($selectedContactId, $elementType === 'societe' ? [] : reedcrm_call_list_collect_contact_ids($element), true)) {
+        $pickedContact = new Contact($db);
+        $elementSocId  = (int) ($elementType === 'societe' ? $element->id : $element->socid);
+        if ($pickedContact->fetch($selectedContactId) <= 0 || ((int) $pickedContact->socid !== $elementSocId && reedcrm_quicknote_fetch_object('contact', $selectedContactId) === null)) {
+            $selectedContactId = 0;
+        }
     }
 
     $cleanManualPhone = trim($manualPhone);

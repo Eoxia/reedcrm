@@ -2254,9 +2254,13 @@ class ActionsReedcrm
 
         if ($isTargetContext && $user->hasRight('reedcrm', 'call_list', 'write') && $massAction == 'addToCallList') {
             dol_include_once('/reedcrm/class/calllist.class.php');
+            dol_include_once('/reedcrm/lib/reedcrm_call_list.lib.php');
 
             $callList  = new CallList($this->db);
             $callLists = $callList->fetchAll('ASC', CallList::SORT_FIELDS, 0, 0, ['customsql' => 't.status IN (' . CallList::STATUS_DRAFT . ', ' . CallList::STATUS_ACTIVE . ')']);
+            if (is_array($callLists)) {
+                $callLists = array_filter($callLists, static fn(SaturneObject $list): bool => $list instanceof CallList && reedcrm_call_list_user_can_add($user, $list));
+            }
 
             $out  = '<div style="padding: 10px 0 20px 0;">';
             $out .= '<fieldset>';
@@ -3988,6 +3992,7 @@ class ActionsReedcrm
 
         dol_include_once('/reedcrm/class/calllist.class.php');
         require_once __DIR__ . '/../lib/reedcrm_fields.lib.php';
+        require_once __DIR__ . '/../lib/reedcrm_call_list.lib.php';
 
         $elementCallLists  = reedcrm_fetch_element_call_lists($elementType, [$elementId])[$elementId] ?? [];
         $documentCallLists = $elementType === 'societe' ? reedcrm_fetch_thirdparty_document_call_lists($elementId) : [];
@@ -3998,9 +4003,8 @@ class ActionsReedcrm
             $callLists   = $callListObj->fetchAll('ASC', CallList::SORT_FIELDS, 0, 0, [
                 'customsql' => 'status IN (' . CallList::STATUS_DRAFT . ', ' . CallList::STATUS_ACTIVE . ')'
             ]);
-            if (!is_array($callLists)) {
-                $callLists = [];
-            }
+            // Only the lists the user may add to, the others would refuse the element
+            $callLists = is_array($callLists) ? array_values(array_filter($callLists, static fn(SaturneObject $list): bool => $list instanceof CallList && reedcrm_call_list_user_can_add($user, $list))) : [];
         }
 
         if (empty($callLists) && empty($elementCallLists) && empty($documentCallLists)) {
