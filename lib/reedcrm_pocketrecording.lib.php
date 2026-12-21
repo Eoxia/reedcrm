@@ -93,7 +93,26 @@ function reedcrm_pocket_get_linkable_objects(): array
         $conf->cache['reedcrmObjectsMetadata'] = saturne_get_objects_metadata();
     }
 
-    return saturne_filter_linkable_objects($conf->cache['reedcrmObjectsMetadata'], [REEDCRM_POCKET_LINK_EXCLUDED_PREFIX]);
+    $linkableObjects = saturne_filter_linkable_objects($conf->cache['reedcrmObjectsMetadata'], [REEDCRM_POCKET_LINK_EXCLUDED_PREFIX]);
+
+    // The call lists and the newsletters are ReedCRM objects as well, without the prefix in their link name
+    return array_filter($linkableObjects, function (array $objectMetadata): bool {
+        return !reedcrm_pocket_is_object_of_module($objectMetadata, 'reedcrm');
+    });
+}
+
+/**
+ * Tell whether an object is brought by a module, from the path of its class.
+ *
+ * The key of an object is no proof: supplier_order comes from Dolibarr, not from a module named "supplier".
+ *
+ * @param  array<string,mixed> $objectMetadata Metadata of the object, see saturne_get_objects_metadata().
+ * @param  string              $moduleName     Name of the directory of the module.
+ * @return bool                                True when the class of the object is in this directory.
+ */
+function reedcrm_pocket_is_object_of_module(array $objectMetadata, string $moduleName): bool
+{
+    return in_array($moduleName, explode('/', $objectMetadata['class_path'] ?? ''), true);
 }
 
 /**

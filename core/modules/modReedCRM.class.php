@@ -326,15 +326,18 @@ class modReedCRM extends DolibarrModules
         if (function_exists('reedcrm_pocket_get_linkable_objects')) {
             $pocketLinkableObjects = reedcrm_pocket_get_linkable_objects();
 
+            // Objects of Dolibarr whose card completes its tabs under another name than the one Saturne knows (as DigiQuali)
+            $dolibarrTabTypes = ['ficheinter' => 'intervention', 'supplier_order' => 'supplier_order'];
+
             foreach (reedcrm_pocket_get_enabled_linked_object_types() as $objectType) {
                 $objectMetadata = $pocketLinkableObjects[$objectType];
 
                 // An object contributed by another module is reached through its own tab type
-                if (preg_match('/_/', $objectType)) {
-                    $splittedElementType = explode('_', $objectType);
-                    $tabType             = dol_strtolower($objectMetadata['class_name']) . '@' . $splittedElementType[0];
+                $objectModule = explode('_', $objectType)[0];
+                if ($objectModule !== $objectType && reedcrm_pocket_is_object_of_module($objectMetadata, $objectModule)) {
+                    $tabType = dol_strtolower($objectMetadata['class_name']) . '@' . $objectModule;
                 } else {
-                    $tabType = $objectMetadata['tab_type'];
+                    $tabType = $dolibarrTabTypes[$objectType] ?? $objectMetadata['tab_type'];
                 }
 
                 $this->tabs[] = ['data' => $tabType . ':+pocketrecording:' . $pictoReedcrm . $langs->transnoentities('PocketRecordings') . ':reedcrm@reedcrm:$user->hasRight(\'reedcrm\', \'pocketrecording\', \'read\'):/reedcrm/view/pocketrecording/pocketrecording_list.php?fromid=__ID__&fromtype=' . $objectMetadata['link_name']];
