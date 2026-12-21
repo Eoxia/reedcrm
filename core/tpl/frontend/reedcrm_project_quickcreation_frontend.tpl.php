@@ -149,10 +149,6 @@ require_once dol_buildpath('/saturne/core/tpl/medias/media_editor_modal.tpl.php'
         width: 100%;
         gap: 8px;
     }
-    .category-select-container > span.fa-tag {
-        color: #012a30;
-        font-size: 16px;
-    }
     /* Every multiselect of these rows (tags, sales representatives): left to its content width, the
        sales representative one shrank to a 30px square, the only spot of its row reacting to a tap */
     .category-select-container > span[class^="multiselectarray"] {
@@ -259,6 +255,8 @@ require_once dol_buildpath('/saturne/core/tpl/medias/media_editor_modal.tpl.php'
         <!-- ExtraFields: contact of the opportunity, each one shown or required by the App settings -->
         <div class="form-row-grid">
         <?php
+            $langs->load('companies');
+
             foreach (reedcrm_pwa_quickcreation_extrafields($extraFields) as $key) {
                 if (!reedcrm_pwa_quickcreation_field_visible(strtoupper($key))) {
                     continue;
@@ -298,8 +296,14 @@ require_once dol_buildpath('/saturne/core/tpl/medias/media_editor_modal.tpl.php'
                     print '</div>';
                     print '</div>';
                 } else {
+                    $isPhone     = $key == 'projectphone';
+                    $placeholder = $isPhone ? $langs->trans('Phone') : $langs->trans($extraFields->attributes['projet']['label'][$key]);
+
                     print '<div class="form-group' . ($quickCreationRequired ? ' quickcreation-required' : '') . '">';
-                    print '<input type="' . $inputType . '" id="' . $key . '" name="options_' . $key . '" placeholder="' . $langs->trans($extraFields->attributes['projet']['label'][$key]) . '" value="' . dol_escape_htmltag((GETPOSTISSET('options_'.$key) ? GETPOST('options_'.$key) : '')) . '"' . $requiredAttribute . '>';
+                    // The icon still tells the phone apart once a number is typed, when only the flag is left next to it
+                    print $isPhone ? '<div class="input-with-icon quickcreation-phone"><span class="input-icon fas fa-phone" aria-hidden="true"></span>' : '';
+                    print '<input type="' . $inputType . '" id="' . $key . '" name="options_' . $key . '" placeholder="' . $placeholder . '" value="' . dol_escape_htmltag((GETPOSTISSET('options_'.$key) ? GETPOST('options_'.$key) : '')) . '"' . $requiredAttribute . '>';
+                    print $isPhone ? '</div>' : '';
                     print '</div>';
                 }
             }
@@ -370,7 +374,11 @@ require_once dol_buildpath('/saturne/core/tpl/medias/media_editor_modal.tpl.php'
             <div class="form-group<?php echo $quickCreationRequired ? ' quickcreation-required' : ''; ?>" style="margin-top: 15px;"<?php echo $quickCreationRequired ? ' data-required-message="' . dol_escape_htmltag($langs->trans('ErrorFieldRequired', $langs->transnoentities('Categories'))) . '"' : ''; ?>>
                 <div class="category-wrapper">
                     <div style="flex: 1; min-width: 0;" class="category-select-container">
-                        <?php print $form->selectCategories(Categorie::TYPE_PROJECT, 'categories'); ?>
+                        <?php
+                        // Form::selectCategories() takes no placeholder: select2 reads this attribute of the list
+                        $tagsPlaceholder = dol_escape_htmltag($langs->transnoentities('Categories'));
+                        print str_replace('<select id="categories"', '<select id="categories" data-placeholder="' . $tagsPlaceholder . '"', $form->selectCategories(Categorie::TYPE_PROJECT, 'categories'));
+                        ?>
                     </div>
                 </div>
             </div>
@@ -397,14 +405,6 @@ require_once dol_buildpath('/saturne/core/tpl/medias/media_editor_modal.tpl.php'
 <!-- intl-tel-input (Local libphonenumber integration) -->
 <link rel="stylesheet" href="<?php echo saturne_asset_full_url('/reedcrm/js/intl-tel-input/css/intlTelInput.css'); ?>">
 <style>
-    /* Fix the width issue caused by the library inserting a wrapper */
-    .iti { width: 100%; display: block; }
-    
-    /* Prevent the flag from overlapping the typed text by forcing padding */
-    .iti input[type="tel"] {
-        padding-left: 52px !important;
-    }
-    
     /* Material Design Error State for Inputs (and Custom Groups) */
     input.input-invalid-material, .website-input-group.input-invalid-material {
         border: 1px solid #e53935 !important;
