@@ -598,7 +598,8 @@ if ($action == 'updateoppamount') {
     exit;
 }
 
-// Start and end dates of the project, from the Deal column of the banner card (YYYY-MM-DD, empty to clear)
+// Start and end dates of the project, from the Deal column of the banner card (YYYY-MM-DD, empty to clear), or the end one
+// alone from the expected signature date of the App: a date left out of the request is kept
 if ($action == 'updateoppdates') {
     $res   = ['success' => false];
     $dates = [];
@@ -612,6 +613,11 @@ if ($action == 'updateoppdates') {
     $proj = new Project($db);
 
     if (GETPOSTINT('projectid') > 0 && $proj->fetch(GETPOSTINT('projectid')) > 0) {
+        foreach (array_keys($dates) as $bound) {
+            if (!GETPOSTISSET('date_' . $bound)) {
+                $dates[$bound] = $proj->{'date_' . $bound} ?: '';
+            }
+        }
         $proj->date_start = $dates['start'];
         $proj->date_end   = $dates['end'];
         if ($dates['start'] !== '' && $dates['end'] !== '' && $dates['end'] < $dates['start']) {
@@ -740,6 +746,10 @@ if ($action == 'add') {
     $project->opp_amount        = price2num(GETPOST('opp_amount', 'int'));
     $project->date_c            = dol_now();
     $project->date_start        = dol_now();
+    // Expected signature date: the end date of the project, the one the pipeline sorts the opportunities by
+    if (preg_match('/^(\d{4})-(\d{2})-(\d{2})$/', GETPOST('date_end', 'alphanohtml'), $dateEndParts)) {
+        $project->date_end = dol_mktime(0, 0, 0, (int) $dateEndParts[2], (int) $dateEndParts[3], (int) $dateEndParts[1]);
+    }
     $project->status            = getDolGlobalInt('REEDCRM_PWA_CLOSE_PROJECT_WHEN_OPPORTUNITY_ZERO') > 0 && $project->opp_percent == 0 ? Project::STATUS_CLOSED : Project::STATUS_VALIDATED;
     $project->usage_opportunity = 1;
     $project->usage_task        = 0; // Followed from its first task on, see reedcrm_project_follow_tasks()
@@ -758,12 +768,13 @@ if ($action == 'add') {
     // Fields made required in the App settings (admin/App-ReedCRM.php); a hidden field never is
     require_once __DIR__ . '/../../../lib/reedcrm.lib.php';
     $requiredValues = [
-        'TITLE'       => GETPOST('title'),
-        'DESCRIPTION' => GETPOST('description', 'restricthtml'),
-        'THIRDPARTY'  => GETPOSTINT('socid') > 0 ? GETPOSTINT('socid') : '',
-        'AMOUNT'      => GETPOST('opp_amount', 'alpha'),
-        'SALESREP'    => GETPOST('commercial_project', 'array'),
-        'CATEGORIES'  => GETPOST('categories', 'array:int'),
+        'TITLE'         => GETPOST('title'),
+        'DESCRIPTION'   => GETPOST('description', 'restricthtml'),
+        'THIRDPARTY'    => GETPOSTINT('socid') > 0 ? GETPOSTINT('socid') : '',
+        'AMOUNT'        => GETPOST('opp_amount', 'alpha'),
+        'SIGNATUREDATE' => $project->date_end,
+        'SALESREP'      => GETPOST('commercial_project', 'array'),
+        'CATEGORIES'    => GETPOST('categories', 'array:int'),
     ];
     foreach (reedcrm_pwa_quickcreation_extrafields($extraFields) as $extraFieldKey) {
         // The website is posted with its protocol alone when nothing was typed
@@ -775,6 +786,11 @@ if ($action == 'add') {
             setEventMessages($langs->trans('ErrorFieldRequired', $fieldLabel), null, 'errors');
             $error++;
         }
+    }
+
+    if (!empty($project->date_end) && $project->date_end < dol_get_first_hour(dol_now())) {
+        setEventMessages($langs->trans('ErrorExpectedSignatureDateInPast'), null, 'errors');
+        $error++;
     }
 
     // Checked before creating anything: the opportunity must not be saved without the reminder the user asked for

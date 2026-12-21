@@ -80,6 +80,9 @@ if (!$user->hasRight('projet', 'lire') || $project->restrictedProjectArea($user)
     exit;
 }
 
+// Expected signature date changed from the head: same rule as the edits of the project card (updateoppdates)
+$signatureDateEditable = $user->hasRight('projet', 'creer') && $project->restrictedProjectArea($user, 'write') > 0;
+
 $oppContact = reedcrm_get_project_contact_details($project);
 
 // Timeline: every event of the opportunity, newest first (socid left empty so events not carrying the

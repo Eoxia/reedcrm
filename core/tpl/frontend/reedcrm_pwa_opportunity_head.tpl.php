@@ -22,6 +22,7 @@
  *          Expects $project (Project) and $oppContact (reedcrm_get_project_contact_details() output).
  *          Set $pwaHeadCompact = true to get the inline round call button used by the relaunch form
  *          instead of the full width one used by the opportunity detail page.
+ *          Set $signatureDateEditable = true to let the user change the expected signature date.
  */
 if (!defined('DOL_DOCUMENT_ROOT')) {
     exit;
@@ -49,6 +50,11 @@ $oppFullName    = trim($oppContact['firstname'] . ' ' . $oppContact['lastname'])
     <?php if (trim((string) $project->title) !== '') : ?>
         <div class="pwa-call-title"><?php echo dol_escape_htmltag($project->title); ?></div>
     <?php endif; ?>
+
+    <?php
+    $signatureDateEditable = !empty($signatureDateEditable);
+    require __DIR__ . '/reedcrm_pwa_signature_date.tpl.php';
+    ?>
 
     <div class="pwa-opp-contact<?php echo $pwaHeadCompact ? ' pwa-opp-contact--compact' : ''; ?>">
         <?php if ($oppFullName !== '') : ?>
