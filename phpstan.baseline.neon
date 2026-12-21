@@ -49,18 +49,6 @@ parameters:
 			path: ajax/pocket_action_item.php
 
 		-
-			message: '#^Variable \$db might not be defined\.$#'
-			identifier: variable.undefined
-			count: 1
-			path: ajax/update_action_label.php
-
-		-
-			message: '#^Variable \$user might not be defined\.$#'
-			identifier: variable.undefined
-			count: 1
-			path: ajax/update_action_label.php
-
-		-
 			message: '#^Function json_encode invoked with 2 parameters, 1 required\.$#'
 			identifier: arguments.count
 			count: 1
@@ -1709,12 +1697,6 @@ parameters:
 			identifier: assign.propertyType
 			count: 1
 			path: ajax/close_record.php
-
-		-
-			message: '#^Parameter \#1 \$id of method ActionComm\:\:fetch\(\) expects int, string given\.$#'
-			identifier: argument.type
-			count: 1
-			path: ajax/update_action_label.php
 
 		-
 			message: '#^Cannot access property \$nb on object\|false\.$#'
