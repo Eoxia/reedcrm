@@ -2963,3 +2963,13 @@ ClosedProjectsDelete = Supprimer définitivement
 ClosedProjectsDeleted = Projet %s supprimé définitivement
 ClosedProjectsConfirmDelete = Supprimer définitivement le projet %s ? Ses tâches, le temps passé et ses fichiers partent avec lui. Ses devis, commandes et factures restent, sans projet.
 ClosedProjectsConfirmDeleteLost = %s n'est pas dans les contacts : ses coordonnées seront perdues.
+
+# Third party overview - Suivi commercial sur la fiche du tiers
+OverviewOpenProposals = Devis ouverts
+OverviewOpenProjects = Projets en cours
+OverviewLastRelaunches = Dernières relances
+OverviewNoOpenProposal = Aucun devis ouvert
+OverviewNoOpenProject = Aucun projet en cours
+OverviewExpiredOn = Expiré le %s
+OverviewUntil = jusqu'au %s
+OverviewWith = avec %s

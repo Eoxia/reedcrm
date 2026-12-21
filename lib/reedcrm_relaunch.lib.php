@@ -306,13 +306,18 @@ function reedcrm_get_relaunch_day_label(int $timestamp): string
  * @param  string $scope       'past', 'upcoming', 'todo' (still to do, past or not, the oldest first) or '' for everything
  * @param  int    $limit       Maximum number of rows
  * @param  bool   $withUntagged Also the relaunches the cron jobs raise and the events without a date, tagged or not
+ * @param  int    $assignedTo  User the events must be assigned to, 0 for everybody's
  * @return array[]             Rows ready to print
  */
-function reedcrm_get_relaunch_rows(DoliDB $db, int $projectId, int $socid = 0, string $scope = '', int $limit = 20, bool $withUntagged = false): array
+function reedcrm_get_relaunch_rows(DoliDB $db, int $projectId, int $socid = 0, string $scope = '', int $limit = 20, bool $withUntagged = false, int $assignedTo = 0): array
 {
     $filter = reedcrm_get_relaunch_sql_filter($db, $projectId, $socid, $withUntagged);
     if (empty($filter)) {
         return [];
+    }
+
+    if ($assignedTo > 0) {
+        $filter .= ' AND EXISTS (SELECT 1 FROM ' . MAIN_DB_PREFIX . "actioncomm_resources as ar WHERE ar.fk_actioncomm = a.id AND ar.element_type = 'user' AND ar.fk_element = " . $assignedTo . ')';
     }
 
     $now  = "'" . $db->idate(dol_now()) . "'";

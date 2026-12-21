@@ -288,6 +288,37 @@ class ActionsReedcrm
     }
 
     /**
+     * Overloading the tabContentViewThirdparty function : what is going on with the third party, under the banner of its
+     * card: open proposals, projects in progress and what was said in the last relaunches
+     *
+     * @param  array        $parameters Hook metadatas (context, etc...)
+     * @param  CommonObject $object     Third party
+     * @param  string|null  $action     Current action
+     * @return int                      0 < on error, 0 on success, 1 to replace standard code
+     */
+    public function tabContentViewThirdparty(array $parameters, CommonObject $object, ?string $action): int
+    {
+        global $langs, $user;
+
+        // An external user reads his own card, not what is said about him
+        if (!$this->isContext($parameters, ['thirdpartycard']) || empty($object->id) || !empty($user->socid) || !$user->hasRight('reedcrm', 'read')) {
+            return 0;
+        }
+
+        require_once __DIR__ . '/../lib/reedcrm_thirdparty_overview.lib.php';
+        $langs->loadLangs(['reedcrm@reedcrm', 'propal', 'projects']);
+
+        $overview = reedcrm_get_thirdparty_overview($this->db, $user, (int) $object->id);
+
+        // Nothing at all, on a supplier for instance: no empty block at the top of the card
+        if (!empty($overview['proposals']['count']) || !empty($overview['projects']['count']) || !empty($overview['relaunches'])) {
+            require __DIR__ . '/../core/tpl/reedcrm_thirdparty_overview.tpl.php';
+        }
+
+        return 0; // or return 1 to replace standard code
+    }
+
+    /**
      *  Overloading the addMoreRecentObjects function : replacing the parent's function with the one below
      *
      * @param  array        $parameters Hook metadatas (context, etc...)

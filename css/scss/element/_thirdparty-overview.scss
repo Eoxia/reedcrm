@@ -1,0 +1,139 @@
+// Third party card, under its banner (reedcrm_thirdparty_overview.tpl.php): open proposals, projects in progress and last
+// relaunches side by side, the relaunches wider as they carry what was said
+
+.reedcrm-overview {
+    display: flex;
+    flex-wrap: wrap;
+    clear: both;
+    gap: 12px;
+    margin: 4px 0 18px;
+    color: #1d3b40;
+    font-size: 13px;
+
+    &__column {
+        flex: 1 1 230px;
+        min-width: 0;
+        padding: 10px 14px;
+        border: 1px solid #dfe9e6;
+        border-radius: 10px;
+        background: #ffffff;
+
+        &--relaunches {
+            flex: 2 1 420px;
+        }
+    }
+
+    &__title {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        margin-bottom: 4px;
+        font-size: 14px;
+        font-weight: 700;
+
+        .pictoModule {
+            width: 18px;
+            height: auto;
+        }
+
+        a {
+            color: #014751;
+        }
+    }
+
+    &__count {
+        padding: 0 8px;
+        border-radius: 10px;
+        background: #eaf2ef;
+        color: #325054;
+        font-size: 12px;
+        line-height: 18px;
+    }
+
+    &__line,
+    &__relaunch {
+        padding: 7px 0;
+        border-top: 1px solid #edf3f1;
+    }
+
+    &__main {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        min-width: 0;
+
+        > a {
+            white-space: nowrap;
+        }
+
+        > strong,
+        > .badge {
+            flex-shrink: 0;
+            margin-left: auto;
+        }
+    }
+
+    &__main > &__name {
+        min-width: 0;
+        overflow: hidden;
+        font-weight: 600;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+
+    &__detail {
+        margin-top: 2px;
+        color: #5f7679;
+        font-size: 12px;
+    }
+
+    &__flag {
+        margin-left: 4px;
+        padding: 1px 7px;
+        border-radius: 8px;
+        background: #eaf2ef;
+        font-size: 11px;
+
+        &--late {
+            background: #fdeceb;
+            color: #a8322a;
+        }
+    }
+
+    &__relaunch {
+        display: flex;
+        gap: 10px;
+
+        > .reedcrm-relaunch-type-picto {
+            width: 16px;
+            margin-top: 3px;
+            text-align: center;
+        }
+    }
+
+    &__relaunch-body {
+        flex: 1;
+        min-width: 0;
+    }
+
+    // What was said, on three lines: the whole text stays in the tooltip and on the event
+    &__note {
+        display: -webkit-box;
+        overflow: hidden;
+        margin-top: 4px;
+        padding-left: 8px;
+        border-left: 2px solid #c2d3d0;
+        color: #325054;
+        line-height: 1.4;
+        white-space: pre-line;
+        -webkit-box-orient: vertical;
+        -webkit-line-clamp: 3;
+    }
+
+    &__empty {
+        padding: 7px 0;
+        border-top: 1px solid #edf3f1;
+        color: #8aa0a2;
+        font-style: italic;
+    }
+}

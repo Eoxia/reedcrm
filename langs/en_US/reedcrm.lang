@@ -2956,3 +2956,13 @@ ClosedProjectsDelete = Delete for good
 ClosedProjectsDeleted = Project %s deleted for good
 ClosedProjectsConfirmDelete = Delete project %s for good? Its tasks, time spent and files go with it. Its proposals, orders and invoices stay, without a project.
 ClosedProjectsConfirmDeleteLost = %s is not a contact: their details will be lost.
+
+# Third party overview - Sales follow-up on the third party card
+OverviewOpenProposals = Open proposals
+OverviewOpenProjects = Projects in progress
+OverviewLastRelaunches = Last relaunches
+OverviewNoOpenProposal = No open proposal
+OverviewNoOpenProject = No project in progress
+OverviewExpiredOn = Expired on %s
+OverviewUntil = until %s
+OverviewWith = with %s
