@@ -878,10 +878,10 @@ if ($action == 'add') {
                 }
             }
         } else {
-            // Create a contact if firstname and lastname are provided
+            // Create the contact named on the opportunity. Nobody named: it only carries the address, under the reference
             $contactFirstname = trim($project->array_options['options_reedcrm_firstname'] ?? '');
             $contactLastname  = trim($project->array_options['options_reedcrm_lastname'] ?? '');
-            if (empty($contactFirstname) && !empty($contactLastname)) {
+            if (empty($contactFirstname) && empty($contactLastname)) {
                 $contactFirstname = 'Address';
                 $contactLastname  = $project->ref;
             }

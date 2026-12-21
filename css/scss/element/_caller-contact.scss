@@ -1,0 +1,87 @@
+// Page adding the number of a caller to a contact already saved (view/caller_contact.php, js/modules/caller_contact.js)
+
+$caller-contact-border: #dde8e5;
+$caller-contact-soft:   #f1f9f5;
+
+.reedcrm-caller-contact-search {
+  max-width: 760px;
+  margin-bottom: 14px;
+
+  input[name="term"] {
+    box-sizing: border-box;
+    width: 100%;
+    margin: 0 0 6px;
+    padding: 9px 12px;
+    font-size: 1.1em;
+  }
+}
+
+.reedcrm-caller-contact-matches {
+  max-width: 760px;
+  margin-bottom: 14px;
+}
+
+.reedcrm-caller-contact-group {
+  margin-bottom: 10px;
+  border: 1px solid $caller-contact-border;
+  border-radius: 8px;
+  background: #ffffff;
+}
+
+.reedcrm-caller-contact-thirdparty {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 6px;
+  padding: 7px 12px;
+  border-radius: 8px 8px 0 0;
+  background: $caller-contact-soft;
+  font-weight: 600;
+
+  .opacitymedium {
+    font-weight: 400;
+  }
+}
+
+.reedcrm-caller-contact-new {
+  margin-left: auto;
+  font-weight: 400;
+}
+
+.reedcrm-caller-contact-match {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 34px;
+  padding: 4px 12px;
+
+  + .reedcrm-caller-contact-match {
+    border-top: 1px solid $caller-contact-border;
+  }
+
+  > .pictofixedwidth {
+    flex: none;
+  }
+
+  .butAction {
+    flex: none;
+    margin: 0 0 0 auto !important;
+  }
+}
+
+.reedcrm-caller-contact-who {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.reedcrm-caller-contact-refused {
+  flex: none;
+  max-width: 45%;
+  margin-left: auto;
+  text-align: right;
+}
+
+.reedcrm-caller-contact-empty,
+.reedcrm-caller-contact-more {
+  padding: 4px 0;
+}

@@ -397,6 +397,20 @@ table.liste td[class*="tdoverflowmax"] {
         }
     }
 
+    // Proposals the relaunch is about, under its label
+    .reedcrm-relaunch-proposal {
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+        margin: 2px 4px 0 0;
+        padding: 1px 6px;
+        border-radius: 10px;
+        background: #eff6f3;
+        color: #325054;
+        font-size: 11px;
+        white-space: nowrap;
+    }
+
     .reedcrm-relaunch-late-days {
         display: block;
         color: #b91c1c;

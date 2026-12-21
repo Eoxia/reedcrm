@@ -65,6 +65,11 @@ class ReedcrmTelephonyDashboard extends ReedcrmSalesIndicators
     public const CALL_BACK_LIMIT = 25;
 
     /**
+     * @var int Number of calls listed one by one, the latest ones of the period
+     */
+    public const JOURNAL_LIMIT = 100;
+
+    /**
      * @var int Number of days of missed calls the event form of a third party offers to answer
      */
     public const EVENT_FORM_DAYS = 30;
@@ -195,6 +200,7 @@ class ReedcrmTelephonyDashboard extends ReedcrmSalesIndicators
             'TelephonyToCallBack'      => 'getToCallBackList',
             'TelephonyBusyHours'       => 'getBusyHoursList',
             'TelephonyLineBoard'       => 'getLineBoardList',
+            'TelephonyCallJournal'     => 'getCallJournalList',
             'TelephonyTopThirdParties' => 'getTopThirdPartiesList'
         ];
 
@@ -343,7 +349,7 @@ class ReedcrmTelephonyDashboard extends ReedcrmSalesIndicators
         $sql .= ', sp.rowid AS fk_contact, sp.lastname AS contact_lastname, sp.firstname AS contact_firstname';
         $sql .= ' FROM ' . MAIN_DB_PREFIX . 'reedcrm_phone_call AS c';
         $sql .= ' LEFT JOIN ' . MAIN_DB_PREFIX . 'societe AS s ON s.rowid = c.fk_soc';
-        $sql .= ' LEFT JOIN ' . MAIN_DB_PREFIX . 'socpeople AS sp ON sp.rowid = c.fk_contact';
+        $sql .= ' LEFT JOIN ' . MAIN_DB_PREFIX . 'socpeople AS sp ON sp.rowid = c.fk_contact AND ' . ReedcrmPhoneCall::getPersonSql('sp');
         $sql .= ' WHERE c.entity = ' . ((int) $conf->entity);
         $sql .= " AND c.date_start >= '" . $this->db->idate($from) . "'";
         if (!empty($numbers)) {
@@ -1054,6 +1060,19 @@ class ReedcrmTelephonyDashboard extends ReedcrmSalesIndicators
     }
 
     /**
+     * Tell if a line answered a call
+     *
+     * @param  stdClass   $call   Call
+     * @param  int|string $number Number of the line, one the call rang
+     * @return bool
+     */
+    protected function isAnsweredBy(stdClass $call, $number): bool
+    {
+        // The number of a group answers through the lines it rings
+        return $call->lines[$number] || ($this->lines[$number]->ring_group && $call->answered);
+    }
+
+    /**
      * Get the figures of each line of the selected scope over the period
      *
      * A line rung along with others has not missed the call one of them answered: it is counted apart.
@@ -1065,14 +1084,13 @@ class ReedcrmTelephonyDashboard extends ReedcrmSalesIndicators
         $empty   = ['received' => 0, 'answered' => 0, 'elsewhere' => 0, 'missed' => 0, 'ring' => 0, 'made' => 0, 'reached' => 0, 'duration' => 0];
         $figures = [];
         foreach ($this->getCalls($this->periodStart, $this->periodEnd) as $call) {
-            foreach ($call->lines as $number => $answeredHere) {
+            foreach (array_keys($call->lines) as $number) {
                 if ($this->scopeLines !== null && !in_array((string) $number, $this->scopeLines, true)) {
                     continue;
                 }
 
-                $row = $figures[$number] ?? $empty;
-                // The number of a group answers through the lines it rings
-                $answered = $answeredHere || ($this->lines[$number]->ring_group && $call->answered);
+                $row      = $figures[$number] ?? $empty;
+                $answered = $this->isAnsweredBy($call, $number);
                 if ($call->incoming) {
                     $row['received']++;
                     $row['answered']  += $answered ? 1 : 0;
@@ -1406,7 +1424,7 @@ class ReedcrmTelephonyDashboard extends ReedcrmSalesIndicators
         $sql .= ', sp.rowid AS fk_contact, sp.lastname AS contact_lastname, sp.firstname AS contact_firstname';
         $sql .= ' FROM ' . MAIN_DB_PREFIX . 'reedcrm_phone_call AS c';
         $sql .= ' LEFT JOIN ' . MAIN_DB_PREFIX . 'societe AS s ON s.rowid = c.fk_soc';
-        $sql .= ' LEFT JOIN ' . MAIN_DB_PREFIX . 'socpeople AS sp ON sp.rowid = c.fk_contact';
+        $sql .= ' LEFT JOIN ' . MAIN_DB_PREFIX . 'socpeople AS sp ON sp.rowid = c.fk_contact AND ' . ReedcrmPhoneCall::getPersonSql('sp');
         $sql .= ' WHERE c.entity = ' . ((int) $conf->entity) . ' AND c.rowid IN (' . implode(',', $callIds) . ')';
 
         $resql = $this->db->query($sql);
@@ -1507,6 +1525,23 @@ class ReedcrmTelephonyDashboard extends ReedcrmSalesIndicators
     }
 
     /**
+     * Get the number of a correspondent, a click dials it
+     *
+     * @param  string $number Number in international format, digits only
+     * @param  int    $socId  Third party the number belongs to, 0 for none
+     * @return string         HTML, with the badge of a number selling by phone
+     */
+    protected function getNumberLink(string $number, int $socId): string
+    {
+        // AC_TEL dials the number. The shortcut the core may add beside it creates an event the call knows nothing of
+        $link  = dol_print_phone($this->getDialedNumber($number), 'FR', 0, $socId, 'AC_TEL');
+        $link  = preg_replace('#\s*<a href="[^"]*/comm/action/card\.php\?action=create[^"]*">.*?</a>#s', '', $link);
+        $badge = ReedcrmPhoneCall::getMarketingBadge($number);
+
+        return $link . ($badge !== '' ? '<br>' . $badge : '');
+    }
+
+    /**
      * Get the third party and the contact a number belongs to, or the opportunity it was typed on, or who another Dolibarr
      * says it is
      *
@@ -1568,11 +1603,14 @@ class ReedcrmTelephonyDashboard extends ReedcrmSalesIndicators
         $project->status = $opportunity->status;
         $project->statut = $opportunity->status;
 
-        $who    = $opportunity->contact !== '' ? $opportunity->contact : $opportunity->title;
         $others = $opportunity->nb > 1 ? ' <span class="opacitymedium" title="' . dol_escape_htmltag($langs->transnoentities('TelephonyOtherOpportunities', $opportunity->nb - 1)) . '">+' . ($opportunity->nb - 1) . '</span>' : '';
 
+        if ($opportunity->contact === '') {
+            return [$project->getNomUrl(1) . ' <span title="' . dol_escape_htmltag($opportunity->title) . '">' . dol_escape_htmltag(dol_trunc($opportunity->title, 20)) . '</span>' . $others];
+        }
+
         return [
-            '<span title="' . dol_escape_htmltag($who) . '">' . dol_escape_htmltag(dol_trunc($who, 28)) . '</span>',
+            img_picto('', 'fa-user', 'class="paddingright"') . '<span title="' . dol_escape_htmltag($opportunity->contact) . '">' . dol_escape_htmltag(dol_trunc($opportunity->contact, 28)) . '</span>',
             $project->getNomUrl(1) . $others
         ];
     }
@@ -1648,15 +1686,10 @@ class ReedcrmTelephonyDashboard extends ReedcrmSalesIndicators
         $data = [];
         foreach ($rows as $row) {
             $lines = dol_escape_htmltag($this->getLineLabels($row));
-            // AC_TEL dials the number. The shortcut the core may add beside it creates an event the call knows nothing of:
-            // the last column has the buttons for that
-            $number = dol_print_phone($this->getDialedNumber($row->number), 'FR', 0, $row->fk_soc, 'AC_TEL');
-            $number = preg_replace('#\s*<a href="[^"]*/comm/action/card\.php\?action=create[^"]*">.*?</a>#s', '', $number);
-            $badge  = ReedcrmPhoneCall::getMarketingBadge($row->number);
 
             $data[] = [
-                'Ref'        => ['value' => $number . ($badge !== '' ? '<br>' . $badge : '')],
-                'ThirdParty' => ['value' => $this->getCallerLinks($row), 'morecss' => 'left'],
+                'Ref'        => ['value' => $this->getNumberLink($row->number, $row->fk_soc)],
+                'ThirdParty' => ['value' => $this->getCallerLinks($row), 'morecss' => 'left reedcrm-caller'],
                 'Lines'      => ['value' => $lines, 'morecss' => 'left', 'moreAttr' => ' title="' . $lines . '"'],
                 'Attempts'   => ['value' => $row->nb],
                 'LastCall'   => ['value' => dol_print_date($row->last, 'dayhour', $this->getTimeZone())],
@@ -1781,6 +1814,93 @@ class ReedcrmTelephonyDashboard extends ReedcrmSalesIndicators
             'Reached'   => 'TelephonyReached',
             'Duration'  => 'TelephonyTotalDuration'
         ], $data);
+    }
+
+    /**
+     * Get how a call ended, seen from the lines of the selected scope
+     *
+     * @param  stdClass $call Call
+     * @return string[]       Translation key of the outcome, css class of its badge
+     */
+    protected function getCallOutcome(stdClass $call): array
+    {
+        if ($call->open && $call->talk_end == 0) {
+            return ['TelephonyOutcomeOngoing', 'badge-status1'];
+        }
+        if (!$call->incoming) {
+            return $call->answered ? ['TelephonyOutcomeReached', 'badge-status4'] : ['TelephonyOutcomeNotReached', 'badge-status5'];
+        }
+        if (!$call->answered) {
+            return ['TelephonyOutcomeMissed', 'badge-status8'];
+        }
+
+        foreach (array_keys($call->lines) as $number) {
+            if (($this->scopeLines === null || in_array((string) $number, $this->scopeLines, true)) && $this->isAnsweredBy($call, $number)) {
+                return ['TelephonyOutcomeAnswered', 'badge-status4'];
+            }
+        }
+
+        return ['TelephonyOutcomeElsewhere', 'badge-status5'];
+    }
+
+    /**
+     * Get the calls of the period one by one, the latest first
+     *
+     * A call is told by its lines, as every figure of the dashboard is: who was on the phone is not recorded.
+     *
+     * @return array List
+     */
+    protected function getCallJournalList(): array
+    {
+        global $langs;
+
+        $calls = $this->getCalls($this->periodStart, $this->periodEnd);
+        $rows  = array_map(function (stdClass $call): stdClass {
+            $row              = clone $call;
+            $row->opportunity = null;
+            $row->remote      = null;
+
+            return $row;
+        }, array_slice(array_reverse($calls), 0, self::JOURNAL_LIMIT));
+        $this->loadCallerOpportunities($rows);
+        $this->loadRemoteCallers($rows);
+
+        $data = [];
+        foreach ($rows as $row) {
+            [$outcome, $badgeCss] = $this->getCallOutcome($row);
+
+            // The lines which answered, or all those the call rang: the tooltip always has them all
+            $rungLines  = $this->getLineLabels($row);
+            $row->lines = array_filter($row->lines) ?: $row->lines;
+            $linesTitle = $row->incoming ? $langs->transnoentities('TelephonyLinesRung', $rungLines) : $rungLines;
+
+            $data[] = [
+                'Ref'        => ['value' => dol_print_date($row->start, 'dayhour', $this->getTimeZone())],
+                'Direction'  => ['value' => $langs->trans($row->incoming ? 'TelephonyCallReceived' : 'TelephonyCallMade'), 'morecss' => 'left'],
+                'Lines'      => ['value' => dol_escape_htmltag($this->getLineLabels($row)), 'morecss' => 'left', 'moreAttr' => ' title="' . dol_escape_htmltag($linesTitle) . '"'],
+                'Number'     => ['value' => $row->number !== '' ? $this->getNumberLink($row->number, $row->fk_soc) : $langs->trans('CallerHidden'), 'morecss' => 'left'],
+                'ThirdParty' => ['value' => $this->getCallerLinks($row), 'morecss' => 'left reedcrm-caller'],
+                'Outcome'    => ['value' => '<span class="badge ' . $badgeCss . '">' . $langs->trans($outcome) . '</span>'],
+                'Ring'       => ['value' => $row->ring > 0 ? $this->formatDuration($row->ring) : '-'],
+                'Duration'   => ['value' => $row->duration > 0 ? $this->formatDuration($row->duration) : '-']
+            ];
+        }
+
+        $list = $this->getList('TelephonyCallJournal', 'clipboard-list', [
+            'Ref'        => 'Date',
+            'Direction'  => 'TelephonyDirection',
+            'Lines'      => 'TelephonyLine',
+            'Number'     => 'TelephonyNumber',
+            'ThirdParty' => 'TelephonyKnownCaller',
+            'Outcome'    => 'TelephonyOutcome',
+            'Ring'       => 'TelephonyRing',
+            'Duration'   => 'Duration'
+        ], $data);
+        if (count($calls) > count($rows)) {
+            $list['title'] = $langs->transnoentities('TelephonyCallJournalLatest', count($rows), count($calls));
+        }
+
+        return $list;
     }
 
     /**

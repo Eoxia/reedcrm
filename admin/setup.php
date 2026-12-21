@@ -675,7 +675,7 @@ $relaunchTypeOptions = reedcrm_get_relaunch_type_options();
 foreach (reedcrm_get_event_default_durations() as $relaunchTypeKey => $relaunchTypeDuration) {
     print '<div class="nowraponall paddingbottom">';
     print '<input type="number" id="event_duration_' . $relaunchTypeKey . '" name="event_duration_' . $relaunchTypeKey . '" class="width50 right" min="0" value="' . $relaunchTypeDuration . '"> ' . $langs->trans('MinuteShort');
-    print ' <label for="event_duration_' . $relaunchTypeKey . '">' . $relaunchTypeOptions[reedcrm_get_relaunch_types()[$relaunchTypeKey]['actioncode']] . '</label>';
+    print ' <label for="event_duration_' . $relaunchTypeKey . '">' . ($relaunchTypeKey === 'voicemail' ? $langs->trans('Voicemail') : $relaunchTypeOptions[reedcrm_get_relaunch_types()[$relaunchTypeKey]['actioncode']]) . '</label>';
     print '</div>';
 }
 print '</td></tr>';
@@ -938,14 +938,21 @@ foreach ($config as $userId => $tmpConf) {
     print '</form>';
 }
 
-$tmpUser->fetchAll('', '', 0, 0, '(api_key:is:NULL)');
-$noApiKeyUsers = array_map(function ($user) {
-    return $user->id;
-}, $tmpUser->users) + array_keys($config);
+// Direct SQL: the core forbids api_key in the universal search filters and replaces the condition with 1=1
+$excludedUsers = array_keys($config);
+$resql         = $db->query('SELECT rowid FROM ' . $db->prefix() . "user WHERE api_key IS NULL OR api_key = ''");
+if ($resql) {
+    while ($obj = $db->fetch_object($resql)) {
+        $excludedUsers[] = (int) $obj->rowid;
+    }
+    $db->free($resql);
+} else {
+    setEventMessage($db->lasterror(), 'errors');
+}
 
 // QuickEventLabelLength
 print '<tr class="oddeven">';
-print '<td>' . $form->select_dolusers('', 'selecteduser', 0, $noApiKeyUsers) . '</td>';
+print '<td>' . $form->select_dolusers('', 'selecteduser', 0, $excludedUsers) . '</td>';
 print '<td>' . $form->select_dolusers('', 'affacteduser') . '</td>';
 print '<td>' . $form->select_all_categories('project', '', 'affectedtag') . '</td>';
 print '<td><button type="submit" name="action" value="add_api_quick_affected_user" class="wpeo-button button-blue"><i class="fas fa-plus"></i></button></td>';

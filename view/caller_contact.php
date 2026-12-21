@@ -36,6 +36,7 @@ require_once DOL_DOCUMENT_ROOT . '/contact/class/contact.class.php';
 
 // Load ReedCRM libraries
 require_once __DIR__ . '/../class/reedcrmphonecall.class.php';
+require_once __DIR__ . '/../lib/reedcrm_function.lib.php';
 
 // Global variables definitions
 global $conf, $db, $hookmanager, $langs, $user;
@@ -48,14 +49,15 @@ $action     = GETPOST('action', 'aZ09');
 $cancel     = GETPOST('cancel', 'alpha');
 $number     = ReedcrmPhoneCall::normalizeNumber(GETPOST('number', 'alphanohtml'));
 $contactId  = GETPOSTINT('contactid');
+$term       = GETPOST('term', 'alphanohtml');
 $backtopage = GETPOST('backtopage', 'alpha');
 if (empty($backtopage)) {
     $backtopage = dol_buildpath('/reedcrm/view/telephony_dashboard.php', 1);
 }
 
 // Initialize technical objects
-$form   = new Form($db);
-$object = null;
+$phoneCall = new ReedcrmPhoneCall($db);
+$object    = null;
 
 $hookmanager->initHooks(['reedcrmcallercontact', 'globalcard']);
 
@@ -81,28 +83,16 @@ if (empty($resHook)) {
 
     if ($action == 'add') {
         $contact = new Contact($db);
-        $field   = '';
-        $error   = '';
-        if ($contactId <= 0 || $contact->fetch($contactId) <= 0 || !in_array((int) $contact->entity, array_map('intval', explode(',', getEntity('contact'))), true)) {
-            $error = $langs->trans('ErrorFieldRequired', $langs->transnoentities('Contact'));
-        } elseif (in_array($number, array_map([ReedcrmPhoneCall::class, 'normalizeNumber'], [(string) $contact->phone_pro, (string) $contact->phone_perso, (string) $contact->phone_mobile]), true)) {
-            $error = $langs->trans('TelephonyContactHasNumber');
+        if (!$phoneCall->isContactOffered($contactId, $user) || $contact->fetch($contactId) <= 0) {
+            $freePhone = ['field' => '', 'error' => 'TelephonyContactNotFound'];
         } else {
-            // A phone filled in is never replaced: it may be the one the contact is called on
-            foreach (['phone_perso' => 'PhonePerso', 'phone_mobile' => 'PhoneMobile', 'phone_pro' => 'PhonePro'] as $property => $label) {
-                if (trim((string) $contact->$property) === '') {
-                    $field = $property;
-                    break;
-                }
-            }
-            if ($field === '') {
-                $error = $langs->trans('TelephonyContactPhonesFull');
-            }
+            $freePhone = ReedcrmPhoneCall::getFreePhone($number, ['phone_perso' => $contact->phone_perso, 'phone_mobile' => $contact->phone_mobile, 'phone_pro' => $contact->phone_pro]);
         }
 
-        if ($error === '') {
+        if ($freePhone['error'] === '') {
+            $field        = $freePhone['field'];
             $dialedNumber = ReedcrmPhoneCall::getTypedNumber($number);
-            $fieldLabel   = $langs->transnoentities(['phone_perso' => 'PhonePerso', 'phone_mobile' => 'PhoneMobile', 'phone_pro' => 'PhonePro'][$field]);
+            $fieldLabel   = $langs->transnoentities(ReedcrmPhoneCall::CONTACT_PHONES[$field]);
 
             $db->begin();
 
@@ -147,7 +137,7 @@ if (empty($resHook)) {
             $db->rollback();
             setEventMessages($contact->error, $contact->errors, 'errors');
         } else {
-            setEventMessages($error, [], 'errors');
+            setEventMessages($langs->trans($freePhone['error']), [], 'errors');
         }
         $action = '';
     }
@@ -164,34 +154,25 @@ saturne_header(0, '', $title, $helpUrl);
 
 print load_fiche_titre($langs->trans('TelephonyAddToContactTitle', dol_escape_htmltag(ReedcrmPhoneCall::getTypedNumber($number))), '', 'contact');
 
+// The search is its own form: Enter searches, it never adds the number to the first contact found
+print '<form method="GET" action="' . $_SERVER['PHP_SELF'] . '" class="reedcrm-caller-contact-search" data-search-url="' . dol_buildpath('/reedcrm/ajax/search_caller_contacts.php', 1) . '">';
+print '<input type="hidden" name="number" value="' . dol_escape_htmltag($number) . '">';
+print '<input type="hidden" name="backtopage" value="' . dol_escape_htmltag($backtopage) . '">';
+print '<input type="search" name="term" value="' . dol_escape_htmltag($term) . '" placeholder="' . dol_escape_htmltag($langs->transnoentities('TelephonyContactSearch')) . '" aria-label="' . dol_escape_htmltag($langs->transnoentities('TelephonyContactSearch')) . '" autocomplete="off" autofocus>';
+print '<div class="opacitymedium">' . $langs->trans('TelephonyAddToContactFieldHelp') . '</div>';
+print '</form>';
+
 print '<form method="POST" action="' . $_SERVER['PHP_SELF'] . '">';
 print '<input type="hidden" name="token" value="' . newToken() . '">';
 print '<input type="hidden" name="action" value="add">';
 print '<input type="hidden" name="number" value="' . dol_escape_htmltag($number) . '">';
 print '<input type="hidden" name="backtopage" value="' . dol_escape_htmltag($backtopage) . '">';
 
-print dol_get_fiche_head();
+print '<div class="reedcrm-caller-contact-matches" aria-live="polite">';
+require __DIR__ . '/../core/tpl/reedcrm_caller_contact_matches.tpl.php';
+print '</div>';
 
-print '<table class="border centpercent tableforfieldcreate">';
-
-// A company may have thousands of contacts: they are searched by name, never all loaded in the page
-$searchToSelect = getDolGlobalString('CONTACT_USE_SEARCH_TO_SELECT');
-if (empty($searchToSelect)) {
-    $conf->global->CONTACT_USE_SEARCH_TO_SELECT = 2;
-}
-print '<tr><td class="titlefieldcreate fieldrequired">' . $langs->trans('Contact') . '</td><td>';
-print img_picto('', 'contact', 'class="pictofixedwidth"') . $form->select_contact(0, $contactId > 0 ? $contactId : '', 'contactid', 1, '', '', 0, 'minwidth300 widthcentpercentminusx maxwidth500', false, 1);
-print '</td></tr>';
-$conf->global->CONTACT_USE_SEARCH_TO_SELECT = $searchToSelect;
-
-print '<tr><td>' . $langs->trans('TelephonyAddToContactField') . '</td><td class="opacitymedium">' . $langs->trans('TelephonyAddToContactFieldHelp') . '</td></tr>';
-
-print '</table>';
-
-print dol_get_fiche_end();
-
-print $form->buttonsSaveCancel('TelephonyAddToContactSave');
-
+print '<input type="submit" class="button button-cancel" name="cancel" value="' . dol_escape_htmltag($langs->transnoentities('Cancel')) . '">';
 print '</form>';
 
 // End of page

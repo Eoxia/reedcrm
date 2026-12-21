@@ -311,6 +311,10 @@ window.reedcrm.eventQuickClose.event = function () {
   $(document).on('click.reedcrmQuickClose', '.reedcrm-quick-close-confirm', function () {
     window.reedcrm.eventQuickClose.confirm($(this));
   });
+
+  $(document).on('click.reedcrmQuickClose', '.reedcrm-quick-close-voicemail', function () {
+    window.reedcrm.eventQuickClose.confirm($(this), true);
+  });
 };
 
 /**
@@ -370,6 +374,9 @@ window.reedcrm.eventQuickClose.open = function ($trigger) {
   }
   $('#quick_close_duration').removeAttr('data-edited');
   window.reedcrm.eventQuickClose.setReminderDuration(currentType);
+
+  // An e-mail or a meeting has no voicemail
+  $('.reedcrm-quick-close-voicemail').toggle(['AC_EMAIL', 'AC_RDV'].indexOf(currentType) === -1);
 
   // The rescheduled event repeats the closed one, its name stays editable
   $('#quick_close_title').val(label);
@@ -703,16 +710,17 @@ window.reedcrm.eventQuickClose.close = function () {
  * @since   1.0.0
  * @version 1.0.0
  *
- * @param  {Object} $button The confirm button
+ * @param  {Object}  $button   The confirm button
+ * @param  {Boolean} voicemail Whether nobody answered: the server sets the closure and the call back itself
  * @return {void}
  */
-window.reedcrm.eventQuickClose.confirm = function ($button) {
+window.reedcrm.eventQuickClose.confirm = function ($button, voicemail) {
   var eventId = window.reedcrm.eventQuickClose.currentEventId;
   if (!eventId || $button.hasClass('button-disable')) {
     return;
   }
 
-  var reminding   = $('#reedcrm-quick-close-reschedule').is(':checked');
+  var reminding   = !voicemail && $('#reedcrm-quick-close-reschedule').is(':checked');
   var reminderDay = window.reedcrm.eventQuickClose.getReminderDay();
 
   if (reminding && !reminderDay) {
@@ -737,6 +745,7 @@ window.reedcrm.eventQuickClose.confirm = function ($button) {
     data: {
       token: window.reedcrm.eventQuickClose.config('token'),
       event_id: eventId,
+      voicemail: voicemail ? 1 : 0,
       comment: $('#reedcrm-quick-close-comment').val(),
       event_label: $('#reedcrm-quick-close-event-label').val(),
       percentage: window.reedcrm.eventQuickClose.getPercentage(),
@@ -755,6 +764,11 @@ window.reedcrm.eventQuickClose.confirm = function ($button) {
       if (!response || !response.success) {
         window.reedcrm.eventQuickClose.notify((response && response.error) || window.reedcrm.eventQuickClose.config('trans-error'), 'error');
         return;
+      }
+
+      // The event is saved, only the time spent on its project could not be logged
+      if (response.warning) {
+        window.reedcrm.eventQuickClose.notify(response.warning, 'error');
       }
 
       var $trigger = $('.reedcrm-quick-close-trigger[data-event-id="' + eventId + '"]');

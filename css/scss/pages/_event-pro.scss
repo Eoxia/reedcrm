@@ -1849,7 +1849,77 @@ label > .reedcrm-event-duration {
     }
 }
 
-// Missed calls in the same block: a number ticked is answered, not crossed out
-.eventpro-close-todo.eventpro-missed-calls .is-checked .eventpro-close-todo__label {
+// "Voicemail": the call nobody answered, logged and put back in one click, in the event form and in the quick close modal.
+// !important: eldy and the theme of Saturne style every button of the page
+.reedcrm-voicemail {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    margin: 0;
+    padding: 8px 14px !important;
+    border: 1px solid #c1d2cf !important;
+    border-radius: 18px !important;
+    background: #ffffff !important;
+    box-shadow: none !important;
+    color: #1f3d42 !important;
+    font: inherit;
+    font-weight: 600;
+    cursor: pointer;
+
+    &:hover {
+        border-color: #014751 !important;
+        background: #f6faf8 !important;
+    }
+
+    &:focus-visible {
+        outline: 2px solid #014751;
+        outline-offset: 1px;
+    }
+
+    &:disabled {
+        opacity: 0.6;
+        cursor: default;
+    }
+
+    .fa-voicemail {
+        color: #014751;
+    }
+
+    &__day {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        color: #4d6468;
+        font-weight: 400;
+
+        .fas {
+            font-size: 10px;
+        }
+    }
+}
+
+// Under the chips of the type, on the whole width of the form
+.eventpro-voicemail {
+    margin: 0 0 12px;
+
+    .reedcrm-voicemail {
+        justify-content: center;
+        width: 100%;
+    }
+}
+
+// The App wraps the chips on two lines, close to it
+.pwa-relaunch-form .eventpro-voicemail {
+    margin: 8px 0 0;
+}
+
+// On the left of the footer, away from the two buttons of the closure
+.modal-reedcrm-quick-close .modal-footer .reedcrm-voicemail {
+    margin-right: auto;
+}
+
+// Missed calls and proposals in the same block: a line ticked is answered or concerned, not crossed out
+.eventpro-close-todo.eventpro-missed-calls .is-checked .eventpro-close-todo__label,
+.eventpro-close-todo.eventpro-proposals .is-checked .eventpro-close-todo__label {
     text-decoration: none;
 }

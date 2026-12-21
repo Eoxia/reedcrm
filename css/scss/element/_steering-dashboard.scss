@@ -156,6 +156,18 @@ body.reedcrm-telephony-dashboard {
     }
   }
 
+  // A month of calls scrolls in its own box, its titles in sight: the list below stays within reach
+  #graph-TelephonyCallJournal .div-table-responsive-no-min {
+    max-height: 520px;
+    overflow-y: auto;
+
+    tr.liste_titre td {
+      position: sticky;
+      top: 0;
+      z-index: 1;
+    }
+  }
+
   @media (min-width: 1000px) {
     .graph-filter-container {
       display: flex;
@@ -255,5 +267,21 @@ $steering-heat: (
       background-color: nth($colors, 1);
       color: nth($colors, 2);
     }
+  }
+}
+
+// Who a number belongs to, one line each (third party, contact, opportunity): their names start at the same place,
+// whatever the width of the picto before them
+.dashboard table.noborder td.reedcrm-caller {
+  a > .fas:first-child,
+  a > .far:first-child,
+  a > img:first-child,
+  > .fas,
+  > .far {
+    box-sizing: border-box;
+    display: inline-block;
+    width: 24px;
+    padding: 0 4px 0 0;
+    text-align: center;
   }
 }

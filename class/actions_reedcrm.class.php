@@ -785,10 +785,17 @@ class ActionsReedcrm
 
                 require_once __DIR__ . '/../lib/reedcrm_relaunch.lib.php';
 
+                // From a proposal, the relaunch is about it and goes to its project
+                $relaunchExtraQuery = '';
+                if ($object instanceof Propal) {
+                    $relaunchExtraQuery = '&propal_id=' . (int) $object->id . ($object->fk_project > 0 ? '&project_id=' . (int) $object->fk_project : '');
+                }
+
                 $out  = '<tr id="reedcrm-relaunch-row-hidden" style="display:none;"><td colspan="2">';
                 $out .= reedcrm_render_relaunch_widget([
                     'projectId'    => $projectId,
                     'socid'        => $socid,
+                    'extraQuery'   => $relaunchExtraQuery,
                     'wrapperClass' => 'contact-inline-wrapper reedcrm-header-relaunch-master',
                 ]);
 
@@ -3236,6 +3243,27 @@ class ActionsReedcrm
             }
         }
 
+        // A relaunch made for several proposals at once: the core only shows the first one, the linked object of the event
+        if ($this->isContext($parameters, ['actioncard']) && $object instanceof ActionComm && $object->id > 0 && !in_array($action, ['create', 'edit'])) {
+            global $user;
+
+            require_once __DIR__ . '/../lib/reedcrm_relaunch.lib.php';
+
+            $eventProposals = reedcrm_get_events_proposals($this->db, $user, [$object->id])[$object->id] ?? [];
+            if ($object->elementtype === 'propal') {
+                unset($eventProposals[(int) $object->elementid]);
+            }
+            if (!empty($eventProposals)) {
+                $langs->load('reedcrm@reedcrm');
+
+                $links = [];
+                foreach ($eventProposals as $proposalId => $proposalRef) {
+                    $links[] = '<a href="' . DOL_URL_ROOT . '/comm/propal/card.php?id=' . $proposalId . '">' . img_picto('', 'propal', 'class="pictofixedwidth"') . dol_escape_htmltag($proposalRef) . '</a>';
+                }
+                print '<tr class="field_reedcrm_relaunch_proposals"><td>' . $langs->trans('RelaunchOtherProposals') . '</td><td>' . implode(', ', $links) . '</td></tr>';
+            }
+        }
+
         // An event that comes from Pocket says so on its card, with the recording it comes from
         if ($this->isContext($parameters, ['actioncard']) && $object instanceof ActionComm && $object->id > 0 && !in_array($action, ['create', 'edit'])) {
             global $user;
@@ -3257,6 +3285,43 @@ class ActionsReedcrm
                 print ' - ' . dol_print_date($recording->recording_date, 'dayhour') . (!empty($duration) ? ' (' . $duration . ')' : '');
                 print '</td></tr>';
             }
+        }
+
+        return 0; // or return 1 to replace standard code
+    }
+
+    /**
+     * Overloading the getActionsListWhere function : the latest events of a proposal card include the relaunches made for
+     * several proposals at once
+     *
+     * @param  array $parameters Hook metadata (context, sql, fk_element, elementtype...), sql is passed by reference
+     * @return int               0 < on error, 0 on success, 1 to replace standard code
+     */
+    public function getActionsListWhere(array $parameters): int
+    {
+        if ($parameters['elementtype'] === 'propal' && $parameters['fk_element'] > 0) {
+            require_once __DIR__ . '/../lib/reedcrm_relaunch.lib.php';
+
+            $proposalId        = (int) $parameters['fk_element'];
+            $parameters['sql'] = reedcrm_add_relaunches_of_proposal($parameters['sql'], 'a.fk_element = ' . $proposalId . " AND a.elementtype = 'propal'", $proposalId);
+        }
+
+        return 0; // or return 1 to replace standard code
+    }
+
+    /**
+     * Overloading the showActionsDoneListWhere function : same as getActionsListWhere(), for the events tab of a proposal
+     *
+     * @param  array $parameters Hook metadata (context, sql, filterobj...), sql is passed by reference
+     * @return int               0 < on error, 0 on success, 1 to replace standard code
+     */
+    public function showActionsDoneListWhere(array $parameters): int
+    {
+        if ($parameters['filterobj'] instanceof Propal && $parameters['filterobj']->id > 0) {
+            require_once __DIR__ . '/../lib/reedcrm_relaunch.lib.php';
+
+            $proposalId        = (int) $parameters['filterobj']->id;
+            $parameters['sql'] = reedcrm_add_relaunches_of_proposal($parameters['sql'], "a.fk_element = o.rowid AND a.elementtype = 'propal' AND a.fk_element = " . $proposalId, $proposalId);
         }
 
         return 0; // or return 1 to replace standard code

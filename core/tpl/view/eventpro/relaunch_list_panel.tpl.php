@@ -21,8 +21,9 @@
  * \brief   Panel listing the relaunches of one bucket, as sketched in issue #873: one line per
  *          event, "date - type - qui - quoi" plus its status. Fed by ajax/get_relaunches_list.php
  *          with a scope, and rendered inside the panel that opens next to the two buttons.
- *          Expects $rows (reedcrm_get_relaunch_rows) and $scope, and $projectId / $socid, which the
- *          status toggle sends back to repaint the buttons of the same project or third party.
+ *          Expects $rows (reedcrm_get_relaunch_rows), $rowProposals (reedcrm_get_events_proposals) and
+ *          $scope, and $projectId / $socid, which the status toggle sends back to repaint the buttons
+ *          of the same project or third party.
  */
 if (!defined('DOL_DOCUMENT_ROOT')) {
     exit;
@@ -70,6 +71,10 @@ $hasStatusMenu = false;
                         <a href="<?php echo dol_escape_htmltag(DOL_URL_ROOT . '/comm/action/card.php?id=' . $row['id']); ?>">
                             <?php echo dol_escape_htmltag($what !== '' ? $what : $langs->trans('RelaunchNoTitle')); ?>
                         </a>
+                        <?php // What was relaunched: the proposals ticked in the form ?>
+                        <?php foreach ($rowProposals[$row['id']] ?? [] as $proposalId => $proposalRef) : ?>
+                            <a class="reedcrm-relaunch-proposal" href="<?php echo dol_escape_htmltag(DOL_URL_ROOT . '/comm/propal/card.php?id=' . $proposalId); ?>"><i class="fas fa-file-signature"></i><?php echo dol_escape_htmltag($proposalRef); ?></a>
+                        <?php endforeach; ?>
                         <?php if ($state['late_days'] > 0) : ?>
                             <span class="reedcrm-relaunch-late-days"><?php echo $langs->trans('RelaunchLateBy', $state['late_days']); ?></span>
                         <?php endif; ?>
