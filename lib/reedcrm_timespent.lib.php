@@ -265,6 +265,31 @@ function reedcrm_timespent_add(DoliDB $db, User $user, CommonObject $object, int
 }
 
 /**
+ * Log the duration of a done event as time spent on its project, on the commercial follow-up task.
+ * REEDCRM_EVENT_TIMESPENT_DISABLED turns it off for the companies not tracking their commercial time: no time spent, and no
+ * follow-up task created for it
+ *
+ * @param  DoliDB     $db         Database handler
+ * @param  User       $user       User logging the time
+ * @param  ActionComm $actionComm Done event
+ * @param  int        $minutes    Duration, in minutes
+ * @return string                 Error message, empty on success and when the event has no time to log
+ */
+function reedcrm_timespent_add_from_event(DoliDB $db, User $user, ActionComm $actionComm, int $minutes): string
+{
+    if ($minutes <= 0 || $actionComm->fk_project <= 0 || getDolGlobalInt('REEDCRM_EVENT_TIMESPENT_DISABLED') || !reedcrm_timespent_user_can_log($user)) {
+        return '';
+    }
+
+    $project = new Project($db);
+    if ($project->fetch((int) $actionComm->fk_project) <= 0) {
+        return '';
+    }
+
+    return reedcrm_timespent_add($db, $user, $project, $minutes, (string) $actionComm->label, (int) $actionComm->datep, false);
+}
+
+/**
  * Time spent on a ticket, read on its task, or on a project, read on all its tasks
  *
  * @param  DoliDB       $db       Database handler

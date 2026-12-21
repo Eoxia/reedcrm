@@ -675,7 +675,7 @@ $relaunchTypeOptions = reedcrm_get_relaunch_type_options();
 foreach (reedcrm_get_event_default_durations() as $relaunchTypeKey => $relaunchTypeDuration) {
     print '<div class="nowraponall paddingbottom">';
     print '<input type="number" id="event_duration_' . $relaunchTypeKey . '" name="event_duration_' . $relaunchTypeKey . '" class="width50 right" min="0" value="' . $relaunchTypeDuration . '"> ' . $langs->trans('MinuteShort');
-    print ' <label for="event_duration_' . $relaunchTypeKey . '">' . $relaunchTypeOptions[reedcrm_get_relaunch_types()[$relaunchTypeKey]['actioncode']] . '</label>';
+    print ' <label for="event_duration_' . $relaunchTypeKey . '">' . ($relaunchTypeKey === 'voicemail' ? $langs->trans('Voicemail') : $relaunchTypeOptions[reedcrm_get_relaunch_types()[$relaunchTypeKey]['actioncode']]) . '</label>';
     print '</div>';
 }
 print '</td></tr>';

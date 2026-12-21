@@ -104,6 +104,7 @@ $thirdpartyId = !empty($object->thirdparty) ? $object->thirdparty->id : 0;
         $typeChoicesSelected = in_array($actionCode, array_column(reedcrm_get_relaunch_types(), 'actioncode'), true) ? $actionCode : 'AC_OTH';
         $typeChoicesClass    = '';
         require __DIR__ . '/../view/eventpro/eventpro_type_choices.tpl.php';
+        require __DIR__ . '/../view/eventpro/eventpro_voicemail.tpl.php';
         ?>
     </div>
 

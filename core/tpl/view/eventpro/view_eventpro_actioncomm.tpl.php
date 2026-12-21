@@ -86,6 +86,7 @@
             require __DIR__ . '/eventpro_type_choices.tpl.php';
             ?>
         </div>
+        <?php require __DIR__ . '/eventpro_voicemail.tpl.php'; ?>
         <div class="wpeo-grid grid-2">
             <div>
                 <label class="reedcrm-event-date-label">

@@ -151,6 +151,8 @@ if (is_object($object) && $object->element === 'action' && $object->id > 0
             </div>
         </div>
         <div class="modal-footer">
+            <?php // One click for the call nobody answered, whatever the fields above ?>
+            <?php echo reedcrm_get_voicemail_button('reedcrm-quick-close-voicemail'); ?>
             <button type="button" class="wpeo-button button-grey reedcrm-quick-close-cancel"><?php echo dol_escape_htmltag($langs->trans('Cancel')); ?></button>
             <button type="button" class="wpeo-button button-blue reedcrm-quick-close-confirm"><i class="fas fa-check"></i>&nbsp;<span class="reedcrm-quick-close-confirm-label"><?php echo dol_escape_htmltag($langs->trans('QuickCloseEventConfirm')); ?></span></button>
         </div>
