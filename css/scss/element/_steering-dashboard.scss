@@ -156,6 +156,18 @@ body.reedcrm-telephony-dashboard {
     }
   }
 
+  // A month of calls scrolls in its own box, its titles in sight: the list below stays within reach
+  #graph-TelephonyCallJournal .div-table-responsive-no-min {
+    max-height: 520px;
+    overflow-y: auto;
+
+    tr.liste_titre td {
+      position: sticky;
+      top: 0;
+      z-index: 1;
+    }
+  }
+
   @media (min-width: 1000px) {
     .graph-filter-container {
       display: flex;
