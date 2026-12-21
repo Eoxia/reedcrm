@@ -331,6 +331,15 @@ require_once dol_buildpath('/saturne/core/tpl/medias/media_editor_modal.tpl.php'
                     </div>
                 </div>
                 <?php endif; ?>
+
+                <!-- Expected signature date: end date of the project -->
+                <?php if (reedcrm_pwa_quickcreation_field_visible('SIGNATUREDATE')) : ?>
+                <?php $quickCreationRequired = reedcrm_pwa_quickcreation_field_required('SIGNATUREDATE'); ?>
+                <div class="form-group quickcreation-signature-date<?php echo $quickCreationRequired ? ' quickcreation-required' : ''; ?>">
+                    <label for="date_end"><i class="far fa-calendar-check"></i> <?php echo $langs->trans('ExpectedSignatureDate'); ?></label>
+                    <input type="date" name="date_end" id="date_end" min="<?php echo dol_print_date(dol_now(), '%Y-%m-%d'); ?>" value="<?php echo dol_escape_htmltag(GETPOST('date_end', 'alphanohtml')); ?>"<?php echo $quickCreationRequired ? ' required' : ''; ?>>
+                </div>
+                <?php endif; ?>
             </div>
         <?php endif; ?>
 
