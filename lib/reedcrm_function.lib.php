@@ -1072,6 +1072,28 @@ function reedcrm_get_template_relaunch_users(DoliDB $db): array
 }
 
 /**
+ * Read an amount the way it is typed or shown: "21 400,00", "21400.5" or "21 400 €"
+ *
+ * price2num() alone drops the letters, "12k" would be read as 12.
+ *
+ * @param  string      $typed Amount typed by the user
+ * @return string|null        Amount as a number, '' when nothing was typed, null when it is not a positive amount
+ */
+function reedcrm_read_typed_amount(string $typed): ?string
+{
+    global $conf;
+
+    $typed = trim(str_ireplace((string) $conf->currency, '', $typed));
+    if ($typed === '') {
+        return '';
+    }
+
+    $amount = preg_match('/[a-z]/i', $typed) ? '' : (string) price2num($typed);
+
+    return is_numeric($amount) && $amount >= 0 ? $amount : null;
+}
+
+/**
  * Render the media block of the quick creation form
  *
  * The block is rendered again after each photo upload: going through here keeps its options, the
