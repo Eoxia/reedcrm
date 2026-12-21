@@ -1150,6 +1150,7 @@ TodoSearchPlaceholder = label, place or third party
 TodoFilterHideAuto = without the automatic events
 TodoFilterHideAutoHelp = The events traced by Dolibarr itself are not actions to carry out
 TodoNoEvent = No event
+TodoSaveError = The change could not be saved.
 TodoNoLabel = No label
 TodoLateEvent = Late
 TodoUnassigned = Unassigned

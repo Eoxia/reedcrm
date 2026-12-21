@@ -1163,6 +1163,7 @@ TodoFilterProbability = probabilité
 TodoFilterProbabilityPlaceholder = ex. >= 50
 TodoFilterProbabilityHelp = Probabilité de l'opportunité du projet, avec un opérateur comme dans les listes Dolibarr : >= 50, < 20, 30, ou plusieurs conditions séparées par un espace (>= 20 <= 60). Les événements sans probabilité sont alors masqués.
 TodoNoEvent = Aucun événement
+TodoSaveError = La modification n'a pas pu être enregistrée.
 TodoMoveRefusedRelaunch = Une relance reste dans sa colonne tant qu'elle n'est pas traitée : déposez-la dans « %s » ou « %s ».
 TodoMoveRefusedBacklog = Cette colonne ne reçoit que les relances créées automatiquement.
 TodoNoLabel = Sans libellé

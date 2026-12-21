@@ -49,6 +49,9 @@ $oppKanbanToday = dol_print_date(dol_now(), 'day');
     </div>
 <?php endif; ?>
 
+<?php // Sent with every update of the board. Outside the form of the criteria, which goes in the address of the page ?>
+<input type="hidden" name="token" value="<?php echo newToken(); ?>">
+
 <?php // Amounts written back by the JS module after a move, in the format of the page ?>
 <div class="opk-board" data-editable="<?php echo $permissionToWrite ? 1 : 0; ?>"
      data-locale="<?php echo dol_escape_htmltag(str_replace('_', '-', $langs->defaultlang)); ?>"
