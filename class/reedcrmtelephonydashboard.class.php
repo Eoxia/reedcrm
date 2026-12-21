@@ -349,7 +349,7 @@ class ReedcrmTelephonyDashboard extends ReedcrmSalesIndicators
         $sql .= ', sp.rowid AS fk_contact, sp.lastname AS contact_lastname, sp.firstname AS contact_firstname';
         $sql .= ' FROM ' . MAIN_DB_PREFIX . 'reedcrm_phone_call AS c';
         $sql .= ' LEFT JOIN ' . MAIN_DB_PREFIX . 'societe AS s ON s.rowid = c.fk_soc';
-        $sql .= ' LEFT JOIN ' . MAIN_DB_PREFIX . 'socpeople AS sp ON sp.rowid = c.fk_contact';
+        $sql .= ' LEFT JOIN ' . MAIN_DB_PREFIX . 'socpeople AS sp ON sp.rowid = c.fk_contact AND ' . ReedcrmPhoneCall::getPersonSql('sp');
         $sql .= ' WHERE c.entity = ' . ((int) $conf->entity);
         $sql .= " AND c.date_start >= '" . $this->db->idate($from) . "'";
         if (!empty($numbers)) {
@@ -1424,7 +1424,7 @@ class ReedcrmTelephonyDashboard extends ReedcrmSalesIndicators
         $sql .= ', sp.rowid AS fk_contact, sp.lastname AS contact_lastname, sp.firstname AS contact_firstname';
         $sql .= ' FROM ' . MAIN_DB_PREFIX . 'reedcrm_phone_call AS c';
         $sql .= ' LEFT JOIN ' . MAIN_DB_PREFIX . 'societe AS s ON s.rowid = c.fk_soc';
-        $sql .= ' LEFT JOIN ' . MAIN_DB_PREFIX . 'socpeople AS sp ON sp.rowid = c.fk_contact';
+        $sql .= ' LEFT JOIN ' . MAIN_DB_PREFIX . 'socpeople AS sp ON sp.rowid = c.fk_contact AND ' . ReedcrmPhoneCall::getPersonSql('sp');
         $sql .= ' WHERE c.entity = ' . ((int) $conf->entity) . ' AND c.rowid IN (' . implode(',', $callIds) . ')';
 
         $resql = $this->db->query($sql);
@@ -1603,11 +1603,14 @@ class ReedcrmTelephonyDashboard extends ReedcrmSalesIndicators
         $project->status = $opportunity->status;
         $project->statut = $opportunity->status;
 
-        $who    = $opportunity->contact !== '' ? $opportunity->contact : $opportunity->title;
         $others = $opportunity->nb > 1 ? ' <span class="opacitymedium" title="' . dol_escape_htmltag($langs->transnoentities('TelephonyOtherOpportunities', $opportunity->nb - 1)) . '">+' . ($opportunity->nb - 1) . '</span>' : '';
 
+        if ($opportunity->contact === '') {
+            return [$project->getNomUrl(1) . ' <span title="' . dol_escape_htmltag($opportunity->title) . '">' . dol_escape_htmltag(dol_trunc($opportunity->title, 20)) . '</span>' . $others];
+        }
+
         return [
-            '<span title="' . dol_escape_htmltag($who) . '">' . dol_escape_htmltag(dol_trunc($who, 28)) . '</span>',
+            img_picto('', 'fa-user', 'class="paddingright"') . '<span title="' . dol_escape_htmltag($opportunity->contact) . '">' . dol_escape_htmltag(dol_trunc($opportunity->contact, 28)) . '</span>',
             $project->getNomUrl(1) . $others
         ];
     }
@@ -1686,7 +1689,7 @@ class ReedcrmTelephonyDashboard extends ReedcrmSalesIndicators
 
             $data[] = [
                 'Ref'        => ['value' => $this->getNumberLink($row->number, $row->fk_soc)],
-                'ThirdParty' => ['value' => $this->getCallerLinks($row), 'morecss' => 'left'],
+                'ThirdParty' => ['value' => $this->getCallerLinks($row), 'morecss' => 'left reedcrm-caller'],
                 'Lines'      => ['value' => $lines, 'morecss' => 'left', 'moreAttr' => ' title="' . $lines . '"'],
                 'Attempts'   => ['value' => $row->nb],
                 'LastCall'   => ['value' => dol_print_date($row->last, 'dayhour', $this->getTimeZone())],
@@ -1876,7 +1879,7 @@ class ReedcrmTelephonyDashboard extends ReedcrmSalesIndicators
                 'Direction'  => ['value' => $langs->trans($row->incoming ? 'TelephonyCallReceived' : 'TelephonyCallMade'), 'morecss' => 'left'],
                 'Lines'      => ['value' => dol_escape_htmltag($this->getLineLabels($row)), 'morecss' => 'left', 'moreAttr' => ' title="' . dol_escape_htmltag($linesTitle) . '"'],
                 'Number'     => ['value' => $row->number !== '' ? $this->getNumberLink($row->number, $row->fk_soc) : $langs->trans('CallerHidden'), 'morecss' => 'left'],
-                'ThirdParty' => ['value' => $this->getCallerLinks($row), 'morecss' => 'left'],
+                'ThirdParty' => ['value' => $this->getCallerLinks($row), 'morecss' => 'left reedcrm-caller'],
                 'Outcome'    => ['value' => '<span class="badge ' . $badgeCss . '">' . $langs->trans($outcome) . '</span>'],
                 'Ring'       => ['value' => $row->ring > 0 ? $this->formatDuration($row->ring) : '-'],
                 'Duration'   => ['value' => $row->duration > 0 ? $this->formatDuration($row->duration) : '-']

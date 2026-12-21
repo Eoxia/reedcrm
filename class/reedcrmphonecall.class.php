@@ -77,6 +77,22 @@ class ReedcrmPhoneCall
     public const MARKETING_PREFIXES = ['162', '163', '270', '271', '377', '378', '424', '425', '568', '569', '948', '949'];
 
     /**
+     * @var string First name ReedCRM gives to the contact carrying the address of an opportunity nobody is named on, its
+     *             last name being the reference of the project. It has the phone of the opportunity, and is nobody
+     */
+    public const ADDRESS_CONTACT_FIRSTNAME = 'Address';
+
+    /**
+     * @var array<string,string> Phones of a contact a number is added to, the first free one, with their translation key
+     */
+    public const CONTACT_PHONES = ['phone_perso' => 'PhonePerso', 'phone_mobile' => 'PhoneMobile', 'phone_pro' => 'PhonePro'];
+
+    /**
+     * @var int Number of contacts listed by a search
+     */
+    public const CONTACT_SEARCH_LIMIT = 20;
+
+    /**
      * @var DoliDB Database handler
      */
     public DoliDB $db;
@@ -178,9 +194,25 @@ class ReedcrmPhoneCall
     }
 
     /**
-     * Get the link creating a contact for a caller nobody knows, the number already typed in
+     * Get the url of the card creating a contact, the number already typed in
      *
      * The contact saved, the calls already received from the number are given to it (the trigger of CONTACT_CREATE).
+     *
+     * @param  string $number     Number in international format, digits only
+     * @param  string $backToPage Url the contact card goes back to once saved
+     * @param  int    $socId      Third party of the contact, 0 for none
+     * @return string             Url
+     */
+    public static function getCreateContactUrl(string $number, string $backToPage, int $socId = 0): string
+    {
+        // A French mobile goes in its own field: the one the button to send a text message reads
+        $field = preg_match('/^33[67]\d{8}$/', $number) ? 'phone_mobile' : 'phone_pro';
+
+        return DOL_URL_ROOT . '/contact/card.php?action=create' . ($socId > 0 ? '&socid=' . $socId : '') . '&' . $field . '=' . urlencode(self::getTypedNumber($number)) . '&backtopage=' . urlencode($backToPage);
+    }
+
+    /**
+     * Get the link creating a contact for a caller nobody knows, the number already typed in
      *
      * @param  string $number     Number in international format, digits only
      * @param  string $backToPage Url the contact card goes back to once saved
@@ -194,11 +226,7 @@ class ReedcrmPhoneCall
             return '';
         }
 
-        // A French mobile goes in its own field: the one the button to send a text message reads
-        $field = preg_match('/^33[67]\d{8}$/', $number) ? 'phone_mobile' : 'phone_pro';
-        $url   = DOL_URL_ROOT . '/contact/card.php?action=create&' . $field . '=' . urlencode(self::getTypedNumber($number)) . '&backtopage=' . urlencode($backToPage);
-
-        return '<a class="reedcrm-create-caller-contact" href="' . dol_escape_htmltag($url) . '" title="' . dol_escape_htmltag($langs->transnoentities('TelephonyCreateContactHelp')) . '">' . img_picto('', 'fa-user-plus', 'class="paddingright"') . $langs->trans('TelephonyCreateContact') . '</a>';
+        return '<a class="reedcrm-create-caller-contact" href="' . dol_escape_htmltag(self::getCreateContactUrl($number, $backToPage)) . '" title="' . dol_escape_htmltag($langs->transnoentities('TelephonyCreateContactHelp')) . '">' . img_picto('', 'fa-user-plus', 'class="paddingright"') . $langs->trans('TelephonyCreateContact') . '</a>';
     }
 
     /**
@@ -221,6 +249,122 @@ class ReedcrmPhoneCall
         $addLink = '<a class="reedcrm-add-caller-to-contact" href="' . dol_escape_htmltag($url) . '" title="' . dol_escape_htmltag($langs->transnoentities('TelephonyAddToContactHelp')) . '">' . img_picto('', 'fa-address-book', 'class="paddingright"') . $langs->trans('TelephonyAddToContact') . '</a>';
 
         return $createLink . '<br>' . $addLink;
+    }
+
+    /**
+     * Get the condition leaving out the contacts carrying the address of an opportunity
+     *
+     * @param  string $alias Alias of the table of the contacts
+     * @return string        SQL
+     */
+    public static function getPersonSql(string $alias): string
+    {
+        return "COALESCE(" . $alias . ".firstname, '') <> '" . self::ADDRESS_CONTACT_FIRSTNAME . "'";
+    }
+
+    /**
+     * Get the phone of a contact a number goes in
+     *
+     * A phone filled in is never replaced: it may be the one the contact is called on.
+     *
+     * @param  string                            $number Number in international format, digits only
+     * @param  array<string,string|null>         $phones Phones of the contact, keyed as CONTACT_PHONES
+     * @return array{field:string,error:string}          Key of the first free phone, or the translation key of what prevents it
+     */
+    public static function getFreePhone(string $number, array $phones): array
+    {
+        if (in_array($number, array_map([self::class, 'normalizeNumber'], array_map('strval', $phones)), true)) {
+            return ['field' => '', 'error' => 'TelephonyContactHasNumber'];
+        }
+        foreach (array_keys(self::CONTACT_PHONES) as $field) {
+            if (trim((string) ($phones[$field] ?? '')) === '') {
+                return ['field' => $field, 'error' => ''];
+            }
+        }
+
+        return ['field' => '', 'error' => 'TelephonyContactPhonesFull'];
+    }
+
+    /**
+     * Get the tables and the conditions reading the contacts a user may add a number to
+     *
+     * @param  User   $user User
+     * @return string       SQL from the FROM, aliases sp for the contact and s for its third party
+     */
+    protected function getContactsSql(User $user): string
+    {
+        $sql  = ' FROM ' . MAIN_DB_PREFIX . 'socpeople AS sp';
+        $sql .= ' LEFT JOIN ' . MAIN_DB_PREFIX . 'societe AS s ON s.rowid = sp.fk_soc';
+        $sql .= ' WHERE sp.entity IN (' . getEntity('contact') . ') AND sp.statut = 1';
+        $sql .= ' AND (sp.priv = 0 OR sp.fk_user_creat = ' . ((int) $user->id) . ')';
+        $sql .= ' AND ' . self::getPersonSql('sp');
+        if (!$user->hasRight('societe', 'client', 'voir')) {
+            $sql .= ' AND (sp.fk_soc IS NULL OR EXISTS (SELECT sc.rowid FROM ' . MAIN_DB_PREFIX . 'societe_commerciaux AS sc WHERE sc.fk_soc = sp.fk_soc AND sc.fk_user = ' . ((int) $user->id) . '))';
+        }
+
+        return $sql;
+    }
+
+    /**
+     * Tell if a user may add a number to a contact
+     *
+     * @param  int  $contactId Id of the contact
+     * @param  User $user      User
+     * @return bool
+     */
+    public function isContactOffered(int $contactId, User $user): bool
+    {
+        return $contactId > 0 && $this->fetchInt('SELECT COUNT(*)' . $this->getContactsSql($user) . ' AND sp.rowid = ' . $contactId) > 0;
+    }
+
+    /**
+     * Search the contacts a number may be added to, by their name, the one of their third party or its alternative name
+     *
+     * @param  string                                  $term Words typed, each one found anywhere in these names
+     * @param  User                                    $user User
+     * @return array{contacts:stdClass[],more:bool}          Contacts: id, lastname, firstname, poste, phones (keyed as
+     *                                                       CONTACT_PHONES), fk_soc, soc_name, soc_alias ; more: others match
+     */
+    public function searchContacts(string $term, User $user): array
+    {
+        $found = ['contacts' => [], 'more' => false];
+        if (dol_strlen(trim($term)) < 2) {
+            return $found;
+        }
+
+        $sql  = 'SELECT sp.rowid, sp.lastname, sp.firstname, sp.poste, sp.phone, sp.phone_perso, sp.phone_mobile, s.rowid AS fk_soc, s.nom, s.name_alias';
+        $sql .= $this->getContactsSql($user);
+        $sql .= natural_search(['sp.lastname', 'sp.firstname', 's.nom', 's.name_alias'], trim($term));
+        $sql .= ' ORDER BY s.rowid IS NULL, s.nom, s.rowid, sp.lastname, sp.firstname';
+        // One more than shown: tells there are others, to be narrowed down by typing more
+        $sql .= $this->db->plimit(self::CONTACT_SEARCH_LIMIT + 1);
+
+        $resql = $this->db->query($sql);
+        if (!$resql) {
+            $this->error = $this->db->lasterror();
+            dol_syslog(__METHOD__ . ' ' . $this->error, LOG_ERR);
+            return $found;
+        }
+
+        while ($obj = $this->db->fetch_object($resql)) {
+            if (count($found['contacts']) >= self::CONTACT_SEARCH_LIMIT) {
+                $found['more'] = true;
+                break;
+            }
+            $found['contacts'][] = (object) [
+                'id'        => (int) $obj->rowid,
+                'lastname'  => (string) $obj->lastname,
+                'firstname' => (string) $obj->firstname,
+                'poste'     => (string) $obj->poste,
+                'phones'    => ['phone_perso' => (string) $obj->phone_perso, 'phone_mobile' => (string) $obj->phone_mobile, 'phone_pro' => (string) $obj->phone],
+                'fk_soc'    => (int) $obj->fk_soc,
+                'soc_name'  => (string) $obj->nom,
+                'soc_alias' => (string) $obj->name_alias
+            ];
+        }
+        $this->db->free($resql);
+
+        return $found;
     }
 
     /**
@@ -557,6 +701,7 @@ class ReedcrmPhoneCall
 
         $sql  = 'SELECT sp.rowid, sp.fk_soc FROM ' . MAIN_DB_PREFIX . 'socpeople AS sp';
         $sql .= ' WHERE sp.entity IN (' . getEntity('contact') . ') AND sp.statut = 1';
+        $sql .= ' AND ' . self::getPersonSql('sp');
         $sql .= ' AND ' . $this->getNumberMatchSql(['sp.phone', 'sp.phone_perso', 'sp.phone_mobile'], $number);
 
         $resql = $this->db->query($sql);
@@ -746,7 +891,9 @@ class ReedcrmPhoneCall
             }
 
             $where  = ' WHERE entity = ' . ((int) $conf->entity) . " AND other_number = '" . $this->db->escape($number) . "'";
-            $where .= ' AND fk_soc IS NULL AND fk_contact IS NULL';
+            $where .= ' AND fk_soc IS NULL';
+            // The contact carrying the address of an opportunity is nobody: its calls are still to be given
+            $where .= ' AND (fk_contact IS NULL OR fk_contact IN (SELECT sp.rowid FROM ' . MAIN_DB_PREFIX . 'socpeople AS sp WHERE NOT (' . self::getPersonSql('sp') . ')))';
 
             // Most numbers never called: the search among the third parties is only worth it for the others
             if ($this->fetchInt('SELECT COUNT(*) FROM ' . MAIN_DB_PREFIX . 'reedcrm_phone_call' . $where) <= 0) {
