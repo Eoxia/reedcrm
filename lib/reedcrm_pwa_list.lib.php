@@ -126,6 +126,40 @@ function reedcrm_pwa_list_get_contact_sql(User $user, string $alias): string
 }
 
 /**
+ * Whether the contacts of a third party may be offered to the user: a third party he may read, or the one of a project
+ * he may read, whose contacts the banner of the project card offers as well.
+ *
+ * @param  DoliDB $db    Database handler
+ * @param  User   $user  Current user
+ * @param  int    $socId Id of the third party
+ * @return bool          true if its contacts may be offered
+ */
+function reedcrm_pwa_list_can_offer_contacts(DoliDB $db, User $user, int $socId): bool
+{
+    if ($socId <= 0 || !$user->hasRight('societe', 'contact', 'lire')) {
+        return false;
+    }
+
+    $sql  = 'SELECT s.rowid FROM ' . MAIN_DB_PREFIX . 'societe AS s';
+    $sql .= ' WHERE s.rowid = ' . $socId . ' AND s.entity IN (' . getEntity('societe') . ')' . reedcrm_pwa_list_get_thirdparty_sql($user, 's.rowid');
+    $resql = $db->query($sql);
+    if ($resql && $db->num_rows($resql) > 0) {
+        return true;
+    }
+    if ($user->socid > 0 || !$user->hasRight('projet', 'lire')) {
+        return false;
+    }
+
+    $readableProjects = reedcrm_get_readable_projects_sql($user);
+
+    $sql  = 'SELECT t.rowid FROM ' . MAIN_DB_PREFIX . 'projet AS t';
+    $sql .= ' WHERE t.fk_soc = ' . $socId . ' AND t.entity IN (' . getEntity('project') . ')' . ($readableProjects !== '' ? ' AND ' . $readableProjects : '') . $db->plimit(1);
+    $resql = $db->query($sql);
+
+    return $resql && $db->num_rows($resql) > 0;
+}
+
+/**
  * SQL condition of the search field: every word typed is looked for in the text fields, and a phone number in the
  * phone ones whatever the way both are written ("0612345678" finds "06 12 34 56 78" and "+33 6 12 34 56 78").
  *

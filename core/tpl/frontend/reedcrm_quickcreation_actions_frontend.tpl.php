@@ -37,6 +37,8 @@ if (empty($permissionToAddProject)) {
 require_once DOL_DOCUMENT_ROOT . '/core/lib/files.lib.php';
 require_once __DIR__ . '/../../../lib/reedcrm_function.lib.php';
 require_once __DIR__ . '/../../../lib/reedcrm_project_contact.lib.php';
+require_once __DIR__ . '/../../../lib/reedcrm_pwa_list.lib.php';
+require_once __DIR__ . '/../../../lib/reedcrm_quicknote.lib.php';
 dol_include_once('/saturne/lib/medias.lib.php');
 
 // --- Début des actions de la brique média Saturne ---
@@ -363,24 +365,27 @@ if ($action == 'search_tiers_ajax') {
     $q   = GETPOST('q', 'alpha');
     $res = ['results' => []];
 
+    // Only the third parties the user may read, as the third party list of the App
+    $readableSql = reedcrm_pwa_list_get_thirdparty_sql($user, 's.rowid');
+
     if (strlen($q) === 0) {
         // No search term: return the 20 most recently modified companies
-        $sql = "SELECT rowid, nom FROM " . MAIN_DB_PREFIX . "societe
-                WHERE entity IN (" . getEntity('societe') . ")
-                  AND client IN (1, 2, 3)
-                ORDER BY tms DESC
+        $sql = "SELECT s.rowid, s.nom FROM " . MAIN_DB_PREFIX . "societe AS s
+                WHERE s.entity IN (" . getEntity('societe') . ")
+                  AND s.client IN (1, 2, 3)" . $readableSql . "
+                ORDER BY s.tms DESC
                 LIMIT 20";
     } else {
         // Search by name (clients/prospects only)
-        $sql = "SELECT rowid, nom FROM " . MAIN_DB_PREFIX . "societe
-                WHERE nom LIKE '%" . $db->escape($q) . "%'
-                  AND entity IN (" . getEntity('societe') . ")
-                  AND client IN (1, 2, 3)
-                ORDER BY nom
+        $sql = "SELECT s.rowid, s.nom FROM " . MAIN_DB_PREFIX . "societe AS s
+                WHERE s.nom LIKE '%" . $db->escape($q) . "%'
+                  AND s.entity IN (" . getEntity('societe') . ")
+                  AND s.client IN (1, 2, 3)" . $readableSql . "
+                ORDER BY s.nom
                 LIMIT 50";
     }
 
-    $resql = $db->query($sql);
+    $resql = $user->hasRight('societe', 'lire') ? $db->query($sql) : false;
     if ($resql) {
         while ($obj = $db->fetch_object($resql)) {
             $res['results'][] = ['id' => $obj->rowid, 'text' => $obj->nom];
@@ -410,12 +415,12 @@ if ($action == 'search_contact_ajax') {
 
     // Require minimum 2 chars only when q is provided and socid was resolved via projectid search
     // When called with socid directly (preload mode), q can be empty → returns all contacts
-    if ($targetSocId > 0 && ($socidDirect > 0 || strlen($q) >= 2)) {
-        $whereQ = '';
+    if (($socidDirect > 0 || strlen($q) >= 2) && reedcrm_pwa_list_can_offer_contacts($db, $user, (int) $targetSocId)) {
+        $whereQ = reedcrm_pwa_list_get_contact_sql($user, 'sp');
         if (strlen($q) >= 1) {
-            $whereQ = " AND (firstname LIKE '%" . $db->escape($q) . "%' OR lastname LIKE '%" . $db->escape($q) . "%')";
+            $whereQ .= " AND (sp.firstname LIKE '%" . $db->escape($q) . "%' OR sp.lastname LIKE '%" . $db->escape($q) . "%')";
         }
-        $sql   = "SELECT rowid, firstname, lastname FROM " . MAIN_DB_PREFIX . "socpeople WHERE fk_soc = " . $targetSocId . $whereQ . " ORDER BY lastname, firstname LIMIT 100";
+        $sql   = "SELECT sp.rowid, sp.firstname, sp.lastname FROM " . MAIN_DB_PREFIX . "socpeople AS sp WHERE sp.fk_soc = " . ((int) $targetSocId) . $whereQ . " ORDER BY sp.lastname, sp.firstname LIMIT 100";
         $resql = $db->query($sql);
         if ($resql) {
             while ($obj = $db->fetch_object($resql)) {
@@ -436,7 +441,11 @@ if ($action == 'addoppcontact') {
 
     if ($projectId > 0 && $contactId > 0) {
         $proj = new Project($db);
-        if ($proj->fetch($projectId) > 0) {
+        // Its details are copied on the project: only a contact the user could have been offered
+        $contactToAdd = new Contact($db);
+        if ($contactToAdd->fetch($contactId) <= 0 || !reedcrm_pwa_list_can_offer_contacts($db, $user, (int) $contactToAdd->socid) || ($contactToAdd->priv && $contactToAdd->user_creation_id != $user->id)) {
+            $res['error'] = $langs->transnoentities('NotEnoughPermissions');
+        } elseif ($proj->fetch($projectId) > 0) {
             // Add contact as PROJECTCONTRIBUTOR (Option A: fixed role)
             $resAdd = $proj->add_contact($contactId, 'PROJECTCONTRIBUTOR', 'external');
 
@@ -538,7 +547,9 @@ if ($action == 'updateoppsocid') {
 
     if ($projectId > 0) {
         $proj = new Project($db);
-        if ($proj->fetch($projectId) > 0) {
+        if ($newSocid > 0 && reedcrm_quicknote_fetch_object('societe', (int) $newSocid) === null) {
+            $res['error'] = $langs->transnoentities('NotEnoughPermissions');
+        } elseif ($proj->fetch($projectId) > 0) {
             // Shared with the third party created from the banner (#634)
             require_once __DIR__ . '/../../../lib/reedcrm_project_thirdparty.lib.php';
             $res = reedcrm_project_set_thirdparty($db, $proj, (int) $newSocid, $user);
@@ -685,9 +696,9 @@ if ($action == 'get_contact_details') {
     $contactid = GETPOST('contactid', 'int');
     $res = array();
     if ($contactid > 0) {
-        require_once DOL_DOCUMENT_ROOT . '/contact/class/contact.class.php';
-        $contact = new Contact($db);
-        if ($contact->fetch($contactid) > 0) {
+        $contact = reedcrm_quicknote_fetch_object('contact', (int) $contactid);
+        // The private contacts of the other users stay theirs
+        if ($contact instanceof Contact && (!$contact->priv || $contact->user_creation_id == $user->id)) {
             $res = array(
                 'id' => $contact->id,
                 'firstname' => $contact->firstname,
