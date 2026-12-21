@@ -275,6 +275,11 @@ $pwaDocs = reedcrm_get_pwa_projects_documents($pwaProjectIds);
                 </div>
                 <?php endif; ?>
 
+                <?php
+                $signatureDateEditable = $user->hasRight('projet', 'creer') > 0;
+                require __DIR__ . '/reedcrm_pwa_signature_date.tpl.php';
+                ?>
+
                 <div class="contact-inline-wrapper pwa-card-contacts" data-project-id="<?php echo $project->id; ?>">
                     <i class="fas fa-address-book" style="color:#4d6468;font-size:1.1em;margin-right:6px;"></i>
                     <span class="inline-edit-contact" data-field="lastname"  data-val="<?php echo dol_escape_htmltag($cLastName);  ?>" style="margin-right:4px;" title="Modifier le nom"><?php echo $hLastName; ?></span>

@@ -580,6 +580,9 @@ OpenedPropals = Open proposals
 RecurringInvoices = Recurring invoices
 
 # Call notifications widget
+ExpectedSignatureDate = Expected signature date
+ExpectedSignature = Expected signature
+ErrorExpectedSignatureDateInPast = The expected signature date cannot be in the past
 LatestCreatedOpportunities = Latest created opportunities
 OppPercent = Opportunity percentage
 ButtonActions = Actions

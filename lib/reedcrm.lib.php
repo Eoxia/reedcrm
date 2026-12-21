@@ -286,7 +286,8 @@ function reedcrm_pwa_quickcreation_fields(ExtraFields $extraFields): array
         $fields[strtoupper($key)] = $langs->transnoentities($extraFields->attributes['projet']['label'][$key]);
     }
     if (getDolGlobalString('PROJECT_USE_OPPORTUNITIES')) {
-        $fields['AMOUNT'] = $langs->transnoentities('OpportunityAmount');
+        $fields['AMOUNT']        = $langs->transnoentities('OpportunityAmount');
+        $fields['SIGNATUREDATE'] = $langs->transnoentities('ExpectedSignatureDate');
     }
     $fields['SALESREP'] = $langs->transnoentities('SalesRepresentative');
     if (isModEnabled('categorie')) {
