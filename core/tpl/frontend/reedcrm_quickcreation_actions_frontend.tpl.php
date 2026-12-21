@@ -166,6 +166,37 @@ if ($action == 'add_audio' && !empty($saturneModule) && !empty($_FILES['audio'][
         }
     }
 }
+
+if ($action == 'deletePhoto' && !empty($saturneModule)) {
+    require_once DOL_DOCUMENT_ROOT . '/core/lib/images.lib.php';
+
+    $photoName = basename(GETPOST('filename', 'alphanohtml'));
+    $photoDir  = $conf->project->dir_output . '/' . $saturneSubDir;
+
+    // The browser names the folder: only the one of the quick creation of the user, or the one of an opportunity
+    // he may edit (list of the App), may lose a photo. The folder of an opportunity holds its documents as well
+    $photoFolderAllowed = $saturneModule === 'project' && !empty($saturneSubDir)
+        && ($saturneSubDir === $quickCreationSubDir || reedcrm_user_can_edit_project_folder($user, $saturneSubDir));
+
+    if ($photoFolderAllowed && dol_strlen($photoName) > 0 && image_format_supported($photoName) >= 0 && dol_is_file($photoDir . '/' . $photoName) && dol_delete_file($photoDir . '/' . $photoName)) {
+        foreach (['mini', 'small', 'medium', 'large'] as $photoSize) {
+            $photoThumb = $photoDir . '/thumbs/' . saturne_get_thumb_name($photoName, $photoSize);
+            if (dol_is_file($photoThumb)) {
+                dol_delete_file($photoThumb);
+            }
+        }
+    } else {
+        setEventMessages($langs->trans('ErrorFileNotDeleted'), null, 'errors');
+    }
+
+    // The editor draws the gallery again from the answer
+    if (!empty($_SERVER['HTTP_X_REQUESTED_WITH']) && strtolower($_SERVER['HTTP_X_REQUESTED_WITH']) === 'xmlhttprequest') {
+        if ($photoFolderAllowed) {
+            print $saturneSubDir === $quickCreationSubDir ? reedcrm_quickcreation_media_block($saturneSubDir) : saturne_render_media_block($saturneModule, $saturneSubDir);
+        }
+        exit;
+    }
+}
 // --- Fin des actions de la brique média Saturne ---
 
 // Edits of an existing project from its card: same rule as the project card of Dolibarr, the user must be allowed to
