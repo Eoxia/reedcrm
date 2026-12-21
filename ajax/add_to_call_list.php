@@ -37,6 +37,13 @@ $langs->loadLangs(['reedcrm@reedcrm']);
 
 header('Content-Type: application/json');
 
+// Adding a line writes, it never rides on a GET
+if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+    http_response_code(405);
+    echo json_encode(['success' => false, 'message' => 'Method not allowed']);
+    exit;
+}
+
 $elementType = GETPOST('element_type', 'aZ09');
 $elementId   = GETPOSTINT('element_id');
 $callListId  = GETPOSTINT('call_list_id');
