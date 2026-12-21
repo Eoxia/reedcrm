@@ -114,14 +114,8 @@ if ($action == 'delete_audio' && !empty($saturneModule)) {
 
     // The browser names the folder: only the one of the quick creation of the user, or the one of an opportunity
     // he may edit (list of the App), may lose a recording
-    $audioFolderAllowed = false;
-    if ($saturneModule === 'project' && !empty($saturneSubDir)) {
-        $audioFolderAllowed = $saturneSubDir === $quickCreationSubDir;
-        if (!$audioFolderAllowed) {
-            $audioProject       = new Project($db);
-            $audioFolderAllowed = $audioProject->fetch(0, $saturneSubDir) > 0 && $audioProject->restrictedProjectArea($user, 'write') > 0;
-        }
-    }
+    $audioFolderAllowed = $saturneModule === 'project' && !empty($saturneSubDir)
+        && ($saturneSubDir === $quickCreationSubDir || reedcrm_user_can_edit_project_folder($user, $saturneSubDir));
 
     $filePath = $conf->project->dir_output . '/' . $saturneSubDir . '/' . $audioFilename;
     if ($audioFolderAllowed && !empty($audioFilename) && dol_is_file($filePath) && dol_delete_file($filePath)) {
