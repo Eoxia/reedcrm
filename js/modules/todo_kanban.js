@@ -265,7 +265,8 @@ window.reedcrm.todoKanban.closeDropdowns = function () {
 };
 
 /**
- * Send an update of the board to the page controller.
+ * Send an update of the board to the page controller. An update refused or lost is told to the user: the red flag of
+ * the card alone goes away after a few seconds.
  *
  * @param  {Object}   params    Query parameters, action included
  * @param  {jQuery}   $card     Card to flag while the call runs
@@ -275,6 +276,13 @@ window.reedcrm.todoKanban.closeDropdowns = function () {
  */
 window.reedcrm.todoKanban.request = function (params, $card, onSuccess, onError) {
   var separator = window.saturne.toolbox.getQuerySeparator(document.URL);
+  var fail      = function () {
+    window.reedcrm.todoKanban.flag($card, 'todo-card-error', 3000);
+    window.reedcrm.todoKanban.notify($('.todo-board').data('save-error-label'), 'error');
+    if (onError) {
+      onError();
+    }
+  };
 
   params.token = window.saturne.toolbox.getToken();
   $card.addClass('todo-card-saving');
@@ -291,20 +299,34 @@ window.reedcrm.todoKanban.request = function (params, $card, onSuccess, onError)
           onSuccess(response);
         }
       } else {
-        window.reedcrm.todoKanban.flag($card, 'todo-card-error', 3000);
-        if (onError) {
-          onError();
-        }
+        fail();
       }
     },
     error: function () {
       $card.removeClass('todo-card-saving');
-      window.reedcrm.todoKanban.flag($card, 'todo-card-error', 3000);
-      if (onError) {
-        onError();
-      }
+      fail();
     }
   });
+};
+
+/**
+ * Show a message to the user.
+ *
+ * @param  {string} message Message, nothing is shown when it is empty
+ * @param  {string} type    warning or error, an error stays until it is closed
+ * @returns {void}
+ */
+window.reedcrm.todoKanban.notify = function (message, type) {
+  message = String(message || '');
+  if (!message) {
+    return;
+  }
+  // jnotify is loaded by main.inc.php unless it has been disabled
+  if (typeof $.jnotify !== 'function') {
+    alert(message);
+    return;
+  }
+  $.jnotify(message, type, type === 'error', { remove: function () {} });
 };
 
 /**
@@ -493,6 +515,7 @@ window.reedcrm.todoKanban.dragPercent = function (event) {
   var $bar     = $(this);
   var $card    = $bar.closest('.todo-card');
   var barWidth = $bar.width();
+  var previous = parseInt($card.data('percent'), 10);
   var percent  = 0;
 
   function computePercent(pageX) {
@@ -513,7 +536,7 @@ window.reedcrm.todoKanban.dragPercent = function (event) {
     $(document).off('mousemove.todoPercent mouseup.todoPercent');
     $bar.removeClass('todo-bar-dragging');
     window.reedcrm.todoKanban.moveToColumn($card, percent);
-    window.reedcrm.todoKanban.savePercent($card, percent);
+    window.reedcrm.todoKanban.savePercent($card, percent, previous);
   });
 };
 
@@ -674,17 +697,25 @@ window.reedcrm.todoKanban.showEvents = function (eventIds, message) {
 };
 
 /**
- * Save the percentage of an event.
+ * Save the percentage of an event. When it could not be saved, the card goes back to the column of its previous one:
+ * left in the new column, it would read as done until the page is loaded again.
  *
- * @param  {jQuery} $card   Card holding the event
- * @param  {number} percent New percentage
+ * @param  {jQuery} $card    Card holding the event
+ * @param  {number} percent  New percentage
+ * @param  {number} previous Percentage before the move
  * @returns {void}
  */
-window.reedcrm.todoKanban.savePercent = function ($card, percent) {
+window.reedcrm.todoKanban.savePercent = function ($card, percent, previous) {
   window.reedcrm.todoKanban.request(
     {action: 'updateEventPercent', event_id: $card.data('event-id'), new_percent: percent},
     $card,
-    null
+    null,
+    function () {
+      if (!isNaN(previous)) {
+        window.reedcrm.todoKanban.paintCard($card, previous);
+        window.reedcrm.todoKanban.moveToColumn($card, previous);
+      }
+    }
   );
 };
 
@@ -1132,18 +1163,9 @@ window.reedcrm.todoKanban.canLand = function ($card, $column) {
 window.reedcrm.todoKanban.notifyRefusedMove = function ($column) {
   // A relaunch backlog only takes the relaunches the cron creates; any other refusal is a
   // relaunch leaving its backlog for a column other than done or not applicable
-  var key     = $column.data('code') ? 'move-refused-backlog-label' : 'move-refused-relaunch-label';
-  var message = String($('.todo-board').data(key) || '');
+  var key = $column.data('code') ? 'move-refused-backlog-label' : 'move-refused-relaunch-label';
 
-  if (!message) {
-    return;
-  }
-  // jnotify is loaded by main.inc.php unless it has been disabled
-  if (typeof $.jnotify !== 'function') {
-    alert(message);
-    return;
-  }
-  $.jnotify(message, 'warning', false, { remove: function () {} });
+  window.reedcrm.todoKanban.notify($('.todo-board').data(key), 'warning');
 };
 
 /**
@@ -1177,11 +1199,12 @@ window.reedcrm.todoKanban.initSortable = function () {
       $('.todo-column').removeClass('todo-column-drop-allowed todo-column-drop-refused');
     },
     receive: function (event, ui) {
-      var $card   = ui.item;
-      var $column = $(this).closest('.todo-column');
-      var minimum = parseInt($column.data('percent-min'), 10);
-      var maximum = parseInt($column.data('percent-max'), 10);
-      var percent = parseInt($card.data('percent'), 10);
+      var $card    = ui.item;
+      var $column  = $(this).closest('.todo-column');
+      var minimum  = parseInt($column.data('percent-min'), 10);
+      var maximum  = parseInt($column.data('percent-max'), 10);
+      var previous = parseInt($card.data('percent'), 10);
+      var percent  = previous;
 
       // A percentage already inside the range of the column is kept, otherwise the card
       // takes the lowest value of the column (0 for "to do", 100 for "done", -1 for "n/a")
@@ -1208,7 +1231,7 @@ window.reedcrm.todoKanban.initSortable = function () {
       }
 
       window.reedcrm.todoKanban.updateCounts();
-      window.reedcrm.todoKanban.savePercent($card, percent);
+      window.reedcrm.todoKanban.savePercent($card, percent, previous);
     }
   });
 };

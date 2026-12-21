@@ -132,10 +132,14 @@
     </div>
 <?php endif; ?>
 
+<?php // Sent with every update of the board. Outside the form of the criteria, which goes in the address of the page ?>
+<input type="hidden" name="token" value="<?php echo newToken(); ?>">
+
 <?php // The labels the JS module writes back into repainted cards and emptied columns ?>
-<div class="todo-board" data-token="<?php echo newToken(); ?>" data-editable="<?php echo $permissionToWrite ? 1 : 0; ?>"
+<div class="todo-board" data-editable="<?php echo $permissionToWrite ? 1 : 0; ?>"
      data-na-label="<?php echo dol_escape_htmltag($langs->trans('StatusNotApplicable')); ?>"
      data-empty-label="<?php echo dol_escape_htmltag($langs->trans('TodoNoEvent')); ?>"
+     data-save-error-label="<?php echo dol_escape_htmltag($langs->transnoentitiesnoconv('TodoSaveError')); ?>"
      data-task-hidden-label="<?php echo dol_escape_htmltag($langs->transnoentitiesnoconv('TodoTaskCreatedHidden')); ?>"
      data-load-more-label="<?php echo dol_escape_htmltag($langs->trans('TodoLoadMore', '%s')); ?>"
      data-quick-close-label="<?php echo dol_escape_htmltag($langs->trans('QuickCloseEventTooltip')); ?>"
