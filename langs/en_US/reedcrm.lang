@@ -2935,3 +2935,24 @@ TelephonyOutcomeReached = Picked up
 TelephonyOutcomeNotReached = No answer
 TelephonyOutcomeOngoing = Ongoing
 TelephonyTopThirdParties = Most frequent third parties
+
+# Closed projects - Bin of the closed projects
+ClosedProjectsBin = Bin
+ClosedProjectsSentence = Projects closed
+ClosedProjectsPeriod30 = in the last month
+ClosedProjectsPeriod90 = in the last 3 months
+ClosedProjectsPeriod365 = in the last year
+ClosedProjectsPeriodAll = at any time
+ClosedProjectsSearchPlaceholder = ref., title, third party, contact...
+ClosedProjectsNone = No project closed over this period
+ClosedProjectsClosedOn = Closed on %s
+ClosedProjectsClosedOnBy = Closed on %s by %s
+ClosedProjectsNoContact = No contact on this project
+ClosedProjectsSaveContact = Save
+ClosedProjectsSaveContactHelp = This person only exists on the project: save them as a contact so as not to lose them with it
+ClosedProjectsContactSaved = %s is saved as a contact
+ClosedProjectsReopened = Project %s reopened
+ClosedProjectsDelete = Delete for good
+ClosedProjectsDeleted = Project %s deleted for good
+ClosedProjectsConfirmDelete = Delete project %s for good? Its tasks, time spent and files go with it. Its proposals, orders and invoices stay, without a project.
+ClosedProjectsConfirmDeleteLost = %s is not a contact: their details will be lost.

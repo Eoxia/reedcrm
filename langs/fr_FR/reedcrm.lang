@@ -2942,3 +2942,24 @@ TelephonyOutcomeReached = A répondu
 TelephonyOutcomeNotReached = Sans réponse
 TelephonyOutcomeOngoing = En cours
 TelephonyTopThirdParties = Tiers les plus fréquents
+
+# Closed projects - Corbeille des projets clôturés
+ClosedProjectsBin = Corbeille
+ClosedProjectsSentence = Projets clôturés
+ClosedProjectsPeriod30 = depuis 1 mois
+ClosedProjectsPeriod90 = depuis 3 mois
+ClosedProjectsPeriod365 = depuis 1 an
+ClosedProjectsPeriodAll = depuis toujours
+ClosedProjectsSearchPlaceholder = réf., titre, tiers, contact...
+ClosedProjectsNone = Aucun projet clôturé sur cette période
+ClosedProjectsClosedOn = Clôturé le %s
+ClosedProjectsClosedOnBy = Clôturé le %s par %s
+ClosedProjectsNoContact = Aucun contact sur ce projet
+ClosedProjectsSaveContact = Enregistrer
+ClosedProjectsSaveContactHelp = Cette personne n'existe que sur le projet : l'enregistrer dans les contacts pour ne pas la perdre avec lui
+ClosedProjectsContactSaved = %s est enregistré(e) dans les contacts
+ClosedProjectsReopened = Projet %s rouvert
+ClosedProjectsDelete = Supprimer définitivement
+ClosedProjectsDeleted = Projet %s supprimé définitivement
+ClosedProjectsConfirmDelete = Supprimer définitivement le projet %s ? Ses tâches, le temps passé et ses fichiers partent avec lui. Ses devis, commandes et factures restent, sans projet.
+ClosedProjectsConfirmDeleteLost = %s n'est pas dans les contacts : ses coordonnées seront perdues.

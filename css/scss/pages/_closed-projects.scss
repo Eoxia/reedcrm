@@ -1,0 +1,177 @@
+// Bin of the closed projects (view/closed_projects.php): cards of the Pipeline on the whole width, under the criteria of
+// the To-do, the people being the business cards of the opportunity list (.reedcrm-bizcard)
+
+.closed-projects {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.closed-projects-empty {
+    padding: 40px 16px;
+    border: 1px dashed #c2d3d0;
+    border-radius: 10px;
+    text-align: center;
+    color: #5f7679;
+}
+
+.closed-project {
+    padding: 12px 16px;
+    border: 1px solid #dfe9e6;
+    border-radius: 10px;
+    background: #ffffff;
+    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.05);
+    color: #1d3b40;
+
+    &__head {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 6px 10px;
+    }
+
+    &__ref {
+        font-weight: 700;
+        white-space: nowrap;
+    }
+
+    &__title {
+        font-weight: 600;
+    }
+
+    &__state {
+        padding: 2px 10px;
+        border-radius: 10px;
+        font-size: 12px;
+        font-weight: 600;
+
+        &--won {
+            background: #daf3e7;
+            color: #0f6b4c;
+        }
+
+        &--lost {
+            background: #fdeceb;
+            color: #a8322a;
+        }
+    }
+
+    &__actions {
+        display: flex;
+        gap: 8px;
+        margin-left: auto;
+    }
+
+    // !important: eldy styles every button and every link of the page
+    &__button {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        margin: 0 !important;
+        padding: 6px 12px !important;
+        border: 1px solid #c2d3d0 !important;
+        border-radius: 8px !important;
+        background: #ffffff !important;
+        box-shadow: none !important;
+        color: #1f3d42 !important;
+        font: inherit;
+        font-size: 12px !important;
+        font-weight: 600;
+        white-space: nowrap;
+        cursor: pointer;
+
+        &:hover {
+            border-color: #014751 !important;
+            background: #f6faf8 !important;
+            text-decoration: none;
+        }
+
+        &--delete {
+            color: #a8322a !important;
+
+            &:hover {
+                border-color: #a8322a !important;
+                background: #fdeceb !important;
+            }
+        }
+
+        &--save {
+            border-color: #014751 !important;
+            background: #014751 !important;
+            color: #ffffff !important;
+
+            &:hover {
+                background: #012a30 !important;
+            }
+        }
+    }
+
+    &__meta {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 4px 16px;
+        margin-top: 4px;
+        font-size: 13px;
+        color: #5f7679;
+
+        .fas,
+        .far {
+            margin-right: 3px;
+            color: #8aa0a2;
+        }
+    }
+
+    &__people {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        margin-top: 10px;
+
+        .reedcrm-bizcard {
+            width: auto;
+            min-width: 260px;
+            padding: 6px 12px 6px 6px;
+        }
+
+        .reedcrm-bizcard-line:empty {
+            display: none;
+        }
+
+        form {
+            flex-shrink: 0;
+        }
+    }
+
+    // Known by the project alone: gone with it
+    &__people &__person--typed {
+        border-color: #f0cf87;
+        background: #fff8e6;
+    }
+
+    &__job {
+        margin-left: 4px;
+        font-weight: 400;
+        color: #5f7679;
+    }
+
+    &__nobody {
+        font-size: 13px;
+        color: #8aa0a2;
+    }
+}
+
+@media (max-width: 767px) {
+    .closed-project {
+        &__actions {
+            width: 100%;
+            margin-left: 0;
+        }
+
+        &__people .reedcrm-bizcard {
+            flex-wrap: wrap;
+            width: 100%;
+            min-width: 0;
+            box-sizing: border-box;
+        }
+    }
+}

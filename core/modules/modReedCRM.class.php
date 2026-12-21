@@ -997,6 +997,23 @@ class modReedCRM extends DolibarrModules
             'user'     => 0,
         ];
 
+        // Bin of the closed projects: the people met on them are kept as contacts before the project is deleted for good
+        $this->menu[$r++] = [
+            'fk_menu'  => 'fk_mainmenu=reedcrm,fk_leftmenu=opportunities',
+            'type'     => 'left',
+            'titre'    => 'ClosedProjectsBin',
+            'prefix'   => '<i class="fas fa-trash-alt pictofixedwidth"></i>',
+            'mainmenu' => 'reedcrm',
+            'leftmenu' => 'closedprojects',
+            'url'      => '/reedcrm/view/closed_projects.php',
+            'langs'    => 'reedcrm@reedcrm',
+            'position' => 1000 + $r,
+            'enabled'  => 'isModEnabled(\'reedcrm\') && isModEnabled(\'project\')',
+            'perms'    => '$user->hasRight(\'reedcrm\', \'read\') && $user->hasRight(\'projet\', \'lire\')',
+            'target'   => '',
+            'user'     => 0,
+        ];
+
         $this->menu[$r++] = [
             'fk_menu'  => 'fk_mainmenu=reedcrm',
             'type'     => 'left',
