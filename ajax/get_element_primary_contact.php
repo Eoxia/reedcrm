@@ -32,6 +32,7 @@ if (file_exists('../reedcrm.main.inc.php')) {
 
 require_once DOL_DOCUMENT_ROOT . '/contact/class/contact.class.php';
 dol_include_once('/reedcrm/lib/reedcrm_call_list.lib.php');
+dol_include_once('/reedcrm/lib/reedcrm_quicknote.lib.php');
 
 global $db, $user;
 
@@ -50,8 +51,9 @@ if (!$user->hasRight('reedcrm', 'call_list', 'read')) {
     exit;
 }
 
+// Its contact comes with a name and a phone: only for the elements the user may read
 $element = reedcrm_call_list_fetch_element($db, $elementType, $elementId);
-if ($element === null) {
+if ($element === null || reedcrm_quicknote_fetch_object($elementType, $elementId) === null) {
     echo json_encode(['success' => false, 'error' => 'Element not found']);
     exit;
 }
