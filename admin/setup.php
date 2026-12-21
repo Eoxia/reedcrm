@@ -938,14 +938,21 @@ foreach ($config as $userId => $tmpConf) {
     print '</form>';
 }
 
-$tmpUser->fetchAll('', '', 0, 0, '(api_key:is:NULL)');
-$noApiKeyUsers = array_map(function ($user) {
-    return $user->id;
-}, $tmpUser->users) + array_keys($config);
+// Direct SQL: the core forbids api_key in the universal search filters and replaces the condition with 1=1
+$excludedUsers = array_keys($config);
+$resql         = $db->query('SELECT rowid FROM ' . $db->prefix() . "user WHERE api_key IS NULL OR api_key = ''");
+if ($resql) {
+    while ($obj = $db->fetch_object($resql)) {
+        $excludedUsers[] = (int) $obj->rowid;
+    }
+    $db->free($resql);
+} else {
+    setEventMessage($db->lasterror(), 'errors');
+}
 
 // QuickEventLabelLength
 print '<tr class="oddeven">';
-print '<td>' . $form->select_dolusers('', 'selecteduser', 0, $noApiKeyUsers) . '</td>';
+print '<td>' . $form->select_dolusers('', 'selecteduser', 0, $excludedUsers) . '</td>';
 print '<td>' . $form->select_dolusers('', 'affacteduser') . '</td>';
 print '<td>' . $form->select_all_categories('project', '', 'affectedtag') . '</td>';
 print '<td><button type="submit" name="action" value="add_api_quick_affected_user" class="wpeo-button button-blue"><i class="fas fa-plus"></i></button></td>';
