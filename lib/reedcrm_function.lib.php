@@ -943,14 +943,15 @@ function reedcrm_get_relaunch_type_key(string $typeCode): string
 }
 
 /**
- * Duration offered beside the date of the quick event form, set in the module setup for each relaunch bucket.
+ * Duration offered beside the date of the quick event form, set in the module setup for each relaunch bucket, and the one
+ * counted for a call nobody answered.
  *
- * @return array<string, int> Minutes indexed by bucket key of reedcrm_get_relaunch_types()
+ * @return array<string, int> Minutes indexed by bucket key of reedcrm_get_relaunch_types(), plus 'voicemail'
  */
 function reedcrm_get_event_default_durations(): array
 {
     // Same values as the constants of the module descriptor, for an instance that has not been reactivated since
-    $defaults = ['call' => 15, 'email' => 5, 'rdv' => 60, 'other' => 15];
+    $defaults = ['call' => 15, 'email' => 5, 'rdv' => 60, 'other' => 15, 'voicemail' => 5];
 
     $durations = [];
     foreach ($defaults as $key => $minutes) {
@@ -959,6 +960,53 @@ function reedcrm_get_event_default_durations(): array
     }
 
     return $durations;
+}
+
+/**
+ * Moment a call nobody answered is put back to: the next working day (weekends and public holidays of the dictionary
+ * skipped), at the hour of the call.
+ *
+ * @param  int $timestamp Date giving the hour of the call, now when empty
+ * @return int            Timestamp
+ */
+function reedcrm_get_voicemail_callback_date(int $timestamp = 0): int
+{
+    require_once DOL_DOCUMENT_ROOT . '/core/lib/date.lib.php';
+
+    $day = new DateTime(dol_print_date(dol_now(), '%Y-%m-%d'), new DateTimeZone('UTC'));
+    // Bounded: a setup making every day of the week a day off would never end
+    for ($i = 0; $i < 15; $i++) {
+        $day->modify('+1 day');
+        if ((int) num_public_holiday($day->getTimestamp(), $day->getTimestamp(), '', 1) === 0) {
+            break;
+        }
+    }
+
+    return (int) strtotime($day->format('Y-m-d') . ' ' . dol_print_date($timestamp ?: dol_now(), '%H:%M:%S'));
+}
+
+/**
+ * Button logging a call nobody answered in one click: the call is recorded as done, its minutes are counted and it is put
+ * back to the next working day. Shared by the event form and by the quick close modal.
+ *
+ * @param  string $class Classes of the button, the JS of each form binds its own
+ * @return string        HTML output
+ */
+function reedcrm_get_voicemail_button(string $class): string
+{
+    global $langs;
+
+    require_once __DIR__ . '/reedcrm_relaunch.lib.php';
+
+    $callbackDate = reedcrm_get_voicemail_callback_date();
+    $help         = $langs->trans('VoicemailHelp', reedcrm_get_event_default_durations()['voicemail'], dol_print_date($callbackDate, 'day'));
+
+    $out  = '<button type="button" class="reedcrm-voicemail ' . $class . '" title="' . dol_escape_htmltag($help) . '">';
+    $out .= '<i class="fas fa-voicemail"></i><span>' . $langs->trans('Voicemail') . '</span>';
+    $out .= '<span class="reedcrm-voicemail__day"><i class="fas fa-arrow-right"></i>' . $langs->trans('VoicemailCallBack', dol_strtolower(reedcrm_get_relaunch_day_label($callbackDate))) . '</span>';
+    $out .= '</button>';
+
+    return $out;
 }
 
 /**

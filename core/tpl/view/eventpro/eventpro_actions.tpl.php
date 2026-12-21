@@ -177,10 +177,12 @@ if (empty($eventProRedirectAfterTicket)) {
         if (!empty($eventContactIds)) {
             $actionComm->contact_id = $eventContactIds[0];
         }
-        $actionComm->type_code         = GETPOST('actioncode', 'aZ09');
+        // "Voicemail" button (eventpro_voicemail.tpl.php): nobody answered, the rest of the form does not have to be filled in
+        $isVoicemail                   = GETPOSTINT('voicemail') > 0;
+        $actionComm->type_code         = $isVoicemail ? 'AC_TEL' : GETPOST('actioncode', 'aZ09');
 
         // Done unless another status was chosen: the form mostly logs what has just happened
-        $eventPercentage        = GETPOSTISSET('event_percentage') ? GETPOSTINT('event_percentage') : 100;
+        $eventPercentage        = GETPOSTISSET('event_percentage') && !$isVoicemail ? GETPOSTINT('event_percentage') : 100;
         $actionComm->percentage = array_key_exists($eventPercentage, reedcrm_get_event_statuses()) ? $eventPercentage : 100;
 
         $datep = dol_mktime(GETPOSTINT('event_hour'), GETPOSTINT('event_min'), 0, GETPOSTINT('event_month'), GETPOSTINT('event_day'), GETPOSTINT('event_year'), 'tzuserrel');
@@ -191,7 +193,7 @@ if (empty($eventProRedirectAfterTicket)) {
         }
 
         // Duration typed beside the date: the event ends that long after it starts
-        $eventDuration = max(0, GETPOSTINT('event_duration'));
+        $eventDuration = $isVoicemail ? reedcrm_get_event_default_durations()['voicemail'] : max(0, GETPOSTINT('event_duration'));
         if ($eventDuration > 0) {
             $actionComm->datef = $actionComm->datep + $eventDuration * 60;
         }
@@ -204,6 +206,9 @@ if (empty($eventProRedirectAfterTicket)) {
 
         $actionComm->label        = GETPOST('title');
         $actionComm->note_private = GETPOST('description', 'restricthtml');
+        if ($isVoicemail) {
+            $actionComm->label = implode(' - ', array_filter([$langs->transnoentities('Voicemail'), trim($actionComm->label)]));
+        }
 
         // "@" mentions of the title and of the description (#851): the people mentioned take part in the event
         require_once __DIR__ . '/../../../../lib/reedcrm_mention.lib.php';
@@ -251,28 +256,26 @@ if (empty($eventProRedirectAfterTicket)) {
         }
 
         // The duration of a done event is time spent on its project, logged on the commercial follow-up task.
-        // An event still to do has not taken any time yet. REEDCRM_EVENT_TIMESPENT_DISABLED turns it off for the
-        // companies not tracking their commercial time: no time spent, and no follow-up task created for it
+        // An event still to do has not taken any time yet
         $timeSpentError = '';
-        if ($result > 0 && $eventDuration > 0 && $actionComm->percentage == 100 && $actionComm->fk_project > 0 && !getDolGlobalInt('REEDCRM_EVENT_TIMESPENT_DISABLED')) {
+        if ($result > 0 && $actionComm->percentage == 100) {
             require_once __DIR__ . '/../../../../lib/reedcrm_timespent.lib.php';
 
-            $eventProject = new Project($db);
-            if (reedcrm_timespent_user_can_log($user) && $eventProject->fetch((int) $actionComm->fk_project) > 0) {
-                $timeSpentError = reedcrm_timespent_add($db, $user, $eventProject, $eventDuration, (string) $actionComm->label, (int) $actionComm->datep, false);
-            }
+            $timeSpentError = reedcrm_timespent_add_from_event($db, $user, $actionComm, $eventDuration);
         }
 
-        // The ticked box is what asks for the reminder: an empty title used to drop it without a word
-        if ($result > 0 && GETPOSTINT('add_reminder') > 0) {
-            $dateReminder = dol_mktime(GETPOSTINT('reminder_hour'), GETPOSTINT('reminder_min'), 0, GETPOSTINT('reminder_month'), GETPOSTINT('reminder_day'), GETPOSTINT('reminder_year'), 'tzuserrel');
+        // The ticked box is what asks for the reminder: an empty title used to drop it without a word.
+        // A voicemail is always called back: on the date of the reminder when the box is ticked, the next working day otherwise
+        $reminderTicked = GETPOSTINT('add_reminder') > 0;
+        if ($result > 0 && ($reminderTicked || $isVoicemail)) {
+            $dateReminder = $reminderTicked ? dol_mktime(GETPOSTINT('reminder_hour'), GETPOSTINT('reminder_min'), 0, GETPOSTINT('reminder_month'), GETPOSTINT('reminder_day'), GETPOSTINT('reminder_year'), 'tzuserrel') : reedcrm_get_voicemail_callback_date((int) $actionComm->datep);
 
             $reminderLabel = trim(GETPOST('reminder_title', 'alphanohtml'));
             if ($reminderLabel === '') {
                 $reminderLabel = $langs->transnoentities('QuickCreationReminderDefaultLabel', $object->title ?? $object->name ?? $object->ref);
             }
 
-            $reminderType = GETPOST('reminder_actioncode', 'aZ09');
+            $reminderType = $reminderTicked ? GETPOST('reminder_actioncode', 'aZ09') : 'AC_TEL';
             if (!array_key_exists($reminderType, reedcrm_get_relaunch_type_options())) {
                 $reminderType = 'AC_OTH';
             }
@@ -284,6 +287,9 @@ if (empty($eventProRedirectAfterTicket)) {
             // "@" mentions of the reminder title: the colleagues are reminded too, the contacts linked to it
             $reminderMentions = reedcrm_mention_resolve($db, $user, (int) $actionComm->socid, (int) $actionComm->fk_project, $mentionUserIds, $mentionContactIds, $reminderLabel);
             reedcrm_create_call_reminder($db, $user, $reminderLabel, $dateReminder > 0 ? $dateReminder : dol_now(), $reminderUserId, (int) $actionComm->fk_project, (int) $actionComm->socid, (int) ($eventContactIds[0] ?? 0), $reminderType, array_keys($reminderMentions['users']), ['duration' => GETPOSTINT('reminder_duration'), 'contact_ids' => array_keys($reminderMentions['contacts']), 'proposal_ids' => $relaunchProposalIds]);
+            if ($isVoicemail) {
+                $eventCreatedMessage = $langs->trans('VoicemailLogged', dol_print_date($dateReminder, 'dayhour', 'tzuserrel'));
+            }
         }
 
         $newOpportunityPercent = GETPOST('new_opportunity_percent');

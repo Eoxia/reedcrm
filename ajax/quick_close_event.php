@@ -21,6 +21,8 @@
  * \brief   Closes a to-do event (progress set to 100%, ended today), or only moves its progress to a lower percentage,
  *          renaming it if asked, with an optional comment, and optionally clones it as a new to-do event, renamed at will and
  *          postponed by X months, X days, or to a picked day, at the hour picked if any, for the user picked if any.
+ *          With voicemail, nobody answered the call: the event is closed on the minutes it took, counted as time spent on its
+ *          project, and repeated on the next working day.
  */
 
 if (!defined('NOTOKENRENEWAL')) {
@@ -42,6 +44,7 @@ require_once DOL_DOCUMENT_ROOT . '/core/lib/date.lib.php';
 
 // Load ReedCRM libraries
 require_once __DIR__ . '/../lib/reedcrm_function.lib.php';
+require_once __DIR__ . '/../lib/reedcrm_timespent.lib.php';
 
 global $db, $langs, $user;
 
@@ -67,6 +70,7 @@ $newDuration = max(0, GETPOSTINT('new_duration'));
 // records how far the event went, it stays to do.
 $percentage  = GETPOSTISSET('percentage') ? max(0, min(100, GETPOSTINT('percentage'))) : 100;
 $closing     = ($percentage == 100);
+$isVoicemail = GETPOSTINT('voicemail') > 0;
 
 if ($eventID <= 0) {
     echo json_encode(['success' => false, 'error' => $langs->trans('ErrorRecordNotFound')]);
@@ -99,6 +103,23 @@ $originalDatep = $actionComm->datep;
 $originalNote  = $actionComm->note_private;
 $originalLabel = $actionComm->label;
 
+// Nobody answered: the call is done whatever the fields of the modal say, and its repetition keeps the name, the type, the
+// user and the hour of the event
+if ($isVoicemail) {
+    $percentage  = 100;
+    $closing     = true;
+    $eventLabel  = $langs->transnoentities('Voicemail') . ' - ' . (trim($eventLabel) !== '' ? trim($eventLabel) : $originalLabel);
+    $reschedule  = 1;
+    $delayUnit   = 'date';
+    $delayDate   = dol_print_date(reedcrm_get_voicemail_callback_date(), '%Y-%m-%d');
+    $delayTime   = '';
+    $newLabel    = '';
+    $newType     = '';
+    $newUserID   = 0;
+    $newDuration = reedcrm_get_event_default_durations()['call'];
+}
+$voicemailMinutes = $isVoicemail ? reedcrm_get_event_default_durations()['voicemail'] : 0;
+
 $db->begin();
 
 $actionComm->oldcopy    = clone $actionComm;
@@ -118,6 +139,10 @@ if ($closing) {
     // An event that never started, or that was due later, would otherwise end before it begins
     if (empty($originalDatep) || $originalDatep > $actionComm->datef) {
         $actionComm->datep = $actionComm->datef;
+    }
+    // A call that ended on the voicemail took place now, whenever it was planned
+    if ($isVoicemail) {
+        $actionComm->datep = $actionComm->datef - $voicemailMinutes * 60;
     }
 }
 
@@ -272,7 +297,11 @@ if ($reschedule > 0) {
 
 $db->commit();
 
-if ($closing) {
+$timeSpentError = reedcrm_timespent_add_from_event($db, $user, $actionComm, $voicemailMinutes);
+
+if ($isVoicemail) {
+    $message = $langs->trans('VoicemailLogged', $newEvent['date'] ?? '');
+} elseif ($closing) {
     $message = $newEvent['id'] > 0 ? $langs->trans('QuickCloseEventDoneAndRescheduled', $newEvent['date']) : $langs->trans('QuickCloseEventDone');
 } else {
     $message = $newEvent['id'] > 0 ? $langs->trans('QuickCloseEventProgressSavedAndRescheduled', $percentage . '%', $newEvent['date']) : $langs->trans('QuickCloseEventProgressSaved', $percentage . '%');
@@ -288,5 +317,7 @@ echo json_encode([
     'label'       => $actionComm->label,
     'renamed'     => $actionComm->label !== $originalLabel ? 1 : 0,
     'new_event'   => $newEvent,
-    'message'     => $message
+    'message'     => $message,
+    // The event is saved, only the time spent on its project could not be logged
+    'warning'     => $timeSpentError
 ]);
