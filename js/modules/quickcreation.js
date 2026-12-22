@@ -106,6 +106,7 @@ window.reedcrm.quickcreation.event = function() {
 
   // Show opp percent value on range input
   $(document).on('input', '#opp_percent', window.reedcrm.quickcreation.showOppPercentValue);
+  $(document).on('pointerdown', '#opp_percent', window.reedcrm.quickcreation.focusOppPercent);
 
   // Remind me later
   $(document).on('change', '#add_reminder', window.reedcrm.quickcreation.toggleReminder);
@@ -727,6 +728,21 @@ window.reedcrm.quickcreation.showOppPercentValue = function() {
   var val = $('#opp_percent').val();
   $('.opp_percent-value').text(val + '%');
   $('#opp_percent').parent().get(0).style.setProperty('--val', val);
+};
+
+/**
+ * Give the focus to the probability slider when it is touched
+ *
+ * On a phone, the browser moves the slider without focusing it: the text field typed in just before
+ * keeps the focus, and its keyboard stays open over the end of the form
+ *
+ * @since   23.6.0
+ * @version 23.6.0
+ *
+ * @return {void}
+ */
+window.reedcrm.quickcreation.focusOppPercent = function() {
+  this.focus({preventScroll: true});
 };
 
 // Initialisation assurée par reedcrm.load_list_script() dans reedcrm.min.js
