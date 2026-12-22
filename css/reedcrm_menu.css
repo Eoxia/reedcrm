@@ -87,6 +87,12 @@
     opacity: 0.85;
 }
 
+/* The import tags are named by the users: a long one ends with an ellipsis, its tooltip has the full name */
+#id-left:has(.reedcrm-menu-section) .menu_contenu > a.vsmenu {
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
 /* ------------------------------------------------------------------ */
 /* Rule that sets the App entry apart                                  */
 /* ------------------------------------------------------------------ */

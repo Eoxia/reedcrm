@@ -85,6 +85,16 @@ dol_mkdir($importHistoryDir);
  * Actions
  */
 
+if ($action == 'set_import_menu_tag') {
+    $category = new Categorie($db);
+    if ($category->fetch(GETPOSTINT('category_id')) <= 0 || reedcrm_set_import_menu_tag((int) $category->id, GETPOSTINT('visible') > 0) < 0) {
+        setEventMessages($langs->trans('ImportMenuTagError'), null, 'errors');
+    }
+
+    header('Location: ' . $_SERVER['PHP_SELF']);
+    exit;
+}
+
 if ($action == 'import_projects') {
     $uploadedFile = $_FILES['import_file'] ?? null;
     if (!empty($uploadedFile['tmp_name']) && $uploadedFile['error'] === UPLOAD_ERR_OK) {
@@ -201,15 +211,27 @@ if ($action == 'import_projects') {
                     'morecss' => 'minwidth300 maxwidth300',
                 ],
             ];
+
+            // Same file already imported: the user is warned, importing it again stays possible
+            $question     = $langs->trans('ConfirmImportProjectsQuestion');
+            $importedFile = reedcrm_find_imported_file($destPath, $importHistoryDir);
+            if ($importedFile !== null) {
+                // The archive folder is named after the tag of the import
+                $importedTag     = new Categorie($db);
+                $importedTagName = ($importedTag->fetch((int) basename(dirname($importedFile['fullname']))) > 0) ? $importedTag->label : '-';
+                $importedDate    = dol_print_date($importedFile['date'], 'dayhour');
+                $question       .= '<div class="warning">' . $langs->transnoentities('ImportFileAlreadyImported', $importedDate, dol_escape_htmltag($importedTagName)) . '</div>';
+            }
+
             $formconfirm = $form->formconfirm(
                 $_SERVER['PHP_SELF'],
                 $langs->trans('ConfirmImportProjectsTitle'),
-                $langs->trans('ConfirmImportProjectsQuestion'),
+                $question,
                 'confirm_import_projects',
                 $formquestion,
                 '',
                 1,
-                460
+                $importedFile !== null ? 600 : 460
             );
         } else {
             setEventMessages($langs->trans('ImportFileUploadError'), null, 'errors');
@@ -559,9 +581,12 @@ if (empty($historyFiles)) {
     print '<td>' . $langs->trans('File') . '</td>';
     print '<td class="center">' . $langs->trans('Date') . '</td>';
     print '<td class="center">' . $langs->trans('NbLines') . '</td>';
+    print '<td class="center">' . $form->textwithpicto($langs->trans('ImportShowInMenu'), $langs->trans('ImportShowInMenuHelp')) . '</td>';
     print '</tr>';
 
-    $categoryCache = [];
+    $menuTagIds     = reedcrm_get_import_menu_tag_ids();
+    $switchedTagIds = [];
+    $categoryCache  = [];
     foreach ($historyFiles as $fileInfo) {
         $relative = ltrim(str_replace($importHistoryDir, '', $fileInfo['fullname']), '/\\');
         $parts = preg_split('#[\\\\/]+#', $relative, 2);
@@ -577,6 +602,7 @@ if (empty($historyFiles)) {
         $downloadUrl = DOL_URL_ROOT . '/document.php?modulepart=reedcrm&attachment=1&file=' . urlencode($downloadPath);
 
         $tagDisplay = '-';
+        $menuToggle = '';
         if ($catId > 0) {
             if (!array_key_exists($catId, $categoryCache)) {
                 $catObj = new Categorie($db);
@@ -590,6 +616,15 @@ if (empty($historyFiles)) {
                 $label = $categoryCache[$catId]->label;
                 $listUrl = DOL_URL_ROOT . '/projet/list.php?search_category_project_list[]=' . $catId;
                 $tagDisplay = '<a class="badge badge-status4" href="' . $listUrl . '">' . dol_escape_htmltag($label) . '</a>';
+
+                // The setting belongs to the tag: a single switch, on its latest import, even when several files carry it
+                if (!isset($switchedTagIds[$catId])) {
+                    $switchedTagIds[$catId] = true;
+
+                    $isInMenu   = in_array($catId, $menuTagIds, true);
+                    $toggleUrl  = $_SERVER['PHP_SELF'] . '?action=set_import_menu_tag&category_id=' . $catId . '&visible=' . ($isInMenu ? 0 : 1) . '&token=' . newToken();
+                    $menuToggle = '<a class="reposition" href="' . $toggleUrl . '">' . img_picto($langs->trans($isInMenu ? 'ImportHideFromMenu' : 'ImportShowInMenu'), $isInMenu ? 'switch_on' : 'switch_off') . '</a>';
+                }
             }
         }
 
@@ -599,6 +634,7 @@ if (empty($historyFiles)) {
         $lineCount = reedcrm_count_csv_lines($fileInfo['fullname']);
         print '<td class="center">' . dol_print_date($fileInfo['date'] ?: dol_now(), 'dayhour') . '</td>';
         print '<td class="center">' . ($lineCount !== null ? (int) $lineCount : '-') . '</td>';
+        print '<td class="center">' . $menuToggle . '</td>';
         print '</tr>';
     }
 
