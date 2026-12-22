@@ -229,13 +229,14 @@ function reedcrmTodoCloseSettledRelaunches(DoliDB $db, User $user, string $eleme
 }
 
 /**
- * Close the relaunches of a proposal or an invoice somebody has just modified
+ * Close the relaunches of a proposal or an invoice somebody has just modified or sent by email
  *
  * The cron raises a relaunch on an object nobody touched for the delay of the configuration.
  * Changing the proposal or the invoice afterwards (its dates, its terms, its customer reference,
- * one of its extra fields, back to draft...) is working on it: its relaunch is marked done
- * instead of waiting on the board for somebody to move it by hand. The cron raises the next one
- * a delay later if the object still waits, see ReedcrmTodoCron::relaunchExists().
+ * one of its extra fields, back to draft...) is working on it, and sending it by email to the
+ * customer is the relaunch itself: its relaunch is marked done instead of waiting on the board
+ * for somebody to move it by hand. The cron raises the next one a delay later if the object
+ * still waits, see ReedcrmTodoCron::relaunchExists().
  *
  * Every relaunch still in its backlog is closed, that is every one neither done nor dropped,
  * whatever its date.
