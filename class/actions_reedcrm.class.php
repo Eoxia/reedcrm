@@ -3622,7 +3622,8 @@ class ActionsReedcrm
     }
 
     /**
-     * Overloading the getFormMail function : the email typed on the project fills the "To" field of the mails sent from it
+     * Overloading the getFormMail function : the email typed on the project fills the "To" field of the mails sent from it,
+     * and the mass email of the invoices lists the ones without a valid recipient
      *
      * @param  array $parameters Hook metadata (context, trackid, etc...)
      * @param  mixed $object     Mail form (FormMail)
@@ -3630,7 +3631,27 @@ class ActionsReedcrm
      */
     public function getFormMail(array $parameters, $object): int
     {
-        global $conf;
+        global $conf, $langs;
+
+        // Mass email of invoices (#344) : with several customers, the core chooses the recipients itself and the "To" field
+        // is a read-only text. With a single customer, the user picks the recipient in the form : nothing to check
+        if ($this->isContext($parameters, ['invoicelist']) && !empty($object->withtoreadonly) && is_string($object->withto ?? null)) {
+            require_once __DIR__ . '/../lib/reedcrm_invoice_mass_mail.lib.php';
+
+            $missingRecipients = reedcrm_invoice_mass_mail_get_missing_recipients($this->db, GETPOST('toselect', 'array:int'));
+            if (!empty($missingRecipients)) {
+                $langs->load('reedcrm@reedcrm');
+
+                // An invoice with several contacts to complete is counted once
+                $nbMissingInvoices = count(array_replace(...array_values(array_column($missingRecipients, 'invoices'))));
+
+                ob_start();
+                require __DIR__ . '/../core/tpl/reedcrm_invoice_mass_mail_warning.tpl.php';
+                $object->withto .= ob_get_clean();
+            }
+
+            return 0;
+        }
 
         // Track ID of a project : proj<id> on its card, project<id> on the CardPro. Once the form is posted (template
         // applied, file attached...), the field keeps what the user left in it
