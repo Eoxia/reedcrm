@@ -55,11 +55,11 @@ if (is_array($addresses) && !empty($addresses)) {
 
         // Address location
 		print '<td class="minwidth300">';
-        $geolocations    = $geolocation->fetchAll('DESC', 'rowid', 1, 0, ['customsql' => 'fk_element = ' . $address['id']]);
-        $lastGeolocation = array_shift($geolocations);
+        // Same position as the map
+        $lastGeolocation = new Geolocation($db);
+        $lastGeolocation->fetchFromContact((int) $address['id']);
 
-        // Same test as the Lat / Lon column: (0, 0) is an address not geolocated, a longitude west of Greenwich is negative
-        if (!empty($lastGeolocation) && ($lastGeolocation->latitude != 0 || $lastGeolocation->longitude != 0)) {
+        if ($lastGeolocation->isLocated()) {
             print img_picto($langs->trans('DataSuccessfullyRetrieved'), 'fontawesome_map-marker-alt_fas_#1f8a5f') . ' ';
         } else {
             print img_picto($langs->trans('CouldntFindDataOnOSM'), 'fontawesome_exclamation-triangle_fas_#8c4446') . ' ';
@@ -69,7 +69,7 @@ if (is_array($addresses) && !empty($addresses)) {
 
         // Lat / Lon
         print '<td>';
-        if (!empty($lastGeolocation) && ($lastGeolocation->latitude != 0 || $lastGeolocation->longitude != 0)) {
+        if ($lastGeolocation->isLocated()) {
             print '<span title="' . $langs->trans('Latitude') . '">' . round($lastGeolocation->latitude, 6) . '</span>';
             print ' / ';
             print '<span title="' . $langs->trans('Longitude') . '">' . round($lastGeolocation->longitude, 6) . '</span>';

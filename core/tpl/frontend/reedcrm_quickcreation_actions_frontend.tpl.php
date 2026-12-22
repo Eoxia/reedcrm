@@ -915,16 +915,11 @@ if ($action == 'add') {
         if ($contactid > 0) {
             $project->add_contact($contactid, 'PROJECTADDRESS', 'external');
 
-            // Link geolocation to this existing contact instead of the project
+            // The position of the phone only serves a contact without any: the address of the others places them
             if (empty(GETPOST('geolocation-error')) && $lat !== '' && $lon !== '') {
-                require_once DOL_DOCUMENT_ROOT . '/contact/class/contact.class.php';
-                $existingContact = new Contact($db);
-                if ($existingContact->fetch($contactid) > 0) {
-                    $geolocation->latitude    = (float)$lat;
-                    $geolocation->longitude   = (float)$lon;
-                    $geolocation->element_type = $existingContact->element;
-                    $geolocation->fk_element  = $contactid;
-                    $geolocation->create($user);
+                $geolocation->fetchFromContact($contactid);
+                if (!$geolocation->isLocated()) {
+                    $geolocation->saveContactPosition($contactid, (float) $lat, (float) $lon, $user);
                 }
             }
         } else {
@@ -949,16 +944,11 @@ if ($action == 'add') {
             $contact->status    = 1;
             $contactID = $contact->create($user);
             if ($contactID > 0) {
-                $project->add_contact($contactID, 'PROJECTADDRESS', 'external');
-
-                // Link geolocation to the contact instead of the project
+                // Position of the phone, saved before the link: its trigger has nothing left to search
                 if (empty(GETPOST('geolocation-error')) && $lat !== '' && $lon !== '') {
-                    $geolocation->latitude    = (float)$lat;
-                    $geolocation->longitude   = (float)$lon;
-                    $geolocation->element_type = $contact->element;
-                    $geolocation->fk_element  = $contactID;
-                    $geolocation->create($user);
+                    $geolocation->saveContactPosition($contactID, (float) $lat, (float) $lon, $user);
                 }
+                $project->add_contact($contactID, 'PROJECTADDRESS', 'external');
             } else {
                 setEventMessages($contact->error, $contact->errors, 'errors');
             }

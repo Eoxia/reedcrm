@@ -71,8 +71,6 @@ if ($preset === 'today') {
 
 // Initialize technical objects
 $geolocation  = new Geolocation($db);
-$project      = new Project($db);
-$contact      = new Contact($db);
 
 // Security check
 $permissiontoread = $user->hasRight('reedcrm', 'address', 'read');
@@ -94,52 +92,16 @@ $num = 0;
 $dateStartSQL = (!empty($filterDateStart) ? " AND p.datec >= '" . date('Y-m-d H:i:s', $filterDateStart) . "'" : '');
 $dateEndSQL   = (!empty($filterDateEnd)   ? " AND p.datec <= '" . date('Y-m-d H:i:s', $filterDateEnd)   . "'" : '');
 
-if ($fromId > 0) {
-    $project->fetch($fromId);
-    $projectDateC = (int) $project->date_creation;
-    if ((!empty($filterDateStart) && $projectDateC < $filterDateStart) || (!empty($filterDateEnd) && $projectDateC > $filterDateEnd)) {
-        $contacts = [];
-    } else {
-        $contacts = $project->liste_contact();
-    }
-} else {
-    $contacts = saturne_fetch_all_object_type('contact', '', '', 0, 0, ['customsql' => 'ct.code = "PROJECTADDRESS"' . $dateStartSQL . $dateEndSQL], 'AND', 0, 0, 0, ' LEFT JOIN ' . MAIN_DB_PREFIX . 'element_contact as ec ON t.rowid = ec.fk_socpeople LEFT JOIN ' . MAIN_DB_PREFIX . 'c_type_contact as ct ON ec.fk_c_type_contact = ct.rowid LEFT JOIN ' . MAIN_DB_PREFIX . 'projet as p ON ec.element_id = p.rowid');
-}
+$contactJoins  = ' LEFT JOIN ' . MAIN_DB_PREFIX . 'element_contact as ec ON t.rowid = ec.fk_socpeople';
+$contactJoins .= ' LEFT JOIN ' . MAIN_DB_PREFIX . 'c_type_contact as ct ON ec.fk_c_type_contact = ct.rowid';
+$contactJoins .= ' LEFT JOIN ' . MAIN_DB_PREFIX . 'projet as p ON ec.element_id = p.rowid';
+$contactSQL    = "ct.code = 'PROJECTADDRESS'" . ($fromId > 0 ? ' AND ec.element_id = ' . ((int) $fromId) : '') . $dateStartSQL . $dateEndSQL;
 
-$geolocations = [];
-
-if (is_array($contacts) && !empty($contacts)) {
-    foreach ($contacts as $contactSingle) {
-        $geolocationSingle = new Geolocation($db);
-
-        if (is_object($contactSingle)) {
-            $geolocationSingle->fetch(0, '', ' AND t.fk_element = ' . $contactSingle->id);
-            $contactName    = $contactSingle->firstname . ' ' . $contactSingle->lastname;
-            $contactAddress = $contactSingle->address;
-            $contactPhone   = !empty($contactSingle->phone_mobile) ? $contactSingle->phone_mobile : $contactSingle->phone_pro;
-            $contactEmail   = $contactSingle->email;
-        } elseif (is_array($contactSingle) && $contactSingle['code'] == 'PROJECTADDRESS') {
-            $geolocationSingle->fetch(0, '', ' AND t.fk_element = ' . $contactSingle['id']);
-            $contact->fetch($contactSingle['id']);
-            $contactName    = $contact->firstname . ' ' . $contact->lastname;
-            $contactAddress = $contact->address;
-            $contactPhone   = !empty($contact->phone_mobile) ? $contact->phone_mobile : $contact->phone_pro;
-            $contactEmail   = $contact->email;
-        } else {
-            continue;
-        }
-
-        // (0, 0) is an address not geolocated; west of Greenwich (Brittany, Nantes, Bordeaux...) the longitude is negative
-        if ($geolocationSingle->latitude != 0 || $geolocationSingle->longitude != 0) {
-            $geolocationSingle->address_name = $contactName;
-            $geolocationSingle->tmp_address  = $contactAddress;
-            $geolocationSingle->tmp_phone    = $contactPhone ?? '';
-            $geolocationSingle->tmp_email    = $contactEmail ?? '';
-            $geolocations[]                  = $geolocationSingle;
-        }
-    }
-} else {
-    $geolocations = $geolocation->fetchAll();
+// One point per project and address contact: a contact shared by several projects shows each of them
+$geolocations = $geolocation->fetchProjectPositions($contactJoins, $contactSQL);
+if (empty($geolocations) && $fromId <= 0 && empty($filterDateStart) && empty($filterDateEnd)) {
+    // Without any filter only: a project or a period without address shows an empty map, not the points of the others
+    $geolocations = $geolocation->fetchAll('', '', 0, 0, ['customsql' => '(latitude <> 0 OR longitude <> 0)']);
 }
 
 $objectLinked = new Project($db);
@@ -152,8 +114,12 @@ if (is_array($geolocations) && !empty($geolocations)) {
             $result = $objectLinked->fetch($fromId);
         }
         if (empty($fromId) || $result <= 0) {
-            $projects     = saturne_fetch_all_object_type('project', 'DESC', 'rowid', 1, 0, ['customsql' => 'ec.fk_socpeople = ' . $geoSingle->fk_element], 'AND', false, true, false, ' LEFT JOIN ' . MAIN_DB_PREFIX . 'element_contact as ec ON t.rowid = ec.element_id');
-            $objectLinked = array_shift($projects);
+            if ($geoSingle->linkedProjectId > 0) {
+                $projects = saturne_fetch_all_object_type('project', '', '', 1, 0, ['customsql' => 't.rowid = ' . $geoSingle->linkedProjectId]);
+            } else {
+                $projects = saturne_fetch_all_object_type('project', 'DESC', 'rowid', 1, 0, ['customsql' => 'ec.fk_socpeople = ' . $geoSingle->fk_element], 'AND', false, true, false, ' LEFT JOIN ' . MAIN_DB_PREFIX . 'element_contact as ec ON t.rowid = ec.element_id');
+            }
+            $objectLinked = is_array($projects) ? array_shift($projects) : null;
         }
 
         if (empty($objectLinked) || empty($objectLinked->opp_status) && empty($objectLinked->fk_opp_status)) {

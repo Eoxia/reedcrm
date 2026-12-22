@@ -154,6 +154,36 @@ class Geolocation extends SaturneObject
      */
     public $fk_element;
 
+    /**
+     * @var bool True when OpenStreetMap could not answer the last search: the address may exist, it is searched again later
+     */
+    public bool $searchFailed = false;
+
+    /**
+     * @var int Project a position is shown for, filled by fetchProjectPositions()
+     */
+    public int $linkedProjectId = 0;
+
+    /**
+     * @var string Name of the contact, filled by fetchProjectPositions()
+     */
+    public string $address_name = '';
+
+    /**
+     * @var string Address of the contact, filled by fetchProjectPositions()
+     */
+    public string $tmp_address = '';
+
+    /**
+     * @var string Phone of the contact, filled by fetchProjectPositions()
+     */
+    public string $tmp_phone = '';
+
+    /**
+     * @var string Email of the contact, filled by fetchProjectPositions()
+     */
+    public string $tmp_email = '';
+
     public const STATUS_NOTFOUND   = 1;
     public const STATUS_GEOLOCATED = 2;
 
@@ -165,6 +195,166 @@ class Geolocation extends SaturneObject
     public function __construct(DoliDB $db)
     {
         parent::__construct($db, $this->module, $this->element);
+    }
+
+    /**
+     * Tell whether the position is known: (0, 0) is an address not geolocated, a longitude west of Greenwich is negative
+     *
+     * @return bool
+     */
+    public function isLocated(): bool
+    {
+        return $this->latitude != 0 || $this->longitude != 0;
+    }
+
+    /**
+     * Load the position of a contact
+     *
+     * A contact has one position. Those saved before #399 may have several: the last known one is read, everywhere
+     *
+     * @param  int $contactId Contact
+     * @return int            Return integer < 0 if KO, 0 if the contact has no position, > 0 if OK
+     */
+    public function fetchFromContact(int $contactId): int
+    {
+        $lastPosition  = 'SELECT g.rowid FROM ' . MAIN_DB_PREFIX . "element_geolocation AS g WHERE g.element_type = 'contact' AND g.fk_element = " . $contactId;
+        $lastPosition .= ' ORDER BY (g.latitude <> 0 OR g.longitude <> 0) DESC, g.rowid DESC LIMIT 1';
+
+        return $this->fetch(0, '', ' AND t.rowid = (' . $lastPosition . ')');
+    }
+
+    /**
+     * Save the position of a contact, in place of the former one
+     *
+     * @param  int   $contactId Contact
+     * @param  float $latitude  Latitude, 0 with a longitude of 0 when the address was not found
+     * @param  float $longitude Longitude
+     * @param  User  $user      User doing the action
+     * @return int              Return integer < 0 if KO, > 0 if OK
+     */
+    public function saveContactPosition(int $contactId, float $latitude, float $longitude, User $user): int
+    {
+        $exists = $this->fetchFromContact($contactId) > 0;
+
+        $this->element_type = 'contact';
+        $this->fk_element   = $contactId;
+        $this->gis          = 'osm';
+        $this->latitude     = $latitude;
+        $this->longitude    = $longitude;
+        $this->status       = $this->isLocated() ? self::STATUS_GEOLOCATED : self::STATUS_NOTFOUND;
+
+        $result = $exists ? $this->update($user) : $this->create($user);
+        if ($result < 0) {
+            return -1;
+        }
+
+        // MySQL leaves the date alone when nothing else changes, and it is the date of the last search
+        $resql = $this->db->query('UPDATE ' . MAIN_DB_PREFIX . "element_geolocation SET tms = '" . $this->db->idate(dol_now()) . "' WHERE rowid = " . ((int) $this->id));
+        if (!$resql) {
+            $this->errors[] = $this->db->lasterror();
+            return -1;
+        }
+
+        return $this->deleteContactPositions($contactId, (int) $this->id);
+    }
+
+    /**
+     * Delete the positions of a contact
+     *
+     * @param  int $contactId Contact
+     * @param  int $keepId    Position to keep
+     * @return int            Return integer < 0 if KO, > 0 if OK
+     */
+    public function deleteContactPositions(int $contactId, int $keepId = 0): int
+    {
+        $resql = $this->db->query('DELETE FROM ' . MAIN_DB_PREFIX . "element_geolocation WHERE element_type = 'contact' AND fk_element = " . $contactId . ' AND rowid <> ' . $keepId);
+        if (!$resql) {
+            $this->errors[] = $this->db->lasterror();
+            return -1;
+        }
+
+        return 1;
+    }
+
+    /**
+     * Search the address of a contact and save its position
+     *
+     * @param  Contact $contact        Contact
+     * @param  User    $user           User doing the action
+     * @param  bool    $addressChanged True when the known position is the one of a former address
+     * @return int                     Return integer < 0 if KO, 0 if the address has no position, > 0 if OK
+     */
+    public function geolocateContact(Contact $contact, User $user, bool $addressChanged = false): int
+    {
+        $contactId  = (int) $contact->id;
+        $hasAddress = dol_strlen(trim((string) $contact->address)) > 0;
+        $addresses  = $hasAddress ? $this->getDataFromOSM($contact) : [];
+
+        if (!empty($addresses)) {
+            $result = $this->saveContactPosition($contactId, (float) $addresses[0]->lat, (float) $addresses[0]->lon, $user);
+        } elseif (!$addressChanged && $this->fetchFromContact($contactId) > 0 && $this->isLocated()) {
+            // Position given by the phone, or found before: nothing says it is wrong
+            return 1;
+        } elseif ($this->searchFailed || !$hasAddress) {
+            // Nothing is known about this address: without a position, the scheduled job searches it again soon
+            $contact->array_options['options_address_status'] = '';
+            $contact->updateExtraField('address_status');
+            return $this->deleteContactPositions($contactId) < 0 ? -1 : 0;
+        } else {
+            $result = $this->saveContactPosition($contactId, 0, 0, $user);
+        }
+
+        if ($result < 0) {
+            return -1;
+        }
+
+        $contact->array_options['options_address_status'] = $this->status;
+        $contact->updateExtraField('address_status');
+
+        return $this->isLocated() ? 1 : 0;
+    }
+
+    /**
+     * Get the positions to show on a map: one per project and address contact
+     *
+     * @param  string             $join  SQL joins from the contact (t), with ec the link to the project
+     * @param  string             $where SQL condition
+     * @return array<Geolocation>        Positions, with the contact and linkedProjectId filled
+     */
+    public function fetchProjectPositions(string $join, string $where): array
+    {
+        $links = [];
+        $resql = $this->db->query('SELECT DISTINCT t.rowid AS contact_id, ec.element_id AS project_id FROM ' . MAIN_DB_PREFIX . 'socpeople AS t' . $join . ' WHERE ' . $where . ' ORDER BY ec.element_id, t.rowid');
+        if (!$resql) {
+            $this->errors[] = $this->db->lasterror();
+            dol_syslog(__METHOD__ . ' ' . $this->db->lasterror(), LOG_ERR);
+            return [];
+        }
+        while ($obj = $this->db->fetch_object($resql)) {
+            $links[(int) $obj->contact_id][] = (int) $obj->project_id;
+        }
+        $this->db->free($resql);
+
+        $positions = [];
+        foreach ($links as $contactId => $projectIds) {
+            $position = new self($this->db);
+            $contact  = new Contact($this->db);
+            if ($position->fetchFromContact($contactId) <= 0 || !$position->isLocated() || $contact->fetch($contactId) <= 0) {
+                continue;
+            }
+            $position->address_name = $contact->firstname . ' ' . $contact->lastname;
+            $position->tmp_address  = (string) $contact->address;
+            $position->tmp_phone    = (string) (!empty($contact->phone_mobile) ? $contact->phone_mobile : $contact->phone_pro);
+            $position->tmp_email    = (string) $contact->email;
+
+            foreach ($projectIds as $projectId) {
+                $projectPosition                  = clone $position;
+                $projectPosition->linkedProjectId = $projectId;
+                $positions[]                      = $projectPosition;
+            }
+        }
+
+        return $positions;
     }
 
     /**
@@ -248,42 +438,100 @@ class Geolocation extends SaturneObject
     }
 
     /**
-     * Get data from OpenStreetMap API with an address
+     * Texts to search for an address, from the most complete to the simplest
      *
-     * The whole address of the contact is searched: its street, with its zip, town and country when they are filled
-     * (a contact of the native card keeps them in their own fields, the street alone may be found in another country).
-     * Only the zip, town and country left empty are completed from the place found, an address typed by the user is
-     * never replaced
+     * 1. the address as it is;
+     * 2. without what OpenStreetMap does not know: building, floor, door, PO box, CEDEX;
+     * 3. from its first numbered street, without the name of the residence or of the company above it.
      *
-     * @param  Object $contact Object contact/address to get the geolocation from
-     * @return array           Empty array if KO, filled if OK
+     * An address without any street is not simplified: the middle of the town would pass for the address
+     *
+     * @param  string   $address Street, or address typed as a whole
+     * @param  string   $zip     Zip
+     * @param  string   $town    Town
+     * @return string[]          Texts to search
      */
-    public function getDataFromOSM($contact): array
+    public static function getSearchTexts(string $address, string $zip = '', string $town = ''): array
     {
-        global $langs, $user;
+        $join = function (string $street, string $town) use ($zip): string {
+            $texts = dol_strlen($street) > 0 ? [$street] : [];
+            foreach ([trim($zip), trim($town)] as $text) {
+                // An address typed as a whole already holds its zip and town
+                if (dol_strlen($text) > 0 && stripos($street, $text) === false) {
+                    $texts[] = $text;
+                }
+            }
+            return implode(', ', $texts);
+        };
 
-        require_once DOL_DOCUMENT_ROOT . '/core/lib/company.lib.php';
+        $street = trim((string) preg_replace('/\s*[\r\n]+\s*/', ', ', $address));
+        $texts  = [$join($street, $town)];
 
-        $street = trim(preg_replace('/\s*[\r\n]+\s*/', ', ', (string) $contact->address));
-        $search = dol_strlen($street) > 0 ? [$street] : [];
-        foreach ([(string) $contact->zip, (string) $contact->town] as $part) {
-            $part = trim($part);
-            // An address typed as a whole already holds its zip and town
-            if (dol_strlen($part) > 0 && stripos($street, $part) === false) {
-                $search[] = $part;
+        $start       = '(?<![\p{L}\d])';
+        $end         = '(?=[\s,;)]|$)';
+        $number      = '(?:n°\s*)?(?:[a-z]?\d{1,4}[a-z]?|[a-z])' . $end;
+        $complements = [
+            '/' . $start . 'cedex(?:\s+\d{1,2})?' . $end . '/iu',
+            '/' . $start . '(?:B\.?P\.?|C\.?S\.?|TSA)\s*\d{1,5}' . $end . '/iu',
+            '/' . $start . '(?:\d{1,2}\s*(?:er|[eè]re|[eè]?me|nde?|e)\s+[ée]tage|[ée]tage\s+\d{1,2}|rez[\s-]de[\s-]chauss[ée]e|RDC)' . $end . '/iu',
+            '/' . $start . '(?:b[âa]t(?:iment)?|appt?|apt|appartement|esc(?:alier)?|porte|hall|bureau|bo[îi]te)\.?\s+' . $number . '/iu'
+        ];
+        $clean = function (string $text) use ($complements): string {
+            $text  = (string) preg_replace($complements, ' ', $text);
+            // A number followed by a comma stays with its street
+            $text  = (string) preg_replace('/(^|[,;]\s*)(\d{1,3}(?:\s*(?:bis|ter|quater))?)\s*,\s*(?=\p{L})/iu', '$1$2 ', $text);
+            // A part left without any letter or digit goes with its comma
+            $parts = array_filter((array) preg_split('/[,;]|\s-\s/', $text), function ($part) {
+                return preg_match('/[\p{L}\d]/u', (string) $part);
+            });
+            return trim((string) preg_replace('/\s+/u', ' ', implode(', ', array_map('trim', $parts))));
+        };
+
+        $cleanStreet = $clean($street);
+        $cleanTown   = $clean($town);
+        $parts       = dol_strlen($cleanStreet) > 0 ? explode(', ', $cleanStreet) : [];
+        $isStreet    = function (string $part): bool {
+            // A number and a name; four or five digits are a zip, unless the name says it is a street
+            return preg_match('/^\d{1,3}\s*(?:bis|ter|quater|[a-d])?\s+\p{L}/iu', $part)
+                || preg_match('/^\d{4,5}\s+(?:rue|route|chemin|avenue|av|boulevard|bd|all[ée]e|impasse|quai|cours|place)\b/iu', $part);
+        };
+        $isZipOrTown = function (string $part) use ($cleanTown, $isStreet): bool {
+            return (preg_match('/^\d{4,5}\b/', $part) && !$isStreet($part)) || dol_strtolower($part) === dol_strtolower($cleanTown);
+        };
+
+        // Nothing but a zip and a town is left (a PO box for example)
+        if (empty($parts) || $isZipOrTown($parts[0])) {
+            return array_values(array_filter($texts));
+        }
+        $texts[] = $join($cleanStreet, $cleanTown);
+
+        foreach ($parts as $key => $part) {
+            if ($key > 0 && $isStreet($part)) {
+                $texts[] = $join(implode(', ', array_slice($parts, $key)), $cleanTown);
+                break;
             }
         }
-        $parameters = urlencode(implode(', ', $search));
 
-        $countryCode = (string) ($contact->country_code ?? '');
-        if (empty($countryCode) && !empty($contact->country_id)) {
-            $countryCode = (string) getCountry((int) $contact->country_id, '2');
-        }
-        if (preg_match('/^[A-Z]{2}$/i', $countryCode)) {
-            $parameters .= '&countrycodes=' . dol_strtolower($countryCode);
+        return array_values(array_unique(array_filter($texts)));
+    }
+
+    /**
+     * Search a text on OpenStreetMap
+     *
+     * @param  string $searchText    Text to search
+     * @param  string $countryFilter Country parameter of the request
+     * @return array|null            Places found, empty if none, null if OpenStreetMap could not answer
+     */
+    private function searchOSM(string $searchText, string $countryFilter = ''): ?array
+    {
+        // OpenStreetMap accepts one request per second
+        static $lastRequest = 0.0;
+        $wait = $lastRequest + 1.1 - microtime(true);
+        if ($wait > 0) {
+            usleep((int) ($wait * 1000000));
         }
 
-        $url = 'https://nominatim.openstreetmap.org/search?q=' . $parameters . '&format=json&polygon=1&addressdetails=1';
+        $url     = 'https://nominatim.openstreetmap.org/search?q=' . urlencode($searchText) . $countryFilter . '&format=json&polygon=1&addressdetails=1';
         $referer = (!empty($_SERVER['HTTP_HOST']) ? 'https://' . $_SERVER['HTTP_HOST'] : DOL_MAIN_URL_ROOT);
 
         $ch = curl_init($url);
@@ -298,18 +546,59 @@ class Geolocation extends SaturneObject
                 'Accept: application/json',
             ],
         ]);
-        $response = curl_exec($ch);
-        $httpCode = curl_getinfo($ch, CURLINFO_HTTP_CODE);
-        $curlError = curl_error($ch);
+        $response    = curl_exec($ch);
+        $httpCode    = curl_getinfo($ch, CURLINFO_HTTP_CODE);
+        $curlError   = curl_error($ch);
+        $lastRequest = microtime(true);
 
-        if ($response === false || $httpCode !== 200) {
+        $data = $response !== false && $httpCode === 200 ? json_decode((string) $response, false) : null;
+        if (!is_array($data)) {
             $this->errors[] = 'OSM fetch error (HTTP ' . $httpCode . '): ' . $curlError;
-            return [];
+            return null;
         }
 
-        $data = json_decode($response, false);
+        return $data;
+    }
 
-        if (is_array($data) && !empty($data)) {
+    /**
+     * Get data from OpenStreetMap API with an address
+     *
+     * The whole address of the contact is searched: its street, with its zip, town and country when they are filled
+     * (a contact of the native card keeps them in their own fields, the street alone may be found in another country).
+     * Only the zip, town and country left empty are completed from the place found, an address typed by the user is
+     * never replaced
+     *
+     * OpenStreetMap finds nothing when the address holds a building, a floor or a PO box: it is then searched without
+     *
+     * @param  Object $contact Object contact/address to get the geolocation from
+     * @return array           Empty array if KO, filled if OK
+     */
+    public function getDataFromOSM($contact): array
+    {
+        global $langs, $user;
+
+        require_once DOL_DOCUMENT_ROOT . '/core/lib/company.lib.php';
+
+        $countryCode = (string) ($contact->country_code ?? '');
+        if (empty($countryCode) && !empty($contact->country_id)) {
+            $countryCode = (string) getCountry((int) $contact->country_id, '2');
+        }
+        $countryFilter = preg_match('/^[A-Z]{2}$/i', $countryCode) ? '&countrycodes=' . dol_strtolower($countryCode) : '';
+
+        $data               = [];
+        $this->searchFailed = false;
+        foreach (self::getSearchTexts((string) $contact->address, (string) $contact->zip, (string) $contact->town) as $searchText) {
+            $data = $this->searchOSM($searchText, $countryFilter);
+            if ($data === null) {
+                $this->searchFailed = true;
+                return [];
+            }
+            if (!empty($data)) {
+                break;
+            }
+        }
+
+        if (!empty($data)) {
             $address = $data[0];
             $completed = false;
             if (dol_strlen(trim((string) $contact->zip)) == 0 && !empty($address->address->postcode)) {
@@ -328,7 +617,10 @@ class Geolocation extends SaturneObject
                 }
             }
             if ($completed && $contact->id > 0) {
+                // The trigger of the contact must not search again the address being completed
+                $contact->context['reedcrm_geolocation'] = 1;
                 $contact->update($contact->id, $user);
+                unset($contact->context['reedcrm_geolocation']);
             }
 
             return $data;

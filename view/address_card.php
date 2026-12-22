@@ -118,7 +118,6 @@ if (empty($reshook)) {
             $contact->fk_project = $fromId;
 
             $contactID = $contact->create($user);
-            $_POST['contactid'] = $contactID;
 
             if ($contactID > 0) {
                 $category->fetch(getDolGlobalInt('REEDCRM_ADDRESS_MAIN_CATEGORY'));
@@ -137,32 +136,18 @@ if (empty($reshook)) {
         if ($contactID > 0) {
             $contact->fetch($contactID);
             $contact->lastname = $contactName;
+            $addressChanged = trim((string) $contact->address) !== trim((string) $contactAddress);
             Geolocation::setTypedAddress($contact, (string) $contactAddress);
+
+            // The address is searched below, to tell the user whether it is found
+            $contact->context['reedcrm_geolocation'] = 1;
             $contact->update($contactID, $user);
+            unset($contact->context['reedcrm_geolocation']);
 
-            $geolocation->fetch(0, '', ' AND fk_element = ' . $contactID);
-            $addressesList = $geolocation->getDataFromOSM($contact);
-            if (!empty($addressesList)) {
-                $address = $addressesList[0];
-
-                $geolocation->latitude  = $address->lat;
-                $geolocation->longitude = $address->lon;
-                $geolocation->status    = Geolocation::STATUS_GEOLOCATED;
-                if (empty($geolocation->id)) {
-                    $geolocation->element_type = 'contact';
-                    $geolocation->gis          = 'osm';
-                    $geolocation->fk_element   = $contactID;
-                    $geolocation->create($user);
-                }
+            if ($geolocation->geolocateContact($contact, $user, $addressChanged) > 0) {
                 setEventMessages($langs->trans('ObjectModified', $langs->trans('Address')), []);
             } else {
-                $geolocation->status = Geolocation::STATUS_NOTFOUND;
                 setEventMessages($langs->trans('ErrorUpdateAddress'), [], 'errors');
-            }
-            if ($geolocation->id > 0) {
-                $geolocation->update($user);
-                $contact->array_options['options_address_status'] = $geolocation->status;
-                $contact->updateExtraField('address_status');
             }
         }
         header('Location: ' . $_SERVER['PHP_SELF'] . '?from_id=' . $fromId . '&from_type=' . $objectType);
@@ -181,8 +166,7 @@ if (empty($reshook)) {
                     $objectLinked->array_options['options_' . $objectType . 'address'] = 0;
                     $objectLinked->updateExtrafield($objectType . 'address');
                 }
-                $geolocation->fetch('', '', ' AND fk_element = ' . $contactID);
-                $geolocation->delete($user, false, false);
+                $geolocation->deleteContactPositions((int) $contactID);
 
                 setEventMessages($langs->trans('ObjectDeleted', $langs->trans('Address')), []);
 			} else {

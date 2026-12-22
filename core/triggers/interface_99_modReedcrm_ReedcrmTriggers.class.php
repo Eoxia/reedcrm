@@ -101,6 +101,93 @@ class InterfaceReedCRMTriggers extends DolibarrTriggers
     }
 
     /**
+     * Position of the address contact which has just been linked to a project, whoever links it: a screen, the API, a job
+     *
+     * @param  int  $projectId Project
+     * @param  User $user      User doing the action
+     * @return void
+     */
+    private function geolocateAddedContact(int $projectId, User $user): void
+    {
+        require_once DOL_DOCUMENT_ROOT . '/contact/class/contact.class.php';
+        require_once __DIR__ . '/../../class/geolocation.class.php';
+
+        // The trigger does not say which contact is added: it is the last link of the project
+        $sql   = 'SELECT ec.fk_socpeople, ct.code FROM ' . MAIN_DB_PREFIX . 'element_contact AS ec';
+        $sql  .= ' INNER JOIN ' . MAIN_DB_PREFIX . "c_type_contact AS ct ON ct.rowid = ec.fk_c_type_contact AND ct.element = 'project'";
+        $sql  .= ' WHERE ec.element_id = ' . $projectId . ' ORDER BY ec.rowid DESC LIMIT 1';
+        $resql = $this->db->query($sql);
+        $link  = $resql ? $this->db->fetch_object($resql) : null;
+        if (empty($link) || $link->code !== 'PROJECTADDRESS') {
+            return;
+        }
+
+        $contact     = new Contact($this->db);
+        $geolocation = new Geolocation($this->db);
+        if ($contact->fetch((int) $link->fk_socpeople) <= 0 || dol_strlen(trim((string) $contact->address)) == 0) {
+            return;
+        }
+        // Already on the map: its position follows its address
+        if ($geolocation->fetchFromContact((int) $contact->id) > 0 && $geolocation->isLocated()) {
+            return;
+        }
+        if ($geolocation->geolocateContact($contact, $user) < 0) {
+            dol_syslog(__METHOD__ . ' position of the contact ' . $contact->id . ' not saved: ' . implode(', ', $geolocation->errors), LOG_ERR);
+        }
+    }
+
+    /**
+     * Position of an address contact whose address changes
+     *
+     * @param  CommonObject $object Contact
+     * @param  User         $user   User doing the action
+     * @return void
+     */
+    private function geolocateModifiedContact(CommonObject $object, User $user): void
+    {
+        // The code changing the address searches it itself
+        if (!$object instanceof Contact || !empty($object->context['reedcrm_geolocation'])) {
+            return;
+        }
+
+        $changed = false;
+        if (is_object($object->oldcopy)) {
+            foreach (['address', 'zip', 'town', 'country_id'] as $field) {
+                if (trim((string) ($object->oldcopy->$field ?? '')) !== trim((string) ($object->$field ?? ''))) {
+                    $changed = true;
+                }
+            }
+            if (!$changed) {
+                return;
+            }
+        }
+
+        require_once __DIR__ . '/../../class/geolocation.class.php';
+
+        $geolocation = new Geolocation($this->db);
+        $hasPosition = $geolocation->fetchFromContact((int) $object->id) > 0;
+        // Without the former address nothing says that it changed: only a missing position is searched
+        if (!$changed && $geolocation->isLocated()) {
+            return;
+        }
+        if (!$hasPosition) {
+            $sql   = 'SELECT ec.rowid FROM ' . MAIN_DB_PREFIX . 'element_contact AS ec';
+            $sql  .= ' INNER JOIN ' . MAIN_DB_PREFIX . "c_type_contact AS ct ON ct.rowid = ec.fk_c_type_contact AND ct.code = 'PROJECTADDRESS'";
+            $sql  .= ' WHERE ec.fk_socpeople = ' . ((int) $object->id) . ' LIMIT 1';
+            $resql = $this->db->query($sql);
+            if (!$resql || $this->db->num_rows($resql) == 0) {
+                return;
+            }
+        }
+
+        // The contact is read again: completing its zip or town must not touch the object being saved
+        $contact = new Contact($this->db);
+        if ($contact->fetch((int) $object->id) > 0 && $geolocation->geolocateContact($contact, $user, $changed) < 0) {
+            dol_syslog(__METHOD__ . ' position of the contact ' . $contact->id . ' not saved: ' . implode(', ', $geolocation->errors), LOG_ERR);
+        }
+    }
+
+    /**
      * Function called when a Dolibarr business event is done
      * All functions "runTrigger" are triggered if file
      * is inside directory core/triggers
@@ -248,6 +335,9 @@ class InterfaceReedCRMTriggers extends DolibarrTriggers
                     (string) ($object->phone_perso ?? ''),
                     (string) ($object->phone_mobile ?? '')
                 ]);
+                if ($action === 'CONTACT_MODIFY') {
+                    $this->geolocateModifiedContact($object, $user);
+                }
                 break;
 
             // Same for the phone of an opportunity which has a third party. Its creation is too early: the extrafields are
@@ -334,41 +424,7 @@ class InterfaceReedCRMTriggers extends DolibarrTriggers
                 }
                 break;
             case 'PROJECT_ADD_CONTACT':
-
-                require_once DOL_DOCUMENT_ROOT . '/contact/class/contact.class.php';
-
-                $contactType = getDictionaryValue('c_type_contact', 'code', GETPOST('typecontact'));
-
-                if ($contactType == 'PROJECTADDRESS' || empty( GETPOST('typecontact'))) {
-                    require_once __DIR__ . '/../../class/geolocation.class.php';
-
-                    $contactID = GETPOST('contactid');
-                    $contact   = new Contact($this->db);
-                    $contact->fetch($contactID);
-
-                    if (dol_strlen($contact->address) > 0) {
-                        $geolocation   = new Geolocation($this->db);
-                        $addressesList = $geolocation->getDataFromOSM($contact);
-
-                        if (!empty($addressesList)) {
-                            $address = $addressesList[0];
-
-                            $geolocation->element_type = 'contact';
-                            $geolocation->gis          = 'osm';
-                            $geolocation->latitude     = $address->lat;
-                            $geolocation->longitude    = $address->lon;
-                            $geolocation->fk_element   = $contactID;
-                            $geolocation->status       = Geolocation::STATUS_GEOLOCATED;
-                            $geolocation->create($user);
-
-                        } else {
-                            $geolocation->status = Geolocation::STATUS_NOTFOUND;
-                            $geolocation->create($user);
-                        }
-                        $contact->array_options['options_address_status'] = $geolocation->status;
-                        $contact->updateExtraField('address_status');
-                    }
-                }
+                $this->geolocateAddedContact((int) $object->id, $user);
                 break;
             case 'FACTURE_ADD_CONTACT' :
                 $actioncomm->elementtype = $object->element;

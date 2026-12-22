@@ -211,6 +211,7 @@ if ($action == 'add') {
 					$addressContact = new Contact($db);
 					if (!GETPOSTISSET('address_contact_other') && !empty($contactID) && $addressContact->fetch($contactID) > 0) {
 						// Same person as the third party contact, only the address is completed
+						$addressContact->oldcopy = clone $addressContact; // Lets the trigger see that the address changes
 						Geolocation::setTypedAddress($addressContact, $addressDetail);
 						if ($addressContact->update($contactID, $user) > 0) {
 							$addressContactID = $contactID;
@@ -232,6 +233,7 @@ if ($action == 'add') {
 				}
 
 				if ($addressContactID > 0) {
+					// Its trigger searches the position of the address
 					$project->add_contact($addressContactID, 'PROJECTADDRESS', 'external');
 					$project->array_options['options_projectaddress'] = $addressContactID;
 					$project->updateExtraField('projectaddress');
@@ -240,23 +242,6 @@ if ($action == 'add') {
 						$category->fetch(getDolGlobalInt('REEDCRM_ADDRESS_MAIN_CATEGORY'));
 						$category->add_type($addressContact);
 					}
-
-					// The PROJECT_ADD_CONTACT trigger geolocates from the posted contactid, absent here
-					$addressesList = $geolocation->getDataFromOSM($addressContact);
-					if (!empty($addressesList)) {
-						$geolocation->latitude  = $addressesList[0]->lat;
-						$geolocation->longitude = $addressesList[0]->lon;
-						$geolocation->status    = Geolocation::STATUS_GEOLOCATED;
-					} else {
-						$geolocation->status = Geolocation::STATUS_NOTFOUND;
-					}
-					$geolocation->element_type = 'contact';
-					$geolocation->gis          = 'osm';
-					$geolocation->fk_element   = $addressContactID;
-					$geolocation->create($user);
-
-					$addressContact->array_options['options_address_status'] = $geolocation->status;
-					$addressContact->updateExtraField('address_status');
 				}
 
 				// Project contact (PROJECTCONTRIBUTOR role): the contact typed above, unless another person is ticked
