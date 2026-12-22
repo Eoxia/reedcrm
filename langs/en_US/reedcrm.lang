@@ -2996,3 +2996,10 @@ OverviewNoOpenProject = No project in progress
 OverviewExpiredOn = Expired on %s
 OverviewUntil = until %s
 OverviewWith = with %s
+
+#
+# Android app (ReedCRM Auto)
+#
+ReedcrmAppApiDisabled = The REST API module is not enabled on this Dolibarr: the car cannot show your call lists.
+ReedcrmAppApiTokenTable = This Dolibarr keeps the API keys in the token table, which the app does not handle yet: type your key by hand.
+ReedcrmAppApiNoRight = Your user cannot manage his API key: ask your administrator for it.
