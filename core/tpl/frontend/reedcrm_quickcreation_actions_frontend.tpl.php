@@ -48,19 +48,22 @@ $saturneSubDir = GETPOST('sub_dir', 'alphanohtml');
 // Upload folder of the quick creation block, the only one whose photos can be analysed
 $quickCreationSubDir = 'tmp/' . saturne_get_upload_token('reedcrm_quickcreation_' . $user->id);
 
-if ($action == 'uploadPhoto' && !empty($saturneModule)) {
+// The browser names the folder: photos and recordings only go to, or leave, the one of the quick creation of the user
+// or the one of an opportunity he may edit (list of the App). The folder of an opportunity holds its documents as well
+$mediaFolderAllowed = in_array($action, ['uploadPhoto', 'deletePhoto', 'add_audio', 'delete_audio'], true)
+    && $saturneModule === 'project' && !empty($saturneSubDir)
+    && ($saturneSubDir === $quickCreationSubDir || reedcrm_user_can_edit_project_folder($user, $saturneSubDir));
 
-    $moduleNameLowerCase = dol_strtolower($saturneModule);
-    $uploadDir           = !empty($conf->$moduleNameLowerCase->dir_output)
-        ? $conf->$moduleNameLowerCase->dir_output
-        : $conf->ecm->dir_output . '/' . $moduleNameLowerCase;
-    if (!empty($saturneSubDir)) {
-        $uploadDir .= '/' . $saturneSubDir;
-    }
+if ($action == 'uploadPhoto' && !empty($saturneModule) && !$mediaFolderAllowed) {
+    setEventMessages($langs->trans('PhotoNotSent'), null, 'errors');
 
-    if (!dol_is_dir($uploadDir)) {
-        dol_mkdir($uploadDir);
+    if (!empty($_SERVER['HTTP_X_REQUESTED_WITH']) && strtolower($_SERVER['HTTP_X_REQUESTED_WITH']) === 'xmlhttprequest') {
+        exit;
     }
+}
+
+if ($action == 'uploadPhoto' && $mediaFolderAllowed) {
+    $uploadDir = $conf->project->dir_output . '/' . $saturneSubDir;
 
     // Validate that every uploaded file is a real image via MIME type
     $uploadedFiles = isset($_FILES['userfile']) ? $_FILES['userfile'] : [];
@@ -101,7 +104,7 @@ if ($action == 'uploadPhoto' && !empty($saturneModule)) {
         }
 
         if (!empty($_SERVER['HTTP_X_REQUESTED_WITH']) && strtolower($_SERVER['HTTP_X_REQUESTED_WITH']) === 'xmlhttprequest') {
-            if ($saturneModule === 'project' && $saturneSubDir === $quickCreationSubDir) {
+            if ($saturneSubDir === $quickCreationSubDir) {
                 print reedcrm_quickcreation_media_block($saturneSubDir);
             } else {
                 print saturne_render_media_block($saturneModule, $saturneSubDir);
@@ -114,13 +117,8 @@ if ($action == 'uploadPhoto' && !empty($saturneModule)) {
 if ($action == 'delete_audio' && !empty($saturneModule)) {
     $audioFilename = basename(GETPOST('filename', 'alpha'));
 
-    // The browser names the folder: only the one of the quick creation of the user, or the one of an opportunity
-    // he may edit (list of the App), may lose a recording
-    $audioFolderAllowed = $saturneModule === 'project' && !empty($saturneSubDir)
-        && ($saturneSubDir === $quickCreationSubDir || reedcrm_user_can_edit_project_folder($user, $saturneSubDir));
-
     $filePath = $conf->project->dir_output . '/' . $saturneSubDir . '/' . $audioFilename;
-    if ($audioFolderAllowed && !empty($audioFilename) && dol_is_file($filePath) && dol_delete_file($filePath)) {
+    if ($mediaFolderAllowed && !empty($audioFilename) && dol_is_file($filePath) && dol_delete_file($filePath)) {
         setEventMessages($langs->trans('FileDeleted'), null, 'mesgs');
     } else {
         setEventMessages($langs->trans('ErrorFileNotDeleted'), null, 'errors');
@@ -132,15 +130,10 @@ if ($action == 'add_audio' && !empty($saturneModule) && !empty($_FILES['audio'][
     $audioType = (string) $fileInfo->file($_FILES['audio']['tmp_name']);
     $isAudio   = strpos($audioType, 'audio/') === 0 || in_array($audioType, ['video/webm', 'video/mp4', 'application/ogg'], true);
 
-    if ($isAudio && $_FILES['audio']['size'] <= getDolGlobalInt('MAIN_UPLOAD_DOC') * 1024) {
-        $audioModLower  = dol_strtolower($saturneModule);
-
-        $uploadDir = !empty($conf->$audioModLower->dir_output)
-            ? $conf->$audioModLower->dir_output
-            : $conf->ecm->dir_output . '/' . $audioModLower;
-        if (!empty($saturneSubDir)) {
-            $uploadDir .= '/' . $saturneSubDir;
-        }
+    if (!$mediaFolderAllowed) {
+        setEventMessages($langs->trans('PhotoNotSent'), null, 'errors');
+    } elseif ($isAudio && $_FILES['audio']['size'] <= getDolGlobalInt('MAIN_UPLOAD_DOC') * 1024) {
+        $uploadDir = $conf->project->dir_output . '/' . $saturneSubDir;
 
         if (!dol_is_dir($uploadDir)) {
             dol_mkdir($uploadDir);
@@ -150,7 +143,7 @@ if ($action == 'add_audio' && !empty($saturneModule) && !empty($_FILES['audio'][
         $destFile = $uploadDir . '/' . $fileName;
 
         // Recording of the quick creation that describeAudio writes up, only once it is really saved
-        $isQuickCreationAudio = $saturneModule === 'project' && $saturneSubDir === $quickCreationSubDir;
+        $isQuickCreationAudio = $saturneSubDir === $quickCreationSubDir;
         if ($isQuickCreationAudio) {
             unset($_SESSION['reedcrm_quickcreation_audio']);
         }
@@ -172,12 +165,7 @@ if ($action == 'deletePhoto' && !empty($saturneModule)) {
     $photoName = basename(GETPOST('filename', 'alphanohtml'));
     $photoDir  = $conf->project->dir_output . '/' . $saturneSubDir;
 
-    // The browser names the folder: only the one of the quick creation of the user, or the one of an opportunity
-    // he may edit (list of the App), may lose a photo. The folder of an opportunity holds its documents as well
-    $photoFolderAllowed = $saturneModule === 'project' && !empty($saturneSubDir)
-        && ($saturneSubDir === $quickCreationSubDir || reedcrm_user_can_edit_project_folder($user, $saturneSubDir));
-
-    if ($photoFolderAllowed && dol_strlen($photoName) > 0 && image_format_supported($photoName) >= 0 && dol_is_file($photoDir . '/' . $photoName) && dol_delete_file($photoDir . '/' . $photoName)) {
+    if ($mediaFolderAllowed && dol_strlen($photoName) > 0 && image_format_supported($photoName) >= 0 && dol_is_file($photoDir . '/' . $photoName) && dol_delete_file($photoDir . '/' . $photoName)) {
         foreach (['mini', 'small', 'medium', 'large'] as $photoSize) {
             $photoThumb = $photoDir . '/thumbs/' . saturne_get_thumb_name($photoName, $photoSize);
             if (dol_is_file($photoThumb)) {
@@ -190,7 +178,7 @@ if ($action == 'deletePhoto' && !empty($saturneModule)) {
 
     // The editor draws the gallery again from the answer
     if (!empty($_SERVER['HTTP_X_REQUESTED_WITH']) && strtolower($_SERVER['HTTP_X_REQUESTED_WITH']) === 'xmlhttprequest') {
-        if ($photoFolderAllowed) {
+        if ($mediaFolderAllowed) {
             print $saturneSubDir === $quickCreationSubDir ? reedcrm_quickcreation_media_block($saturneSubDir) : saturne_render_media_block($saturneModule, $saturneSubDir);
         }
         exit;
