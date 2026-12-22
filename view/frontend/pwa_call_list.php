@@ -167,42 +167,14 @@ $dateStart = $object->date_start ? dol_print_date($object->date_start, 'day') : 
 $dateEnd   = $object->date_end   ? dol_print_date($object->date_end,   'day') : '—';
 print '<div class="pwa-call-list-header">';
 
-// Only employees' lists are offered: a default call list is created for every user, external
-// users (client contacts with a login) included, which floods the selector with lists nobody calls.
-// The current user's own lists, the ones assigned to nobody (the missed calls) and the list being displayed always
-// stay reachable.
-$sqlLists = "SELECT cl.rowid, cl.label, cl.fk_user_assign FROM " . MAIN_DB_PREFIX . "reedcrm_call_list cl";
-$sqlLists .= " LEFT JOIN " . MAIN_DB_PREFIX . "user u ON u.rowid = cl.fk_user_assign";
-$sqlLists .= " WHERE cl.entity IN (" . getEntity('call_list') . ")";
-$sqlLists .= " AND cl.status = " . CallList::STATUS_ACTIVE;
-$sqlLists .= " AND (u.employee = 1 OR cl.fk_user_assign IS NULL OR cl.fk_user_assign = 0 OR cl.fk_user_assign = " . ((int) $user->id) . " OR cl.rowid = " . ((int) $object->id) . ")";
-// Same order as the list and the selectors of the cards, see CallList::SORT_FIELDS
-$sqlLists .= " ORDER BY cl.position ASC, cl.label ASC";
-$resqlLists = $db->query($sqlLists);
-
-$myLists = [];
+// The lists the user may call from, the same ones the API gives the car (see reedcrm_call_list_get_selectable_lists())
+$myLists    = [];
 $otherLists = [];
-if ($resqlLists) {
-    $childIds = $user->getAllChildIds(1);
-    while ($objList = $db->fetch_object($resqlLists)) {
-        $allowed = false;
-        $isMine = ($objList->fk_user_assign == $user->id);
-        
-        if ($user->hasRight('reedcrm', 'call_list', 'read_all')) {
-            $allowed = true;
-        } elseif ($user->hasRight('reedcrm', 'call_list', 'read_subordinates') && isset($childIds[$objList->fk_user_assign])) {
-            $allowed = true;
-        } elseif ($user->hasRight('reedcrm', 'call_list', 'read') && $isMine) {
-            $allowed = true;
-        }
-        
-        if ($allowed) {
-            if ($isMine) {
-                $myLists[] = $objList;
-            } else {
-                $otherLists[] = $objList;
-            }
-        }
+foreach (reedcrm_call_list_get_selectable_lists($db, $user, (int) $object->id) as $objList) {
+    if ($objList->mine) {
+        $myLists[] = $objList;
+    } else {
+        $otherLists[] = $objList;
     }
 }
 

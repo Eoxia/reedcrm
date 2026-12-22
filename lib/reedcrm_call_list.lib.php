@@ -1305,6 +1305,178 @@ function reedcrm_call_list_line_record_status_change(DoliDB $db, User $user, Cal
 }
 
 /**
+ * Set the status of a line of a call list, with what the setup of the call lists records along (agenda event,
+ * commercial task, see reedcrm_call_list_line_record_status_change()). Back to "to call", nothing is recorded, and the
+ * event of the "called" status picked before answers the missed call no more, or the line would be closed again.
+ *
+ * Shared by the call list card (ajax/update_call_list_line_status.php) and the API. The rights are the caller's to check.
+ *
+ * @param  DoliDB       $db     Database handler
+ * @param  User         $user   Acting user
+ * @param  CallListLine $line   Line, as fetched
+ * @param  int          $status New status: CallListLine::STATUS_TO_CALL, _CALLED, _NO_ANSWER or _CALLBACK
+ * @return array                ['success' => bool, 'error' => string, 'warnings' => string[]]
+ */
+function reedcrm_call_list_set_line_status(DoliDB $db, User $user, CallListLine $line, int $status): array
+{
+    $validStatuses = [CallListLine::STATUS_TO_CALL, CallListLine::STATUS_CALLED, CallListLine::STATUS_NO_ANSWER, CallListLine::STATUS_CALLBACK];
+    if (!in_array($status, $validStatuses, true)) {
+        return ['success' => false, 'error' => 'Invalid status', 'warnings' => []];
+    }
+
+    $line->status = $status;
+    if ($line->update($user) < 0) {
+        return ['success' => false, 'error' => $line->error, 'warnings' => []];
+    }
+
+    $warnings = [];
+    if ($status !== CallListLine::STATUS_TO_CALL) {
+        $warnings = reedcrm_call_list_line_record_status_change($db, $user, $line, $status);
+    } elseif ($line->element_type === 'phone_call') {
+        require_once __DIR__ . '/../class/reedcrmphonecall.class.php';
+        $phoneCall = new ReedcrmPhoneCall($db);
+        $phoneCall->unlinkCallListEvents((int) $line->element_id);
+    }
+
+    return ['success' => true, 'error' => '', 'warnings' => $warnings];
+}
+
+/**
+ * Record in the agenda the call just made to a line of a call list: a phone event, done now, about the object of the
+ * line. Called back from a mobile phone, which Keyyo knows nothing of, a missed call is answered by that event.
+ *
+ * Shared by the App, when a number is tapped (ajax/create_call_actioncomm.php), and by the API. The rights and the
+ * setup (REEDCRM_CALL_LIST_CREATE_ACTIONCOMM) are the caller's to check.
+ *
+ * @param  DoliDB       $db   Database handler
+ * @param  User         $user Acting user
+ * @param  CallListLine $line Line called
+ * @return array              ['success' => bool, 'error' => string, 'event' => ActionComm|null]
+ */
+function reedcrm_call_list_record_call(DoliDB $db, User $user, CallListLine $line): array
+{
+    global $langs;
+
+    require_once DOL_DOCUMENT_ROOT . '/contact/class/contact.class.php';
+    require_once DOL_DOCUMENT_ROOT . '/comm/action/class/actioncomm.class.php';
+    require_once __DIR__ . '/reedcrm_function.lib.php';
+    require_once __DIR__ . '/../class/reedcrmphonecall.class.php';
+    dol_include_once('/reedcrm/class/calllist.class.php');
+
+    $langs->load('reedcrm@reedcrm');
+
+    $callList = new CallList($db);
+    $callList->fetch($line->fk_call_list);
+
+    $contact = new Contact($db);
+    if (!empty($line->fk_contact)) {
+        $contact->fetch($line->fk_contact);
+    }
+
+    $actioncomm            = new ActionComm($db);
+    $actioncomm->type_code = 'AC_TEL';
+    // Raw, as the events of the status changes: escaped where shown, an escaped label printed "&mdash;" in the agenda
+    $actioncomm->label     = $langs->transnoentities('CallFrom') . ' ' . $callList->label;
+    $actioncomm->datep     = dol_now();
+    $actioncomm->datef     = dol_now();
+    // The call is over once its button is clicked: done. ActionComm reads percentage and socid, percent and fk_soc were lost
+    $actioncomm->percentage  = 100;
+    $actioncomm->userownerid = $user->id;
+    $actioncomm->authorid    = $user->id;
+
+    if (!empty($line->fk_contact)) {
+        $actioncomm->socpeopleassigned[$line->fk_contact] = ['id' => $line->fk_contact, 'mandatory' => 0];
+        if (!empty($contact->socid)) {
+            $actioncomm->socid = $contact->socid;
+        }
+    }
+
+    $missedCaller = null;
+    if ($line->element_type === 'propal' && !empty($line->element_id)) {
+        $actioncomm->fk_element  = $line->element_id;
+        $actioncomm->elementtype = 'propal';
+    } elseif ($line->element_type === 'project' && !empty($line->element_id)) {
+        $actioncomm->fk_element  = $line->element_id;
+        $actioncomm->elementtype = 'project';
+        // The agenda of the project, its relaunch buttons and the last call of the line read the project here, not in the element
+        $actioncomm->fk_project  = $line->element_id;
+    } elseif ($line->element_type === 'facture' && !empty($line->element_id)) {
+        $actioncomm->fk_element  = $line->element_id;
+        $actioncomm->elementtype = 'invoice';
+    } elseif ($line->element_type === 'societe' && !empty($line->element_id)) {
+        $actioncomm->socid = (int) $line->element_id;
+    } elseif ($line->element_type === 'phone_call' && !empty($line->element_id)) {
+        $missedCaller = reedcrm_call_list_get_missed_callers($db, [(int) $line->element_id])[(int) $line->element_id] ?? null;
+        if ($missedCaller !== null) {
+            $actioncomm->label      .= ' - ' . reedcrm_format_phone($missedCaller->phone);
+            $actioncomm->socid       = $actioncomm->socid ?: $missedCaller->soc_id;
+            $actioncomm->fk_project  = $missedCaller->project_id;
+            $actioncomm->fk_element  = $callList->id;
+            $actioncomm->elementtype = 'call_list@reedcrm';
+        }
+    }
+
+    if ($actioncomm->create($user) <= 0) {
+        return ['success' => false, 'error' => $actioncomm->error, 'event' => null];
+    }
+
+    // Called back from a mobile phone, which Keyyo knows nothing of: the caller leaves the missed calls to call back
+    if ($missedCaller !== null) {
+        $phoneCall = new ReedcrmPhoneCall($db);
+        $phoneCall->linkEvent([(int) $line->element_id], (int) $actioncomm->id, (int) $actioncomm->socid, (int) $line->fk_contact);
+    }
+
+    return ['success' => true, 'error' => '', 'event' => $actioncomm];
+}
+
+/**
+ * Call lists the selector of the App offers, in the order of CallList::SORT_FIELDS: the active ones the user may read.
+ *
+ * Only employees' lists are offered: a default call list is created for every user, external users (client contacts
+ * with a login) included, which floods the selector with lists nobody calls. The user's own lists, the ones assigned
+ * to nobody (the missed calls) and the list being displayed always stay reachable.
+ *
+ * @param  DoliDB $db        Database handler
+ * @param  User   $user      Current user
+ * @param  int    $currentId Call list being displayed, offered whoever it is assigned to, 0 for none
+ * @return stdClass[]        Rows with rowid, ref, label, fk_user_assign and mine (bool), in the order of the selector
+ */
+function reedcrm_call_list_get_selectable_lists(DoliDB $db, User $user, int $currentId = 0): array
+{
+    dol_include_once('/reedcrm/class/calllist.class.php');
+
+    $sql  = 'SELECT cl.rowid, cl.ref, cl.label, cl.fk_user_assign FROM ' . $db->prefix() . 'reedcrm_call_list as cl';
+    $sql .= ' LEFT JOIN ' . $db->prefix() . 'user as u ON u.rowid = cl.fk_user_assign';
+    $sql .= ' WHERE cl.entity IN (' . getEntity('call_list') . ')';
+    $sql .= ' AND cl.status = ' . CallList::STATUS_ACTIVE;
+    $sql .= ' AND (u.employee = 1 OR cl.fk_user_assign IS NULL OR cl.fk_user_assign = 0 OR cl.fk_user_assign = ' . ((int) $user->id) . ' OR cl.rowid = ' . ((int) $currentId) . ')';
+    // Same order as the list and the selectors of the cards, see CallList::SORT_FIELDS
+    $sql .= ' ORDER BY cl.position ASC, cl.label ASC';
+
+    $resql = $db->query($sql);
+    if (!$resql) {
+        dol_syslog(__FUNCTION__ . ': ' . $db->lasterror(), LOG_ERR);
+        return [];
+    }
+
+    $readAll          = $user->hasRight('reedcrm', 'call_list', 'read_all');
+    $readSubordinates = $user->hasRight('reedcrm', 'call_list', 'read_subordinates');
+    $readOwn          = $user->hasRight('reedcrm', 'call_list', 'read');
+    $childIds         = $readSubordinates ? $user->getAllChildIds(1) : [];
+
+    $lists = [];
+    while ($obj = $db->fetch_object($resql)) {
+        $obj->mine = $obj->fk_user_assign == $user->id;
+        if ($readAll || ($readSubordinates && isset($childIds[$obj->fk_user_assign])) || ($readOwn && $obj->mine)) {
+            $lists[] = $obj;
+        }
+    }
+    $db->free($resql);
+
+    return $lists;
+}
+
+/**
  * Return the objects the lines of a call list can be about, those of the enabled modules only.
  *
  * A third party has neither project nor amount, and its events carry it as their third party: the ones of its

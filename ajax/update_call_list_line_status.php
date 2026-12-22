@@ -66,26 +66,14 @@ if ($line->fetch($lineId) <= 0) {
     exit;
 }
 
-$line->status = $status;
-$result       = $line->update($user);
+// Follow-up records (agenda event / commercial task), driven by the PWA admin toggles, see reedcrm_call_list_set_line_status()
+require_once __DIR__ . '/../lib/reedcrm_call_list.lib.php';
+$result = reedcrm_call_list_set_line_status($db, $user, $line, $status);
 
-if ($result < 0) {
-    echo json_encode(['success' => false, 'error' => $line->error]);
+if (!$result['success']) {
+    echo json_encode(['success' => false, 'error' => $result['error']]);
     exit;
 }
 
-// Follow-up records (agenda event / commercial task), driven by the PWA admin toggles.
-// Skipped when the status goes back to "to call" (toggle off on the active button).
-$warnings = [];
-if ($status !== CallListLine::STATUS_TO_CALL) {
-    require_once __DIR__ . '/../lib/reedcrm_call_list.lib.php';
-    $warnings = reedcrm_call_list_line_record_status_change($db, $user, $line, $status);
-} elseif ($line->element_type === 'phone_call') {
-    // The event of the "called" status picked before answers the missed call no more, or the line would be closed again
-    require_once __DIR__ . '/../class/reedcrmphonecall.class.php';
-    $phoneCall = new ReedcrmPhoneCall($db);
-    $phoneCall->unlinkCallListEvents((int) $line->element_id);
-}
-
-echo json_encode(['success' => true, 'warnings' => $warnings]);
+echo json_encode(['success' => true, 'warnings' => $result['warnings']]);
 exit;
