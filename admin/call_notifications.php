@@ -458,10 +458,44 @@ if (empty($phoneLines)) {
     print '<td class="center">' . $form->textwithpicto($langs->trans('TelephonyRingGroup'), $langs->trans('TelephonyRingGroupHelp')) . '</td>';
     print '<td class="center">' . $form->textwithpicto($langs->trans('TelephonyLineCounted'), $langs->trans('TelephonyLineCountedHelp')) . '</td>';
     print '<td class="center">' . $langs->trans('TelephonyLastCall') . '</td>';
+    print '<td>' . $form->textwithpicto($langs->trans('CallWindow'), $langs->trans('CallWindowLineUserHelp')) . '</td>';
     print '</tr>';
+
+    $callNotification = new ReedcrmCallNotification($db);
+    $lineUsers        = [];
 
     foreach ($phoneLines as $line) {
         $fieldName = 'lines[' . $line->id . ']';
+
+        // Who the window of a call to this line goes to: nobody is told otherwise when no card has its number
+        if ($line->number === ReedcrmPhoneCall::EXTERNAL_LINE) {
+            $windowUser = '<span class="opacitymedium">-</span>';
+        } else {
+            $userIds = $callNotification->findUsers($line->number);
+            foreach ($userIds as $userId) {
+                if (!isset($lineUsers[$userId])) {
+                    $lineUsers[$userId] = new User($db);
+                    $lineUsers[$userId]->fetch($userId);
+                }
+            }
+
+            if (empty($userIds)) {
+                // A group number rings lines whose own users get the window
+                $nobodyHelp = $line->ring_group ? 'CallWindowLineGroupHelp' : 'CallWindowLineNobodyHelp';
+                $windowUser = $form->textwithpicto(($line->ring_group ? '' : img_warning() . ' ') . $langs->trans('CallWindowLineNobody'), $langs->trans($nobodyHelp));
+            } else {
+                // Only the first one gets the window, the others are named for the duplicate to be cleaned
+                $windowUser = $lineUsers[array_shift($userIds)]->getNomUrl(-1);
+                $otherNames = [];
+                foreach ($userIds as $userId) {
+                    // Plain names: trans() encodes its parameters
+                    $otherNames[] = $lineUsers[$userId]->getFullName($langs);
+                }
+                if (!empty($otherNames)) {
+                    $windowUser .= ' ' . $form->textwithpicto('<span class="opacitymedium">+' . count($otherNames) . '</span>', $langs->trans('CallWindowLineOtherUsers', implode(', ', $otherNames)));
+                }
+            }
+        }
 
         print '<tr class="oddeven">';
         print '<td class="nowraponall">' . ($line->number === ReedcrmPhoneCall::EXTERNAL_LINE ? $form->textwithpicto($langs->trans('TelephonyExternalLine'), $langs->trans('TelephonyExternalLineHelp')) : '+' . dol_escape_htmltag($line->number)) . '</td>';
@@ -471,6 +505,7 @@ if (empty($phoneLines)) {
         print '<td class="center"><input type="checkbox" name="' . $fieldName . '[ring_group]" value="1"' . ($line->ring_group ? ' checked' : '') . '></td>';
         print '<td class="center"><input type="checkbox" name="' . $fieldName . '[active]" value="1"' . ($line->active ? ' checked' : '') . '></td>';
         print '<td class="center">' . ($line->last_call > 0 ? dol_print_date($line->last_call, 'dayhour', 'tzuserrel') : '-') . '</td>';
+        print '<td class="nowraponall">' . $windowUser . '</td>';
         print '</tr>';
     }
 

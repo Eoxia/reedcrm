@@ -359,16 +359,16 @@ class ReedcrmCallNotification
     }
 
     /**
-     * Find the user a called number belongs to
+     * Find the users whose card has a number, the one the window shows the calls to first
      *
-     * @param  string $callee Number called
-     * @return int            Id of the user, 0 when there is none
+     * @param  string $number Number, as notified or as stored for a line
+     * @return int[]          Ids of the active users, empty when there is none
      */
-    protected function findUser(string $callee): int
+    public function findUsers(string $number): array
     {
-        $number = ReedcrmPhoneCall::normalizeNumber($callee);
+        $number = ReedcrmPhoneCall::normalizeNumber($number);
         if ($number === '') {
-            return 0;
+            return [];
         }
 
         $phoneCall = new ReedcrmPhoneCall($this->db);
@@ -377,9 +377,32 @@ class ReedcrmCallNotification
         $sql .= ' WHERE u.entity IN (' . getEntity('user') . ') AND u.statut = 1';
         $sql .= ' AND ' . $phoneCall->getNumberMatchSql(['u.office_phone', 'u.personal_mobile', 'u.user_mobile'], $number);
         $sql .= ' ORDER BY u.rowid';
-        $sql .= $this->db->plimit(1);
 
-        return $this->fetchId($sql);
+        $resql = $this->db->query($sql);
+        if (!$resql) {
+            $this->error = $this->db->lasterror();
+            dol_syslog(__METHOD__ . ' ' . $this->error, LOG_ERR);
+            return [];
+        }
+
+        $userIds = [];
+        while ($row = $this->db->fetch_row($resql)) {
+            $userIds[] = (int) $row[0];
+        }
+        $this->db->free($resql);
+
+        return $userIds;
+    }
+
+    /**
+     * Find the user a called number belongs to
+     *
+     * @param  string $callee Number called
+     * @return int            Id of the user, 0 when there is none
+     */
+    protected function findUser(string $callee): int
+    {
+        return $this->findUsers($callee)[0] ?? 0;
     }
 
     /**
