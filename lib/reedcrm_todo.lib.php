@@ -28,6 +28,11 @@ require_once __DIR__ . '/reedcrm_function.lib.php';
 const REEDCRM_TODO_CODE_PROPAL_RELAUNCH  = 'AC_REEDCRM_PROPAL_RELAUNCH';
 const REEDCRM_TODO_CODE_INVOICE_RELAUNCH = 'AC_REEDCRM_INVOICE_RELAUNCH';
 
+// Codes of the events Dolibarr saves when a proposal or an invoice is sent by email: such an
+// email relaunches the customer as well
+const REEDCRM_TODO_CODE_PROPAL_MAIL  = 'AC_PROPAL_SENTBYMAIL';
+const REEDCRM_TODO_CODE_INVOICE_MAIL = 'AC_BILL_SENTBYMAIL';
+
 // Length in minutes of a relaunch put into the calendar, and how many a day takes at most when
 // many are put at once, until the setup says otherwise
 const REEDCRM_TODO_RELAUNCH_DEFAULT_DURATION = 15;
@@ -229,13 +234,14 @@ function reedcrmTodoCloseSettledRelaunches(DoliDB $db, User $user, string $eleme
 }
 
 /**
- * Close the relaunches of a proposal or an invoice somebody has just modified
+ * Close the relaunches of a proposal or an invoice somebody has just modified or sent by email
  *
  * The cron raises a relaunch on an object nobody touched for the delay of the configuration.
  * Changing the proposal or the invoice afterwards (its dates, its terms, its customer reference,
- * one of its extra fields, back to draft...) is working on it: its relaunch is marked done
- * instead of waiting on the board for somebody to move it by hand. The cron raises the next one
- * a delay later if the object still waits, see ReedcrmTodoCron::relaunchExists().
+ * one of its extra fields, back to draft...) is working on it, and sending it by email to the
+ * customer is the relaunch itself: its relaunch is marked done instead of waiting on the board
+ * for somebody to move it by hand. The cron raises the next one a delay later if the object
+ * still waits, see ReedcrmTodoCron::relaunchExists().
  *
  * Every relaunch still in its backlog is closed, that is every one neither done nor dropped,
  * whatever its date.
@@ -270,6 +276,75 @@ function reedcrmTodoCloseModifiedObjectRelaunches(DoliDB $db, User $user, string
     }
 
     return (int) $db->affected_rows($resql);
+}
+
+/**
+ * Close the relaunches of the proposals and the invoices sent by email less than the delay ago
+ *
+ * An email sent from the card closes the relaunches of its object, and the cron raises the next
+ * one a delay after the last email only (#1651). The relaunches raised before, on an object sent
+ * by email a few days before or after them, are still open on the board: they are closed the same
+ * way. Run when the module is activated.
+ *
+ * @param  DoliDB $db   Database handler
+ * @param  User   $user User the relaunches are closed by
+ * @return int          Number of relaunches closed, < 0 if KO
+ */
+function reedcrmTodoCloseMailedRelaunches(DoliDB $db, User $user): int
+{
+    // dol_time_plus_duree() is not loaded by default
+    require_once DOL_DOCUMENT_ROOT . '/core/lib/date.lib.php';
+
+    // Same delays as ReedcrmTodoCron
+    $sources = [
+        'propal'  => ['code' => REEDCRM_TODO_CODE_PROPAL_RELAUNCH, 'mail' => REEDCRM_TODO_CODE_PROPAL_MAIL, 'days' => getDolGlobalInt('REEDCRM_TODO_PROPAL_RELAUNCH_DAYS', 30)],
+        'invoice' => ['code' => REEDCRM_TODO_CODE_INVOICE_RELAUNCH, 'mail' => REEDCRM_TODO_CODE_INVOICE_MAIL, 'days' => getDolGlobalInt('REEDCRM_TODO_INVOICE_RELAUNCH_DAYS', 30)],
+    ];
+
+    $closed = 0;
+    foreach ($sources as $type => $source) {
+        $since = dol_time_plus_duree(dol_now(), -$source['days'], 'd');
+
+        // Read first, then write: MySQL refuses an UPDATE reading the table it writes in a subquery
+        $sql  = 'SELECT r.id FROM ' . MAIN_DB_PREFIX . 'actioncomm as r';
+        $sql .= " WHERE r.code = '" . $db->escape($source['code']) . "'";
+        $sql .= " AND r.elementtype = '" . $db->escape($type) . "'";
+        $sql .= ' AND r.entity IN (' . getEntity('agenda') . ')';
+        $sql .= ' AND r.percent >= 0 AND r.percent < 100';
+        $sql .= ' AND EXISTS (SELECT 1 FROM ' . MAIN_DB_PREFIX . 'actioncomm as m';
+        $sql .= " WHERE m.code = '" . $db->escape($source['mail']) . "'";
+        $sql .= " AND m.elementtype = '" . $db->escape($type) . "'";
+        $sql .= ' AND m.fk_element = r.fk_element';
+        $sql .= ' AND m.entity IN (' . getEntity('agenda') . ')';
+        $sql .= " AND m.datep >= '" . $db->idate($since) . "')";
+
+        $resql = $db->query($sql);
+        if (!$resql) {
+            dol_syslog(__FUNCTION__ . ': ' . $db->lasterror(), LOG_ERR);
+            return -1;
+        }
+        $eventIds = [];
+        while ($obj = $db->fetch_object($resql)) {
+            $eventIds[] = (int) $obj->id;
+        }
+        $db->free($resql);
+        if (empty($eventIds)) {
+            continue;
+        }
+
+        $sql  = 'UPDATE ' . MAIN_DB_PREFIX . 'actioncomm';
+        $sql .= ' SET percent = 100, fk_user_mod = ' . ($user->id > 0 ? (int) $user->id : 'NULL');
+        $sql .= ' WHERE id IN (' . implode(',', $eventIds) . ')';
+
+        $resql = $db->query($sql);
+        if (!$resql) {
+            dol_syslog(__FUNCTION__ . ': ' . $db->lasterror(), LOG_ERR);
+            return -1;
+        }
+        $closed += (int) $db->affected_rows($resql);
+    }
+
+    return $closed;
 }
 
 /**

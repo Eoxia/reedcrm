@@ -1792,6 +1792,10 @@ class modReedCRM extends DolibarrModules
         $todoCron->dateUndatedRelaunchEvents(REEDCRM_TODO_CODE_PROPAL_RELAUNCH);
         $todoCron->dateUndatedRelaunchEvents(REEDCRM_TODO_CODE_INVOICE_RELAUNCH);
 
+        // Backward compatibility: an email sent from the card closes the relaunches of its object (#1651).
+        // Those of the proposals and invoices sent by email less than the delay ago are closed now
+        reedcrmTodoCloseMailedRelaunches($this->db, $user);
+
         // Ensure every active employee owns a default call list. External users (client contacts
         // holding a login) are skipped: nobody calls their list and they flood the PWA selector
         require_once DOL_DOCUMENT_ROOT . '/user/class/user.class.php';

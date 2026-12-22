@@ -33,7 +33,7 @@ require_once __DIR__ . '/../lib/reedcrm_todo.lib.php';
  * A proposal still waiting for its answer, and an invoice still waiting for its payment,
  * both become an event to do once the delay of the configuration has passed. The event is
  * marked done as soon as its object stops waiting, see reedcrmTodoCloseSettledRelaunches(),
- * or as soon as somebody modifies it, see reedcrmTodoCloseModifiedObjectRelaunches().
+ * or as soon as somebody modifies it or sends it by email, see reedcrmTodoCloseModifiedObjectRelaunches().
  */
 class ReedcrmTodoCron
 {
@@ -290,6 +290,10 @@ class ReedcrmTodoCron
      * The closing date is the last change of the event (tms): its creation date alone would let
      * a relaunch left a long time on the board come back the night after it is closed.
      *
+     * The proposal or the invoice sent by email less than the delay ago was relaunched as well,
+     * whether a relaunch was waiting on the board or not: the next one comes a delay after the
+     * last email.
+     *
      * @param  string $elementType Element type the event is linked to
      * @param  int    $elementId   Row ID of the proposal or the invoice
      * @param  string $code        Code carried by the relaunch events
@@ -298,14 +302,19 @@ class ReedcrmTodoCron
      */
     protected function relaunchExists(string $elementType, int $elementId, string $code, int $days): bool
     {
-        $since = dol_time_plus_duree(dol_now(), -$days, 'd');
+        $since     = $this->db->idate(dol_time_plus_duree(dol_now(), -$days, 'd'));
+        $mailCodes = ['propal' => REEDCRM_TODO_CODE_PROPAL_MAIL, 'invoice' => REEDCRM_TODO_CODE_INVOICE_MAIL];
 
         $sql  = 'SELECT COUNT(*) as nb FROM ' . MAIN_DB_PREFIX . 'actioncomm';
         $sql .= " WHERE elementtype = '" . $this->db->escape($elementType) . "'";
         $sql .= ' AND fk_element = ' . $elementId;
-        $sql .= " AND code = '" . $this->db->escape($code) . "'";
         $sql .= ' AND entity IN (' . getEntity('agenda') . ')';
-        $sql .= " AND ((percent >= 0 AND percent < 100) OR datec >= '" . $this->db->idate($since) . "' OR tms >= '" . $this->db->idate($since) . "')";
+        $sql .= " AND ((code = '" . $this->db->escape($code) . "'";
+        $sql .= " AND ((percent >= 0 AND percent < 100) OR datec >= '" . $since . "' OR tms >= '" . $since . "'))";
+        if (!empty($mailCodes[$elementType])) {
+            $sql .= " OR (code = '" . $mailCodes[$elementType] . "' AND datep >= '" . $since . "')";
+        }
+        $sql .= ')';
 
         $resql = $this->db->query($sql);
         if (!$resql) {

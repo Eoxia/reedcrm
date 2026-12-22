@@ -219,8 +219,10 @@ class InterfaceReedCRMTriggers extends DolibarrTriggers
                 reedcrmTodoCloseSettledRelaunches($this->db, $user, 'invoice', (int) $object->id);
                 break;
 
-            // Somebody working on the invoice takes its relaunch out of the todo board
+            // Somebody working on the invoice takes its relaunch out of the todo board. Sending it by email is the
+            // relaunch itself: the one waiting on the board is done
             case 'BILL_MODIFY':
+            case 'BILL_SENTBYMAIL':
                 require_once __DIR__ . '/../../lib/reedcrm_todo.lib.php';
                 reedcrmTodoCloseModifiedObjectRelaunches($this->db, $user, 'invoice', (int) $object->id);
                 break;
@@ -294,6 +296,11 @@ class InterfaceReedCRMTriggers extends DolibarrTriggers
             case 'PROPAL_MODIFY':
                 $this->syncPropalOrigin($object, $user, false);
                 // Somebody working on the proposal takes its relaunch out of the todo board
+                require_once __DIR__ . '/../../lib/reedcrm_todo.lib.php';
+                reedcrmTodoCloseModifiedObjectRelaunches($this->db, $user, 'propal', (int) $object->id);
+                break;
+            // Sending the proposal by email is the relaunch itself: the one waiting on the board is done
+            case 'PROPAL_SENTBYMAIL':
                 require_once __DIR__ . '/../../lib/reedcrm_todo.lib.php';
                 reedcrmTodoCloseModifiedObjectRelaunches($this->db, $user, 'propal', (int) $object->id);
                 break;
