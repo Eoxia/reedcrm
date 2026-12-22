@@ -22,8 +22,8 @@
  *          probability gauge, amount, dates). Printed hidden by the formDolBanner hook: project_banner_card.js
  *          puts the columns in the card and moves into them the blocks the other scripts mount (company, contact,
  *          origin, sales rep). The fields of the body already shown here are listed for the script to hide them.
- *          Expects: $object (Project, its extrafields fetched), $langs, $bannerPercentStr, $bannerAmountStr, the
- *          functions of lib/reedcrm_function.lib.php.
+ *          Expects: $object (Project, its extrafields fetched), $db, $langs, $user, $bannerPercentStr,
+ *          $bannerAmountStr, the functions of lib/reedcrm_function.lib.php.
  */
 
 // Protection to avoid direct call of template
@@ -31,6 +31,8 @@ if (empty($conf) || !is_object($conf)) {
     print 'Error, template page can be called as an URL';
     exit;
 }
+
+require_once __DIR__ . '/../../lib/reedcrm_project_model.lib.php';
 
 $langs->loadLangs(['projects', 'reedcrm@reedcrm']);
 
@@ -49,6 +51,13 @@ if ($bannerOppDecision['state'] !== 'open') {
     if ($bannerOppDecision['reason'] !== '') {
         $bannerOppClosedText .= ' - ' . $bannerOppDecision['reason'];
     }
+}
+
+// Templates offered when the opportunity is won. Nothing to ask for a project already filled from one, nor for a template
+$bannerModelApplied = reedcrm_project_model_get_applied($db, [(int) $object->id])[(int) $object->id] ?? '';
+$projectModels      = ($bannerModelApplied === '' && $user->hasRight('projet', 'creer')) ? reedcrm_project_model_get_models($db, $user) : [];
+if (isset($projectModels[(int) $object->id])) {
+    $projectModels = [];
 }
 
 // Fields of the body shown in this card: the extrafields by their key, the native rows (no id) by their label
@@ -103,7 +112,18 @@ $bannerBodyLabels = [$langs->trans('Dates')];
                 <button type="button" class="reedcrm-banner-opp-why-cancel"><?php echo $langs->trans('Cancel'); ?></button>
             </span>
         </div>
-        <div class="reedcrm-banner-opp-closed reedcrm-banner-opp-closed-<?php echo $bannerOppDecision['state']; ?>"<?php echo $bannerOppClosedText === '' ? ' hidden' : ''; ?>><?php echo dol_escape_htmltag($bannerOppClosedText); ?></div>
+        <?php // Which template fills the project of an opportunity won, asked only when there are templates ?>
+        <?php if (!empty($projectModels)) : ?>
+            <div class="reedcrm-banner-opp-models reedcrm-project-models" tabindex="-1" hidden>
+                <?php include __DIR__ . '/reedcrm_project_model_choices.tpl.php'; ?>
+            </div>
+        <?php endif; ?>
+        <div class="reedcrm-banner-opp-closed reedcrm-banner-opp-closed-<?php echo $bannerOppDecision['state']; ?>"<?php echo $bannerOppClosedText === '' ? ' hidden' : ''; ?>>
+            <?php echo dol_escape_htmltag($bannerOppClosedText); ?>
+            <?php if ($bannerOppDecision['state'] === 'won' && $bannerModelApplied !== '') : ?>
+                <span class="reedcrm-banner-opp-model"><?php echo $langs->trans('ProjectModelUsed', dol_escape_htmltag($bannerModelApplied, 0, 0, '', 1)); ?></span>
+            <?php endif; ?>
+        </div>
         <span class="reedcrm-banner-field reedcrm-banner-amount">
             <i class="fas fa-money-check-alt"></i>
             <span class="reedcrm-banner-field-label"><?php echo $langs->trans('ReedCRMBannerAmount'); ?></span>

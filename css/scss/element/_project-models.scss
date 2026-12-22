@@ -1,0 +1,99 @@
+// Question asked when an opportunity is won: which project template fills the project.
+//
+// Same panel under the gauge of the project card and in the popover of the Pipeline (reedcrm_project_model_choices.tpl.php),
+// on the pattern of the question of a loss, in the colours of a win.
+@use "opp-gauge" as *;
+
+$models-ink: #014751;
+$models-muted: #4d6468;
+
+.reedcrm-project-models {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    box-sizing: border-box;
+    line-height: 1.35;
+    background: $gauge-won-pale;
+    border: 1px solid $gauge-won-ring;
+
+    &[hidden] {
+        display: none;
+    }
+}
+
+.reedcrm-project-models-title {
+    font-weight: 700;
+    color: $models-ink;
+}
+
+// Many templates scroll inside the panel: "No template" and "Cancel" stay in sight
+.reedcrm-project-models-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+    max-height: 190px;
+    overflow-y: auto;
+
+    button {
+        display: inline-flex;
+        align-items: baseline;
+        gap: 5px;
+        max-width: 100%;
+        margin: 0;
+        padding: 3px 9px;
+        font: inherit;
+        color: $models-ink;
+        text-align: left;
+        background: #ffffff;
+        border: 1px solid $gauge-won-ring;
+        border-radius: 14px;
+        cursor: pointer;
+
+        &:hover,
+        &:focus-visible {
+            color: #ffffff;
+            background: $models-ink;
+            border-color: $models-ink;
+
+            small {
+                color: #c9f6df;
+            }
+        }
+    }
+
+    small {
+        flex: none;
+        font-size: 0.9em;
+        color: $models-muted;
+        white-space: nowrap;
+    }
+}
+
+.reedcrm-project-models-name {
+    overflow-wrap: anywhere;
+}
+
+.reedcrm-project-models-actions {
+    display: flex;
+    justify-content: space-between;
+    gap: 6px;
+    margin-top: 2px;
+    padding-top: 6px;
+    border-top: 1px dashed $gauge-won-ring;
+
+    button {
+        margin: 0;
+        padding: 3px 8px;
+        font: inherit;
+        color: #1f3d42;
+        background: #ffffff;
+        border: 1px solid #b8cac8;
+        border-radius: 3px;
+        cursor: pointer;
+
+        &:hover,
+        &:focus-visible {
+            border-color: $models-ink;
+        }
+    }
+}

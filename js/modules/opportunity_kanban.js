@@ -30,7 +30,8 @@ if (!window.reedcrm) {
 /**
  * A card is moved the way the probability gauge of the project card moves it (opp_gauge.js), through the same pages:
  * - to an open step, the probability of the step is saved with the step itself;
- * - to won, the opportunity is closed as won;
+ * - to won, the project template filling the project is asked first when there are some, then the opportunity is
+ *   closed as won;
  * - to lost, a reason is asked first, then the opportunity is closed as lost;
  * - out of won or lost, the opportunity is opened again before.
  */
@@ -39,8 +40,8 @@ window.reedcrm.oppKanban = {
   // The bundle calls init() a second time through load_list_script(): everything is bound once
   initialized: false,
 
-  // Card waiting for the reason of its loss, with the columns it went between
-  pendingLost: null,
+  // Card waiting for the reason of its loss or for the project template of its win, with the columns it went between
+  pending: null,
 
   // Opportunities above which the creation of a call list is said to take a while
   slowCount: 300,
@@ -107,7 +108,13 @@ window.reedcrm.oppKanban = {
     $(document).on('click', '#opkLostPopover .opk-reason', function() {
       self.confirmLost(this.getAttribute('data-reason'));
     });
-    $(document).on('click', '.opk-popover-cancel', function() {
+    $(document).on('click', '#opkModelPopover [data-model]', function() {
+      self.confirmWon({ model: this.getAttribute('data-model') });
+    });
+    $(document).on('click', '#opkModelPopover .reedcrm-project-models-none', function() {
+      self.confirmWon({});
+    });
+    $(document).on('click', '.opk-popover-cancel, #opkModelPopover .reedcrm-project-models-cancel', function() {
       self.closePopovers();
     });
     $(document).on('keydown', function(event) {
@@ -420,13 +427,7 @@ window.reedcrm.oppKanban = {
         }
 
         self.transfer($card, $from, $to);
-
-        if ($to.attr('data-kind') === 'lost') {
-          self.askLost($card, $from, $to);
-          return;
-        }
-
-        self.save($card, $from, $to, {});
+        self.settle($card, $from, $to);
       }
     });
   },
@@ -654,7 +655,7 @@ window.reedcrm.oppKanban = {
   },
 
   /**
-   * Move a card to the won or the lost column, as when it is dragged there: lost asks why first.
+   * Move a card to the won or the lost column, as when it is dragged there.
    *
    * @param  {jQuery} $card Card.
    * @param  {string} kind  'won' or 'lost'.
@@ -677,14 +678,29 @@ window.reedcrm.oppKanban = {
       $('.opk-sortable').sortable('refresh');
     }
 
-    if (kind === 'lost') {
-      // The question shows beside the card, in a column that may be out of sight
-      $card[0].scrollIntoView({ block: 'nearest', inline: 'nearest' });
-      self.askLost($card, $from, $to);
-      return;
-    }
+    self.settle($card, $from, $to);
+  },
 
-    self.save($card, $from, $to, {});
+  /**
+   * Save a card landed in a column, once what the column asks for is answered: why for the lost one, which project
+   * template for the won one, when there are some and the project was not filled from one yet.
+   *
+   * @param  {jQuery} $card Card.
+   * @param  {jQuery} $from Column it left.
+   * @param  {jQuery} $to   Column it landed in.
+   * @return {void}
+   */
+  settle: function($card, $from, $to) {
+    var self = window.reedcrm.oppKanban;
+    var kind = $to.attr('data-kind');
+
+    if (kind === 'lost') {
+      self.askLost($card, $from, $to);
+    } else if (kind === 'won' && $('#opkModelPopover').length && $card.attr('data-ask-model') === '1') {
+      self.askModel($card, $from, $to);
+    } else {
+      self.save($card, $from, $to, {});
+    }
   },
 
   /**
@@ -813,7 +829,7 @@ window.reedcrm.oppKanban = {
    * @param  {jQuery} $card     Card moved.
    * @param  {jQuery} $from     Column it left.
    * @param  {jQuery} $to       Column it landed in.
-   * @param  {Object} closeData Reason and details of a loss.
+   * @param  {Object} closeData Reason and details of a loss, project template of a win.
    * @return {void}
    */
   save: function($card, $from, $to, closeData) {
@@ -868,6 +884,11 @@ window.reedcrm.oppKanban = {
         data: $.extend({ token: window.saturne.toolbox.getToken() }, calls[step].data),
         success: function(response) {
           if (response && response.success) {
+            // Filled from a project template: told, and not asked again
+            if (response.message) {
+              $card.attr('data-ask-model', '0');
+              self.notify(response.message, 'mesgs');
+            }
             next(step + 1);
           } else {
             fail(self.errorOf(response), step > 0);
@@ -907,15 +928,41 @@ window.reedcrm.oppKanban = {
    * @return {void}
    */
   askLost: function($card, $from, $to) {
-    var self     = window.reedcrm.oppKanban;
-    var $popover = $('#opkLostPopover');
+    $('#opkLostComment').val('');
+    window.reedcrm.oppKanban.askBeside($('#opkLostPopover'), $card, $from, $to);
+    $('#opkLostComment').trigger('focus');
+  },
 
-    self.pendingLost = { card: $card, from: $from, to: $to };
+  /**
+   * Ask which project template fills the project of a card dropped on the won column, beside the card.
+   *
+   * @param  {jQuery} $card Card dropped.
+   * @param  {jQuery} $from Column it left.
+   * @param  {jQuery} $to   Won column.
+   * @return {void}
+   */
+  askModel: function($card, $from, $to) {
+    window.reedcrm.oppKanban.askBeside($('#opkModelPopover'), $card, $from, $to);
+    $('#opkModelPopover').trigger('focus');
+  },
+
+  /**
+   * Open a question beside a card, which waits for its answer.
+   *
+   * @param  {jQuery} $popover Question.
+   * @param  {jQuery} $card    Card dropped.
+   * @param  {jQuery} $from    Column it left.
+   * @param  {jQuery} $to      Column it landed in.
+   * @return {void}
+   */
+  askBeside: function($popover, $card, $from, $to) {
+    var self = window.reedcrm.oppKanban;
+
+    self.pending = { card: $card, from: $from, to: $to };
     $card.addClass('todo-card-saving');
-
-    $popover.find('#opkLostComment').val('');
+    // Moved from the gauge, the card may have landed in a column out of sight
+    $card[0].scrollIntoView({ block: 'nearest', inline: 'nearest' });
     self.showPopover($popover, $card);
-    $popover.find('#opkLostComment').trigger('focus');
   },
 
   /**
@@ -925,34 +972,53 @@ window.reedcrm.oppKanban = {
    * @return {void}
    */
   confirmLost: function(reason) {
+    window.reedcrm.oppKanban.answer($('#opkLostPopover'), { reason: reason, comment: $('#opkLostComment').val().trim() });
+  },
+
+  /**
+   * Close as won the opportunity waiting for its project template.
+   *
+   * @param  {Object} closeData Project template picked, empty for none.
+   * @return {void}
+   */
+  confirmWon: function(closeData) {
+    window.reedcrm.oppKanban.answer($('#opkModelPopover'), closeData);
+  },
+
+  /**
+   * Save the card waiting for the answer of a question.
+   *
+   * @param  {jQuery} $popover  Question.
+   * @param  {Object} closeData Answer.
+   * @return {void}
+   */
+  answer: function($popover, closeData) {
     var self    = window.reedcrm.oppKanban;
-    var pending = self.pendingLost;
+    var pending = self.pending;
 
     if (!pending) {
       return;
     }
 
-    var comment = $('#opkLostComment').val().trim();
-
-    self.pendingLost = null;
-    $('#opkLostPopover').prop('hidden', true);
-    self.save(pending.card, pending.from, pending.to, { reason: reason, comment: comment });
+    self.pending = null;
+    $popover.prop('hidden', true);
+    self.save(pending.card, pending.from, pending.to, closeData);
   },
 
   /**
-   * Close the popovers. A card still waiting for the reason of its loss goes back where it was.
+   * Close the popovers. A card still waiting for the answer of its question goes back where it was.
    *
    * @return {void}
    */
   closePopovers: function() {
     var self    = window.reedcrm.oppKanban;
-    var pending = self.pendingLost;
+    var pending = self.pending;
 
     $('.opk-popover').prop('hidden', true);
     $('.opk-column-calllist').removeClass('opk-column-calllist-open');
 
     if (pending) {
-      self.pendingLost = null;
+      self.pending = null;
       pending.card.removeClass('todo-card-saving');
       self.putBack(pending.card, pending.from, pending.to);
     }
@@ -1189,13 +1255,20 @@ window.reedcrm.oppKanban = {
   },
 
   /**
-   * Tell an error.
+   * Tell an error, or what was done.
    *
-   * @param  {string} message Error, the generic one when empty.
+   * @param  {string} message Text, the generic error when empty.
+   * @param  {string} [style] 'mesgs' for what was done, an error otherwise, which stays until it is closed.
    * @return {void}
    */
-  notify: function(message) {
-    if ($.jnotify) {
+  notify: function(message, style) {
+    if (!$.jnotify) {
+      return;
+    }
+    if (style === 'mesgs') {
+      // The name of a project template comes with it, as text
+      $.jnotify($('<div>').text(message).html(), 3000, false, { remove: function() {} });
+    } else {
       $.jnotify(message || $('.opk-board').attr('data-error-label'), 'error', true);
     }
   },

@@ -25,6 +25,7 @@
  * Rendered by opportunity_kanban_board.tpl.php or view/opportunity_kanban.php (inherits its scope). Expects:
  * - $card              array     One card of reedcrmOppKanbanGetCards()
  * - $permissionToWrite bool      Whether the user may change an opportunity
+ * - $projectModels     array     Project templates offered on a win, from reedcrm_project_model_get_models()
  * - $langs             Translate Translation object
  */
 
@@ -33,7 +34,8 @@ $cardPercentEditable = $permissionToWrite && $card['decided'] === false;
 ?>
 <div class="todo-card opk-card<?php echo $card['late'] ? ' todo-card-late' : ''; ?>" data-project-id="<?php echo $card['id']; ?>"
      data-amount="<?php echo (float) $card['amount']; ?>" data-percent="<?php echo $card['percent'] !== null ? $card['percent'] : ''; ?>"
-     data-date-start="<?php echo dol_escape_htmltag($card['date_start_raw']); ?>" data-date-end="<?php echo dol_escape_htmltag($card['date_end_raw']); ?>">
+     data-date-start="<?php echo dol_escape_htmltag($card['date_start_raw']); ?>" data-date-end="<?php echo dol_escape_htmltag($card['date_end_raw']); ?>"
+     data-ask-model="<?php echo $card['model'] === '' && !isset($projectModels[$card['id']]) ? 1 : 0; ?>">
 
     <!-- Reference + late flag + todo board of the project -->
     <div class="todo-card-header">

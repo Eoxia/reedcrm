@@ -1535,6 +1535,21 @@ PropalModelHelp = Les lignes du modèle sont copiées dans la nouvelle propositi
 PropalModelCreateFromProject = Créer une proposition à partir d'un modèle
 PropalModelNotFound = Le modèle choisi n'est plus une proposition modèle : la proposition a été créée sans ses lignes.
 
+# Modèles de projet
+ProjectModelTag = Projet modèle
+ProjectModelList = Modèles de projet
+ProjectModelListHelp = Ces modèles sont proposés quand une opportunité est gagnée : leur équipe, leurs tâches et leur description sont copiées dans le projet. Un modèle est un projet qui porte le tag <b>%s</b>. Clôturez-le pour ne plus le proposer.
+ProjectModelTeam = Équipe
+ProjectModelQuestion = Quel modèle de projet ?
+ProjectModelNone = Sans modèle
+ProjectModelNoTask = sans tâche
+ProjectModelTask = %s tâche
+ProjectModelTasks = %s tâches
+ProjectModelUsed = Modèle : %s
+ProjectModelApplied = Modèle « %s » appliqué au projet (%s)
+ProjectModelNotFound = Ce modèle n'est plus proposé. Rechargez la page pour voir les modèles disponibles.
+ProjectModelError = Le modèle n'a pas pu être appliqué, l'opportunité n'est pas gagnée : %s
+
 # Contrats non facturés
 ContractUnbilledBanner = Ce contrat n'est pas facturé
 

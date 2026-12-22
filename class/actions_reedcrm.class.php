@@ -2901,6 +2901,15 @@ class ActionsReedcrm
             $this->resprints = ' AND ' . reedcrm_propal_model_sql_condition($this->db, 't');
         }
 
+        // Project template list: the same, among the projects the user may read
+        if ($this->isContext($parameters, ['projectmodellist'])) {
+            global $user;
+
+            require_once __DIR__ . '/../lib/reedcrm_project_model.lib.php';
+
+            $this->resprints = ' AND ' . reedcrm_project_model_sql_condition($this->db, $user, 't');
+        }
+
         return 0;
     }
 
@@ -2968,6 +2977,11 @@ class ActionsReedcrm
             if (isset($object->fields['last_call'])) {
                 $this->resprints .= ', ' . reedcrm_call_list_get_last_call_sql($this->db, 't') . ' AS last_call';
             }
+        }
+
+        // Number of tasks of each project template, under the name of its column
+        if ($this->isContext($parameters, ['projectmodellist'])) {
+            $this->resprints .= ', (SELECT COUNT(*) FROM ' . $this->db->prefix() . 'projet_task AS pt WHERE pt.fk_projet = t.rowid) AS model_tasks';
         }
 
         // Last event of the invoice, a subquery of the SELECT: the core counts the records without it.
@@ -3145,6 +3159,26 @@ class ActionsReedcrm
             if ($parameters['key'] === 'create_from_model') {
                 $url           = DOL_URL_ROOT . '/comm/propal/card.php?id=' . ((int) $object->id) . '&action=clone&token=' . newToken();
                 $this->results = ['create_from_model' => '<a class="butAction" href="' . $url . '">' . $langs->trans('PropalModelCreate') . '</a>'];
+                return 1;
+            }
+        }
+
+        // Project template list: the status as on the card, the tasks leading to where they are changed, and the team
+        if ($this->isContext($parameters, ['projectmodellist']) && $object instanceof Project) {
+            if ($parameters['key'] === 'fk_statut') {
+                $this->results = ['fk_statut' => $object->getLibStatut(5)];
+                return 1;
+            }
+            if ($parameters['key'] === 'model_tasks') {
+                $this->results = ['model_tasks' => '<a href="' . DOL_URL_ROOT . '/projet/tasks.php?id=' . ((int) $object->id) . '">' . ((int) $parameters['obj']->model_tasks) . '</a>'];
+                return 1;
+            }
+            if ($parameters['key'] === 'model_team') {
+                require_once __DIR__ . '/../lib/reedcrm_project_model.lib.php';
+
+                // Never empty, the list would print the field itself
+                $team          = array_map('dol_escape_htmltag', reedcrm_project_model_get_team_names($object));
+                $this->results = ['model_team' => '<a href="' . DOL_URL_ROOT . '/projet/contact.php?id=' . ((int) $object->id) . '">' . (empty($team) ? '-' : implode(', ', $team)) . '</a>'];
                 return 1;
             }
         }

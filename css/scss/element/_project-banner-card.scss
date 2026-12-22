@@ -634,6 +634,16 @@ body.reedcrm-banner-card {
             }
         }
 
+        // Which project template fills the project of an opportunity won, under its line (_project-models.scss)
+        .reedcrm-banner-opp-models {
+            width: 100%;
+            margin: 2px 0 4px;
+            padding: 8px;
+            font-size: 12px;
+            border-radius: 5px;
+            outline: 0;
+        }
+
         // Won or lost on which day (and why), under the gauge, in line with the values
         .reedcrm-banner-opp-closed {
             padding-left: 21px;
@@ -643,6 +653,10 @@ body.reedcrm-banner-card {
 
         .reedcrm-banner-opp-closed-won {
             color: $gauge-won-text;
+        }
+
+        .reedcrm-banner-opp-model {
+            display: block;
         }
 
         .reedcrm-banner-opp-closed-lost {

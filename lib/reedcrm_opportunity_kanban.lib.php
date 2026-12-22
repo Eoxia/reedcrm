@@ -25,6 +25,7 @@
 require_once __DIR__ . '/reedcrm.lib.php';
 require_once __DIR__ . '/reedcrm_todo.lib.php';
 require_once __DIR__ . '/reedcrm_function.lib.php';
+require_once __DIR__ . '/reedcrm_project_model.lib.php';
 
 /**
  * Criteria of the state of the opportunities shown, in the order of the selector
@@ -477,6 +478,8 @@ function reedcrmOppKanbanGetCards(DoliDB $db, User $user, array $filters, array 
             'salesrep'       => [],
             'people'         => [],
             'elements'       => [],
+            // Project template it was filled from when it was won
+            'model'          => '',
             // The overview of the project lists them all
             'elements_url'   => DOL_URL_ROOT . '/projet/element.php?id=' . ((int) $obj->rowid),
         ];
@@ -490,6 +493,9 @@ function reedcrmOppKanbanGetCards(DoliDB $db, User $user, array $filters, array 
     }
     foreach (reedcrmOppKanbanGetElementCounts($db, $user, array_keys($cards)) as $projectId => $elements) {
         $cards[$projectId]['elements'] = $elements;
+    }
+    foreach (reedcrm_project_model_get_applied($db, array_keys($cards)) as $projectId => $model) {
+        $cards[$projectId]['model'] = $model;
     }
 
     return array_values($cards);
