@@ -245,6 +245,100 @@ function reedcrm_archive_import_file(string $sourceFile, string $tagLabel, strin
 }
 
 /**
+ * Find the last import of the very same file, whatever its name
+ *
+ * The archived files are compared by hash, so the imports made before this check are found too.
+ *
+ * @param  string     $sourceFile     Full path of the CSV file to check
+ * @param  string     $historyBaseDir Base directory of the import history
+ * @return array|null                 File information from dol_dir_list(), null when the file was never imported
+ */
+function reedcrm_find_imported_file(string $sourceFile, string $historyBaseDir): ?array
+{
+    if (!is_readable($sourceFile) || !is_dir($historyBaseDir)) {
+        return null;
+    }
+
+    $sourceSize = filesize($sourceFile);
+    $sourceHash = hash_file('sha256', $sourceFile);
+    foreach (dol_dir_list($historyBaseDir, 'files', 1, '', '', 'date', SORT_DESC) as $fileInfo) {
+        // Only the files of the same size are read
+        if (is_readable($fileInfo['fullname']) && filesize($fileInfo['fullname']) === $sourceSize && hash_file('sha256', $fileInfo['fullname']) === $sourceHash) {
+            return $fileInfo;
+        }
+    }
+
+    return null;
+}
+
+/**
+ * Get the ids of the import tags shown in the left menu
+ *
+ * @return int[] Category ids
+ */
+function reedcrm_get_import_menu_tag_ids(): array
+{
+    return array_values(array_unique(array_filter(array_map('intval', explode(',', getDolGlobalString('REEDCRM_IMPORT_MENU_TAGS'))))));
+}
+
+/**
+ * Get the import tags shown in the left menu, sorted by label
+ *
+ * @return array<int, string> Labels by category id, without the tags deleted since
+ */
+function reedcrm_get_import_menu_tags(): array
+{
+    global $db;
+
+    $tagIds = reedcrm_get_import_menu_tag_ids();
+    if (empty($tagIds)) {
+        return [];
+    }
+
+    require_once DOL_DOCUMENT_ROOT . '/categories/class/categorie.class.php';
+
+    $category = new Categorie($db);
+    $tags     = [];
+
+    $sql  = 'SELECT c.rowid, c.label FROM ' . $db->prefix() . 'categorie AS c';
+    $sql .= ' WHERE c.rowid IN (' . $db->sanitize(implode(',', $tagIds)) . ')';
+    $sql .= ' AND c.type = ' . ((int) $category->MAP_ID[Categorie::TYPE_PROJECT]);
+    $sql .= ' AND c.entity IN (' . getEntity('category') . ')';
+    $sql .= ' ORDER BY c.label ASC';
+
+    $resql = $db->query($sql);
+    if ($resql) {
+        while ($obj = $db->fetch_object($resql)) {
+            $tags[(int) $obj->rowid] = (string) $obj->label;
+        }
+        $db->free($resql);
+    }
+
+    return $tags;
+}
+
+/**
+ * Show an import tag in the left menu, or hide it
+ *
+ * @param  int  $categoryId Category id
+ * @param  bool $visible    True to show the tag
+ * @return int              Negative if KO, positive if OK
+ */
+function reedcrm_set_import_menu_tag(int $categoryId, bool $visible): int
+{
+    global $conf, $db;
+
+    require_once DOL_DOCUMENT_ROOT . '/core/lib/admin.lib.php';
+
+    $tagIds = array_diff(reedcrm_get_import_menu_tag_ids(), [$categoryId]);
+    if ($visible) {
+        $tagIds[] = $categoryId;
+    }
+
+    return dolibarr_set_const($db, 'REEDCRM_IMPORT_MENU_TAGS', implode(',', $tagIds), 'chaine', 0, '', $conf->entity);
+}
+
+/**
  * Count meaningful CSV lines (excluding header) for history display
  *
  * @param string $filePath Full path to CSV file

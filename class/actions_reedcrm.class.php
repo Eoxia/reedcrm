@@ -269,6 +269,47 @@ class ActionsReedcrm
             return 1;
         }
 
+        // ReedCRM menu : one entry per import tag shown from the import history, right after the import entry (#343)
+        if (($parameters['mainmenu'] ?? '') === 'reedcrm' && is_array($object) && getDolGlobalString('REEDCRM_IMPORT_MENU_TAGS')
+            && isModEnabled('project') && isModEnabled('category') && $user->hasRight('reedcrm', 'read') && $user->hasRight('projet', 'lire')) {
+            require_once __DIR__ . '/../lib/reedcrm_function.lib.php';
+
+            // Without the right on the import page its entry may be missing, the tags then follow the opportunities
+            $anchor   = 0;
+            $position = 0;
+            $entries  = [];
+            foreach ($object as $entry) {
+                $entries[] = $entry;
+                if (in_array($entry['leftmenu'] ?? '', ['opportunities', 'opportunitiesimport'], true)) {
+                    $anchor   = count($entries);
+                    $position = $entry['position'] ?? 0;
+                }
+            }
+
+            $tags  = $anchor > 0 ? reedcrm_get_import_menu_tags() : [];
+            $items = [];
+            foreach ($tags as $tagId => $tagLabel) {
+                $items[] = [
+                    'url'      => '/saturne/view/saturne_list.php?object_type=project&search_usage_opportunity=1&search_category_project_list[]=' . $tagId . '&mainmenu=reedcrm&leftmenu=importtag' . $tagId,
+                    'titre'    => '<i class="fas fa-tag pictofixedwidth"></i>' . dol_escape_htmltag($tagLabel),
+                    'level'    => 1,
+                    'enabled'  => 1,
+                    'perms'    => '1',
+                    'target'   => '',
+                    'mainmenu' => 'reedcrm',
+                    'leftmenu' => 'importtag' . $tagId,
+                    'position' => $position,
+                    'prefix'   => ''
+                ];
+            }
+
+            if (!empty($items)) {
+                array_splice($entries, $anchor, 0, $items);
+                $this->results = $entries;
+                return 1;
+            }
+        }
+
         return 0;
     }
 
