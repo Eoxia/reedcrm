@@ -303,7 +303,7 @@ class ReedcrmTodoCron
     protected function relaunchExists(string $elementType, int $elementId, string $code, int $days): bool
     {
         $since     = $this->db->idate(dol_time_plus_duree(dol_now(), -$days, 'd'));
-        $mailCodes = ['propal' => 'AC_PROPAL_SENTBYMAIL', 'invoice' => 'AC_BILL_SENTBYMAIL'];
+        $mailCodes = ['propal' => REEDCRM_TODO_CODE_PROPAL_MAIL, 'invoice' => REEDCRM_TODO_CODE_INVOICE_MAIL];
 
         $sql  = 'SELECT COUNT(*) as nb FROM ' . MAIN_DB_PREFIX . 'actioncomm';
         $sql .= " WHERE elementtype = '" . $this->db->escape($elementType) . "'";
