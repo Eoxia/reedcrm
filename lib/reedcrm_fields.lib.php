@@ -805,16 +805,30 @@ function reedcrm_field_categories(array $parameters, CommonObject $object): stri
 
     $out = '';
     foreach ($categories as $category) {
-        // Same tag rendering as the native lists : colored pill, text forced to keep a readable contrast
-        $color     = preg_match('/^[0-9a-f]{6}$/i', ltrim((string) $category['color'], '#')) ? ltrim($category['color'], '#') : 'bbbbbb';
-        $textColor = colorIsLight($color) == 1 ? 'categtextblack' : 'categtextwhite';
-        $tagUrl    = $listUrl . '&search_categories_filter[]=' . $category['id'];
-
-        $out .= '<span class="noborderoncategories" style="background: #' . $color . ';">';
-        $out .= '<a class="' . $textColor . '" href="' . dol_escape_htmltag($tagUrl) . '" title="' . dol_escape_htmltag($category['label']) . '">';
-        $out .= '<span class="fas fa-tag paddingright"></span>' . dol_escape_htmltag($category['label']);
-        $out .= '</a></span>';
+        $out .= reedcrm_render_category_pill($category, $listUrl . '&search_categories_filter[]=' . $category['id'], (string) $category['label']);
     }
+
+    return $out;
+}
+
+/**
+ * Render a tag of a list as the core does : colored pill, text forced to keep a readable contrast.
+ *
+ * @param  array{id: int, label: string|null, color: string|null} $category Tag
+ * @param  string                                                 $url      Link of the tag
+ * @param  string                                                 $title    Tooltip of the tag
+ * @return string                                                           HTML output
+ */
+function reedcrm_render_category_pill(array $category, string $url, string $title): string
+{
+    $color     = ltrim((string) $category['color'], '#');
+    $color     = preg_match('/^[0-9a-f]{6}$/i', $color) ? $color : 'bbbbbb';
+    $textColor = colorIsLight($color) == 1 ? 'categtextblack' : 'categtextwhite';
+
+    $out  = '<span class="noborderoncategories" style="background: #' . $color . ';">';
+    $out .= '<a class="' . $textColor . '" href="' . dol_escape_htmltag($url) . '" title="' . dol_escape_htmltag($title) . '">';
+    $out .= '<span class="fas fa-tag paddingright"></span>' . dol_escape_htmltag((string) $category['label']);
+    $out .= '</a></span>';
 
     return $out;
 }

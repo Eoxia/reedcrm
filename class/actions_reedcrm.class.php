@@ -106,6 +106,48 @@ class ActionsReedcrm
     }
 
     /**
+     * Offer the tag column in the native lists of third parties, contacts and projects (#353)
+     *
+     * Called by doActions, which runs once the columns are built and before the selection of the user is applied: Dolibarr
+     * 23 has no completeArrayFields hook in the lists of contacts and projects
+     *
+     * @param  array $parameters Hook metadatas (context, etc...)
+     * @return void
+     */
+    protected function addListTagsColumn(array $parameters): void
+    {
+        global $arrayfields, $langs, $user;
+
+        require_once __DIR__ . '/../lib/reedcrm_list_tags.lib.php';
+
+        $sources = reedcrm_list_tags_sources(explode(':', $parameters['context'] ?? ''), GETPOST('type', 'alpha'));
+        if (!empty($sources) && is_array($arrayfields) && reedcrm_list_tags_allowed($user)) {
+            $arrayfields[REEDCRM_LIST_TAGS_KEY] = ['label' => $langs->trans('Categories'), 'checked' => '1', 'enabled' => '1', 'position' => 999];
+        }
+    }
+
+    /**
+     * Get the tags to show in the current native list of third parties, contacts or projects (#353)
+     *
+     * @param  array                                $parameters Hook metadatas (context, etc...)
+     * @return array<string, array<string, string>>             Tags of the list by alias, empty when it has no tag column or the column is hidden
+     */
+    protected function getShownListTags(array $parameters): array
+    {
+        // The core passes no column to printFieldListSelect: they are read from the list page, which runs in the global scope
+        global $arrayfields;
+
+        require_once __DIR__ . '/../lib/reedcrm_list_tags.lib.php';
+
+        $columns = $parameters['arrayfields'] ?? $arrayfields;
+        if (empty($columns[REEDCRM_LIST_TAGS_KEY]['checked'])) {
+            return [];
+        }
+
+        return reedcrm_list_tags_sources(explode(':', $parameters['context'] ?? ''), GETPOST('type', 'alpha'));
+    }
+
+    /**
      * Whether the page is the native ticket list (alone, or the Tickets tab of a third party or of a project), shown as a
      * table to a user allowed to close tickets : the status badge of an open ticket then opens the quick close modal (#1287)
      *
@@ -591,6 +633,8 @@ class ActionsReedcrm
      */
     public function doActions(array $parameters, $object, ?string $action): int
     {
+        $this->addListTagsColumn($parameters);
+
         // "I just hung up" button of the cards linked to Pocket: the last recording is imported and
         // attached here, then the card is reloaded so a refresh never replays the import.
         if ($action == 'add_pocket_hangup' && is_object($object) && !empty($object->id)) {
@@ -1687,11 +1731,20 @@ class ActionsReedcrm
             }
         }
 
+        // Tags of the third parties, contacts and projects, not sortable: a row carries several of them
+        if (!empty($this->getShownListTags($parameters))) {
+            $this->resprints = getTitleFieldOfList($parameters['arrayfields'][REEDCRM_LIST_TAGS_KEY]['label'], 0, $_SERVER['PHP_SELF'], '', '', '', '', '', '', '', 1);
+            if (isset($parameters['totalarray']['nbfield'])) {
+                $parameters['totalarray']['nbfield']++;
+            }
+        }
+
         return 0; // or return 1 to replace standard code
     }
 
     /**
-     * Overloading the printFieldListOption hook : event type to keep in the last event column of the invoice list
+     * Overloading the printFieldListOption hook : event type to keep in the last event column of the invoice list, empty
+     * cell of the tag column (the core has its tag filters above the list)
      *
      * @param  array $parameters Hook metadatas (context, arrayfields, ...)
      * @return int               0 < on error, 0 on success, 1 to replace standard code
@@ -1704,6 +1757,10 @@ class ActionsReedcrm
             if (!empty($parameters['arrayfields'][REEDCRM_INVOICE_LIST_LAST_EVENT_KEY]['checked'])) {
                 $this->resprints = reedcrm_invoice_list_last_event_search_cell($this->db);
             }
+        }
+
+        if (!empty($this->getShownListTags($parameters))) {
+            $this->resprints = '<td class="liste_titre"></td>';
         }
 
         return 0;
@@ -1996,6 +2053,17 @@ class ActionsReedcrm
                 if (empty($parameters['i']) && isset($parameters['totalarray']['nbfield'])) {
                     $parameters['totalarray']['nbfield']++;
                 }
+            }
+        }
+
+        // Tags of the third party, of the contact or of the project, read by printFieldListSelect
+        $listTags = $this->getShownListTags($parameters);
+        if (!empty($listTags) && is_object($parameters['obj'] ?? null)) {
+            global $param;
+
+            $this->resprints = reedcrm_list_tags_value_cell($this->db, $parameters['obj'], $listTags, (string) ($param ?? ''));
+            if (empty($parameters['i']) && isset($parameters['totalarray']['nbfield'])) {
+                $parameters['totalarray']['nbfield']++;
             }
         }
 
@@ -2916,7 +2984,8 @@ class ActionsReedcrm
     /**
      * Overloading the printFieldListSelect hook : select the current lifecycle step, the thirdparty and the sort key of
      * the contact details of the opportunity list, the sort criterion of its relaunch column in use, the number of lines
-     * and the last call of the call list list, and the last event of each invoice of the invoice list
+     * and the last call of the call list list, the last event of each invoice of the invoice list, and the tags of the
+     * native lists of third parties, contacts and projects
      *
      * @param  array       $parameters Hook metadatas (context, sortfield, sortorder, ...)
      * @param  object|null $object     The object to process, a stdClass from some REST APIs
@@ -2996,6 +3065,12 @@ class ActionsReedcrm
                 // Without the agenda rights, a link sorted on the column still needs its alias in the SELECT
                 $this->resprints .= reedcrm_invoice_list_last_event_allowed($user) ? reedcrm_invoice_list_last_event_select_sql($this->db, $user, reedcrm_invoice_list_last_event_type()) : ', NULL AS ' . REEDCRM_INVOICE_LIST_LAST_EVENT_KEY;
             }
+        }
+
+        // Tags of each third party, contact or project, subqueries of the SELECT for the same reason
+        $listTags = $this->getShownListTags($parameters);
+        if (!empty($listTags)) {
+            $this->resprints .= reedcrm_list_tags_select_sql($this->db, $listTags);
         }
 
         return 0;
