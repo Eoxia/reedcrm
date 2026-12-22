@@ -919,22 +919,6 @@ class modReedCRM extends DolibarrModules
             'user'     => 0,
         ];
 
-        $this->menu[$r++] = [
-            'fk_menu'  => 'fk_mainmenu=reedcrm',
-            'type'     => 'left',
-            'titre'    => $langs->transnoentities('Opportunities'),
-            'prefix'   => '<i class="fas fa-project-diagram pictofixedwidth"></i>',
-            'mainmenu' => 'reedcrm',
-            'leftmenu' => 'opportunities',
-            'url'      => '/saturne/view/saturne_list.php?object_type=project&search_usage_opportunity=1',
-            'langs'    => 'reedcrm@reedcrm',
-            'position' => 1000 + $r,
-            'enabled'  => 'isModEnabled(\'reedcrm\')',
-            'perms'    => '$user->hasRight(\'reedcrm\', \'read\')',
-            'target'   => '',
-            'user'     => 0,
-        ];
-
         // Pipeline of the Commerce section: the opportunities on a board, one column per step of the opportunity status
         $this->menu[$r++] = [
             'fk_menu'  => 'fk_mainmenu=reedcrm',
@@ -948,6 +932,22 @@ class modReedCRM extends DolibarrModules
             'position' => 1000 + $r,
             'enabled'  => 'isModEnabled(\'reedcrm\') && isModEnabled(\'project\')',
             'perms'    => '$user->hasRight(\'reedcrm\', \'read\') && $user->hasRight(\'projet\', \'lire\')',
+            'target'   => '',
+            'user'     => 0,
+        ];
+
+        $this->menu[$r++] = [
+            'fk_menu'  => 'fk_mainmenu=reedcrm',
+            'type'     => 'left',
+            'titre'    => $langs->transnoentities('Opportunities'),
+            'prefix'   => '<i class="fas fa-project-diagram pictofixedwidth"></i>',
+            'mainmenu' => 'reedcrm',
+            'leftmenu' => 'opportunities',
+            'url'      => '/saturne/view/saturne_list.php?object_type=project&search_usage_opportunity=1',
+            'langs'    => 'reedcrm@reedcrm',
+            'position' => 1000 + $r,
+            'enabled'  => 'isModEnabled(\'reedcrm\')',
+            'perms'    => '$user->hasRight(\'reedcrm\', \'read\')',
             'target'   => '',
             'user'     => 0,
         ];
