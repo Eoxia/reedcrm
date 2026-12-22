@@ -623,6 +623,22 @@ class modReedCRM extends DolibarrModules
                 'status'        => 1,
                 'test'          => 'isModEnabled(\'saturne\') && isModEnabled(\'reedcrm\')',
                 'priority'      => 61
+            ],
+            14 => [
+                'label'         => 'GeolocateAddressesCronLabel:reedcrm@reedcrm',
+                'jobtype'       => 'method',
+                'class'         => '/reedcrm/class/reedcrmcron.class.php',
+                'objectname'    => 'ReedcrmCron',
+                'method'        => 'geolocateAddresses',
+                'parameters'    => '',
+                'comment'       => $langs->transnoentities('GeolocateAddressesCronComment'),
+                // Every hour, a few addresses at a time: OpenStreetMap accepts one request per second
+                'frequency'     => 1,
+                'unitfrequency' => 3600,
+                'datenextrun'   => dol_mktime(0, 0, 0, (int) date('m'), (int) date('d'), (int) date('Y'), 'tzserver'),
+                'status'        => 1,
+                'test'          => 'isModEnabled(\'saturne\') && isModEnabled(\'reedcrm\')',
+                'priority'      => 62
             ]
         ];
         /* END MODULEBUILDER CRON */
@@ -1681,13 +1697,14 @@ class modReedCRM extends DolibarrModules
                     $contactID = $contact->create($user);
 
                     if ($contactID > 0) {
-                        $proj->add_contact($contactID, 'PROJECTADDRESS', 'external');
-
                         // Move the geolocation from the project to the new contact
                         $objGeoloc->element_type = 'contact';
                         $objGeoloc->fk_element   = $contactID;
                         $objGeoloc->status     = (!empty($objGeoloc->latitude) && !empty($objGeoloc->longitude)) ? Geolocation::STATUS_GEOLOCATED : Geolocation::STATUS_NOTFOUND;
                         $objGeoloc->update($user);
+
+                        // Once the position is there, the trigger of the link has nothing to search
+                        $proj->add_contact($contactID, 'PROJECTADDRESS', 'external');
                     }
                 }
             }

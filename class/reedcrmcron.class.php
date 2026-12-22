@@ -125,4 +125,66 @@ class ReedcrmCron
         $this->output = $langs->transnoentities('PropalUnbilledSyncDone', (string) $result['tagged'], (string) $result['untagged']);
         return 0;
     }
+
+    /**
+     * Search the position of the project addresses missing on the map, a few at a time (Cronjob)
+     *
+     * Addresses never searched come first; those not found are searched again after 30 days, OpenStreetMap may know
+     * them since
+     *
+     * @return int 0 if OK, < 0 if KO
+     */
+    public function geolocateAddresses(): int
+    {
+        global $langs, $user;
+
+        require_once DOL_DOCUMENT_ROOT . '/contact/class/contact.class.php';
+        require_once __DIR__ . '/geolocation.class.php';
+
+        $langs->load('reedcrm@reedcrm');
+
+        $positions = 'SELECT g.rowid FROM ' . MAIN_DB_PREFIX . "element_geolocation AS g WHERE g.element_type = 'contact' AND g.fk_element = s.rowid";
+        $retryDate = $this->db->idate(dol_time_plus_duree(dol_now(), -30, 'd'));
+
+        $sql  = 'SELECT s.rowid FROM ' . MAIN_DB_PREFIX . 'socpeople AS s';
+        $sql .= ' WHERE s.entity IN (' . getEntity('contact') . ") AND TRIM(COALESCE(s.address, '')) <> ''";
+        $sql .= ' AND EXISTS (SELECT ec.rowid FROM ' . MAIN_DB_PREFIX . 'element_contact AS ec';
+        $sql .= ' INNER JOIN ' . MAIN_DB_PREFIX . "c_type_contact AS ct ON ct.rowid = ec.fk_c_type_contact AND ct.code = 'PROJECTADDRESS'";
+        $sql .= ' WHERE ec.fk_socpeople = s.rowid)';
+        $sql .= ' AND NOT EXISTS (' . $positions . " AND (g.latitude <> 0 OR g.longitude <> 0 OR g.tms > '" . $retryDate . "'))";
+        $sql .= ' ORDER BY EXISTS (' . $positions . ') ASC, s.rowid DESC';
+        $sql .= $this->db->plimit(20);
+
+        $resql = $this->db->query($sql);
+        if (!$resql) {
+            $this->error = $this->db->lasterror();
+            return -1;
+        }
+        $contactIds = [];
+        while ($obj = $this->db->fetch_object($resql)) {
+            $contactIds[] = (int) $obj->rowid;
+        }
+        $this->db->free($resql);
+
+        $nbDone  = 0;
+        $nbFound = 0;
+        foreach ($contactIds as $contactId) {
+            $contact     = new Contact($this->db);
+            $geolocation = new Geolocation($this->db);
+            if ($contact->fetch($contactId) <= 0) {
+                continue;
+            }
+            $result = $geolocation->geolocateContact($contact, $user);
+            // OpenStreetMap does not answer: the next run goes on from here
+            if ($result < 0 || $geolocation->searchFailed) {
+                $this->error = implode(', ', $geolocation->errors);
+                return -1;
+            }
+            $nbDone++;
+            $nbFound += $result > 0 ? 1 : 0;
+        }
+
+        $this->output = $langs->transnoentities('GeolocateAddressesCronDone', (string) $nbFound, (string) $nbDone);
+        return 0;
+    }
 }
