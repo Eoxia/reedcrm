@@ -331,7 +331,7 @@ function reedcrm_load_list_geolocations(): array
         $sql .= ' INNER JOIN ' . MAIN_DB_PREFIX . 'socpeople AS sp ON sp.rowid = ec.fk_socpeople';
         $sql .= ' LEFT JOIN ' . MAIN_DB_PREFIX . "element_geolocation AS g ON g.fk_element = sp.rowid AND g.element_type = 'contact'";
         $sql .= ' WHERE ec.element_id IN (' . $db->sanitize(implode(',', $projectIds)) . ')';
-        $sql .= ' ORDER BY ec.rowid ASC';
+        $sql .= ' ORDER BY ec.rowid ASC, g.rowid ASC';
         $resql = $db->query($sql);
         if ($resql) {
             while ($obj = $db->fetch_object($resql)) {

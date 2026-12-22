@@ -74,8 +74,6 @@ if (empty($className) || !class_exists($className)) {
 }
 $objectLinked = new $className($db);
 $geolocation  = new Geolocation($db);
-$project      = new Project($db);
-$contact      = new Contact($db);
 
 // Initialize view objects
 $form        = new Form($db);
@@ -233,43 +231,11 @@ $hasActiveFilter = ($filterId > 0 || dol_strlen($filterTown) > 0 || $filterCount
 //		}
 //	}
 //} else {
-$contacts = saturne_fetch_all_object_type('contact', '', '', 0, 0, ['customsql' => $contactSQL], 'AND', 0, 0, 0, $contactJoins);
-
-if (is_array($contacts) && !empty($contacts)) {
-    foreach($contacts as $contactSingle) {
-        $geolocation = new Geolocation($db);
-
-        if (is_object($contactSingle)) {
-            $geolocation->fetch(0, '', ' AND t.fk_element = ' . $contactSingle->id);
-            $contactName    = $contactSingle->firstname . ' ' . $contactSingle->lastname;
-            $contactAddress = $contactSingle->address;
-            $contactPhone   = !empty($contactSingle->phone_mobile) ? $contactSingle->phone_mobile : $contactSingle->phone_pro;
-            $contactEmail   = $contactSingle->email;
-        } else if (is_array($contactSingle) && $contactSingle['code'] == 'PROJECTADDRESS') {
-            $geolocation->fetch(0, '', ' AND t.fk_element = ' . $contactSingle['id']);
-            $contact->fetch($contactSingle['id']);
-            $contactName    = $contact->firstname . ' ' . $contact->lastname;
-            $contactAddress = $contact->address;
-            $contactPhone   = !empty($contact->phone_mobile) ? $contact->phone_mobile : $contact->phone_pro;
-            $contactEmail   = $contact->email;
-        }
-        // (0, 0) is an address not geolocated; west of Greenwich (Brittany, Nantes, Bordeaux...) the longitude is negative
-        if ($geolocation->latitude != 0 || $geolocation->longitude != 0) {
-            // We fill temporarily geolocation with contact data to use them in the description afterward
-            $geolocation->address_name = $contactName;
-            $geolocation->tmp_address  = $contactAddress;
-            $geolocation->tmp_phone    = $contactPhone ?? '';
-            $geolocation->tmp_email    = $contactEmail ?? '';
-            $geolocations[]            = $geolocation;
-        }
-    }
-} elseif (!$hasActiveFilter) {
+// One point per project and address contact: a contact shared by several projects shows each of them
+$geolocations = $geolocation->fetchProjectPositions($contactJoins, $contactSQL);
+if (empty($geolocations) && !$hasActiveFilter) {
     // No project addresses and no active filter: fall back to every stored geolocation (legacy behaviour)
-    $geolocation  = new Geolocation($db);
-    $geolocations = $geolocation->fetchAll();
-} else {
-    // A filter is active but nothing matched: keep the map empty instead of showing everything
-    $geolocations = [];
+    $geolocations = $geolocation->fetchAll('', '', 0, 0, ['customsql' => '(latitude <> 0 OR longitude <> 0)']);
 }
 
 if (is_array($geolocations) && !empty($geolocations)) {
@@ -280,8 +246,12 @@ if (is_array($geolocations) && !empty($geolocations)) {
             $result = $objectLinked->fetch($fromId);
         }
         if (empty($fromId) || $result <= 0) {
-            $projects     = saturne_fetch_all_object_type('project', 'DESC', 'rowid', 1, 0, ['customsql' => 'ec.fk_socpeople = ' . $geolocation->fk_element], 'AND', false, true, false, ' LEFT JOIN ' . MAIN_DB_PREFIX . 'element_contact as ec ON t.rowid = ec.element_id');
-            $objectLinked = array_shift($projects);
+            if ($geolocation->linkedProjectId > 0) {
+                $projects = saturne_fetch_all_object_type('project', '', '', 1, 0, ['customsql' => 't.rowid = ' . $geolocation->linkedProjectId]);
+            } else {
+                $projects = saturne_fetch_all_object_type('project', 'DESC', 'rowid', 1, 0, ['customsql' => 'ec.fk_socpeople = ' . $geolocation->fk_element], 'AND', false, true, false, ' LEFT JOIN ' . MAIN_DB_PREFIX . 'element_contact as ec ON t.rowid = ec.element_id');
+            }
+            $objectLinked = is_array($projects) ? array_shift($projects) : null;
         }
 
         if ((!empty($fromId) && $objectLinked->entity != $conf->entity) || ($source == 'pwa' && empty($objectLinked->opp_status) && empty($objectLinked->fk_opp_status)) || empty($objectLinked)) {
@@ -350,6 +320,7 @@ if (is_array($geolocations) && !empty($geolocations)) {
 }
 
 if ($filterId > 0) {
+    $objectLinked = new $className($db);
     $objectLinked->fetch($filterId);
 
     saturne_get_fiche_head($objectLinked, 'map', $title);
