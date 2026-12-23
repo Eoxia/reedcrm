@@ -21,6 +21,8 @@
  * \brief   Class file for manage ReedcrmPhoneCall
  */
 
+require_once __DIR__ . '/../lib/reedcrm_features.lib.php';
+
 /**
  * Class for ReedcrmPhoneCall
  *
@@ -241,7 +243,7 @@ class ReedcrmPhoneCall
         global $langs;
 
         $createLink = self::getCreateContactLink($number, $backToPage);
-        if ($createLink === '') {
+        if ($createLink === '' || !reedcrm_feature_enabled('telephony')) {
             return '';
         }
 

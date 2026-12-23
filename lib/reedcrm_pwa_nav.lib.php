@@ -21,10 +21,13 @@
  * \brief   Library functions for the PWA bottom navigation (items definition + badges).
  */
 
+require_once __DIR__ . '/reedcrm_features.lib.php';
+
 /**
  * Return the canonical list of PWA bottom nav items.
  *
- * Keys are stable slugs (data-nav-slug), array order is the display order in the bar.
+ * Keys are stable slugs (data-nav-slug), array order is the display order in the bar. The pages of a feature turned off
+ * are left out.
  *
  * @return array<string,array{url:string,page:string,icon:string,label:string}>
  */
@@ -32,7 +35,7 @@ function reedcrm_pwa_nav_get_items(): array
 {
     $urlBase = dol_buildpath('/reedcrm/view/frontend/', 1);
 
-    return [
+    $items = [
         'quickcreation' => ['url' => $urlBase . 'quickcreation.php?source=pwa', 'page' => 'quickcreation.php', 'icon' => 'fa-handshake', 'label' => '+ Opp'],
         'projets'       => ['url' => $urlBase . 'pwa_projets.php?source=pwa', 'page' => 'pwa_projets.php', 'icon' => 'fa-project-diagram', 'label' => 'Opp'],
         'call_list'     => ['url' => $urlBase . 'pwa_call_list.php?source=pwa', 'page' => 'pwa_call_list.php', 'icon' => 'fa-headset', 'label' => 'Appel'],
@@ -42,6 +45,10 @@ function reedcrm_pwa_nav_get_items(): array
         'contacts'      => ['url' => $urlBase . 'pwa_contacts.php?source=pwa', 'page' => 'pwa_contacts.php', 'icon' => 'fa-address-book', 'label' => 'Contacts'],
         'tiers'         => ['url' => $urlBase . 'pwa_tiers.php?source=pwa', 'page' => 'pwa_tiers.php', 'icon' => 'fa-building', 'label' => 'Tiers'],
     ];
+
+    return array_filter($items, function ($item) {
+        return reedcrm_feature_url_visible($item['url']);
+    });
 }
 
 /**
@@ -63,7 +70,7 @@ function reedcrm_pwa_nav_get_badges(User $user): array
 
     $canReadCallList = $user->hasRight('reedcrm', 'call_list', 'read') || $user->hasRight('reedcrm', 'call_list', 'read_subordinates') || $user->hasRight('reedcrm', 'call_list', 'read_all');
     $callListId      = isset($user->conf->REEDCRM_DEFAULT_CALL_LIST) ? (int) $user->conf->REEDCRM_DEFAULT_CALL_LIST : 0;
-    if ($canReadCallList && $callListId > 0) {
+    if ($canReadCallList && $callListId > 0 && reedcrm_feature_enabled('calllist')) {
         require_once __DIR__ . '/../class/calllistline.class.php';
 
         $sql  = 'SELECT COUNT(rowid) as nb FROM ' . $db->prefix() . 'reedcrm_call_list_line';

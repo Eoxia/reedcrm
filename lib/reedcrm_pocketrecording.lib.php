@@ -764,7 +764,9 @@ function reedcrm_pocket_can_hangup(): bool
 {
     global $db, $user;
 
-    if (!$user->hasRight('reedcrm', 'pocketrecording', 'write')) {
+    require_once __DIR__ . '/reedcrm_features.lib.php';
+
+    if (!$user->hasRight('reedcrm', 'pocketrecording', 'write') || !reedcrm_feature_enabled('pocket')) {
         return false;
     }
 

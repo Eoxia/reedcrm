@@ -21,6 +21,8 @@
  * \brief   Class file for manage ReedcrmCron
  */
 
+require_once __DIR__ . '/../lib/reedcrm_features.lib.php';
+
 /**
  * Class for ReedcrmCron
  */
@@ -112,6 +114,11 @@ class ReedcrmCron
     {
         global $langs, $user;
 
+        $this->output = reedcrm_feature_job_skipped('billinggaps');
+        if ($this->output !== '') {
+            return 0;
+        }
+
         require_once __DIR__ . '/../lib/reedcrm_propal_unbilled.lib.php';
 
         $langs->load('reedcrm@reedcrm');
@@ -137,6 +144,11 @@ class ReedcrmCron
     public function geolocateAddresses(): int
     {
         global $langs, $user;
+
+        $this->output = reedcrm_feature_job_skipped('map');
+        if ($this->output !== '') {
+            return 0;
+        }
 
         require_once DOL_DOCUMENT_ROOT . '/contact/class/contact.class.php';
         require_once __DIR__ . '/geolocation.class.php';

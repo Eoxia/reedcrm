@@ -25,12 +25,13 @@
 require_once DOL_DOCUMENT_ROOT . '/comm/propal/class/propal.class.php';
 require_once DOL_DOCUMENT_ROOT . '/projet/class/project.class.php';
 require_once __DIR__ . '/reedcrm.lib.php';
+require_once __DIR__ . '/reedcrm_features.lib.php';
 require_once __DIR__ . '/reedcrm_function.lib.php';
 require_once __DIR__ . '/reedcrm_relaunch.lib.php';
 require_once __DIR__ . '/reedcrm_quicknote.lib.php';
 
 /**
- * Overview of a third party. A list the user may not read, or whose module is off, is null: its column is left out.
+ * Overview of a third party. A list the user may not read, or whose module or feature is off, is null: its column is left out.
  *
  * @param  DoliDB $db    Database handler
  * @param  User   $user  Connected user
@@ -43,7 +44,7 @@ function reedcrm_get_thirdparty_overview(DoliDB $db, User $user, int $socId, int
     $overview = ['proposals' => null, 'projects' => null, 'relaunches' => null];
 
     // Same proposals as the "Open proposals" of the menu: the drafts are still to be sent
-    if (isModEnabled('propal') && $user->hasRight('propal', 'lire')) {
+    if (isModEnabled('propal') && $user->hasRight('propal', 'lire') && reedcrm_feature_enabled('proposal')) {
         $sql  = 'SELECT t.rowid, t.ref, t.ref_client, t.total_ht, t.datep, t.fin_validite, t.fk_statut FROM ' . MAIN_DB_PREFIX . 'propal as t';
         $sql .= ' WHERE t.fk_soc = ' . $socId . ' AND t.entity IN (' . getEntity('propal') . ')';
         $sql .= ' AND t.fk_statut IN (' . Propal::STATUS_DRAFT . ', ' . Propal::STATUS_VALIDATED . ')';
@@ -52,7 +53,7 @@ function reedcrm_get_thirdparty_overview(DoliDB $db, User $user, int $socId, int
         $overview['proposals'] = reedcrm_get_thirdparty_overview_rows($db, $sql, $limit);
     }
 
-    if (isModEnabled('project') && $user->hasRight('projet', 'lire')) {
+    if (isModEnabled('project') && $user->hasRight('projet', 'lire') && reedcrm_feature_enabled('opportunity')) {
         $readableSql = reedcrm_get_readable_projects_sql($user);
 
         $sql  = 'SELECT t.rowid, t.ref, t.title, t.usage_opportunity, t.opp_amount, t.opp_percent, t.datee FROM ' . MAIN_DB_PREFIX . 'projet as t';
@@ -65,7 +66,7 @@ function reedcrm_get_thirdparty_overview(DoliDB $db, User $user, int $socId, int
 
     // Without the right to see every event, only the ones the user is assigned to, as in the agenda
     $canReadAllEvents = $user->hasRight('agenda', 'allactions', 'read');
-    if (isModEnabled('agenda') && ($canReadAllEvents || $user->hasRight('agenda', 'myactions', 'read'))) {
+    if (isModEnabled('agenda') && reedcrm_feature_enabled('relaunch') && ($canReadAllEvents || $user->hasRight('agenda', 'myactions', 'read'))) {
         $overview['relaunches'] = reedcrm_get_relaunch_rows($db, 0, $socId, 'past', $limit, false, $canReadAllEvents ? 0 : (int) $user->id);
     }
 

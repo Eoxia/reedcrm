@@ -22,6 +22,7 @@
  */
 
 require_once __DIR__ . '/reedcrmnewsletter.class.php';
+require_once __DIR__ . '/../lib/reedcrm_features.lib.php';
 
 /**
  * Class ReedcrmNewsletterCron
@@ -62,6 +63,11 @@ class ReedcrmNewsletterCron
     public function sendScheduledNewsletters(): int
     {
         global $conf, $langs, $user;
+
+        $this->output = reedcrm_feature_job_skipped('newsletter');
+        if ($this->output !== '') {
+            return 0;
+        }
 
         $langs->loadLangs(['main', 'mails', 'reedcrm@reedcrm']);
 

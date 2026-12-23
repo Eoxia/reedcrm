@@ -1478,6 +1478,13 @@ class modReedCRM extends DolibarrModules
             'target'   => '',
             'user'     => 0,
         ];
+
+        // The entries follow the features turned off in the Modules page, a Saturne older than it leaves them all
+        require_once __DIR__ . '/../../lib/reedcrm_features.lib.php';
+        reedcrm_load_feature_engine();
+        if (function_exists('saturne_feature_add_menu_conditions')) {
+            $this->menu = saturne_feature_add_menu_conditions('reedcrm', $this->menu);
+        }
     }
 
     /**
@@ -1531,48 +1538,54 @@ class modReedCRM extends DolibarrModules
             return -1; // Do not activate module if error 'not allowed' returned when loading module SQL queries (the _load_table run sql with run_sql with the error allowed parameter set to 'default')
         }
 
+        // An entity already using ReedCRM keeps all its features, a new one starts with the essential ones
+        if (function_exists('saturne_feature_choose') && saturne_feature_choose('reedcrm', getDolGlobalString('REEDCRM_VERSION') === '') < 0) {
+            return -1;
+        }
+
         dolibarr_set_const($this->db, 'REEDCRM_VERSION', $this->version, 'chaine', 0, '', $conf->entity);
         dolibarr_set_const($this->db, 'REEDCRM_DB_VERSION', $this->version, 'chaine', 0, '', $conf->entity);
 
         $commonExtraFieldsValue = ['entity' => 0, 'langfile' => 'reedcrm@reedcrm'];
 
         $extraFieldsArrays = [
-            'commrelaunch'         => ['Label' => 'CommercialsRelaunching', 'type' => 'text',   'length' => 2000, 'elementtype' => ['projet'], 'position' => $this->numero . 10, 'list' => 2, 'enabled' => 'isModEnabled(\'reedcrm\') && isModEnabled(\'project\')'],
-            'commtask'             => ['Label' => 'CommercialTask',         'type' => 'sellist',                  'elementtype' => ['projet'], 'position' => $this->numero . 20, 'list' => 4, 'enabled' => 'isModEnabled(\'reedcrm\') && isModEnabled(\'project\')', 'alwayseditable' => 1, 'params' => ['projet_task:ref:rowid' => null]],
-            'reedcrm_lastname'     => ['Label' => 'LastName',               'type' => 'varchar', 'length' => 255, 'elementtype' => ['projet'], 'position' => $this->numero . 30, 'list' => 1, 'enabled' => 'isModEnabled(\'reedcrm\') && isModEnabled(\'project\')', 'alwayseditable' => 1],
-            'reedcrm_firstname'    => ['Label' => 'FirstName',              'type' => 'varchar', 'length' => 255, 'elementtype' => ['projet'], 'position' => $this->numero . 40, 'list' => 1, 'enabled' => 'isModEnabled(\'reedcrm\') && isModEnabled(\'project\')', 'alwayseditable' => 1],
-            'reedcrm_website'      => ['Label' => 'Website',                'type' => 'url',     'length' => 255, 'elementtype' => ['projet'], 'position' => $this->numero . 45, 'list' => 1, 'enabled' => 'isModEnabled(\'reedcrm\') && isModEnabled(\'project\')', 'alwayseditable' => 1],
-            'projectphone'         => ['Label' => 'ProjectPhone',           'type' => 'phone',                    'elementtype' => ['projet'], 'position' => $this->numero . 50, 'list' => 1, 'enabled' => 'isModEnabled(\'reedcrm\') && isModEnabled(\'project\')', 'alwayseditable' => 1],
-            'reedcrm_email'        => ['Label' => 'Email',                  'type' => 'email',                    'elementtype' => ['projet'], 'position' => $this->numero . 60, 'list' => 1, 'enabled' => 'isModEnabled(\'reedcrm\') && isModEnabled(\'project\')', 'alwayseditable' => 1],
-            'opporigin'            => ['Label' => 'OpportunityOrigin',      'type' => 'sellist',                  'elementtype' => ['projet'], 'position' => $this->numero . 70, 'list' => 1, 'enabled' => 'isModEnabled(\'reedcrm\') && isModEnabled(\'project\')', 'alwayseditable' => 1, 'params' => ['c_input_reason:code:rowid' => null]],
-            'projectaddress'       => ['Label' => 'FavoriteAddress',        'type' => 'sellist',                  'elementtype' => ['projet'], 'position' => $this->numero . 80, 'list' => 1, 'enabled' => 'isModEnabled(\'reedcrm\') && isModEnabled(\'project\')', 'alwayseditable' => 1, 'params' => ['reedcrm_address:name:rowid::((element_type:=:\'project\') AND (status:=:1))' => null], 'perms' => '$user->hasRight(\'reedcrm\', \'address\', \'write\')', 'moreparams' => ['css' => 'minwidth100 maxwidth300 widthcentpercentminusx']],
-            'opprefusal'           => ['Label' => 'RefusalReason',          'type' => 'sellist',                  'elementtype' => ['projet'], 'position' => $this->numero . 85, 'list' => 1, 'enabled' => 'isModEnabled(\'reedcrm\') && isModEnabled(\'project\')', 'alwayseditable' => 1, 'params' => ['c_refusal_reason:ref:rowid' => null]],
+            'commrelaunch'         => ['feature' => 'relaunch', 'Label' => 'CommercialsRelaunching', 'type' => 'text',   'length' => 2000, 'elementtype' => ['projet'], 'position' => $this->numero . 10, 'list' => 2, 'enabled' => 'isModEnabled(\'reedcrm\') && isModEnabled(\'project\')'],
+            'commtask'             => ['feature' => 'opportunity', 'Label' => 'CommercialTask',         'type' => 'sellist',                  'elementtype' => ['projet'], 'position' => $this->numero . 20, 'list' => 4, 'enabled' => 'isModEnabled(\'reedcrm\') && isModEnabled(\'project\')', 'alwayseditable' => 1, 'params' => ['projet_task:ref:rowid' => null]],
+            'reedcrm_lastname'     => ['feature' => 'opportunity', 'Label' => 'LastName',               'type' => 'varchar', 'length' => 255, 'elementtype' => ['projet'], 'position' => $this->numero . 30, 'list' => 1, 'enabled' => 'isModEnabled(\'reedcrm\') && isModEnabled(\'project\')', 'alwayseditable' => 1],
+            'reedcrm_firstname'    => ['feature' => 'opportunity', 'Label' => 'FirstName',              'type' => 'varchar', 'length' => 255, 'elementtype' => ['projet'], 'position' => $this->numero . 40, 'list' => 1, 'enabled' => 'isModEnabled(\'reedcrm\') && isModEnabled(\'project\')', 'alwayseditable' => 1],
+            'reedcrm_website'      => ['feature' => 'opportunity', 'Label' => 'Website',                'type' => 'url',     'length' => 255, 'elementtype' => ['projet'], 'position' => $this->numero . 45, 'list' => 1, 'enabled' => 'isModEnabled(\'reedcrm\') && isModEnabled(\'project\')', 'alwayseditable' => 1],
+            'projectphone'         => ['feature' => 'opportunity', 'Label' => 'ProjectPhone',           'type' => 'phone',                    'elementtype' => ['projet'], 'position' => $this->numero . 50, 'list' => 1, 'enabled' => 'isModEnabled(\'reedcrm\') && isModEnabled(\'project\')', 'alwayseditable' => 1],
+            'reedcrm_email'        => ['feature' => 'opportunity', 'Label' => 'Email',                  'type' => 'email',                    'elementtype' => ['projet'], 'position' => $this->numero . 60, 'list' => 1, 'enabled' => 'isModEnabled(\'reedcrm\') && isModEnabled(\'project\')', 'alwayseditable' => 1],
+            'opporigin'            => ['feature' => 'opportunity', 'Label' => 'OpportunityOrigin',      'type' => 'sellist',                  'elementtype' => ['projet'], 'position' => $this->numero . 70, 'list' => 1, 'enabled' => 'isModEnabled(\'reedcrm\') && isModEnabled(\'project\')', 'alwayseditable' => 1, 'params' => ['c_input_reason:code:rowid' => null]],
+            'projectaddress'       => ['feature' => 'map', 'Label' => 'FavoriteAddress',        'type' => 'sellist',                  'elementtype' => ['projet'], 'position' => $this->numero . 80, 'list' => 1, 'enabled' => 'isModEnabled(\'reedcrm\') && isModEnabled(\'project\')', 'alwayseditable' => 1, 'params' => ['reedcrm_address:name:rowid::((element_type:=:\'project\') AND (status:=:1))' => null], 'perms' => '$user->hasRight(\'reedcrm\', \'address\', \'write\')', 'moreparams' => ['css' => 'minwidth100 maxwidth300 widthcentpercentminusx']],
+            'opprefusal'           => ['feature' => 'opportunity', 'Label' => 'RefusalReason',          'type' => 'sellist',                  'elementtype' => ['projet'], 'position' => $this->numero . 85, 'list' => 1, 'enabled' => 'isModEnabled(\'reedcrm\') && isModEnabled(\'project\')', 'alwayseditable' => 1, 'params' => ['c_refusal_reason:ref:rowid' => null]],
             // Commercial status of the proposal, read by the lifecycle timeline (#1319: no longer declared since #438)
-            'commstatus'           => ['Label' => 'CommercialStatus',       'type' => 'sellist',                  'elementtype' => ['propal'], 'position' => $this->numero . 89, 'list' => 1, 'enabled' => 'isModEnabled(\'reedcrm\') && isModEnabled(\'propal\')', 'alwayseditable' => 1, 'params' => ['c_commercial_status:label:rowid' => null], 'help' => 'CommercialStatusHelp'],
-            'commrefusal'          => ['Label' => 'RefusalReason',          'type' => 'sellist',                  'elementtype' => ['propal'], 'position' => $this->numero . 90, 'list' => 1, 'enabled' => 'isModEnabled(\'reedcrm\') && isModEnabled(\'propal\')', 'alwayseditable' => 1, 'params' => ['c_refusal_reason:ref:rowid' => null]],
+            'commstatus'           => ['feature' => 'proposal', 'Label' => 'CommercialStatus',       'type' => 'sellist',                  'elementtype' => ['propal'], 'position' => $this->numero . 89, 'list' => 1, 'enabled' => 'isModEnabled(\'reedcrm\') && isModEnabled(\'propal\')', 'alwayseditable' => 1, 'params' => ['c_commercial_status:label:rowid' => null], 'help' => 'CommercialStatusHelp'],
+            'commrefusal'          => ['feature' => 'proposal', 'Label' => 'RefusalReason',          'type' => 'sellist',                  'elementtype' => ['propal'], 'position' => $this->numero . 90, 'list' => 1, 'enabled' => 'isModEnabled(\'reedcrm\') && isModEnabled(\'propal\')', 'alwayseditable' => 1, 'params' => ['c_refusal_reason:ref:rowid' => null]],
 
-            'reedcrm_propal_label' => ['Label' => 'ReedCRMPropalLabel',     'type' => 'varchar', 'length' => 255, 'elementtype' => ['propal'], 'position' => $this->numero . 95, 'list' => 1, 'enabled' => 'isModEnabled(\'reedcrm\') && isModEnabled(\'propal\')', 'alwayseditable' => 1],
+            'reedcrm_propal_label' => ['feature' => 'proposal', 'Label' => 'ReedCRMPropalLabel',     'type' => 'varchar', 'length' => 255, 'elementtype' => ['propal'], 'position' => $this->numero . 95, 'list' => 1, 'enabled' => 'isModEnabled(\'reedcrm\') && isModEnabled(\'propal\')', 'alwayseditable' => 1],
 
             // Billing of the time of a ticket (#1242) : empty = the subscription credit first, then billed
-            'reedcrm_billing'      => ['Label' => 'TicketMoneyBillingMode', 'type' => 'select',                  'elementtype' => ['ticket'], 'position' => $this->numero . 10, 'list' => 4, 'enabled' => 'isModEnabled(\'reedcrm\') && isModEnabled(\'ticket\')', 'alwayseditable' => 1, 'params' => ['billable' => 'TicketMoneyBillingBillable', 'free' => 'TicketMoneyBillingFree'], 'help' => 'TicketMoneyBillingModeHelp'],
-            'reedcrm_billing_note' => ['Label' => 'TicketMoneyFreeReason',  'type' => 'varchar', 'length' => 255, 'elementtype' => ['ticket'], 'position' => $this->numero . 20, 'list' => 4, 'enabled' => 'isModEnabled(\'reedcrm\') && isModEnabled(\'ticket\')', 'alwayseditable' => 1],
+            'reedcrm_billing'      => ['feature' => 'ticketfollowup', 'Label' => 'TicketMoneyBillingMode', 'type' => 'select',                  'elementtype' => ['ticket'], 'position' => $this->numero . 10, 'list' => 4, 'enabled' => 'isModEnabled(\'reedcrm\') && isModEnabled(\'ticket\')', 'alwayseditable' => 1, 'params' => ['billable' => 'TicketMoneyBillingBillable', 'free' => 'TicketMoneyBillingFree'], 'help' => 'TicketMoneyBillingModeHelp'],
+            'reedcrm_billing_note' => ['feature' => 'ticketfollowup', 'Label' => 'TicketMoneyFreeReason',  'type' => 'varchar', 'length' => 255, 'elementtype' => ['ticket'], 'position' => $this->numero . 20, 'list' => 4, 'enabled' => 'isModEnabled(\'reedcrm\') && isModEnabled(\'ticket\')', 'alwayseditable' => 1],
             // Customer late in paying, ticket handled anyway (#1248) : date it was put under reserve, valid REEDCRM_TICKET_MONEY_RESERVE_DAYS days
-            'reedcrm_reserve'      => ['Label' => 'TicketMoneyReserveSince', 'type' => 'datetime',               'elementtype' => ['ticket'], 'position' => $this->numero . 30, 'list' => 4, 'enabled' => 'isModEnabled(\'reedcrm\') && isModEnabled(\'ticket\')', 'alwayseditable' => 1],
+            'reedcrm_reserve'      => ['feature' => 'ticketfollowup', 'Label' => 'TicketMoneyReserveSince', 'type' => 'datetime',               'elementtype' => ['ticket'], 'position' => $this->numero . 30, 'list' => 4, 'enabled' => 'isModEnabled(\'reedcrm\') && isModEnabled(\'ticket\')', 'alwayseditable' => 1],
 
             // Origin of the third party (#1352), same dictionary as the opportunity and the proposal, filled by its first proposal holding one
-            'reedcrm_origin'              => ['Label' => 'ThirdPartyOrigin', 'type' => 'sellist', 'elementtype' => ['societe'], 'position' => $this->numero . 20, 'list' => 1, 'enabled' => 'isModEnabled(\'reedcrm\') && isModEnabled(\'societe\')', 'alwayseditable' => 1, 'help' => 'ThirdPartyOriginHelp', 'params' => ['c_input_reason:code:rowid' => null]],
-            'notation_societe_contact'    => ['Label' => 'NotationObjectContact', 'type' => 'text', 'elementtype' => ['societe'],     'position' => $this->numero . 10, 'list' => 5, 'enabled' => 'isModEnabled(\'reedcrm\') && isModEnabled(\'societe\')',  'help' => 'NotationObjectContactHelp', 'moreparams' => ['csslist' => 'center']],
-            'notation_facture_contact'    => ['Label' => 'NotationObjectContact', 'type' => 'text', 'elementtype' => ['facture'],     'position' => $this->numero . 10, 'list' => 5, 'enabled' => 'isModEnabled(\'reedcrm\') && isModEnabled(\'invoice\')',  'help' => 'NotationObjectContactHelp', 'moreparams' => ['csslist' => 'center']],
-            'notation_facturerec_contact' => ['Label' => 'NotationObjectContact', 'type' => 'text', 'elementtype' => ['facture_rec'], 'position' => $this->numero . 10, 'list' => 5, 'enabled' => 'isModEnabled(\'reedcrm\') && isModEnabled(\'invoice\')',  'help' => 'NotationObjectContactHelp', 'moreparams' => ['csslist' => 'center']],
+            'reedcrm_origin'              => ['feature' => 'proposal', 'Label' => 'ThirdPartyOrigin', 'type' => 'sellist', 'elementtype' => ['societe'], 'position' => $this->numero . 20, 'list' => 1, 'enabled' => 'isModEnabled(\'reedcrm\') && isModEnabled(\'societe\')', 'alwayseditable' => 1, 'help' => 'ThirdPartyOriginHelp', 'params' => ['c_input_reason:code:rowid' => null]],
+            'notation_societe_contact'    => ['feature' => 'cardtools', 'Label' => 'NotationObjectContact', 'type' => 'text', 'elementtype' => ['societe'],     'position' => $this->numero . 10, 'list' => 5, 'enabled' => 'isModEnabled(\'reedcrm\') && isModEnabled(\'societe\')',  'help' => 'NotationObjectContactHelp', 'moreparams' => ['csslist' => 'center']],
+            'notation_facture_contact'    => ['feature' => 'cardtools', 'Label' => 'NotationObjectContact', 'type' => 'text', 'elementtype' => ['facture'],     'position' => $this->numero . 10, 'list' => 5, 'enabled' => 'isModEnabled(\'reedcrm\') && isModEnabled(\'invoice\')',  'help' => 'NotationObjectContactHelp', 'moreparams' => ['csslist' => 'center']],
+            'notation_facturerec_contact' => ['feature' => 'cardtools', 'Label' => 'NotationObjectContact', 'type' => 'text', 'elementtype' => ['facture_rec'], 'position' => $this->numero . 10, 'list' => 5, 'enabled' => 'isModEnabled(\'reedcrm\') && isModEnabled(\'invoice\')',  'help' => 'NotationObjectContactHelp', 'moreparams' => ['csslist' => 'center']],
 
-            'reedcrm_relaunch_user' => ['Label' => 'ReedCRMRelaunchUser', 'type' => 'link', 'elementtype' => ['facture_rec'], 'position' => $this->numero . 20, 'list' => 1, 'enabled' => 'isModEnabled(\'reedcrm\') && isModEnabled(\'invoice\')', 'alwayseditable' => 1, 'help' => 'ReedCRMRelaunchUserHelp', 'params' => ['User:user/class/user.class.php:0:(t.statut:=:1)' => null], 'moreparams' => ['css' => 'minwidth200 maxwidth300 widthcentpercentminusx', 'csslist' => 'tdoverflowmax125']],
+            'reedcrm_relaunch_user' => ['feature' => 'recurringinvoice', 'Label' => 'ReedCRMRelaunchUser', 'type' => 'link', 'elementtype' => ['facture_rec'], 'position' => $this->numero . 20, 'list' => 1, 'enabled' => 'isModEnabled(\'reedcrm\') && isModEnabled(\'invoice\')', 'alwayseditable' => 1, 'help' => 'ReedCRMRelaunchUserHelp', 'params' => ['User:user/class/user.class.php:0:(t.statut:=:1)' => null], 'moreparams' => ['css' => 'minwidth200 maxwidth300 widthcentpercentminusx', 'csslist' => 'tdoverflowmax125']],
 
-            'address_status' => ['Label' => 'AddressStatus', 'type' => 'select', 'elementtype' => ['contact'], 'position' => $this->numero . 10, 'list' => 5, 'enabled' => 'isModEnabled(\'reedcrm\') && isModEnabled(\'societe\')', 'params' => ['NotFound', 'Geolocated']],
+            'address_status' => ['feature' => 'map', 'Label' => 'AddressStatus', 'type' => 'select', 'elementtype' => ['contact'], 'position' => $this->numero . 10, 'list' => 5, 'enabled' => 'isModEnabled(\'reedcrm\') && isModEnabled(\'societe\')', 'params' => ['NotFound', 'Geolocated']],
 
-            'reedcrm_gravityform'            => ['Label' => 'ReedCRMGravityForm', 'type' => 'url',    'length' => 255, 'elementtype' => ['projet'],     'position' => $this->numero . 15, 'list' => 1, 'enabled' => 'isModEnabled(\'reedcrm\') && isModEnabled(\'project\')', 'alwayseditable' => 1],
-            'reedcrm_gravityform_actioncomm' => ['Label' => 'ReedCRMGravityForm', 'type' => 'select',              'elementtype' => ['actioncomm'], 'position' => $this->numero . 15, 'list' => 1, 'enabled' => 1, 'alwayseditable' => 1, 'params' => ['none' => 'None', 'contact_form' => 'ContactForm', 'opportunity_form' => 'OpportunityForm']],
+            'reedcrm_gravityform'            => ['feature' => 'opportunity', 'Label' => 'ReedCRMGravityForm', 'type' => 'url',    'length' => 255, 'elementtype' => ['projet'],     'position' => $this->numero . 15, 'list' => 1, 'enabled' => 'isModEnabled(\'reedcrm\') && isModEnabled(\'project\')', 'alwayseditable' => 1],
+            'reedcrm_gravityform_actioncomm' => ['feature' => 'opportunity', 'Label' => 'ReedCRMGravityForm', 'type' => 'select',              'elementtype' => ['actioncomm'], 'position' => $this->numero . 15, 'list' => 1, 'enabled' => 1, 'alwayseditable' => 1, 'params' => ['none' => 'None', 'contact_form' => 'ContactForm', 'opportunity_form' => 'OpportunityForm']],
 
             'reedcrm_status_object' => [
+                'feature' => 'relaunch',
                 'Label' => 'ReedCRMObjectStatus',
                 'type' => 'select',
                 'elementtype' => ['actioncomm'],
@@ -1592,6 +1605,11 @@ class modReedCRM extends DolibarrModules
                 ]
             ]
         ];
+
+        // A field follows the feature it is made for (ReedCRM > Modules), it keeps its values while it is hidden
+        foreach ($extraFieldsArrays as $extraFieldKey => $extraField) {
+            $extraFieldsArrays[$extraFieldKey]['enabled'] .= reedcrm_feature_condition($extraField['feature']);
+        }
 
         saturne_manage_extrafields($extraFieldsArrays, $commonExtraFieldsValue);
 

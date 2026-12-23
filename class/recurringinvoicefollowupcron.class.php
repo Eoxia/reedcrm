@@ -23,6 +23,7 @@
 
 require_once DOL_DOCUMENT_ROOT . '/core/lib/date.lib.php';
 require_once __DIR__ . '/recurringinvoicefollowup.class.php';
+require_once __DIR__ . '/../lib/reedcrm_features.lib.php';
 require_once __DIR__ . '/../lib/reedcrm_followup.lib.php';
 require_once __DIR__ . '/../lib/reedcrm_function.lib.php';
 
@@ -61,6 +62,11 @@ class RecurringInvoiceFollowupCron
     public function generateMonthlyFollowups(): int
     {
         global $langs, $user;
+
+        $this->output = reedcrm_feature_job_skipped('recurringinvoice');
+        if ($this->output !== '') {
+            return 0;
+        }
 
         $langs->loadLangs(['reedcrm@reedcrm']);
 
@@ -122,6 +128,11 @@ class RecurringInvoiceFollowupCron
     public function syncInvoiceStatus(): int
     {
         global $langs, $user;
+
+        $this->output = reedcrm_feature_job_skipped('recurringinvoice');
+        if ($this->output !== '') {
+            return 0;
+        }
 
         $langs->loadLangs(['reedcrm@reedcrm']);
 
@@ -197,6 +208,11 @@ class RecurringInvoiceFollowupCron
     public function createReminders(): int
     {
         global $langs;
+
+        $this->output = reedcrm_feature_job_skipped('recurringinvoice');
+        if ($this->output !== '') {
+            return 0;
+        }
 
         $langs->loadLangs(['reedcrm@reedcrm', 'agenda']);
 

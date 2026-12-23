@@ -32,6 +32,7 @@ require_once DOL_DOCUMENT_ROOT . '/comm/propal/class/propal.class.php';
 dol_include_once('/saturne/class/saturnedashboard.class.php');
 
 // Load ReedCRM libraries
+require_once __DIR__ . '/../lib/reedcrm_features.lib.php';
 require_once __DIR__ . '/../lib/reedcrm_function.lib.php';
 require_once __DIR__ . '/../lib/reedcrm_sales_goals.lib.php';
 
@@ -1043,11 +1044,15 @@ abstract class ReedcrmSalesIndicators
      * Get the icon linking a widget counter to the list holding the same records
      *
      * @param  string $url URL of the list
-     * @return string      Link to append to the counter
+     * @return string      Link to append to the counter, empty when the feature of the list is turned off
      */
     protected function getListLink(string $url): string
     {
         global $langs;
+
+        if (!reedcrm_feature_url_visible($url)) {
+            return '';
+        }
 
         return ' <a href="' . $url . '" target="_blank">' . img_picto($langs->transnoentities('List'), 'fontawesome_list_fas_#3bbfa8_0.8em') . '</a>';
     }

@@ -38,7 +38,7 @@ $periods = ['month' => 'SalesPeriodMonth', 'quarter' => 'SalesPeriodQuarter', 'y
 $scopes  = ['all' => 'DirectionWholeCompany', 'me' => 'HomeScopeMine'];
 
 // The signed proposals, the payments and the reminders share their row: two cards take half of it each
-$nbShortLists   = 1 + (!empty($home['signed']) ? 1 : 0) + (!empty($home['payments']) ? 1 : 0);
+$nbShortLists   = (is_array($home['reminders']) ? 1 : 0) + (!empty($home['signed']) ? 1 : 0) + (!empty($home['payments']) ? 1 : 0);
 $shortListClass = $nbShortLists === 3 ? 'reedcrm-home-card--third' : ($nbShortLists === 2 ? 'reedcrm-home-card--half' : '');
 ?>
 <div class="reedcrm-home">
@@ -255,6 +255,7 @@ $shortListClass = $nbShortLists === 3 ? 'reedcrm-home-card--third' : ($nbShortLi
             </section>
         <?php endif; ?>
 
+        <?php if (is_array($home['reminders'])) : ?>
         <section class="reedcrm-home-card <?php echo $shortListClass; ?> reedcrm-reminders">
             <header class="reedcrm-home-card__header">
                 <h3 class="reedcrm-home-card__title"><i class="fas fa-bell"></i><?php echo $langs->trans('UpcomingCallReminders'); ?></h3>
@@ -287,6 +288,7 @@ $shortListClass = $nbShortLists === 3 ? 'reedcrm-home-card--third' : ($nbShortLi
                 </ul>
             <?php endif; ?>
         </section>
+        <?php endif; ?>
 
         <?php if (is_array($home['lastEvents'])) : ?>
             <section class="reedcrm-home-card reedcrm-home-card--half">

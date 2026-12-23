@@ -28,7 +28,9 @@ if (!defined('DOL_DOCUMENT_ROOT')) {
     exit;
 }
 
-if (!$user->hasRight('reedcrm', 'dashboard', 'telephony')) {
+require_once __DIR__ . '/../../../../lib/reedcrm_features.lib.php';
+
+if (!$user->hasRight('reedcrm', 'dashboard', 'telephony') || !reedcrm_feature_enabled('telephony')) {
     return;
 }
 

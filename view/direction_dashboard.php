@@ -84,10 +84,10 @@ $helpUrl = 'FR:Module_' . $moduleName;
 saturne_header(0, '', $title, $helpUrl, '', 0, 0, [], [], '', 'reedcrm-steering-dashboard');
 
 $morehtmlright = '';
-if ($user->hasRight($moduleNameLowerCase, 'followup', 'read')) {
+if ($user->hasRight($moduleNameLowerCase, 'followup', 'read') && reedcrm_feature_enabled('recurringinvoice')) {
     $morehtmlright .= '<a class="butAction" href="' . dol_buildpath('/reedcrm/view/recurringinvoicefollowup_list.php', 1) . '">' . $langs->transnoentities('RecurringInvoiceFollowupMenu') . '</a>';
 }
-if ($user->hasRight($moduleNameLowerCase, 'dashboard', 'sales')) {
+if ($user->hasRight($moduleNameLowerCase, 'dashboard', 'sales') && reedcrm_feature_enabled('salesdashboard')) {
     $morehtmlright .= '<a class="butAction" href="' . dol_buildpath('/reedcrm/view/sales_dashboard.php', 1) . '">' . $langs->transnoentities('SalesDashboard') . '</a>';
 }
 

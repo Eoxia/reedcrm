@@ -22,6 +22,7 @@
  */
 
 require_once __DIR__ . '/pocketsync.class.php';
+require_once __DIR__ . '/../lib/reedcrm_features.lib.php';
 
 /**
  * Class holding the Pocket scheduled jobs.
@@ -92,6 +93,11 @@ class PocketCron
     {
         global $langs, $user;
 
+        $this->output = reedcrm_feature_job_skipped('pocket');
+        if ($this->output !== '') {
+            return 0;
+        }
+
         $langs->loadLangs(['reedcrm@reedcrm']);
 
         $outcome = PocketSync::syncAllAccounts($this->db, $user);
@@ -130,6 +136,11 @@ class PocketCron
     public function createTidyReminders(): int
     {
         global $conf, $langs;
+
+        $this->output = reedcrm_feature_job_skipped('pocket');
+        if ($this->output !== '') {
+            return 0;
+        }
 
         $langs->loadLangs(['reedcrm@reedcrm']);
 
