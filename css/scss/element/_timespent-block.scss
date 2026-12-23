@@ -1,18 +1,15 @@
 // Quick time logging block of the ticket and project cards, with the recap of the time spent
 
-// Line of the ticket card shared with the severity and assignment blocks
-#reedcrm-ticket-blocks-wrap {
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: space-between;
-    gap: 10px;
-    width: 100%;
-    clear: both;
-    margin-top: 8px;
+// Assignment and severity blocks of the ticket card, under its status
+.reedcrm-ticket-side-blocks {
+    float: right;
+    clear: right;
+}
 
-    > .reedcrm-timespent-block {
-        align-self: center;
-    }
+// Line of the block in the banner of the ticket card, under the relaunch block
+.reedcrm-timespent-line {
+    clear: both;
+    margin-top: 6px;
 }
 
 .reedcrm-timespent-block {

@@ -226,7 +226,10 @@ if (empty($eventProRedirectAfterTicket)) {
         require_once __DIR__ . '/../../../../lib/reedcrm_relaunch.lib.php';
         $relaunchProposalIds = reedcrm_get_posted_relaunch_proposals($db, $user, $object);
 
-        $result = reedcrm_create_event_about_proposals($actionComm, $user, $relaunchProposalIds);
+        // Ticket whose card the form was opened from
+        $relaunchTicketId = reedcrm_get_posted_relaunch_ticket($db, $user, $object);
+
+        $result = reedcrm_create_relaunch_event($actionComm, $user, $relaunchProposalIds, $relaunchTicketId);
 
         $category->fetch(getDolGlobalInt('REEDCRM_ACTIONCOMM_COMMERCIAL_RELAUNCH_TAG'));
         $category->add_type($actionComm, 'actioncomm');
@@ -286,7 +289,7 @@ if (empty($eventProRedirectAfterTicket)) {
             $reminderUserId = GETPOSTINT('reminder_user_id') ?: $user->id;
             // "@" mentions of the reminder title: the colleagues are reminded too, the contacts linked to it
             $reminderMentions = reedcrm_mention_resolve($db, $user, (int) $actionComm->socid, (int) $actionComm->fk_project, $mentionUserIds, $mentionContactIds, $reminderLabel);
-            reedcrm_create_call_reminder($db, $user, $reminderLabel, $dateReminder > 0 ? $dateReminder : dol_now(), $reminderUserId, (int) $actionComm->fk_project, (int) $actionComm->socid, (int) ($eventContactIds[0] ?? 0), $reminderType, array_keys($reminderMentions['users']), ['duration' => GETPOSTINT('reminder_duration'), 'contact_ids' => array_keys($reminderMentions['contacts']), 'proposal_ids' => $relaunchProposalIds]);
+            reedcrm_create_call_reminder($db, $user, $reminderLabel, $dateReminder > 0 ? $dateReminder : dol_now(), $reminderUserId, (int) $actionComm->fk_project, (int) $actionComm->socid, (int) ($eventContactIds[0] ?? 0), $reminderType, array_keys($reminderMentions['users']), ['duration' => GETPOSTINT('reminder_duration'), 'contact_ids' => array_keys($reminderMentions['contacts']), 'proposal_ids' => $relaunchProposalIds, 'ticket_id' => $relaunchTicketId]);
             if ($isVoicemail) {
                 $eventCreatedMessage = $langs->trans('VoicemailLogged', dol_print_date($dateReminder, 'dayhour', 'tzuserrel'));
             }
@@ -354,7 +357,7 @@ if (empty($eventProRedirectAfterTicket)) {
                 GETPOSTINT('contactid'),
                 GETPOST('actioncode', 'aZ09') ?: 'AC_OTH',
                 array_keys($reminderMentions['users']),
-                ['duration' => GETPOSTINT('reminder_duration'), 'note' => $reminderNote, 'contact_ids' => array_keys($reminderMentions['contacts']), 'proposal_ids' => reedcrm_get_posted_relaunch_proposals($db, $user, $object)]
+                ['duration' => GETPOSTINT('reminder_duration'), 'note' => $reminderNote, 'contact_ids' => array_keys($reminderMentions['contacts']), 'proposal_ids' => reedcrm_get_posted_relaunch_proposals($db, $user, $object), 'ticket_id' => reedcrm_get_posted_relaunch_ticket($db, $user, $object)]
             );
         }
 

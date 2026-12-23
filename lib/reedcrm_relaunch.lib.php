@@ -773,8 +773,37 @@ function reedcrm_get_posted_relaunch_proposals(DoliDB $db, User $user, CommonObj
 }
 
 /**
+ * Ticket the forms of the relaunch widget were opened from, reduced to one the user may read and that belongs to the
+ * third party (or the project) of the form.
+ *
+ * @param  DoliDB       $db     Database handler
+ * @param  User         $user   User posting the form
+ * @param  CommonObject $object Object of the form
+ * @return int                  Id of the ticket, 0 for none
+ */
+function reedcrm_get_posted_relaunch_ticket(DoliDB $db, User $user, CommonObject $object): int
+{
+    $ticketId = GETPOSTINT('ticket_id');
+    if ($ticketId <= 0 || !isModEnabled('ticket') || !$user->hasRight('ticket', 'read')) {
+        return 0;
+    }
+
+    require_once DOL_DOCUMENT_ROOT . '/ticket/class/ticket.class.php';
+
+    $ticket = new Ticket($db);
+    if ($ticket->fetch($ticketId) <= 0) {
+        return 0;
+    }
+
+    [$projectId, $socid] = reedcrm_get_relaunch_object_scope($object);
+    $inScope = $projectId > 0 ? (int) $ticket->fk_project === $projectId : ($socid > 0 && (int) $ticket->fk_soc === $socid);
+
+    return $inScope ? (int) $ticket->id : 0;
+}
+
+/**
  * Proposals agenda events are about: the linked object of the event, then the other proposals relaunched with it, kept
- * in the links between objects (reedcrm_create_event_about_proposals()).
+ * in the links between objects (reedcrm_create_relaunch_event()).
  *
  * @param  DoliDB $db       Database handler
  * @param  User   $user     User reading them
@@ -814,18 +843,21 @@ function reedcrm_get_events_proposals(DoliDB $db, User $user, array $eventIds): 
 }
 
 /**
- * Widen the query of the events of a proposal to the relaunches made for several proposals at once: such an event only
- * carries the first one, the core would show nothing on the others.
+ * Widen the query of the events of a proposal or of a ticket to the relaunches kept in the links between objects
+ * (reedcrm_create_relaunch_event()): the core only reads the linked object of the event, it would not show them.
  *
- * @param  string $sql        Query of the core listing the events of the proposal (events under the alias a)
- * @param  string $condition  Condition of that query on the linked object of the event
- * @param  int    $proposalId Proposal
- * @return string             Query, unchanged when the condition is not in it
+ * @param  string $sql         Query of the core listing the events of the object (events under the alias a)
+ * @param  string $condition   Condition of that query on the linked object of the event
+ * @param  string $elementType Type of the object, 'propal' or 'ticket'
+ * @param  int    $objectId    Object
+ * @return string              Query, unchanged when the condition is not in it
  */
-function reedcrm_add_relaunches_of_proposal(string $sql, string $condition, int $proposalId): string
+function reedcrm_add_linked_relaunches(string $sql, string $condition, string $elementType, int $objectId): string
 {
+    global $db;
+
     $linked  = 'a.id IN (SELECT ee.fk_target FROM ' . MAIN_DB_PREFIX . 'element_element as ee';
-    $linked .= " WHERE ee.sourcetype = 'propal' AND ee.targettype = 'action' AND ee.fk_source = " . $proposalId . ')';
+    $linked .= " WHERE ee.sourcetype = '" . $db->escape($elementType) . "' AND ee.targettype = 'action' AND ee.fk_source = " . $objectId . ')';
 
     return str_replace($condition, '((' . $condition . ') OR ' . $linked . ')', $sql);
 }

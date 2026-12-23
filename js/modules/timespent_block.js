@@ -188,14 +188,9 @@ window.reedcrm.timespentBlock.mount = function (attempt) {
     $headerBlocks.append($block);
   } else if ($('div.arearefonsamedir > div:first-child').length) {
     $('div.arearefonsamedir > div:first-child').prepend($block);
-  } else if ($('div.arearef').length) {
-    // Shared with the severity and assignment blocks of the ticket card, laid out on the same line
-    let $wrap = $('#reedcrm-ticket-blocks-wrap');
-    if (!$wrap.length) {
-      $wrap = $('<div id="reedcrm-ticket-blocks-wrap"></div>');
-      $('div.arearef').first().append($wrap);
-    }
-    $wrap.append($block);
+  } else if ($('.refid').length) {
+    // Ticket card: under the fields of its banner and the relaunch block, aligned with them
+    $('.refid').first().append($('<div class="reedcrm-timespent-line"></div>').append($block));
   } else {
     $('.refidno').first().after($block);
   }
