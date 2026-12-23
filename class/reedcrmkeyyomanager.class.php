@@ -26,6 +26,7 @@ require_once DOL_DOCUMENT_ROOT . '/core/lib/admin.lib.php';
 require_once DOL_DOCUMENT_ROOT . '/core/lib/geturl.lib.php';
 
 // Load ReedCRM libraries
+require_once __DIR__ . '/../lib/reedcrm_features.lib.php';
 require_once __DIR__ . '/reedcrmmissedcalllist.class.php';
 require_once __DIR__ . '/reedcrmphonecall.class.php';
 
@@ -220,6 +221,11 @@ class ReedcrmKeyyoManager
     public function readCallRecords(): int
     {
         global $langs;
+
+        $this->output = reedcrm_feature_job_skipped('telephony');
+        if ($this->output !== '') {
+            return 0;
+        }
 
         $langs->load('reedcrm@reedcrm');
 

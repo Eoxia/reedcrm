@@ -21,6 +21,8 @@
  * \brief   ReedCRM hook overload.
  */
 
+require_once __DIR__ . '/../lib/reedcrm_features.lib.php';
+
 /**
  * Class ActionsReedcrm
  */
@@ -230,7 +232,7 @@ class ActionsReedcrm
 
         // Tickets menu : "List" and "My tickets" open the money list, the native list stays one click away (#1242)
         if (($parameters['mainmenu'] ?? '') === 'ticket' && is_array($object) && getDolGlobalInt('REEDCRM_TICKET_MONEY_MENU', 1)
-            && isModEnabled('ticket') && $user->hasRight('reedcrm', 'read') && $user->hasRight('ticket', 'read')) {
+            && reedcrm_feature_enabled('ticketfollowup') && $user->hasRight('reedcrm', 'read') && $user->hasRight('ticket', 'read')) {
             $langs->load('reedcrm@reedcrm');
 
             $items = [];
@@ -503,7 +505,7 @@ class ActionsReedcrm
     {
         global $langs, $user;
 
-        if (!isModEnabled('reedcrm') || !$user->hasRight('reedcrm', 'newsletter', 'read') || empty($object->id)) {
+        if (!reedcrm_feature_enabled('newsletter') || !$user->hasRight('reedcrm', 'newsletter', 'read') || empty($object->id)) {
             return '';
         }
 
@@ -880,7 +882,7 @@ class ActionsReedcrm
         require_once __DIR__ . '/../lib/reedcrm_function.lib.php';
 
         // Call window: on every page, so that an incoming call is seen whatever the user is doing
-        if (!getDolGlobalInt('REEDCRM_CALL_NOTIFICATIONS_DISABLED') && !empty($user->id) && empty($user->socid)) {
+        if (!getDolGlobalInt('REEDCRM_CALL_NOTIFICATIONS_DISABLED') && !empty($user->id) && empty($user->socid) && reedcrm_feature_enabled('telephony')) {
             require __DIR__ . '/../core/tpl/reedcrm_call_window.tpl.php';
         }
 
@@ -2138,7 +2140,7 @@ class ActionsReedcrm
 
             // Red banner on top of the card while the proposal carries the "not billed" tag and no invoice bills it yet
             require_once __DIR__ . '/../lib/reedcrm_propal_unbilled.lib.php';
-            if (reedcrmPropalUnbilledIsTaggedAndUnbilled($this->db, (int) $object->id)) {
+            if (reedcrm_feature_enabled('billinggaps') && reedcrmPropalUnbilledIsTaggedAndUnbilled($this->db, (int) $object->id)) {
                 global $conf, $langs;
 
                 $langs->load('reedcrm@reedcrm');
@@ -2152,7 +2154,7 @@ class ActionsReedcrm
         if (strpos($parameters['context'], 'contractcard') !== false) {
             // Same red banner as the proposals, but Dolibarr has no tag on the contracts: the rule is checked live
             require_once __DIR__ . '/../lib/reedcrm_contract_unbilled.lib.php';
-            if (reedcrmContractIsUnbilled($this->db, (int) $object->id)) {
+            if (reedcrm_feature_enabled('billinggaps') && reedcrmContractIsUnbilled($this->db, (int) $object->id)) {
                 global $conf, $langs;
 
                 $langs->load('reedcrm@reedcrm');
@@ -2167,7 +2169,7 @@ class ActionsReedcrm
         if ($this->isContext($parameters, ['ticketcard']) && $object instanceof Ticket && !empty($object->id) && getDolGlobalInt('REEDCRM_TICKET_MONEY_BANNER', 1)) {
             global $conf, $langs, $user;
 
-            if ($user->hasRight('reedcrm', 'read')) {
+            if ($user->hasRight('reedcrm', 'read') && reedcrm_feature_enabled('ticketfollowup')) {
                 require_once __DIR__ . '/reedcrmticketmoney.class.php';
 
                 $langs->load('reedcrm@reedcrm');
@@ -2321,7 +2323,7 @@ class ActionsReedcrm
         $isTargetContext = strpos($parameters['context'], 'projectlist') !== false
             || strpos($parameters['context'], 'propallist') !== false;
 
-        if ($isTargetContext && $user->hasRight('reedcrm', 'call_list', 'write')) {
+        if ($isTargetContext && $user->hasRight('reedcrm', 'call_list', 'write') && reedcrm_feature_enabled('calllist')) {
             $selected = GETPOST('massaction') == 'addToCallList' ? ' selected="selected"' : '';
             $iconCallList = '<span class="fas fa-headset fa-fw paddingright"></span> ';
             $labelCallList = $langs->trans('AddToCallList');
@@ -2906,7 +2908,7 @@ class ActionsReedcrm
             $object->fields['vocal'] = ['type' => 'varchar(255)', 'label' => 'Vocal',  'enabled' => 1, 'position' => 163, 'visible' => 1, 'csslist' => 'center', 'disablesort' => 1, 'disablesearch' => 1];
 
             // Where the opportunity is: thumbnail of the map centred on its address contact, opening the map of ReedCRM
-            $object->fields['map'] = ['type' => 'varchar(255)', 'label' => 'Map', 'enabled' => 1, 'position' => 164, 'visible' => 1, 'csslist' => 'center', 'disablesort' => 1, 'disablesearch' => 1, 'noedit' => 1];
+            $object->fields['map'] = ['type' => 'varchar(255)', 'label' => 'Map', 'enabled' => (int) reedcrm_feature_enabled('map'), 'position' => 164, 'visible' => 1, 'csslist' => 'center', 'disablesort' => 1, 'disablesearch' => 1, 'noedit' => 1];
 
             // The description, next to the label (three lines, the rest in the tooltip). It stays a real column: the
             // generic text filter of the list searches it
@@ -2943,7 +2945,7 @@ class ActionsReedcrm
             // Call lists the opportunity is on, as pills, with a checklist to add it to a list or take
             // it off one. The lines live in llx_reedcrm_call_list_line, loaded once for the whole page
             global $user;
-            if ($user->hasRight('reedcrm', 'call_list', 'read')) {
+            if ($user->hasRight('reedcrm', 'call_list', 'read') && reedcrm_feature_enabled('calllist')) {
                 $object->fields['call_lists'] = ['type' => 'varchar(255)', 'label' => 'CallLists', 'enabled' => 1, 'position' => 19, 'visible' => 1, 'csslist' => 'minwidth150', 'disablesort' => 1, 'disablesearch' => 1];
                 $virtualFields[]              = 'call_lists';
             }
@@ -3431,7 +3433,7 @@ class ActionsReedcrm
         if ($this->isContext($parameters, ['contactcard']) && $object instanceof Contact && $object->id > 0 && !in_array($action, ['create', 'edit', 'presend'], true)) {
             global $user;
 
-            if ($user->hasRight('reedcrm', 'newsletter', 'read')) {
+            if ($user->hasRight('reedcrm', 'newsletter', 'read') && reedcrm_feature_enabled('newsletter')) {
                 require_once __DIR__ . '/../lib/reedcrm_newsletter.lib.php';
                 require_once __DIR__ . '/../class/reedcrmnewsletter.class.php';
                 $langs->load('reedcrm@reedcrm');
@@ -3485,7 +3487,7 @@ class ActionsReedcrm
 
             require_once __DIR__ . '/../lib/reedcrm_pocketrecording.lib.php';
 
-            $recording = reedcrm_pocket_get_event_recording($object);
+            $recording = reedcrm_feature_enabled('pocket') ? reedcrm_pocket_get_event_recording($object) : null;
             if ($recording !== null) {
                 $langs->load('reedcrm@reedcrm');
 
@@ -4258,7 +4260,7 @@ class ActionsReedcrm
     {
         global $langs;
 
-        if (strpos($parameters['context'], 'call_list_card') !== false) {
+        if (strpos($parameters['context'], 'call_list_card') !== false && reedcrm_feature_enabled('mobileapp')) {
             $mobileUrl        = dol_buildpath('/reedcrm/view/frontend/pwa_call_list.php', 1) . '?id=' . (int) $object->id;
             $this->resprints  = '<div class="refidno">';
             // A Saturne button rather than a plain link: the small link under the ref went unnoticed (#1265)
@@ -4283,11 +4285,16 @@ class ActionsReedcrm
      *
      * @param  string $elementType  'project', 'propal', 'facture' or 'societe'
      * @param  int    $elementId    ID of the element
-     * @return string               HTML widget, or '' when there is neither a list to add to nor a list the element is on
+     * @return string               HTML widget, or '' when there is neither a list to add to nor a list the element is on,
+     *                              or when the call lists are turned off
      */
     private function renderCallListWidget(string $elementType, int $elementId): string
     {
         global $user, $langs;
+
+        if (!reedcrm_feature_enabled('calllist')) {
+            return '';
+        }
 
         $langs->load('reedcrm@reedcrm');
 

@@ -32,6 +32,7 @@ if (file_exists('../reedcrm.main.inc.php')) {
 }
 
 // Load ReedCRM libraries
+require_once __DIR__ . '/../lib/reedcrm_features.lib.php';
 require_once __DIR__ . '/../lib/reedcrm_opportunity_kanban.lib.php';
 require_once __DIR__ . '/../lib/reedcrm_project_model.lib.php';
 
@@ -52,7 +53,7 @@ $hookmanager->initHooks(['reedcrmopportunitykanban', 'globalcard']);
 $permissionToRead     = $user->hasRight('reedcrm', 'read') && $user->hasRight('projet', 'lire');
 // Moving a card changes the step of the opportunity, each project being checked again when saved (restrictedProjectArea)
 $permissionToWrite    = $user->hasRight('projet', 'creer');
-$permissionToCallList = $user->hasRight('reedcrm', 'call_list', 'write');
+$permissionToCallList = $user->hasRight('reedcrm', 'call_list', 'write') && reedcrm_feature_enabled('calllist');
 saturne_check_access($permissionToRead);
 
 // Project templates offered when a card is moved to won

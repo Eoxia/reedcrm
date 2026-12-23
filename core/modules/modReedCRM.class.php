@@ -1478,6 +1478,12 @@ class modReedCRM extends DolibarrModules
             'target'   => '',
             'user'     => 0,
         ];
+
+        // The entries follow the features turned off in the Modules page, a Saturne older than it leaves them all
+        dol_include_once('/saturne/lib/feature.lib.php');
+        if (function_exists('saturne_feature_add_menu_conditions')) {
+            $this->menu = saturne_feature_add_menu_conditions('reedcrm', $this->menu);
+        }
     }
 
     /**
@@ -1529,6 +1535,11 @@ class modReedCRM extends DolibarrModules
         $result = $this->_load_tables('/reedcrm/sql/');
         if ($result < 0) {
             return -1; // Do not activate module if error 'not allowed' returned when loading module SQL queries (the _load_table run sql with run_sql with the error allowed parameter set to 'default')
+        }
+
+        // An entity already using ReedCRM keeps all its features, a new one starts with the essential ones
+        if (function_exists('saturne_feature_choose') && saturne_feature_choose('reedcrm', getDolGlobalString('REEDCRM_VERSION') === '') < 0) {
+            return -1;
         }
 
         dolibarr_set_const($this->db, 'REEDCRM_VERSION', $this->version, 'chaine', 0, '', $conf->entity);

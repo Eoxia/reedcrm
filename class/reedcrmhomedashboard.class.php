@@ -126,7 +126,7 @@ class ReedcrmHomeDashboard extends ReedcrmDirectionDashboard
 
         $canReadInvoices  = $user->hasRight('facture', 'lire');
         $canReadProposals = $user->hasRight('propal', 'lire');
-        $canReadProjects  = $user->hasRight('projet', 'lire');
+        $canReadProjects  = $user->hasRight('projet', 'lire') && reedcrm_feature_enabled('opportunity');
 
         $data = [
             'period'          => $this->period,

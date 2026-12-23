@@ -34,9 +34,10 @@ function reedcrm_admin_prepare_head(): array
     // Load translation files required by the page
     saturne_load_langs(['products', 'sendings']);
 
-    // Initialize values
-    $h = 0;
-    $head = [];
+    // Initialize values: the Modules tab first, missing with a Saturne older than it. The tabs of the features turned off
+    // there are removed by Saturne (completeTabsHead)
+    $head = function_exists('saturne_feature_admin_head') ? saturne_feature_admin_head('ReedCRM') : [];
+    $h    = count($head);
 
     $head[$h][0] = dol_buildpath('/reedcrm/admin/setup.php', 1);
     $head[$h][1] = $conf->browser->layout != 'phone' ? '<i class="fas fa-cog pictofixedwidth"></i>' . $langs->trans('ModuleSettings') : '<i class="fas fa-cog"></i>';

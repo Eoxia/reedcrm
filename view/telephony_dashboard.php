@@ -94,7 +94,7 @@ $missedCallList = new ReedcrmMissedCallList($db);
 $missedCallList->sync();
 $callList       = new CallList($db);
 $callListId     = $missedCallList->getListId();
-if ($callListId > 0 && $callList->fetch($callListId) > 0 && reedcrm_call_list_user_can_read($user, $callList)) {
+if ($callListId > 0 && $callList->fetch($callListId) > 0 && reedcrm_call_list_user_can_read($user, $callList) && reedcrm_feature_enabled('calllist')) {
     $morehtmlright .= '<a class="butAction" href="' . dol_buildpath('/reedcrm/view/call_list_card.php', 1) . '?id=' . $callListId . '">' . $langs->transnoentities('CallList') . '</a>';
 }
 if ($user->admin) {

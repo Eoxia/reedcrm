@@ -21,6 +21,7 @@
  * \brief   Library functions for CallList card (tabs preparation).
  */
 
+require_once __DIR__ . '/reedcrm_features.lib.php';
 require_once __DIR__ . '/reedcrm_quicknote.lib.php';
 
 /**
@@ -1582,7 +1583,7 @@ function reedcrm_call_list_get_line_indicators(DoliDB $db, array $lines): array
     }
     if (!empty($missedCallIds)) {
         $missedCallers = reedcrm_call_list_get_missed_callers($db, $missedCallIds);
-        $telephonyUrl  = $user->hasRight('reedcrm', 'dashboard', 'telephony') ? dol_buildpath('/reedcrm/view/telephony_dashboard.php', 1) : '';
+        $telephonyUrl  = $user->hasRight('reedcrm', 'dashboard', 'telephony') && reedcrm_feature_enabled('telephony') ? dol_buildpath('/reedcrm/view/telephony_dashboard.php', 1) : '';
         foreach ($missedCallIds as $lineId => $callId) {
             if (!isset($missedCallers[$callId])) {
                 continue;

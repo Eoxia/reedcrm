@@ -84,7 +84,9 @@ $helpUrl = 'FR:Module_' . $moduleName;
 saturne_header(0, '', $title, $helpUrl, '', 0, 0, [], [], '', 'reedcrm-steering-dashboard');
 
 $morehtmlright  = '<a class="butAction" href="' . dol_buildpath('/reedcrm/view/todo_list.php', 1) . '">' . $langs->transnoentities('TodoBoard') . '</a>';
-$morehtmlright .= '<a class="butAction" href="' . dol_buildpath('/reedcrm/view/quickcreation.php', 1) . '">' . $langs->transnoentities('QuickCreation') . '</a>';
+if (reedcrm_feature_enabled('opportunity')) {
+    $morehtmlright .= '<a class="butAction" href="' . dol_buildpath('/reedcrm/view/quickcreation.php', 1) . '">' . $langs->transnoentities('QuickCreation') . '</a>';
+}
 
 print load_fiche_titre($title, $morehtmlright, 'fontawesome_fa-chart-line_fas_#63ACC9');
 
