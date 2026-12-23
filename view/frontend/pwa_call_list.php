@@ -105,10 +105,47 @@ $conf->dol_hide_leftmenu = 1;
 
 llxHeader(reedcrm_pwa_icon_head(), $title, $helpUrl, '', 0, 0, $moreJS, $moreCSS, '', 'template-pwa pwa-call-list');
 
-$pwaHeaderCenterHtml = '<div style="background:#dde8e5;padding:4px 10px;border-radius:12px;font-size:13px;font-weight:bold;color:#325054;">'
-    . '<i class="fas fa-phone"></i> ' . dol_escape_htmltag($object->label)
-    . ' — <span class="pwa-call-list-to-call-count">' . $toCallCount . '</span>/<span class="pwa-call-list-total-count">' . count($lines) . '</span> à appeler'
-    . '</div>';
+// The lists the user may call from, the same ones the API gives the car (see reedcrm_call_list_get_selectable_lists())
+$myLists    = [];
+$otherLists = [];
+foreach (reedcrm_call_list_get_selectable_lists($db, $user, (int) $object->id) as $objList) {
+    if ($objList->mine) {
+        $myLists[] = $objList;
+    } else {
+        $otherLists[] = $objList;
+    }
+}
+
+// The selector stands in the fixed header: another list is one tap away, however far the calls are scrolled
+$pwaHeaderCenterHtml  = '<div class="pwa-call-list-header">';
+$pwaHeaderCenterHtml .= '<i class="fas fa-phone"></i>';
+// Without autocomplete, the browser would restore on a back navigation the list picked before leaving the page,
+// over the one the page displays
+$pwaHeaderCenterHtml .= '<select id="pwa-call-list-select" class="pwa-call-list-select" autocomplete="off">';
+if (!empty($myLists)) {
+    $pwaHeaderCenterHtml .= '<optgroup label="' . dol_escape_htmltag($langs->trans('MyCallLists')) . '">';
+    foreach ($myLists as $lst) {
+        $sel = ($lst->rowid == $object->id) ? ' selected' : '';
+        $pwaHeaderCenterHtml .= '<option value="' . $lst->rowid . '"' . $sel . '>' . dol_escape_htmltag($lst->label) . '</option>';
+    }
+    $pwaHeaderCenterHtml .= '</optgroup>';
+}
+if (!empty($otherLists)) {
+    $pwaHeaderCenterHtml .= '<optgroup label="' . dol_escape_htmltag($langs->trans('OtherCallLists')) . '">';
+    foreach ($otherLists as $lst) {
+        $sel = ($lst->rowid == $object->id) ? ' selected' : '';
+        $pwaHeaderCenterHtml .= '<option value="' . $lst->rowid . '"' . $sel . '>' . dol_escape_htmltag($lst->label) . '</option>';
+    }
+    $pwaHeaderCenterHtml .= '</optgroup>';
+}
+$pwaHeaderCenterHtml .= '</select>';
+
+// select2 turns the plain select into a searchable dropdown, mandatory once the instance
+// holds dozens of lists. Navigation itself is handled in js/modules/pwa_call_list.js
+$pwaHeaderCenterHtml .= ajax_combobox('pwa-call-list-select');
+$pwaHeaderCenterHtml .= '<span class="pwa-call-list-count"><span class="pwa-call-list-to-call-count">' . $toCallCount . '</span>/<span class="pwa-call-list-total-count">' . count($lines) . '</span>'
+    . ' <span class="pwa-call-list-count-label">' . $langs->trans('ToCallShort') . '</span></span>';
+$pwaHeaderCenterHtml .= '</div>';
 require_once __DIR__ . '/../../core/tpl/frontend/reedcrm_pwa_header.tpl.php';
 
 // Page styles live in css/scss/pages/_pwa-call-list.scss (compiled into reedcrm.min.css)
@@ -158,48 +195,6 @@ if ($canTransfer) {
     print '</div>';
     print '</template>';
 }
-
-$dateStart = $object->date_start ? dol_print_date($object->date_start, 'day') : '—';
-$dateEnd   = $object->date_end   ? dol_print_date($object->date_end,   'day') : '—';
-print '<div class="pwa-call-list-header">';
-
-// The lists the user may call from, the same ones the API gives the car (see reedcrm_call_list_get_selectable_lists())
-$myLists    = [];
-$otherLists = [];
-foreach (reedcrm_call_list_get_selectable_lists($db, $user, (int) $object->id) as $objList) {
-    if ($objList->mine) {
-        $myLists[] = $objList;
-    } else {
-        $otherLists[] = $objList;
-    }
-}
-
-// Without autocomplete, the browser would restore on a back navigation the list picked before leaving the page,
-// over the one the page displays
-print '<select id="pwa-call-list-select" class="pwa-call-list-select" autocomplete="off">';
-if (!empty($myLists)) {
-    print '<optgroup label="' . dol_escape_htmltag($langs->trans('MyCallLists')) . '">';
-    foreach ($myLists as $lst) {
-        $sel = ($lst->rowid == $object->id) ? ' selected' : '';
-        print '<option value="' . $lst->rowid . '"' . $sel . '>' . dol_escape_htmltag($lst->label) . '</option>';
-    }
-    print '</optgroup>';
-}
-if (!empty($otherLists)) {
-    print '<optgroup label="' . dol_escape_htmltag($langs->trans('OtherCallLists')) . '">';
-    foreach ($otherLists as $lst) {
-        $sel = ($lst->rowid == $object->id) ? ' selected' : '';
-        print '<option value="' . $lst->rowid . '"' . $sel . '>' . dol_escape_htmltag($lst->label) . '</option>';
-    }
-    print '</optgroup>';
-}
-print '</select>';
-
-// select2 turns the plain select into a searchable dropdown, mandatory once the instance
-// holds dozens of lists. Navigation itself is handled in js/modules/pwa_call_list.js
-print ajax_combobox('pwa-call-list-select');
-
-print '</div>';
 
 if (empty($lines)) {
     print '<div class="pwa-call-list-empty"><i class="fas fa-inbox"></i><p>Aucune ligne dans cette liste d\'appels.</p></div>';
