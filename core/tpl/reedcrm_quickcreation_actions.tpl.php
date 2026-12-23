@@ -20,6 +20,11 @@ if ($action == 'add') {
 	if (!$error) {
 		$db->begin();
 
+		// Given to the hook below: 0 for each object the form does not create
+		$projectID    = 0;
+		$contactID    = 0;
+		$thirdpartyID = 0;
+
 		$thirdpartyReady = false;
 		if ($existingThirdpartyId > 0) {
 			// Only one the user may see, as in the matches
