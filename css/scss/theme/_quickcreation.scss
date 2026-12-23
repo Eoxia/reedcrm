@@ -181,6 +181,14 @@
       resize: vertical;
     }
 
+    // Fields of a contact taken from another block: over the colors of the fields of Saturne, whose selector is stronger
+    input[type='text']:disabled {
+      background-color: $rc-border !important;
+      color: $rc-muted !important;
+      opacity: 1;
+      cursor: not-allowed;
+    }
+
     // Fields and lists of the same height, whatever class their select2 took from the original list
     .select2-container {
       width: 100% !important;

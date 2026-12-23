@@ -927,7 +927,7 @@ function reedcrm_get_project_contact_details(Project $project): array
  * @param  User   $user  Current user
  * @param  string $term  Name typed
  * @param  int    $limit Number of third parties at most
- * @return array{thirdparties: array<int, array{id: int, name: string, alias: string, town: string, url: string}>, more: bool}
+ * @return array{thirdparties: array<int, array{id: int, name: string, alias: string, town: string, phone: string, email: string, url: string}>, more: bool}
  */
 function reedcrm_quickcreation_find_thirdparties(DoliDB $db, User $user, string $term, int $limit = 6): array
 {
@@ -936,7 +936,7 @@ function reedcrm_quickcreation_find_thirdparties(DoliDB $db, User $user, string 
         return $found;
     }
 
-    $sql  = 'SELECT s.rowid, s.nom, s.name_alias, s.town';
+    $sql  = 'SELECT s.rowid, s.nom, s.name_alias, s.town, s.phone, s.email';
     $sql .= ' FROM ' . MAIN_DB_PREFIX . 'societe AS s';
     if (!$user->hasRight('societe', 'client', 'voir')) {
         $sql .= ' INNER JOIN ' . MAIN_DB_PREFIX . 'societe_commerciaux AS sc ON sc.fk_soc = s.rowid AND sc.fk_user = ' . (int) $user->id;
@@ -966,6 +966,9 @@ function reedcrm_quickcreation_find_thirdparties(DoliDB $db, User $user, string 
             'name'  => (string) $obj->nom,
             'alias' => (string) $obj->name_alias,
             'town'  => (string) $obj->town,
+            'phone' => (string) $obj->phone,
+            // Never the placeholder a third party without email is given (nomail@...)
+            'email' => strpos((string) $obj->email, 'nomail@') === 0 ? '' : (string) $obj->email,
             'url'   => dol_buildpath('/societe/card.php', 1) . '?socid=' . (int) $obj->rowid,
         ];
     }
