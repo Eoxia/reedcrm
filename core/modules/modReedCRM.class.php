@@ -1480,7 +1480,8 @@ class modReedCRM extends DolibarrModules
         ];
 
         // The entries follow the features turned off in the Modules page, a Saturne older than it leaves them all
-        dol_include_once('/saturne/lib/feature.lib.php');
+        require_once __DIR__ . '/../../lib/reedcrm_features.lib.php';
+        reedcrm_load_feature_engine();
         if (function_exists('saturne_feature_add_menu_conditions')) {
             $this->menu = saturne_feature_add_menu_conditions('reedcrm', $this->menu);
         }

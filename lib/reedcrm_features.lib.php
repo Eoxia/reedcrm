@@ -202,6 +202,18 @@ function reedcrm_feature_usage_sources(): array
 }
 
 /**
+ * Load the engine of the features, missing with a Saturne older than the Modules page
+ *
+ * @return void
+ */
+function reedcrm_load_feature_engine(): void
+{
+    if (!function_exists('saturne_feature_enabled') && file_exists(dol_buildpath('/saturne/lib/feature.lib.php'))) {
+        dol_include_once('/saturne/lib/feature.lib.php');
+    }
+}
+
+/**
  * Tell whether a feature is on. All of them are with a Saturne older than the Modules page
  *
  * @param  string $key Feature
@@ -209,7 +221,7 @@ function reedcrm_feature_usage_sources(): array
  */
 function reedcrm_feature_enabled(string $key): bool
 {
-    dol_include_once('/saturne/lib/feature.lib.php');
+    reedcrm_load_feature_engine();
 
     return !function_exists('saturne_feature_enabled') || saturne_feature_enabled('reedcrm', $key);
 }
@@ -222,7 +234,7 @@ function reedcrm_feature_enabled(string $key): bool
  */
 function reedcrm_feature_url_visible(string $url): bool
 {
-    dol_include_once('/saturne/lib/feature.lib.php');
+    reedcrm_load_feature_engine();
 
     return !function_exists('saturne_feature_url_visible') || saturne_feature_url_visible($url, 'reedcrm');
 }
@@ -235,7 +247,7 @@ function reedcrm_feature_url_visible(string $url): bool
  */
 function reedcrm_feature_job_skipped(string $key): string
 {
-    dol_include_once('/saturne/lib/feature.lib.php');
+    reedcrm_load_feature_engine();
 
     return function_exists('saturne_feature_job_skipped') ? saturne_feature_job_skipped('reedcrm', $key) : '';
 }
