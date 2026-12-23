@@ -8,6 +8,9 @@
     <input type="hidden" name="from_id" value="<?php echo $id; ?>">
     <input type="hidden" name="from_type" value="<?php echo $fromType; ?>">
     <input type="hidden" name="tab" value="<?php echo $currentTab; ?>">
+    <?php if (GETPOSTINT('ticket_id') > 0) : ?>
+        <input type="hidden" name="ticket_id" value="<?php echo GETPOSTINT('ticket_id'); ?>">
+    <?php endif; ?>
 
     <div id="id-container" class="template-pwa">
         <?php // Title of the side modal (eventpro.js copies it there): the name of the button of the widget, as the reminder form ?>

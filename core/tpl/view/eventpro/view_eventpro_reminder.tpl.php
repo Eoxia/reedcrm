@@ -46,6 +46,9 @@ $reminderDate      = GETPOSTISSET('reminder_year') ? dol_mktime(0, 0, 0, GETPOST
     <input type="hidden" name="from_type" value="<?php echo dol_escape_htmltag($fromType); ?>">
     <input type="hidden" name="project_id" value="<?php echo $reminderProjectId; ?>">
     <input type="hidden" name="socid" value="<?php echo $reminderSocId; ?>">
+    <?php if (GETPOSTINT('ticket_id') > 0) : ?>
+        <input type="hidden" name="ticket_id" value="<?php echo GETPOSTINT('ticket_id'); ?>">
+    <?php endif; ?>
     <?php if (GETPOSTINT('phone_call_id') > 0) : ?>
         <input type="hidden" name="phone_call_ids[]" value="<?php echo GETPOSTINT('phone_call_id'); ?>">
         <input type="hidden" name="contactid" value="<?php echo $reminderContactId; ?>">

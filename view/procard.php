@@ -70,6 +70,11 @@ $currentTab = GETPOSTISSET('tab') ? GETPOST('tab', 'aZ09') : 'note';
 $isModal    = GETPOSTINT('modal');
 // The form of the Todo: a task to do rather than an exchange to log, possibly tied to nothing yet
 $eventProTask = GETPOSTINT('task') > 0;
+// Opened from a ticket: the tabs of the form keep the ticket and its project
+$eventProTabExtraParams = '';
+if (GETPOSTINT('ticket_id') > 0) {
+    $eventProTabExtraParams = '&ticket_id=' . GETPOSTINT('ticket_id') . (GETPOSTINT('project_id') > 0 ? '&project_id=' . GETPOSTINT('project_id') : '');
+}
 
 // Initialize objects
 $object     = $objectMetadata['object'];

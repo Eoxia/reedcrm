@@ -885,7 +885,9 @@ class ActionsReedcrm
         }
 
         // Do something only for the current context
-        if (preg_match('/thirdpartycomm|thirdpartycard|projectcard|propalcard/', $parameters['context'])) {
+        // A ticket with neither third party nor project has no relaunch to show, and nothing to attach a new one to
+        $isTicketCard = $this->isContext($parameters, ['ticketcard']) && $object instanceof Ticket && $object->id > 0 && ($object->fk_soc > 0 || $object->fk_project > 0);
+        if ($isTicketCard || preg_match('/thirdpartycomm|thirdpartycard|projectcard|propalcard/', $parameters['context'])) {
             $pictoPath = dol_buildpath('/reedcrm/img/reedcrm_color.png', 1);
             $pictoMod  = img_picto('', $pictoPath, '', 1, 0, 0, '', 'pictoModule');
 
@@ -898,6 +900,11 @@ class ActionsReedcrm
                     $socid = (int) (GETPOSTISSET('socid') ? GETPOST('socid') : $object->socid);
                 }
                 $projectId = $isProjectContext ? (int) $object->id : 0;
+                if ($isTicketCard) {
+                    // The relaunches of its third party, as on a proposal, those of its project when it has none
+                    $socid     = (int) $object->fk_soc;
+                    $projectId = $socid > 0 ? 0 : (int) $object->fk_project;
+                }
 
                 require_once __DIR__ . '/../lib/reedcrm_relaunch.lib.php';
 
@@ -905,6 +912,9 @@ class ActionsReedcrm
                 $relaunchExtraQuery = '';
                 if ($object instanceof Propal) {
                     $relaunchExtraQuery = '&propal_id=' . (int) $object->id . ($object->fk_project > 0 ? '&project_id=' . (int) $object->fk_project : '');
+                } elseif ($isTicketCard) {
+                    // Same from a ticket. Without a third party, the widget already opens its forms on the project
+                    $relaunchExtraQuery = '&ticket_id=' . (int) $object->id . ($socid > 0 && $object->fk_project > 0 ? '&project_id=' . (int) $object->fk_project : '');
                 }
 
                 $out  = '<tr id="reedcrm-relaunch-row-hidden" style="display:none;"><td colspan="2">';
@@ -935,7 +945,8 @@ class ActionsReedcrm
                                     wrapper.style.clear = "both";
                                     wrapper.style.marginTop = "6px";
                                     wrapper.appendChild(relaunchBlock);
-                                    refBlock.appendChild(wrapper);
+                                    // Above the time logging block of a ticket, when it landed first
+                                    refBlock.insertBefore(wrapper, refBlock.querySelector(":scope > .reedcrm-timespent-line"));
                                 }
                             }
                         }, 50); // slight delay to allow contact_inline.js to build the flex container
@@ -967,7 +978,18 @@ class ActionsReedcrm
                             window.reedcrm.eventpro.init();
                         }
                     };
-                    document.body.appendChild(script);
+                    // The forms also need the bundle ("@" mentions, reload of the page once saved). It comes with the call
+                    // list block of the card, which a ticket never has, nor a user without the right on the call lists
+                    if (window.reedcrm && window.reedcrm.reloadPage) {
+                        document.body.appendChild(script);
+                    } else {
+                        var bundle = document.createElement('script');
+                        bundle.src = '<?php echo saturne_asset_full_url('/reedcrm/js/reedcrm.min.js'); ?>';
+                        bundle.onload = function() {
+                            document.body.appendChild(script);
+                        };
+                        document.body.appendChild(bundle);
+                    }
                 </script>
                 <?php
             }
@@ -1238,13 +1260,13 @@ class ActionsReedcrm
             };
 
             $html .= '
-            <div id="reedcrm-ticket-severity-block" class="contact-inline-wrapper" style="display:none; align-self: center; align-items: center; background: #f1f9f5; border: 1px solid #dde8e5; border-radius: 6px; padding: 4px 8px 4px 6px; vertical-align: middle; font-weight: 500; font-size: 0.9em; margin-bottom: 2px; color: #335155;">
+            <div id="reedcrm-ticket-severity-block" class="contact-inline-wrapper" style="display:none; align-self: flex-end; align-items: center; background: #f1f9f5; border: 1px solid #dde8e5; border-radius: 6px; padding: 4px 8px 4px 6px; vertical-align: middle; font-weight: 500; font-size: 0.9em; margin-bottom: 2px; color: #335155;">
                 <img src="' . dol_escape_htmltag($logoSrcSev) . '" style="height: 18px; width: 18px; object-fit: contain; margin-right: 8px; border-right: 1px solid #c2d3d0; padding-right: 8px;" alt="ReedCRM" />
                 <i class="far fa-exclamation-triangle" style="color: #4d6468; margin-right: 6px;"></i>
                 ' . $ticketBadge('severity', $currentSevLabel, $sevOptions, 120) . '
             </div>
             
-            <div id="reedcrm-ticket-assign-block" class="contact-inline-wrapper" style="display:none; align-self: center; align-items: center; background: #f1f9f5; border: 1px solid #dde8e5; border-radius: 6px; padding: 4px 8px 4px 6px; vertical-align: middle; font-weight: 500; font-size: 0.9em; margin-bottom: 2px; color: #335155;">
+            <div id="reedcrm-ticket-assign-block" class="contact-inline-wrapper" style="display:none; align-self: flex-end; align-items: center; background: #f1f9f5; border: 1px solid #dde8e5; border-radius: 6px; padding: 4px 8px 4px 6px; vertical-align: middle; font-weight: 500; font-size: 0.9em; margin-bottom: 2px; color: #335155;">
                 <img src="' . dol_escape_htmltag($logoSrcSev) . '" style="height: 18px; width: 18px; object-fit: contain; margin-right: 8px; border-right: 1px solid #c2d3d0; padding-right: 8px;" alt="ReedCRM" />
                 <i class="fas fa-user-tie" style="color: #4d6468; margin-right: 6px;"></i>
                 ' . $ticketBadge('assign', $assignLabel, $assignOptions, 150) . '
@@ -1294,22 +1316,10 @@ class ActionsReedcrm
                         if (arearefonsamedir.length) {
                             arearefonsamedir.append(container);
                         } else {
-                            var arearef = jQuery("div.arearef").first();
-                            if (arearef.length) {
-                                var wrap = jQuery("#reedcrm-ticket-blocks-wrap");
-                                if (!wrap.length) {
-                                    wrap = jQuery("<div id=\'reedcrm-ticket-blocks-wrap\'></div>").css({
-                                        "display": "flex",
-                                        "justify-content": "space-between",
-                                        "width": "100%",
-                                        "clear": "both",
-                                        "margin-top": "8px",
-                                        "gap": "10px",
-                                        "flex-wrap": "wrap"
-                                    });
-                                    arearef.append(wrap);
-                                }
-                                wrap.append(container);
+                            // Under the status of the ticket, beside the fields of its banner
+                            var statusRef = jQuery(".statusref").first();
+                            if (statusRef.length) {
+                                statusRef.after(container.addClass("reedcrm-ticket-side-blocks"));
                             } else {
                                 jQuery(".refidno").first().after(container);
                             }
@@ -3454,6 +3464,21 @@ class ActionsReedcrm
             }
         }
 
+        // An event added from a ticket (reedcrm_create_relaunch_event()): the core only shows the linked object of the event
+        if ($this->isContext($parameters, ['actioncard']) && $object instanceof ActionComm && $object->id > 0 && !in_array($action, ['create', 'edit'])) {
+            global $user;
+
+            if (isModEnabled('ticket') && $user->hasRight('ticket', 'read') && $object->fetchObjectLinked(null, 'ticket', $object->id, $object->element) > 0 && !empty($object->linkedObjects['ticket'])) {
+                $langs->load('ticket');
+
+                $links = [];
+                foreach ($object->linkedObjects['ticket'] as $linkedTicket) {
+                    $links[] = $linkedTicket->getNomUrl(1) . ' ' . dol_escape_htmltag((string) $linkedTicket->subject);
+                }
+                print '<tr class="field_reedcrm_relaunch_ticket"><td>' . $langs->trans('Ticket') . '</td><td>' . implode('<br>', $links) . '</td></tr>';
+            }
+        }
+
         // An event that comes from Pocket says so on its card, with the recording it comes from
         if ($this->isContext($parameters, ['actioncard']) && $object instanceof ActionComm && $object->id > 0 && !in_array($action, ['create', 'edit'])) {
             global $user;
@@ -3482,18 +3507,19 @@ class ActionsReedcrm
 
     /**
      * Overloading the getActionsListWhere function : the latest events of a proposal card include the relaunches made for
-     * several proposals at once
+     * several proposals at once, those of a ticket card the relaunches added from it
      *
      * @param  array $parameters Hook metadata (context, sql, fk_element, elementtype...), sql is passed by reference
      * @return int               0 < on error, 0 on success, 1 to replace standard code
      */
     public function getActionsListWhere(array $parameters): int
     {
-        if ($parameters['elementtype'] === 'propal' && $parameters['fk_element'] > 0) {
+        if (in_array($parameters['elementtype'], ['propal', 'ticket'], true) && $parameters['fk_element'] > 0) {
             require_once __DIR__ . '/../lib/reedcrm_relaunch.lib.php';
 
-            $proposalId        = (int) $parameters['fk_element'];
-            $parameters['sql'] = reedcrm_add_relaunches_of_proposal($parameters['sql'], 'a.fk_element = ' . $proposalId . " AND a.elementtype = 'propal'", $proposalId);
+            $elementType       = $parameters['elementtype'];
+            $objectId          = (int) $parameters['fk_element'];
+            $parameters['sql'] = reedcrm_add_linked_relaunches($parameters['sql'], 'a.fk_element = ' . $objectId . " AND a.elementtype = '" . $elementType . "'", $elementType, $objectId);
         }
 
         return 0; // or return 1 to replace standard code
@@ -3501,17 +3527,20 @@ class ActionsReedcrm
 
     /**
      * Overloading the showActionsDoneListWhere function : same as getActionsListWhere(), for the events tab of a proposal
+     * or of a ticket
      *
      * @param  array $parameters Hook metadata (context, sql, filterobj...), sql is passed by reference
      * @return int               0 < on error, 0 on success, 1 to replace standard code
      */
     public function showActionsDoneListWhere(array $parameters): int
     {
-        if ($parameters['filterobj'] instanceof Propal && $parameters['filterobj']->id > 0) {
+        $filterObject = $parameters['filterobj'];
+        if (($filterObject instanceof Propal || $filterObject instanceof Ticket) && $filterObject->id > 0) {
             require_once __DIR__ . '/../lib/reedcrm_relaunch.lib.php';
 
-            $proposalId        = (int) $parameters['filterobj']->id;
-            $parameters['sql'] = reedcrm_add_relaunches_of_proposal($parameters['sql'], "a.fk_element = o.rowid AND a.elementtype = 'propal' AND a.fk_element = " . $proposalId, $proposalId);
+            $elementType       = $filterObject->element;
+            $objectId          = (int) $filterObject->id;
+            $parameters['sql'] = reedcrm_add_linked_relaunches($parameters['sql'], "a.fk_element = o.rowid AND a.elementtype = '" . $elementType . "' AND a.fk_element = " . $objectId, $elementType, $objectId);
         }
 
         return 0; // or return 1 to replace standard code
