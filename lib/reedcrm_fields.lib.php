@@ -421,7 +421,10 @@ function reedcrm_field_opp_status(array $parameters, CommonObject $object): stri
     // Inline editable select (saved through the generic saturne_update_field endpoint)
     $out  = '<select class="saturne-inline-select reedcrm-opp-status-select reedcrm-opp-status-' . dol_escape_htmltag($currentCode) . '"';
     $out .= ' data-field="fk_opp_status" data-element="' . dol_escape_htmltag($object->element) . '" data-id="' . (int) $object->id . '">';
-    $out .= '<option value="0" data-code="" data-percent=""' . (empty($statusId) ? ' selected' : '') . '>&nbsp;</option>';
+    // A status of 0 counts as an open opportunity in the project list of Dolibarr, only an empty one does not. A Saturne
+    // older than this function saves the empty entry as text, which MySQL refuses in strict mode: it keeps the 0
+    $emptyValue = function_exists('saturne_get_inline_select_options') ? '' : '0';
+    $out       .= '<option value="' . $emptyValue . '" data-code="" data-percent=""' . (empty($statusId) ? ' selected' : '') . '>&nbsp;</option>';
     foreach ($leadStatuses as $rowid => $leadStatus) {
         // An inactive status is offered only to the project that still carries it
         if (empty($leadStatus['active']) && $rowid !== $statusId) {
