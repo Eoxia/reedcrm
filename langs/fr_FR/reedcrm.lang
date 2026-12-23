@@ -57,9 +57,9 @@ QuickCreationContactMode = Contact
 QuickCreationContactSame = Identique au tiers
 QuickCreationContactNew = Nouveau contact
 QuickCreationContactSameHelp = Reprend le téléphone, l'e-mail et l'adresse du tiers, et son nom si aucun n'est saisi.
-QuickCreationAddressContact = Contact de cette adresse
+QuickCreationAddressContactName = Personne sur place, si différente du contact
 QuickCreationProjectContact = Contact du projet
-QuickCreationOtherContact = Une autre personne que le contact ci-dessus
+QuickCreationProjectContactSame = Identique au contact
 QuickCreationProjectContactHelp = Son nom, son téléphone et son e-mail remplissent les coordonnées du projet.
 
 # Frontend - Frontend
@@ -81,6 +81,17 @@ QuickCreationThirdpartyMore = Et d'autres : précisez le nom
 QuickCreationThirdpartyUse = Utiliser
 QuickCreationThirdpartyExisting = (tiers existant : l'opportunité et le contact y sont rattachés)
 QuickCreationThirdpartyNew = Créer un nouveau tiers
+QuickCreationThirdpartySalesReps = Commerciaux du tiers
+QuickCreationTags = Tags
+QuickCreationNamePlaceholder = Nom, SIREN ou SIRET
+QuickCreationSirene = SIRENE
+QuickCreationSireneHelp = Rechercher l'entreprise dans le répertoire SIRENE et remplir le tiers
+QuickCreationSireneSearch = Chercher dans SIRENE
+QuickCreationProjectTitle = Opportunité ou projet
+QuickCreationProjectSalesReps = Commerciaux du projet
+QuickCreationProjectContactDetails = Coordonnées du projet
+QuickCreationMoreFields = Plus de champs (%s)
+QuickCreationLessFields = Moins de champs
 QuickCreationProjectAddress = Adresse du projet
 ErrorQuickCreationReminder = L'opportunité a bien été créée, mais pas son rappel
 
