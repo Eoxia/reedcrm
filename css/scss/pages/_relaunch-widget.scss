@@ -372,14 +372,14 @@ div.ui-tooltip.mytooltip:has(> .ui-tooltip-content > .reedcrm-relaunch-descripti
     z-index: 10001;
     width: max-content;
     min-width: 0;
-    max-width: min(420px, 90vw) !important;
+    max-width: min(520px, 90vw) !important;
     padding: 10px 12px;
     // Dolibarr sets both with !important, the dark mode border too
     border: 1px solid #dde8e5 !important;
     background: #ffffff !important;
     border-radius: 8px;
     box-shadow: 0 8px 24px rgba(1, 42, 48, 0.15);
-    font-size: 12px;
+    font-size: 15px;
     font-stretch: normal;
     line-height: 1.45;
 }
