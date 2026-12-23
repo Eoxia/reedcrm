@@ -402,6 +402,56 @@ function reedcrm_get_relaunch_rows(DoliDB $db, int $projectId, int $socid = 0, s
 }
 
 /**
+ * Descriptions of relaunches, as plain text, for the tooltip of the panel.
+ *
+ * Read with the rule of comm/action/card.php: every event, or the events the user wrote, owns or is assigned to.
+ *
+ * @param  DoliDB             $db   Database handler
+ * @param  User               $user User reading the panel
+ * @param  array[]            $rows Rows of reedcrm_get_relaunch_rows()
+ * @return array<int, string>       Descriptions by id of the event, without the empty ones
+ */
+function reedcrm_get_relaunch_descriptions(DoliDB $db, User $user, array $rows): array
+{
+    $descriptions = [];
+    foreach ($rows as $row) {
+        // The editor writes a line feed after each <br> and each block: only one line break is kept for them
+        $text = preg_replace('/<\/(p|div|li|tr|h[1-6])>\s*/i', '<br>', $row['note']);
+        $text = trim(preg_replace('/\n\s*\n\s*/', "\n\n", dol_string_nohtmltag($text, 2)));
+        if ($text !== '') {
+            $descriptions[$row['id']] = dol_trunc($text, 1500);
+        }
+    }
+
+    if (empty($descriptions) || $user->hasRight('agenda', 'allactions', 'read')) {
+        return $descriptions;
+    }
+    if (!$user->hasRight('agenda', 'myactions', 'read')) {
+        return [];
+    }
+
+    $sql  = 'SELECT a.id FROM ' . MAIN_DB_PREFIX . 'actioncomm as a';
+    $sql .= ' WHERE a.id IN (' . $db->sanitize(implode(',', array_keys($descriptions))) . ')';
+    $sql .= ' AND (a.fk_user_author = ' . ((int) $user->id) . ' OR a.fk_user_action = ' . ((int) $user->id);
+    $sql .= ' OR EXISTS (SELECT 1 FROM ' . MAIN_DB_PREFIX . 'actioncomm_resources as ar';
+    $sql .= " WHERE ar.fk_actioncomm = a.id AND ar.element_type = 'user' AND ar.fk_element = " . ((int) $user->id) . '))';
+
+    $resql = $db->query($sql);
+    if (!$resql) {
+        dol_syslog(__FUNCTION__ . ' ' . $db->lasterror(), LOG_ERR);
+        return [];
+    }
+
+    $readable = [];
+    while ($obj = $db->fetch_object($resql)) {
+        $readable[(int) $obj->id] = true;
+    }
+    $db->free($resql);
+
+    return array_intersect_key($descriptions, $readable);
+}
+
+/**
  * State of one relaunch row, as shown by its badge.
  *
  * @param  array $row Row of reedcrm_get_relaunch_rows()

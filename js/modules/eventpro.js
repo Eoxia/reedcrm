@@ -1012,6 +1012,7 @@ window.reedcrm.eventpro.initRelaunchTooltips = function () {
           loadingTooltip = false;
           if (response && response.success && response.html) {
             $currentTooltip.find('.reedcrm-relaunch-tooltip-content').html(response.html);
+            window.reedcrm.eventpro.initRelaunchDescriptions($currentTooltip);
             placeTooltip();
           } else {
             var errorMsg = (response && response.error) ? response.error : 'Erreur lors du chargement';
@@ -1049,6 +1050,37 @@ window.reedcrm.eventpro.initRelaunchTooltips = function () {
         });
       }
     }, 150);
+  });
+};
+
+/**
+ * Description of a relaunch, shown while the pointer is over its title in the panel
+ *
+ * @memberof ReedCRM_EventPro
+ *
+ * @since   23.6.0
+ * @version 23.6.0
+ *
+ * @param {jQuery} $panel Panel just filled
+ *
+ * @returns {void}
+ */
+window.reedcrm.eventpro.initRelaunchDescriptions = function ($panel) {
+  // Without jQuery UI, the browser shows the title itself: it is plain text
+  if (!$.fn.tooltip) {
+    return;
+  }
+
+  $panel.tooltip({
+    items: '.reedcrm-relaunch-described',
+    tooltipClass: 'mytooltip',
+    show: { delay: 50, duration: 20 },
+    hide: { duration: 20 },
+    content: function () {
+      var description = $(this).attr('title');
+      // text(), never html(): the description is typed by users. The title is emptied while the tooltip is open
+      return description ? $('<div class="reedcrm-relaunch-description"></div>').text(description) : '';
+    }
   });
 };
 

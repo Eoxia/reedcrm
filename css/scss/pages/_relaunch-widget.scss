@@ -365,6 +365,36 @@ table.liste td[class*="tdoverflowmax"] {
     font-weight: 500;
 }
 
+// Description of a relaunch, over its title in the panel. Dolibarr gives every tooltip the same bubble, 550px wide at
+// least: this one takes the frame of the panel and the width of its text, and goes over the panel (z-index 10000).
+// Told apart by its content, with child combinators only: checked on the tooltips alone, not on the whole page
+div.ui-tooltip.mytooltip:has(> .ui-tooltip-content > .reedcrm-relaunch-description) {
+    z-index: 10001;
+    width: max-content;
+    min-width: 0;
+    max-width: min(420px, 90vw) !important;
+    padding: 10px 12px;
+    // Dolibarr sets both with !important, the dark mode border too
+    border: 1px solid #dde8e5 !important;
+    background: #ffffff !important;
+    border-radius: 8px;
+    box-shadow: 0 8px 24px rgba(1, 42, 48, 0.15);
+    font-size: 12px;
+    font-stretch: normal;
+    line-height: 1.45;
+}
+
+// The pointer cannot scroll a tooltip: a long e-mail stops after 14 lines, the event opens on a click
+.reedcrm-relaunch-description {
+    display: -webkit-box;
+    overflow: hidden;
+    color: #1f3d42;
+    overflow-wrap: break-word;
+    white-space: pre-line;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 14;
+}
+
 /* Panel opened next to the buttons: one line per relaunch, "date - type - who - what - status". */
 .reedcrm-relaunch-panel {
     .reedcrm-relaunch-panel-table {

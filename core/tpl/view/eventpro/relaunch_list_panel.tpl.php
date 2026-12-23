@@ -21,8 +21,9 @@
  * \brief   Panel listing the relaunches of one bucket, as sketched in issue #873: one line per
  *          event, "date - type - qui - quoi" plus its status. Fed by ajax/get_relaunches_list.php
  *          with a scope, and rendered inside the panel that opens next to the two buttons.
- *          Expects $rows (reedcrm_get_relaunch_rows), $rowProposals (reedcrm_get_events_proposals) and
- *          $scope, and $projectId / $socid, which the status toggle sends back to repaint the buttons
+ *          Expects $rows (reedcrm_get_relaunch_rows), $rowProposals (reedcrm_get_events_proposals),
+ *          $rowDescriptions (reedcrm_get_relaunch_descriptions) and $scope, and $projectId / $socid, which the
+ *          status toggle sends back to repaint the buttons
  *          of the same project or third party.
  */
 if (!defined('DOL_DOCUMENT_ROOT')) {
@@ -57,7 +58,13 @@ $hasStatusMenu = false;
                 $state = reedcrm_get_relaunch_row_state($row, $now);
                 $type  = $relaunchTypes[$row['type_key']] ?? $relaunchTypes['other'];
                 $who   = $row['contact_name'] !== '' ? $row['contact_name'] : $row['user_name'];
-                $what  = $row['label'] !== '' ? $row['label'] : dol_trunc(dol_string_nohtmltag($row['note']), 60); ?>
+                $what  = $row['label'] !== '' ? $row['label'] : dol_trunc(dol_string_nohtmltag($row['note']), 60);
+
+                // Shown over "what", unless the line already says it all
+                $description = $rowDescriptions[$row['id']] ?? '';
+                if ($description === trim($what)) {
+                    $description = '';
+                } ?>
                 <tr class="oddeven<?php echo $state['late_days'] > 0 ? ' reedcrm-relaunch-line-overdue' : ''; ?>">
                     <td class="reedcrm-relaunch-panel-date nowrap">
                         <?php echo !empty($row['datep']) ? dol_print_date($row['datep'], 'dayhour') : ''; ?>
@@ -68,7 +75,7 @@ $hasStatusMenu = false;
                     </td>
                     <td class="reedcrm-relaunch-panel-who"><?php echo dol_escape_htmltag($who); ?></td>
                     <td class="reedcrm-relaunch-panel-what">
-                        <a href="<?php echo dol_escape_htmltag(DOL_URL_ROOT . '/comm/action/card.php?id=' . $row['id']); ?>">
+                        <a href="<?php echo dol_escape_htmltag(DOL_URL_ROOT . '/comm/action/card.php?id=' . $row['id']); ?>"<?php echo $description !== '' ? ' class="reedcrm-relaunch-described" title="' . dol_escape_htmltag($description, 0, 1) . '"' : ''; ?>>
                             <?php echo dol_escape_htmltag($what !== '' ? $what : $langs->trans('RelaunchNoTitle')); ?>
                         </a>
                         <?php // What was relaunched: the proposals ticked in the form ?>
