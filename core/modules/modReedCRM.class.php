@@ -204,6 +204,7 @@ class modReedCRM extends DolibarrModules
             $i++ => ['REEDCRM_PROJECT_DATE_START_VISIBLE', 'integer', 1, '', 0, 'current'],
             $i++ => ['REEDCRM_PROJECT_DESCRIPTION_VISIBLE', 'integer', 1, '', 0, 'current'],
             $i++ => ['REEDCRM_PROJECT_EXTRAFIELDS_VISIBLE', 'integer', 1, '', 0, 'current'],
+            $i++ => ['REEDCRM_PROJECT_ORIGIN_VISIBLE', 'integer', 1, '', 0, 'current'],
             $i++ => ['REEDCRM_PROJECT_CATEGORIES_VISIBLE', 'integer', 1, '', 0, 'current'],
 
             // CONST TASK

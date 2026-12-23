@@ -139,9 +139,6 @@ window.reedcrm.quickcreation.event = function() {
   $(document).on('click', '.reedcrm-thirdparty-match-sirene', window.reedcrm.quickcreation.launchSireneSearch);
   $(document).on('keydown', '.reedcrm-quickcreation #name, .reedcrm-quickcreation-sirene input', window.reedcrm.quickcreation.searchSireneOnEnter);
 
-  // Folded fields of the desktop form left as they are when it comes back
-  $('.reedcrm-quickcreation-more').on('toggle', window.reedcrm.quickcreation.keepMoreFieldsState);
-
   // Get current GPS position of navigator user
   window.reedcrm.quickcreation.getCurrentPosition();
 
@@ -565,18 +562,6 @@ window.reedcrm.quickcreation.searchSireneOnEnter = function(event) {
   } else if ($.trim($(this).val()) !== '') {
     window.reedcrm.quickcreation.launchSireneSearch();
   }
-};
-
-/**
- * Remember whether the folded fields of a block are open, for the form coming back on an error or on the SIREN search
- *
- * @since   23.6.0
- * @version 23.6.0
- *
- * @return {void}
- */
-window.reedcrm.quickcreation.keepMoreFieldsState = function() {
-  $('#' + $(this).attr('data-state')).val(this.open ? 1 : 0);
 };
 
 /**

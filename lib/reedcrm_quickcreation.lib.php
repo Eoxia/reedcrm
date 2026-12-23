@@ -73,13 +73,14 @@ function reedcrm_quickcreation_card_title(string $label, string $picto): string
  * @param  Form   $form     Form
  * @param  string $htmlName Name and id of the field
  * @param  string $type     Type of the categories
+ * @param  string $class    Class of the row
  * @return string           HTML of the row
  */
-function reedcrm_quickcreation_tags(Form $form, string $htmlName, string $type): string
+function reedcrm_quickcreation_tags(Form $form, string $htmlName, string $type, string $class = ''): string
 {
     global $langs;
 
-    $out  = '<tr><td><label for="' . $htmlName . '">' . $langs->trans('QuickCreationTags') . '</label></td><td>';
+    $out  = '<tr' . ($class !== '' ? ' class="' . $class . '"' : '') . '><td><label for="' . $htmlName . '">' . $langs->trans('QuickCreationTags') . '</label></td><td>';
     $out .= img_picto('', 'category', 'class="pictofixedwidth"');
     $out .= $form->multiselectarray($htmlName, $form->select_all_categories($type, '', 'parent', 64, 0, 1), GETPOST($htmlName, 'array'), 0, 0, 'centpercent');
     $out .= '</td></tr>';
@@ -88,86 +89,33 @@ function reedcrm_quickcreation_tags(Form $form, string $htmlName, string $type):
 }
 
 /**
- * Whether the opportunities of the entity are given an origin: the field is not offered to the ones who do not use it
- *
- * @param  DoliDB $db Database handler
- * @return bool       An opportunity at least has an origin
- */
-function reedcrm_quickcreation_origin_used(DoliDB $db): bool
-{
-    $sql  = 'SELECT pe.rowid FROM ' . MAIN_DB_PREFIX . 'projet_extrafields AS pe';
-    $sql .= ' INNER JOIN ' . MAIN_DB_PREFIX . 'projet AS p ON p.rowid = pe.fk_object';
-    $sql .= ' WHERE pe.opporigin > 0 AND p.entity IN (' . getEntity('project') . ')';
-    $sql .= $db->plimit(1);
-
-    $resql = $db->query($sql);
-
-    return $resql && $db->num_rows($resql) > 0;
-}
-
-/**
- * Fields of a block kept folded, so that the everyday ones hold in one screen
- *
- * @param  string $block     Name of the block, for the state of the fold: kept when the form comes back
- * @param  string $rows      Rows of the fields
- * @param  string $moreClass Class of the fold
- * @return string            HTML of the fold, empty without any field
- */
-function reedcrm_quickcreation_more_fields(string $block, string $rows, string $moreClass = ''): string
-{
-    global $langs;
-
-    // Neither the fields waiting for a box to be ticked nor the ones Dolibarr hides are announced
-    preg_match_all('/<tr\b[^>]*>/', $rows, $matches);
-    $count = count(array_filter($matches[0], static function (string $row): bool {
-        return !preg_match('/hideobject|display:\s*none|reedcrm-quickcreation-heading/', $row);
-    }));
-    if ($count == 0) {
-        return $rows === '' ? '' : '<table class="reedcrm-quickcreation-fields">' . $rows . '</table>';
-    }
-
-    $stateName = 'quickcreation_more_' . $block;
-    $opened    = GETPOSTINT($stateName) > 0;
-
-    $out  = '<input type="hidden" name="' . $stateName . '" id="' . $stateName . '" value="' . ($opened ? 1 : 0) . '">';
-    $out .= '<details class="reedcrm-quickcreation-more' . ($moreClass !== '' ? ' ' . $moreClass : '') . '" data-state="' . $stateName . '"' . ($opened ? ' open' : '') . '>';
-    $out .= '<summary><span class="reedcrm-quickcreation-more-show">' . $langs->trans('QuickCreationMoreFields', $count) . '</span>';
-    $out .= '<span class="reedcrm-quickcreation-more-hide">' . $langs->trans('QuickCreationLessFields') . '</span></summary>';
-    $out .= '<table class="reedcrm-quickcreation-fields">' . $rows . '</table>';
-    $out .= '</details>';
-
-    return $out;
-}
-
-/**
- * Rows of the extrafields of the project: the mandatory ones, which stay in sight, and the others. The contact details of
- * the opportunity come last under their own heading, only for who may not create a contact: the project contact fills them
+ * Rows of the extrafields of the project, the mandatory ones first. The contact details of the opportunity come last under
+ * their own heading, only for who may not create a contact: the project contact fills them. The origin has its own setting
  *
  * @param  Project     $project     Project
  * @param  ExtraFields $extrafields Extrafields, the ones of the project being loaded
  * @param  HookManager $hookmanager Hook manager
  * @param  string      $action      Action of the page
  * @param  bool        $withContact The form asks for the project contact
- * @return array                    ['required' => rows, 'optional' => rows]
+ * @return string                   HTML of the rows
  */
-function reedcrm_quickcreation_extrafields_rows(Project $project, ExtraFields $extrafields, HookManager $hookmanager, string $action, bool $withContact): array
+function reedcrm_quickcreation_extrafields_rows(Project $project, ExtraFields $extrafields, HookManager $hookmanager, string $action, bool $withContact): string
 {
-    global $db, $langs;
+    global $langs;
 
-    $rows   = ['required' => '', 'optional' => ''];
     $labels = $extrafields->attributes[$project->table_element]['label'] ?? [];
 
-    // The GravityForm link is filled in by the incoming form itself, never typed here.
+    // The GravityForm link is filled in by the incoming form itself, never typed here, and the origin is shown apart.
     // Dropping the key from 'label' takes it out of the showOptionals() loop for this form only,
     // leaving the extrafield untouched everywhere else (project card button, API).
     // Same exclusion as the frontend form, see core/tpl/frontend/reedcrm_project_quickcreation_frontend.tpl.php.
-    unset($labels['reedcrm_gravityform']);
+    unset($labels['reedcrm_gravityform'], $labels['opporigin']);
 
-    // Same hook as core/tpl/extrafields_add.tpl.php, whose rows are split here
+    // Same hook as core/tpl/extrafields_add.tpl.php, whose rows are sorted here
     $parameters = [];
     $reshook    = $hookmanager->executeHooks('formObjectOptions', $parameters, $project, $action);
 
-    $rows['optional'] .= $hookmanager->resPrint;
+    $rows = (string) $hookmanager->resPrint;
     if (!empty($reshook)) {
         return $rows;
     }
@@ -176,7 +124,7 @@ function reedcrm_quickcreation_extrafields_rows(Project $project, ExtraFields $e
     foreach ($labels as $key => $label) {
         if (!empty($extrafields->attributes[$project->table_element]['required'][$key])) {
             $groups['required'][$key] = $label;
-        } elseif (in_array($key, REEDCRM_QUICKCREATION_IGNORED_EXTRAFIELDS, true) || ($key == 'opporigin' && !reedcrm_quickcreation_origin_used($db))) {
+        } elseif (in_array($key, REEDCRM_QUICKCREATION_IGNORED_EXTRAFIELDS, true)) {
             continue;
         } elseif (in_array($key, REEDCRM_QUICKCREATION_CONTACT_EXTRAFIELDS, true)) {
             if (!$withContact) {
@@ -197,7 +145,7 @@ function reedcrm_quickcreation_extrafields_rows(Project $project, ExtraFields $e
         if ($group == 'contact' && strpos($groupRows, '<tr') !== false) {
             $groupRows = '<tr class="reedcrm-quickcreation-heading"><td>' . $langs->trans('QuickCreationProjectContactDetails') . '</td></tr>' . $groupRows;
         }
-        $rows[$group == 'required' ? 'required' : 'optional'] .= $groupRows;
+        $rows .= $groupRows;
     }
     $extrafields->attributes[$project->table_element]['label'] = $labels;
 

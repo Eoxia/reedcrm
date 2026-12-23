@@ -112,6 +112,14 @@ if ($permissiontoaddproject) {
 		print '</tr>';
 	}
 
+	// Origin of the opportunity, an extrafield with its own setting. Mandatory, it cannot be hidden
+	$extrafields->fetch_name_optionals_label($project->table_element);
+	if (isset($extrafields->attributes[$project->table_element]['label']['opporigin']) && (getDolGlobalInt('REEDCRM_PROJECT_ORIGIN_VISIBLE') > 0 || !empty($extrafields->attributes[$project->table_element]['required']['opporigin']))) {
+		print '<tr><td' . (!empty($extrafields->attributes[$project->table_element]['required']['opporigin']) ? ' class="fieldrequired"' : '') . '><label for="options_opporigin">' . $langs->trans('OpportunityOrigin') . '</label></td>';
+		print '<td>' . $extrafields->showInputField('opporigin', GETPOST('options_opporigin', 'alphanohtml'), '', '', '', 'centpercent', $project, $project->table_element) . '</td>';
+		print '</tr>';
+	}
+
     // Description
     if (getDolGlobalInt('REEDCRM_PROJECT_DESCRIPTION_VISIBLE') > 0 && isModEnabled('fckeditor')) {
         print '<tr><td><label for="description">' . $langs->trans('Description') . '</label></td>';
@@ -121,12 +129,9 @@ if ($permissiontoaddproject) {
         print '</td></tr>';
     }
 
-    // Other attributes: the mandatory ones in sight, the others folded
-    $extrafieldsRows = ['required' => '', 'optional' => ''];
+    // Other attributes
     if (getDolGlobalInt('REEDCRM_PROJECT_EXTRAFIELDS_VISIBLE') > 0) {
-        $extrafields->fetch_name_optionals_label($project->table_element);
-        $extrafieldsRows = reedcrm_quickcreation_extrafields_rows($project, $extrafields, $hookmanager, $action, (bool) $permissiontoaddcontact);
-        print $extrafieldsRows['required'];
+        print reedcrm_quickcreation_extrafields_rows($project, $extrafields, $hookmanager, $action, (bool) $permissiontoaddcontact);
     }
 
 	// Categories
@@ -135,8 +140,6 @@ if ($permissiontoaddproject) {
 	}
 
 	print '</table>';
-
-	print reedcrm_quickcreation_more_fields('project', $extrafieldsRows['optional']);
 
 	print '</div>';
 }
