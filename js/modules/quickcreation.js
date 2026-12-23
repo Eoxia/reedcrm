@@ -60,7 +60,55 @@ window.reedcrm.quickcreation.longitude = null;
  */
 window.reedcrm.quickcreation.init = function() {
   window.reedcrm.quickcreation.setAddressBlockState('searching', 'Détection de la position en cours...');
+  window.reedcrm.quickcreation.initUserSelects();
+  window.reedcrm.quickcreation.initSireneSearch();
   window.reedcrm.quickcreation.event();
+};
+
+/**
+ * Sales representatives of the desktop form shown with their faces, as the user criteria of the Todo
+ *
+ * @since   23.6.0
+ * @version 23.6.0
+ *
+ * @returns {void}
+ */
+window.reedcrm.quickcreation.initUserSelects = function() {
+  var $selects = $('.reedcrm-quickcreation .reedcrm-user-faces');
+  if (!$selects.length || typeof $.fn.select2 === 'undefined') {
+    return;
+  }
+
+  $selects.select2({
+    width: '100%',
+    language: (typeof select2arrayoflanguage === 'undefined') ? 'en' : select2arrayoflanguage,
+    templateResult: window.reedcrm.todoKanban.renderUserChoice,
+    templateSelection: window.reedcrm.todoKanban.renderUserChoice
+  });
+};
+
+/**
+ * The buttons of the SIREN search (module Sirene) are submit buttons, the first ones of the form: Enter typed in any field
+ * clicked them, folded search included. Its options are laid out for the column
+ *
+ * @since   23.6.0
+ * @version 23.6.0
+ *
+ * @returns {void}
+ */
+window.reedcrm.quickcreation.initSireneSearch = function() {
+  var $panel = $('.reedcrm-quickcreation-sirene');
+  $panel.find('button').attr('type', 'button');
+
+  // Each checkbox before its label, on a line of its own: the module prints them one after the other in a wide cell
+  $panel.find('.tablehead input[type="checkbox"]').each(function() {
+    var $cell  = $(this).closest('td');
+    var $label = $cell.find('label[for="' + this.id + '"]');
+    $('<div class="reedcrm-quickcreation-sirene-option"></div>').append(this, $label).appendTo($cell);
+  });
+  $panel.find('.tablehead td').first().contents().filter(function() {
+    return this.nodeType === Node.TEXT_NODE || this.nodeName === 'BR';
+  }).remove();
 };
 
 /**
@@ -73,8 +121,9 @@ window.reedcrm.quickcreation.init = function() {
  */
 window.reedcrm.quickcreation.event = function() {
 
-  // Show the fields of a dedicated contact when another person than the contact typed above is ticked
+  // Show the fields of the project contact when it is not the contact of the form
   $(document).on('change', '.reedcrm-other-contact', window.reedcrm.quickcreation.toggleOtherContactFields);
+  $(document).on('input', '.reedcrm-quickcreation #address_detail', window.reedcrm.quickcreation.toggleAddressContact);
 
   // Contact identical to the third party or new blank one: own phone and email, name of the third party as placeholder
   $(document).on('change', '.reedcrm-contact-mode', window.reedcrm.quickcreation.toggleContactMode);
@@ -84,6 +133,14 @@ window.reedcrm.quickcreation.event = function() {
   $(document).on('input', '.reedcrm-thirdparty-quickcreation #name', window.reedcrm.quickcreation.searchThirdparties);
   $(document).on('click', '.reedcrm-thirdparty-match-use', window.reedcrm.quickcreation.useThirdparty);
   $(document).on('click', '.reedcrm-thirdparty-existing-reset', window.reedcrm.quickcreation.resetThirdparty);
+
+  // SIREN search of the desktop form, folded under the name of the third party
+  $(document).on('click', '.reedcrm-quickcreation-sirene-toggle', window.reedcrm.quickcreation.toggleSireneSearch);
+  $(document).on('click', '.reedcrm-thirdparty-match-sirene', window.reedcrm.quickcreation.launchSireneSearch);
+  $(document).on('keydown', '.reedcrm-quickcreation #name, .reedcrm-quickcreation-sirene input', window.reedcrm.quickcreation.searchSireneOnEnter);
+
+  // Folded fields of the desktop form left as they are when it comes back
+  $('.reedcrm-quickcreation-more').on('toggle', window.reedcrm.quickcreation.keepMoreFieldsState);
 
   // Get current GPS position of navigator user
   window.reedcrm.quickcreation.getCurrentPosition();
@@ -303,15 +360,27 @@ window.reedcrm.quickcreation.toDateTimeLocal = function(date) {
 
 
 /**
- * Toggle the fields of a dedicated contact (address or project) on checkbox change
+ * Toggle the fields of a new project contact when the answer changes
  *
  * @since   22.0.0
- * @version 23.4.0
+ * @version 23.6.0
  *
  * @return {void}
  */
 window.reedcrm.quickcreation.toggleOtherContactFields = function() {
-  $('.' + $(this).attr('data-target')).toggleClass('hideobject', !$(this).is(':checked'));
+  $('.' + $(this).attr('data-target')).toggleClass('hideobject', $(this).val() !== '1');
+};
+
+/**
+ * Offer to name the person at the address of the project once there is one
+ *
+ * @since   23.6.0
+ * @version 23.6.0
+ *
+ * @return {void}
+ */
+window.reedcrm.quickcreation.toggleAddressContact = function() {
+  $('.reedcrm-address-contact').toggleClass('hideobject', $.trim($(this).val()) === '');
 };
 
 /**
@@ -331,7 +400,6 @@ window.reedcrm.quickcreation.toggleContactMode = function() {
 
   const same = $same.is(':checked');
   $('.reedcrm-contact-own-details').toggleClass('hideobject', same);
-  $('.reedcrm-contact-same-help').toggleClass('hideobject', !same);
   $('#lastname').attr('placeholder', same ? ($('#name').val() || '') : '');
 };
 
@@ -381,12 +449,16 @@ window.reedcrm.quickcreation.renderThirdpartyMatches = function($block, result) 
   var $matches     = $block.find('.reedcrm-thirdparty-matches').empty();
   var thirdparties = result.thirdparties || [];
 
-  if (!thirdparties.length) {
+  var sireneLabel  = $block.attr('data-sirene-label');
+
+  if (!thirdparties.length && !sireneLabel) {
     $matches.addClass('hideobject');
     return;
   }
 
-  $matches.append($('<div class="reedcrm-thirdparty-matches-title"></div>').text($block.attr('data-matches-label')));
+  if (thirdparties.length) {
+    $matches.append($('<div class="reedcrm-thirdparty-matches-title"></div>').text($block.attr('data-matches-label')));
+  }
   $.each(thirdparties, function(index, thirdparty) {
     var details = [thirdparty.alias, thirdparty.town].filter(function(detail) {
       return detail;
@@ -404,7 +476,107 @@ window.reedcrm.quickcreation.renderThirdpartyMatches = function($block, result) 
   if (result.more) {
     $matches.append($('<div class="reedcrm-thirdparty-matches-more"></div>').text($block.attr('data-more-label')));
   }
+  if (sireneLabel) {
+    $matches.append($('<button type="button" class="reedcrm-thirdparty-match-sirene"></button>')
+      .append('<i class="fas fa-search" aria-hidden="true"></i>', document.createTextNode(sireneLabel)));
+  }
   $matches.removeClass('hideobject');
+};
+
+/**
+ * Open or fold the SIREN search, opened on what is typed in the name
+ *
+ * @since   23.6.0
+ * @version 23.6.0
+ *
+ * @return {void}
+ */
+window.reedcrm.quickcreation.toggleSireneSearch = function() {
+  var opened = $('.reedcrm-quickcreation-sirene').hasClass('hideobject');
+
+  window.reedcrm.quickcreation.openSireneSearch(opened);
+  if (opened) {
+    $('.reedcrm-thirdparty-matches').addClass('hideobject').empty();
+    $('#sirene_company_name:enabled, #sirene_siren_siret').first().get(0)?.focus();
+  }
+};
+
+/**
+ * Show or hide the SIREN search. What is typed in the name goes to its criteria: 9 or 14 digits are a SIREN or a SIRET, the
+ * rest is a name. The input event has the module Sirene enable or disable its other criteria
+ *
+ * @since   23.6.0
+ * @version 23.6.0
+ *
+ * @param {boolean} opened Search to show
+ *
+ * @return {void}
+ */
+window.reedcrm.quickcreation.openSireneSearch = function(opened) {
+  $('.reedcrm-quickcreation-sirene').toggleClass('hideobject', !opened);
+  $('.reedcrm-quickcreation-sirene-toggle').attr('aria-expanded', opened ? 'true' : 'false');
+
+  var typed = $.trim($('#name').val());
+  if (!opened || typed === '') {
+    return;
+  }
+
+  var number   = typed.replace(/\s/g, '');
+  var isNumber = /^(\d{9}|\d{14})$/.test(number);
+  $('#sirene_siren_siret').val(isNumber ? number : '').trigger('input');
+  $('#sirene_company_name').val(isNumber ? '' : typed);
+};
+
+/**
+ * Search the name typed in the SIRENE directory: the module Sirene shows the companies found in its own window
+ *
+ * @since   23.6.0
+ * @version 23.6.0
+ *
+ * @return {void}
+ */
+window.reedcrm.quickcreation.launchSireneSearch = function() {
+  clearTimeout(window.reedcrm.quickcreation.thirdpartySearchTimer);
+  window.reedcrm.quickcreation.thirdpartySearchSeq++;
+  $('.reedcrm-thirdparty-matches').addClass('hideobject').empty();
+  window.reedcrm.quickcreation.openSireneSearch(true);
+  $('#sirene_search_btn').trigger('click');
+};
+
+/**
+ * Enter in the name or in the criteria of the SIREN search launches it, as it always did, rather than creating a third
+ * party named after the SIREN just typed
+ *
+ * @since   23.6.0
+ * @version 23.6.0
+ *
+ * @param {Event} event Key pressed
+ *
+ * @return {void}
+ */
+window.reedcrm.quickcreation.searchSireneOnEnter = function(event) {
+  if (event.key !== 'Enter' || !$('#sirene_search_btn').length) {
+    return;
+  }
+
+  event.preventDefault();
+  if (this.id !== 'name') {
+    $('#sirene_search_btn').trigger('click');
+  } else if ($.trim($(this).val()) !== '') {
+    window.reedcrm.quickcreation.launchSireneSearch();
+  }
+};
+
+/**
+ * Remember whether the folded fields of a block are open, for the form coming back on an error or on the SIREN search
+ *
+ * @since   23.6.0
+ * @version 23.6.0
+ *
+ * @return {void}
+ */
+window.reedcrm.quickcreation.keepMoreFieldsState = function() {
+  $('#' + $(this).attr('data-state')).val(this.open ? 1 : 0);
 };
 
 /**

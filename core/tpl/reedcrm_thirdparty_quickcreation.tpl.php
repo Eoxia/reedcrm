@@ -2,8 +2,6 @@
 
 // Quick add thirdparty
 if ($permissiontoaddthirdparty) {
-	print load_fiche_titre($langs->trans('QuickThirdPartyCreation'), '', 'company');
-
 	// Existing third party picked among the matches of the name (quickcreation.js): the opportunity and the contact join
 	// it, no third party is created. The fields of a new one and the SIREN search give way to its name. Kept when the
 	// form comes back on an error
@@ -15,13 +13,14 @@ if ($permissiontoaddthirdparty) {
 		}
 	}
 
-	print '<div class="reedcrm-thirdparty-quickcreation' . ($existingThirdparty ? ' is-existing' : '') . '"';
+	print '<div class="reedcrm-quickcreation-card reedcrm-thirdparty-quickcreation' . ($existingThirdparty ? ' is-existing' : '') . '"';
 	print ' data-search-url="' . dol_escape_htmltag(dol_buildpath('/reedcrm/ajax/search_thirdparties.php', 1)) . '"';
 	print ' data-matches-label="' . dol_escape_htmltag($langs->trans('QuickCreationThirdpartyMatches')) . '"';
 	print ' data-more-label="' . dol_escape_htmltag($langs->trans('QuickCreationThirdpartyMore')) . '"';
+	print ' data-sirene-label="' . (isModEnabled('sirene') ? dol_escape_htmltag($langs->trans('QuickCreationSireneSearch')) : '') . '"';
 	print ' data-use-label="' . dol_escape_htmltag($langs->trans('QuickCreationThirdpartyUse')) . '">';
 
-	print dol_get_fiche_head();
+	print reedcrm_quickcreation_card_title($langs->trans('ThirdParty'), 'company');
 
 	// Address of the third party, typed in the form when the setup shows it
 	$addressVisible = getDolGlobalInt('REEDCRM_THIRDPARTY_ADDRESS_VISIBLE') > 0;
@@ -40,10 +39,35 @@ if ($permissiontoaddthirdparty) {
 		}
 	}
 
-	print '<table class="border centpercent tableforfieldcreate">';
+	print '<table class="reedcrm-quickcreation-fields">';
 
-	// SIREN search form, moved above the table by the module Sirene javascript
+	// Name, firstname. While typing, the existing third parties whose name holds it, to be used instead of a new one
+	if (getDolGlobalInt('REEDCRM_THIRDPARTY_NAME_VISIBLE') > 0) {
+		print '<tr><td class="titlefieldcreate fieldrequired"><label for="name">' . $langs->trans('ThirdPartyName') . '</label></td>';
+		print '<td>';
+		print '<input type="hidden" name="socid" id="reedcrm_existing_socid" value="' . ($existingThirdparty ? (int) $existingThirdparty->id : '') . '">';
+		print '<div class="reedcrm-quickcreation-name">';
+		print '<input type="text" name="name" id="name" maxlength="128"' . ($sireneEnabled ? ' placeholder="' . dol_escape_htmltag($langs->transnoentities('QuickCreationNamePlaceholder')) . '"' : '') . ' autocomplete="off" value="' . dol_escape_htmltag($existingThirdparty ? $existingThirdparty->name : (GETPOSTISSET('name') ? GETPOST('name', 'alpha') : '')) . '" autofocus="autofocus">';
+		if ($sireneEnabled) {
+			print '<button type="button" class="reedcrm-quickcreation-sirene-toggle" aria-expanded="false" aria-controls="reedcrm_quickcreation_sirene" title="' . dol_escape_htmltag($langs->transnoentities('QuickCreationSireneHelp')) . '">' . $langs->trans('QuickCreationSirene') . '</button>';
+		}
+		print '</div>';
+		print '<div class="reedcrm-thirdparty-existing">';
+		print img_picto('', 'company', 'class="pictofixedwidth"');
+		print '<a class="reedcrm-thirdparty-existing-link" href="' . ($existingThirdparty ? dol_escape_htmltag(dol_buildpath('/societe/card.php', 1) . '?socid=' . (int) $existingThirdparty->id) : '#') . '" target="_blank">' . ($existingThirdparty ? dol_escape_htmltag($existingThirdparty->name) : '') . '</a>';
+		print ' <span class="opacitymedium">' . $langs->trans('QuickCreationThirdpartyExisting') . '</span>';
+		print ' - <a href="#" class="reedcrm-thirdparty-existing-reset">' . $langs->trans('QuickCreationThirdpartyNew') . '</a>';
+		print '</div>';
+		print '<div class="reedcrm-thirdparty-matches hideobject"></div>';
+		print '</td>';
+		print '</tr>';
+	}
+
+	print '</table>';
+
+	// SIREN search, opened by the button of the name. The module Sirene javascript moves its form before the table that holds it
 	if ($sireneEnabled) {
+		print '<div id="reedcrm_quickcreation_sirene" class="reedcrm-quickcreation-sirene hideobject"><table>';
 		$sireneThirdParty          = new Societe($db);
 		$sireneThirdParty->name    = GETPOST('name', 'alphanohtml');
 		$sireneThirdParty->idprof1 = GETPOST('idprof1', 'alphanohtml');
@@ -56,39 +80,38 @@ if ($permissiontoaddthirdparty) {
 		$sireneAction  = 'create';
 		$actionsSirene = new ActionsSirene($db);
 		$actionsSirene->formObjectOptions(['context' => 'thirdpartycard'], $sireneThirdParty, $sireneAction, $hookmanager);
+		print '</table></div>';
 	}
 
-	// Name, firstname. While typing, the existing third parties whose name holds it, to be used instead of a new one
-	if (getDolGlobalInt('REEDCRM_THIRDPARTY_NAME_VISIBLE') > 0) {
-		print '<tr><td class="titlefieldcreate fieldrequired"><label for="name">' . $langs->trans('ThirdPartyName') . '</label></td>';
-		print '<td>';
-		print '<input type="hidden" name="socid" id="reedcrm_existing_socid" value="' . ($existingThirdparty ? (int) $existingThirdparty->id : '') . '">';
-		print '<input type="text" name="name" id="name" class="maxwidth200 widthcentpercentminusx" maxlength="128" autocomplete="off" value="' . dol_escape_htmltag($existingThirdparty ? $existingThirdparty->name : (GETPOSTISSET('name') ? GETPOST('name', 'alpha') : '')) . '" autofocus="autofocus">';
-		print '<div class="reedcrm-thirdparty-existing">';
-		print img_picto('', 'company', 'class="pictofixedwidth"');
-		print '<a class="reedcrm-thirdparty-existing-link" href="' . ($existingThirdparty ? dol_escape_htmltag(dol_buildpath('/societe/card.php', 1) . '?socid=' . (int) $existingThirdparty->id) : '#') . '" target="_blank">' . ($existingThirdparty ? dol_escape_htmltag($existingThirdparty->name) : '') . '</a>';
-		print ' <span class="opacitymedium">' . $langs->trans('QuickCreationThirdpartyExisting') . '</span>';
-		print ' - <a href="#" class="reedcrm-thirdparty-existing-reset">' . $langs->trans('QuickCreationThirdpartyNew') . '</a>';
-		print '</div>';
-		print '<div class="reedcrm-thirdparty-matches hideobject"></div>';
-		print '</td>';
-		print '</tr>';
-	}
+	print '<table class="reedcrm-quickcreation-fields">';
 
 	if (getDolGlobalInt('REEDCRM_THIRDPARTY_CLIENT_VISIBLE') > 0) {
-		print '<tr class="reedcrm-thirdparty-new-only"><td class="titlefieldcreate fieldrequired"><label for="name">' . $langs->trans('ProspectCustomer') . '</label></td>';
-		print '<td>' . $formcompany->selectProspectCustomerType(GETPOSTISSET('client') ? GETPOST('client') : getDolGlobalInt('REEDCRM_THIRDPARTY_CLIENT_VALUE'), 'client', 'customerprospect', 'form', 'maxwidth200 widthcentpercentminusx') . '</td>';
+		print '<tr class="reedcrm-thirdparty-new-only reedcrm-quickcreation-half"><td class="titlefieldcreate fieldrequired"><label for="customerprospect">' . $langs->trans('ProspectCustomer') . '</label></td>';
+		print '<td>' . $formcompany->selectProspectCustomerType(GETPOSTISSET('client') ? GETPOST('client') : getDolGlobalInt('REEDCRM_THIRDPARTY_CLIENT_VALUE'), 'client', 'customerprospect', 'form', 'centpercent') . '</td>';
 		print '</tr>';
 	}
 
-	// Address, zip and town, country: the fields of the third party card, the zip and the town completing each other
+	// Phone
+	if (getDolGlobalInt('REEDCRM_THIRDPARTY_PHONE_VISIBLE') > 0) {
+		print '<tr class="reedcrm-thirdparty-new-only reedcrm-quickcreation-half"><td><label for="phone">' . $langs->trans('Phone') . '</label></td>';
+		print '<td>' . img_picto('', 'phone', 'class="pictofixedwidth"') . ' <input type="text" name="phone" id="phone" value="' . (GETPOSTISSET('phone') ? GETPOST('phone', 'alpha') : '') . '"></td>';
+		print '</tr>';
+	}
+
+	// Email
+	if (getDolGlobalInt('REEDCRM_THIRDPARTY_EMAIL_VISIBLE') > 0) {
+		print '<tr class="reedcrm-thirdparty-new-only"><td><label for="email_thirdparty">' . $langs->trans('Email') . '</label></td>';
+		print '<td>' . img_picto('', 'object_email', 'class="pictofixedwidth"') . ' <input type="text" name="email_thirdparty" id="email_thirdparty" value="' . (GETPOSTISSET('email_thirdparty') ? GETPOST('email_thirdparty', 'alpha') : '') . '"></td>';
+		print '</tr>';
+	}
+
+	// Address, zip and town: the fields of the third party card, the zip and the town completing each other
 	if ($addressVisible) {
 		print '<tr class="reedcrm-thirdparty-new-only"><td class="tdtop"><label for="address">' . $langs->trans('Address') . '</label></td>';
 		print '<td>' . img_picto('', 'map-marker-alt', 'class="pictofixedwidth valignmiddle"');
-		print '<textarea name="address" id="address" class="minwidth300 maxwidth500 widthcentpercentminusx valignmiddle" rows="' . ROWS_2 . '" wrap="soft">' . dol_escape_htmltag(GETPOST('address', 'alphanohtml')) . '</textarea>';
+		print '<textarea name="address" id="address" class="valignmiddle" rows="1" wrap="soft">' . dol_escape_htmltag(GETPOST('address', 'alphanohtml')) . '</textarea>';
 		// Address of the position detected by the quick creation javascript: shown once known, written in the fields on a click only
 		print '<div class="reedcrm-detected-address hideobject paddingtop">';
-		print '<span class="pictofixedwidth inline-block"></span>';
 		print img_picto('', 'map-marker-alt', 'class="paddingright opacitymedium"');
 		print '<span class="opacitymedium">' . $langs->trans('QuickCreationDetectedAddress') . '</span> <span class="reedcrm-detected-address-label"></span>';
 		print ' - <a href="#" class="reedcrm-detected-address-use">' . $langs->trans('QuickCreationUseDetectedAddress') . '</a>';
@@ -96,67 +119,44 @@ if ($permissiontoaddthirdparty) {
 		print '</td>';
 		print '</tr>';
 
-		// Aligned with the fields above, which all have a picto in front of them
-		print '<tr class="reedcrm-thirdparty-new-only"><td><label for="zipcode">' . $langs->trans('Zip') . ' / ' . $langs->trans('Town') . '</label></td>';
-		print '<td><span class="pictofixedwidth inline-block"></span>';
-		print $formcompany->select_ziptown(GETPOST('zipcode', 'alphanohtml'), 'zipcode', ['town', 'selectcountry_id', 'state_id'], 0, 0, '', 'maxwidth100');
-		print ' ' . $formcompany->select_ziptown(GETPOST('town', 'alphanohtml'), 'town', ['zipcode', 'selectcountry_id', 'state_id'], 0, 0, '', 'maxwidth200 widthcentpercentminusx');
-		print '</td></tr>';
-
-		print '<tr class="reedcrm-thirdparty-new-only"><td><label for="selectcountry_id">' . $langs->trans('Country') . '</label></td>';
-		print '<td>' . img_picto('', 'country', 'class="pictofixedwidth"');
-		print $form->select_country(GETPOSTINT('country_id') > 0 ? GETPOSTINT('country_id') : $mysoc->country_id, 'country_id', '', 0, 'maxwidth200 widthcentpercentminusx');
-		print '</td></tr>';
+		print '<tr class="reedcrm-thirdparty-new-only reedcrm-quickcreation-third"><td><label for="zipcode">' . $langs->trans('Zip') . '</label></td>';
+		print '<td>' . $formcompany->select_ziptown(GETPOST('zipcode', 'alphanohtml'), 'zipcode', ['town', 'selectcountry_id', 'state_id'], 0, 0, '', 'centpercent') . '</td></tr>';
+		print '<tr class="reedcrm-thirdparty-new-only reedcrm-quickcreation-twothirds"><td><label for="town">' . $langs->trans('Town') . '</label></td>';
+		print '<td>' . $formcompany->select_ziptown(GETPOST('town', 'alphanohtml'), 'town', ['zipcode', 'selectcountry_id', 'state_id'], 0, 0, '', 'centpercent') . '</td></tr>';
 	}
 
-	// Phone
-	if (getDolGlobalInt('REEDCRM_THIRDPARTY_PHONE_VISIBLE') > 0) {
-		print '<tr class="reedcrm-thirdparty-new-only"><td><label for="phone">' . $langs->trans('Phone') . '</label></td>';
-		print '<td>' . img_picto('', 'phone', 'class="pictofixedwidth"') . ' <input type="text" name="phone" id="phone" class="maxwidth200 widthcentpercentminusx" value="' . (GETPOSTISSET('phone') ? GETPOST('phone', 'alpha') : '') . '"></td>';
-		print '</tr>';
-	}
-
-	// Email
-	if (getDolGlobalInt('REEDCRM_THIRDPARTY_EMAIL_VISIBLE') > 0) {
-		print '<tr class="reedcrm-thirdparty-new-only"><td><label for="email_thirdparty">' . $langs->trans('Email') . '</label></td>';
-		print '<td>' . img_picto('', 'object_email', 'class="pictofixedwidth"') . ' <input type="text" name="email_thirdparty" id="email_thirdparty" class="maxwidth200 widthcentpercentminusx" value="' . (GETPOSTISSET('email_thirdparty') ? GETPOST('email_thirdparty', 'alpha') : '') . '"></td>';
-		print '</tr>';
-	}
-
-	// Web
-	if (getDolGlobalInt('REEDCRM_THIRDPARTY_WEB_VISIBLE') > 0) {
-		print '<tr class="reedcrm-thirdparty-new-only"><td><label for="url">' . $langs->trans('Web') . '</label></td>';
-		print '<td>' . img_picto('', 'globe', 'class="pictofixedwidth"') . ' <input type="text" name="url" id="url" class="maxwidth200 widthcentpercentminusx" value="' . (GETPOSTISSET('url') ? GETPOST('url', 'alpha') : '') . '"></td>';
-		print '</tr>';
-	}
-
-    // Commercial
-    if (getDolGlobalInt('REEDCRM_THIRDPARTY_COMMERCIAL_VISIBLE') > 0) {
-        print '<tr class="reedcrm-thirdparty-new-only"><td>' . $langs->trans('AllocateCommercial') . '</td><td>';
-        $userList = $form->select_dolusers('', '', 0, null, 0, '', '', 0, 0, 0, '((u.statut:=:1) AND (u.employee:=:1))', 0, '', '', 0, 1);
-        print img_picto('', 'user', 'class="pictofixedwidth"') . $form->multiselectarray('commercial', $userList, GETPOST('commercial', 'array'), '', '', 'quatrevingtpercent widthcentpercentminusx');
-        print '</td></tr>';
-    }
-
-	// Private note
-	if (getDolGlobalInt('REEDCRM_THIRDPARTY_PRIVATE_NOTE_VISIBLE') > 0 && isModEnabled('fckeditor')) {
-		print '<tr class="reedcrm-thirdparty-new-only"><td><label for="note_private">' . $langs->trans('NotePrivate') . '</label></td>';
-		$doleditor = new DolEditor('note_private', (GETPOSTISSET('note_private') ? GETPOST('note_private', 'alpha') : ''), '', 80, 'dolibarr_notes', 'In', 0, false, ((empty(getDolGlobalInt('FCKEDITOR_ENABLE_NOTE_PRIVATE')) || $conf->browser->layout == 'phone') ? 0 : 1), ROWS_3, '90%');
-		print '<td>' . $doleditor->Create(1) . '</td>';
-		print '</tr>';
-	}
-
-	// Categories
-	if (isModEnabled('categorie') && getDolGlobalInt('REEDCRM_THIRDPARTY_CATEGORIES_VISIBLE') > 0 ) {
-		print '<tr class="reedcrm-thirdparty-new-only"><td>' . $langs->trans('CustomersProspectsCategoriesShort') . '</td><td>';
-		$cate_arbo = $form->select_all_categories(Categorie::TYPE_CUSTOMER, '', 'parent', 64, 0, 1);
-		print img_picto('', 'category', 'class="pictofixedwidth"') . $form->multiselectarray('categories_customer', $cate_arbo, GETPOST('categories_customer', 'array'), '', 0, 'quatrevingtpercent widthcentpercentminusx');
-		print '</td></tr>';
+	// Sales representatives, the same users as in the Todo
+	if (getDolGlobalInt('REEDCRM_THIRDPARTY_COMMERCIAL_VISIBLE') > 0) {
+		print '<tr class="reedcrm-thirdparty-new-only"><td><label for="commercial">' . $langs->trans('QuickCreationThirdpartySalesReps') . '</label></td>';
+		print '<td>' . reedcrm_quickcreation_user_select('commercial', $salesRepsUsers, $salesRepsThirdparty) . '</td></tr>';
 	}
 
 	print '</table>';
 
-	print dol_get_fiche_end();
+	// Fields filled in now and then, folded
+	ob_start();
+
+	// Country
+	if ($addressVisible) {
+		print '<tr class="reedcrm-quickcreation-half"><td><label for="selectcountry_id">' . $langs->trans('Country') . '</label></td>';
+		print '<td>' . img_picto('', 'country', 'class="pictofixedwidth"');
+		print $form->select_country(GETPOSTINT('country_id') > 0 ? GETPOSTINT('country_id') : $mysoc->country_id, 'country_id', '', 0, 'centpercent');
+		print '</td></tr>';
+	}
+
+	// Web
+	if (getDolGlobalInt('REEDCRM_THIRDPARTY_WEB_VISIBLE') > 0) {
+		print '<tr class="reedcrm-quickcreation-half"><td><label for="url">' . $langs->trans('Web') . '</label></td>';
+		print '<td>' . img_picto('', 'globe', 'class="pictofixedwidth"') . ' <input type="text" name="url" id="url" value="' . (GETPOSTISSET('url') ? GETPOST('url', 'alpha') : '') . '"></td>';
+		print '</tr>';
+	}
+
+	// Categories
+	if (isModEnabled('categorie') && getDolGlobalInt('REEDCRM_THIRDPARTY_CATEGORIES_VISIBLE') > 0) {
+		print reedcrm_quickcreation_tags($form, 'categories_customer', Categorie::TYPE_CUSTOMER);
+	}
+
+	print reedcrm_quickcreation_more_fields('thirdparty', (string) ob_get_clean(), 'reedcrm-thirdparty-new-only');
 
 	print '</div>';
 }

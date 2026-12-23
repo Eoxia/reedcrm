@@ -1,0 +1,604 @@
+/* Quick creation of the desktop (view/quickcreation.php): third party, contact and opportunity side by side, the name of
+   each field above it. The rows stay table rows, as the hooks and the extrafields of Dolibarr print them: the grid lays
+   them out. */
+
+@use 'tokens' as *;
+
+#{$rc-scope} .reedcrm-quickcreation {
+  .reedcrm-quickcreation-blocks {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 270px), 1fr));
+    gap: 14px;
+  }
+
+  .reedcrm-quickcreation-card {
+    @include rc-card;
+    min-width: 0;
+    padding: 0 14px 14px;
+  }
+
+  .reedcrm-quickcreation-title {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    margin: 0 -14px 12px;
+    padding: 10px 14px;
+    border-bottom: 1px solid $rc-border;
+    color: $rc-primary;
+    font-size: 15px;
+    font-weight: 700;
+  }
+
+  .reedcrm-quickcreation-title-picto {
+    display: grid;
+    place-items: center;
+    width: 26px;
+    height: 26px;
+    border-radius: 7px;
+    background: $rc-primary-soft;
+
+    .fas,
+    .far,
+    .fa {
+      padding: 0;
+      margin: 0;
+      color: $rc-primary !important;
+      font-size: 13px;
+    }
+  }
+
+  /* ---- Fields ---- */
+  .reedcrm-quickcreation-fields {
+    display: block;
+    width: 100%;
+    border: 0;
+
+    > tbody {
+      display: grid;
+      grid-template-columns: repeat(12, minmax(0, 1fr));
+      gap: 9px 10px;
+      align-items: start;
+    }
+
+    > tbody > tr {
+      display: block;
+      grid-column: span 12;
+      min-width: 0;
+      height: auto;
+      border: 0;
+      background: none;
+
+      &.hideobject {
+        display: none;
+      }
+
+      > td {
+        display: block;
+        width: auto !important; // over the width of the titlefieldcreate cells
+        min-width: 0;
+        max-width: none;
+        height: auto;
+        padding: 0 !important; // the cells of the long texts have their own
+        border: 0;
+        background: none;
+        text-align: left;
+
+        // Picto of Dolibarr, laid in the field it stands for
+        &:last-child {
+          position: relative;
+        }
+
+        &:last-child > .pictofixedwidth:first-child {
+          position: absolute;
+          top: 0;
+          left: 10px;
+          z-index: 2;
+          display: flex;
+          align-items: center;
+          width: auto;
+          height: 32px;
+          margin: 0;
+          padding: 0;
+          color: $rc-muted !important;
+          font-size: 12px;
+          pointer-events: none;
+
+          ~ input,
+          ~ textarea,
+          ~ .select2-container .select2-selection {
+            padding-left: 30px;
+          }
+
+          // The tags picked start after the picto, which hid the cross that removes them
+          ~ [class^='multiselectarray'] .select2-selection--multiple {
+            padding-left: 28px !important;
+          }
+        }
+      }
+
+      > td:first-child:not(:last-child) {
+        margin-bottom: 3px;
+        color: $rc-text-soft;
+        font-size: 12.5px;
+        font-weight: 500;
+        line-height: 1.35;
+
+        &.fieldrequired {
+          color: $rc-text;
+          font-weight: 700;
+        }
+      }
+    }
+
+    > tbody > tr.reedcrm-quickcreation-half {
+      grid-column: span 6;
+    }
+
+    > tbody > tr.reedcrm-quickcreation-wide {
+      grid-column: span 7;
+    }
+
+    > tbody > tr.reedcrm-quickcreation-narrow {
+      grid-column: span 5;
+    }
+
+    > tbody > tr.reedcrm-quickcreation-third {
+      grid-column: span 4;
+    }
+
+    > tbody > tr.reedcrm-quickcreation-twothirds {
+      grid-column: span 8;
+    }
+
+    // The extrafields come with no width of their own: two on a line, the long texts apart
+    > tbody > tr[class*='field_options_']:not(:has(textarea)) {
+      grid-column: span 6;
+    }
+
+    > tbody > tr.reedcrm-quickcreation-heading {
+      margin-top: 4px;
+
+      > td {
+        color: $rc-primary;
+        font-size: 12.5px;
+        font-weight: 600;
+      }
+    }
+
+    input:not([type='checkbox'], [type='radio'], [type='hidden'], [type='submit'], [type='button'], .select2-search__field),
+    textarea {
+      box-sizing: border-box;
+      width: 100%;
+      min-width: 0;
+      max-width: none;
+      min-height: 32px;
+      margin: 0;
+    }
+
+    textarea {
+      display: block;
+      padding-top: 6px;
+      resize: vertical;
+    }
+
+    // Fields and lists of the same height, whatever class their select2 took from the original list
+    .select2-container {
+      width: 100% !important;
+      min-width: 0;
+      max-width: none;
+      margin: 0;
+
+      .select2-selection {
+        box-sizing: border-box;
+        min-height: 32px;
+      }
+
+      .select2-selection--single {
+        display: flex;
+        align-items: center;
+        height: 32px;
+
+        .select2-selection__rendered {
+          flex: 1;
+          min-width: 0;
+        }
+
+        .select2-selection__arrow {
+          top: 0;
+          height: 30px;
+        }
+      }
+    }
+  }
+
+  // Help of the status, at the end of its label
+  #opp_status ~ .fa-info-circle {
+    position: absolute;
+    top: -20px;
+    right: 0;
+    margin: 0;
+    padding: 0;
+  }
+
+  // Date with its calendar in the field: whole in the narrowest column
+  .divfordateinput {
+    position: relative;
+    display: block;
+
+    input#projectstart {
+      padding-right: 22px;
+      padding-left: 8px;
+      font-size: 13.5px;
+      text-align: left;
+    }
+
+    .ui-datepicker-trigger {
+      position: absolute;
+      top: 9px;
+      right: 6px;
+      margin: 0;
+      padding: 0;
+    }
+  }
+
+  /* ---- Name of the third party and SIREN search ---- */
+  .reedcrm-quickcreation-fields ~ .reedcrm-quickcreation-fields {
+    margin-top: 9px;
+  }
+
+  .reedcrm-quickcreation-name {
+    display: flex;
+
+    #name:not(:last-child) {
+      flex: 1;
+      padding-right: 32px;
+      border-top-right-radius: 0;
+      border-bottom-right-radius: 0;
+    }
+  }
+
+  .reedcrm-quickcreation-sirene-toggle {
+    flex: none;
+    margin: 0 0 0 -1px;
+    padding: 0 10px;
+    border: 1px solid $rc-primary;
+    border-radius: 0 $rc-radius-sm $rc-radius-sm 0;
+    background: $rc-surface;
+    color: $rc-primary;
+    font-family: $rc-font;
+    font-size: 12.5px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background-color $rc-transition, color $rc-transition;
+
+    &:hover,
+    &[aria-expanded='true'] {
+      background: $rc-primary;
+      color: #ffffff;
+    }
+  }
+
+  // Check of the name by the module Sirene: its icon, which opens the third parties of the same name, lies in the field
+  #sirene_check_name {
+    position: absolute;
+    top: 6px;
+    right: 76px;
+    margin: 0 !important;
+  }
+
+  .is-existing #sirene_check_name,
+  .is-existing .reedcrm-quickcreation-name,
+  .is-existing .reedcrm-quickcreation-sirene {
+    display: none;
+  }
+
+  .reedcrm-quickcreation-sirene {
+    margin: 9px 0 0;
+    padding: 10px;
+    text-align: center;
+    border: 1px solid $rc-border;
+    border-radius: $rc-radius;
+    background: $rc-surface-soft;
+
+    &.hideobject {
+      display: none;
+    }
+
+    // The search form of the module is a table of four columns: two are left beside the other blocks
+    #sirene_search_content table.tableforfieldcreate {
+      display: block;
+      width: 100%;
+      margin: 0 0 9px !important;
+      border: 0 !important;
+      border-radius: 0;
+      background: none;
+      box-shadow: none !important;
+
+      > tbody {
+        display: grid;
+        gap: 8px;
+      }
+
+      tr {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 8px 10px;
+        background: none;
+      }
+
+      td {
+        height: auto !important;
+        padding: 0 !important;
+        border: 0 !important;
+        background: none;
+        text-align: left;
+        font-size: 12.5px;
+      }
+
+      tr.tablehead {
+        gap: 6px;
+
+        u {
+          color: $rc-text;
+          font-size: 12px;
+          font-weight: 600;
+          letter-spacing: -0.1px;
+          text-decoration: none;
+        }
+      }
+
+      // More criteria: a link, the only button is the one of the search
+      #btn_hidden_inputs {
+        min-width: 0;
+        margin: 0;
+        padding: 0;
+        border: 0;
+        background: none !important;
+        box-shadow: none;
+        color: $rc-primary !important;
+        font-size: 12.5px;
+      }
+
+      label + br {
+        display: none;
+      }
+
+      tr.tablehead td,
+      #sirene_warning_company_close td {
+        grid-column: 1 / -1;
+      }
+
+      input[type='text'],
+      input[type='number'] {
+        box-sizing: border-box;
+        width: 100%;
+        max-width: none;
+        margin: 3px 0 0;
+      }
+    }
+  }
+
+  .reedcrm-quickcreation-sirene-option {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    margin-top: 5px;
+
+    input {
+      flex: none;
+      margin: 0;
+    }
+  }
+
+  .reedcrm-thirdparty-match-sirene {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    width: 100%;
+    padding: 7px 12px 5px;
+    border: 0;
+    background: none;
+    color: $rc-primary;
+    font-family: $rc-font;
+    font-weight: 600;
+    text-align: left;
+    cursor: pointer;
+
+    &:hover {
+      background: $rc-surface-soft;
+    }
+
+    &:not(:first-child) {
+      margin-top: 4px;
+      border-top: 1px solid $rc-border;
+    }
+  }
+
+  /* ---- Identical or new contact ---- */
+  .reedcrm-quickcreation-switch {
+    display: flex;
+    height: 32px;
+    box-sizing: border-box;
+    overflow: hidden;
+    border: 1px solid $rc-border-strong;
+    border-radius: $rc-radius-sm;
+
+    input {
+      position: absolute;
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    label {
+      display: grid;
+      flex: 1;
+      place-items: center;
+      padding: 0 6px;
+      color: $rc-muted;
+      font-size: 13px;
+      font-weight: 600;
+      white-space: nowrap;
+      cursor: pointer;
+    }
+
+    input:checked + label {
+      background: $rc-primary;
+      color: #ffffff;
+    }
+
+    &:has(input:focus-visible) {
+      box-shadow: $rc-ring;
+    }
+  }
+
+  /* ---- Opportunity ---- */
+  .reedcrm-quickcreation-amount {
+    position: relative;
+
+    #opp_amount {
+      padding-right: 28px;
+    }
+  }
+
+  .reedcrm-quickcreation-currency {
+    position: absolute;
+    top: 0;
+    right: 11px;
+    display: flex;
+    align-items: center;
+    height: 100%;
+    color: $rc-muted;
+    pointer-events: none;
+  }
+
+  // Faces of the sales representatives, as in the Todo: one a line when the column is narrow, the names never cut
+  .reedcrm-user-faces + .select2-container {
+    .select2-selection__rendered {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 3px;
+      padding: 3px;
+    }
+
+    .select2-selection__choice {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      max-width: calc(100% - 3px);
+      margin: 0;
+      padding: 1px 8px 1px 5px;
+      font-size: 13px;
+    }
+
+    .select2-selection__choice__remove {
+      position: static;
+      margin: 0;
+    }
+
+    .tdf-user-name {
+      white-space: normal;
+      line-height: 1.2;
+    }
+
+    .select2-search--inline {
+      flex: 1 1 0;
+      min-width: 0;
+      margin: 0;
+
+      .select2-search__field {
+        width: 100% !important;
+        height: 22px;
+        margin: 0;
+        padding: 0 4px;
+      }
+    }
+  }
+
+  .reedcrm-user-faces + .select2-container--focus .select2-search--inline,
+  .reedcrm-user-faces + .select2-container--open .select2-search--inline {
+    min-width: 50px;
+  }
+
+  // The toolbar of the editor shows up with the typing
+  .cke .cke_top,
+  .cke .cke_bottom {
+    display: none;
+  }
+
+  .cke.cke_focus .cke_top {
+    display: block;
+  }
+
+  .cke:not(.cke_focus) .cke_contents {
+    border-radius: inherit;
+  }
+
+  /* ---- Folded fields ---- */
+  .reedcrm-quickcreation-more {
+    margin-top: 10px;
+
+    > summary {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      width: max-content;
+      color: $rc-primary;
+      font-size: 13.5px;
+      font-weight: 600;
+      list-style: none;
+      cursor: pointer;
+
+      &::-webkit-details-marker {
+        display: none;
+      }
+
+      &::before {
+        content: '\f078';
+        font-family: 'Font Awesome 5 Free';
+        font-size: 11px;
+        font-weight: 900;
+      }
+
+      &:hover {
+        text-decoration: underline;
+      }
+    }
+
+    &[open] > summary {
+      margin-bottom: 10px;
+
+      &::before {
+        content: '\f077';
+      }
+    }
+
+    &[open] .reedcrm-quickcreation-more-show,
+    &:not([open]) .reedcrm-quickcreation-more-hide {
+      display: none;
+    }
+  }
+
+  /* ---- Create and cancel, always at hand ---- */
+  .reedcrm-quickcreation-actions {
+    position: sticky;
+    bottom: 0;
+    z-index: 10;
+    display: flex;
+    justify-content: flex-end;
+    gap: 10px;
+    margin-top: 14px;
+    padding: 10px 14px;
+    border: 1px solid $rc-border;
+    border-radius: $rc-radius-lg;
+    background: $rc-surface;
+
+    .button {
+      margin: 0 !important;
+    }
+
+    .button-add {
+      order: 2;
+    }
+  }
+}

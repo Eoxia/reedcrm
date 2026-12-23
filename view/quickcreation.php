@@ -50,6 +50,8 @@ if (isModEnabled('categorie')) {
 
 // Load ReedCRM librairies
 require_once __DIR__ . '/../class/geolocation.class.php';
+require_once __DIR__ . '/../lib/reedcrm_quickcreation.lib.php';
+require_once __DIR__ . '/../lib/reedcrm_todo.lib.php';
 
 // Global variables definitions
 global $conf, $db, $hookmanager, $mysoc, $langs, $user;
@@ -115,10 +117,20 @@ if (empty($reshook)) {
         header('Location: ' . dol_buildpath('/reedcrm/reedcrmindex.php', 1));
         exit;
     }
-    // Prefill the third party form with the company selected in the SIREN search (module Sirene)
-    if ($action == 'sirene_set_company_infos' && isModEnabled('societe') && isModEnabled('sirene') && dol_include_once('/sirene/class/actions_sirene.class.php')) {
+    // Prefill the third party form with the company selected in the SIREN search (module Sirene), which tells it in its
+    // own parameter, and did it in the action of the page in its former versions
+    $sireneCompanySelected = GETPOST('sirene_action', 'aZ09') == 'sirene_set_company_infos' || $action == 'sirene_set_company_infos';
+    if ($sireneCompanySelected && isModEnabled('societe') && isModEnabled('sirene') && dol_include_once('/sirene/class/actions_sirene.class.php')) {
         $actionsSirene = new ActionsSirene($db);
+
+        // The module writes the first name of a sole trader, empty for a company, in the field the contact uses too: the one
+        // already typed is kept
+        $contactFirstname = GETPOST('firstname', 'alpha');
         $actionsSirene->doActions(['context' => 'thirdpartycard'], $thirdparty, $action, $hookmanager);
+        if ($contactFirstname !== '') {
+            $_GET['firstname']  = $contactFirstname;
+            $_POST['firstname'] = $contactFirstname;
+        }
     }
 
 	require_once __DIR__ . '/../core/tpl/reedcrm_quickcreation_actions.tpl.php';
@@ -139,13 +151,23 @@ if (empty($permissiontoaddthirdparty) && empty($permissiontoaddcontact) && empty
     exit;
 }
 
-print '<form method="POST" action="' . $_SERVER['PHP_SELF'] . '">';
+// Sales representatives, shown with their faces: the connected user follows what he creates unless told otherwise. Once
+// the form was posted, a selection left empty was emptied on purpose
+$salesRepsThirdparty = GETPOSTISSET('quickcreation_posted') ? array_map('intval', GETPOST('commercial', 'array')) : [(int) $user->id];
+$salesRepsProject    = GETPOSTISSET('quickcreation_posted') ? array_map('intval', GETPOST('commercial_project', 'array')) : [(int) $user->id];
+$salesRepsUsers      = reedcrmTodoGetSelectableUsers($db, array_merge($salesRepsThirdparty, $salesRepsProject));
+
+print load_fiche_titre($title, '', '');
+
+print '<form method="POST" class="reedcrm-quickcreation" action="' . $_SERVER['PHP_SELF'] . '">';
 print '<input type="hidden" name="token" value="' . newToken() . '">';
 print '<input type="hidden" name="action" value="add">';
+print '<input type="hidden" name="quickcreation_posted" value="1">';
 if ($backtopage) {
     print '<input type="hidden" name="backtopage" value="' . $backtopage . '">';
 }
 
+print '<div class="reedcrm-quickcreation-blocks">';
 
 require_once __DIR__ . '/../core/tpl/reedcrm_thirdparty_quickcreation.tpl.php';
 
@@ -153,7 +175,9 @@ require_once __DIR__ . '/../core/tpl/reedcrm_contact_quickcreation.tpl.php';
 
 require_once __DIR__ . '/../core/tpl/reedcrm_project_quickcreation.tpl.php';
 
-print $form->buttonsSaveCancel('Create');
+print '</div>';
+
+print '<div class="reedcrm-quickcreation-actions">' . $form->buttonsSaveCancel('Create', 'Cancel', [], true) . '</div>';
 
 print '</form>';
 

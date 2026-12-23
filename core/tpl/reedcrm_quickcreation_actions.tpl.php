@@ -43,7 +43,6 @@ if ($action == 'add') {
 			$thirdparty->phone        = GETPOST('phone', 'alpha');
 			$thirdparty->email        = !empty(GETPOST('email_thirdparty', 'custom', 0, FILTER_SANITIZE_EMAIL)) ? trim(GETPOST('email_thirdparty', 'custom', 0, FILTER_SANITIZE_EMAIL)) : 'nomail@nomail.com-' .  dol_print_date(dol_now(), 'dayhourlog');
 			$thirdparty->url          = trim(GETPOST('url', 'custom', 0, FILTER_SANITIZE_URL));
-			$thirdparty->note_private = GETPOST('note_private');
             $thirdparty->country_id   = $mysoc->country_id;
 
 			// Address typed in the form (REEDCRM_THIRDPARTY_ADDRESS_VISIBLE), or brought by the SIREN search (module Sirene),
@@ -162,6 +161,11 @@ if ($action == 'add') {
             $extrafields->fetch_name_optionals_label($project->table_element);
             $extrafields->setOptionalsFromPost([], $project);
 
+			// Website of a new project contact, given up for the contact of the form
+			if ($permissiontoaddcontact && GETPOSTINT('project_contact_other') <= 0 && empty($extrafields->attributes[$project->table_element]['required']['reedcrm_website'])) {
+				unset($project->array_options['options_reedcrm_website']);
+			}
+
 			// Probability of the status as set in the dictionary of opportunity statuses, as the project card of Dolibarr
 			// fills it: the row IDs and probabilities of the dictionary differ from one instance to the other
 			$project->opp_percent = $project->opp_status > 0 ? (float) getDictionaryValue('c_lead_status', 'percent', (int) $project->opp_status) : 0;
@@ -195,7 +199,8 @@ if ($action == 'add') {
 
 				// Héritage: si l'option est cochée, on prend les commerciaux du tiers. Sinon, ceux du projet.
 				if (!empty($conf->global->REEDCRM_PROJECT_COMMERCIAL_INHERIT)) {
-					$salesRepsToAssign = $salesRepsThirdParty;
+					// Those of the existing third party are its own, not the ones of the form, hidden then
+					$salesRepsToAssign = $existingThirdpartyId > 0 ? $thirdparty->getSalesRepresentatives($user, 1) : $salesRepsThirdParty;
 				} else {
 					$salesRepsToAssign = $salesRepsProject;
 				}
@@ -214,7 +219,7 @@ if ($action == 'add') {
 				$addressDetail    = trim(GETPOST('address_detail', 'restricthtml'));
 				if (dol_strlen($addressDetail) > 0) {
 					$addressContact = new Contact($db);
-					if (!GETPOSTISSET('address_contact_other') && !empty($contactID) && $addressContact->fetch($contactID) > 0) {
+					if (trim(GETPOST('lastname_address', 'alpha')) === '' && !empty($contactID) && $addressContact->fetch($contactID) > 0) {
 						// Same person as the third party contact, only the address is completed
 						$addressContact->oldcopy = clone $addressContact; // Lets the trigger see that the address changes
 						Geolocation::setTypedAddress($addressContact, $addressDetail);
@@ -249,10 +254,10 @@ if ($action == 'add') {
 					}
 				}
 
-				// Project contact (PROJECTCONTRIBUTOR role): the contact typed above, unless another person is ticked
+				// Project contact (PROJECTCONTRIBUTOR role): the contact of the form, unless a new one is typed
 				$projectContactID     = 0;
 				$projectContactObject = null;
-				if (!GETPOSTISSET('project_contact_other')) {
+				if (GETPOSTINT('project_contact_other') <= 0) {
 					if (!empty($contactID) && $contactID > 0) {
 						$projectContactID     = $contactID;
 						$projectContactObject = $contact;

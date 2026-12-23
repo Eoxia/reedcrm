@@ -331,17 +331,6 @@ print '<td class="center">';
 print ajax_constantonoff('REEDCRM_THIRDPARTY_COMMERCIAL_VISIBLE');
 print '</td></td><td></td></tr>';
 
-// Private note
-print '<tr class="oddeven"><td>';
-print $langs->trans('NotePrivate');
-print '</td><td>';
-print $langs->trans('ObjectVisibleDescription', $langs->transnoentities('NotePrivate'));
-print '</td>';
-
-print '<td class="center">';
-print ajax_constantonoff('REEDCRM_THIRDPARTY_PRIVATE_NOTE_VISIBLE');
-print '</td></td><td></td></tr>';
-
 // CustomersProspectsCategoriesShort
 print '<tr class="oddeven"><td>';
 print $langs->trans('CustomersProspectsCategoriesShort');
