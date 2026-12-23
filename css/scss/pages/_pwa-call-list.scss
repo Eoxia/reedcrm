@@ -1,61 +1,132 @@
 /* PWA call list view (view/frontend/pwa_call_list.php) */
 
-.pwa-call-list-select {
-    width: 100%;
-    padding: 10px 40px 10px 14px;
-    font-size: 1.1rem;
-    font-weight: bold;
-    color: #102b2f;
-    background-color: #f6faf8;
-    border: 2px solid #c3d4d1;
-    border-radius: 12px;
-    appearance: none;
-    background-image: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="%23475569" viewBox="0 0 16 16"><path d="M7.247 11.14L2.451 5.658C1.885 5.013 2.345 4 3.204 4h9.592a1 1 0 0 1 .753 1.659l-4.796 5.48a1 1 0 0 1-1.506 0z"/></svg>');
-    background-repeat: no-repeat;
-    background-position: right 14px center;
-    margin-bottom: 4px;
-    cursor: pointer;
-    text-overflow: ellipsis;
-
-    &:focus {
-        outline: none;
-        border-color: #014751;
-        box-shadow: 0 0 0 3px rgba(1, 71, 81, 0.2);
-    }
-}
-
-/* select2 replaces the native select: restyle its shell to keep the pill look above */
+/* Selector of the call list, in the fixed header of the App: one pill holding the phone, the name of the list and
+   the number of calls left. select2 replaces the native select and gives its class to its own shell */
 .pwa-call-list-header {
-    .select2-container {
-        width: 100% !important;
-        margin-bottom: 4px;
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    max-width: 100%;
+    min-height: 40px;
+    box-sizing: border-box;
+    padding: 4px 12px;
+    background: #dde8e5;
+    border: 1px solid #c3d4d1;
+    border-radius: 20px;
+    font-size: 13px;
+    font-weight: bold;
+    line-height: 1.25;
+    color: #325054;
+
+    &:hover,
+    &:focus-within {
+        border-color: #014751;
     }
 
-    .select2-container--default .select2-selection--single {
-        height: auto;
-        padding: 8px 14px;
-        background-color: #f6faf8;
-        border: 2px solid #c3d4d1;
-        border-radius: 12px;
+    > i {
+        flex-shrink: 0;
+    }
 
+    .pwa-call-list-select {
+        min-width: 0;
+        height: auto;
+        margin: 0;
+        padding: 0;
+        background: none;
+        border: 0 !important;
+        outline: none;
+        font: inherit;
+        color: inherit;
+        cursor: pointer;
+    }
+
+    .select2-container {
+        position: static;
+        flex: 0 1 auto;
+        width: auto !important;
+        min-width: 0;
+    }
+
+    .select2-selection--single {
+        position: static;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+
+        /* The whole pill opens the list, not only its name */
+        &::after {
+            content: "";
+            position: absolute;
+            inset: 0;
+        }
+
+        /* A long name goes on two lines instead of being cut */
         .select2-selection__rendered {
+            display: -webkit-box;
+            -webkit-line-clamp: 2;
+            -webkit-box-orient: vertical;
             padding: 0;
-            font-size: 1.1rem;
-            font-weight: bold;
-            line-height: 1.4;
-            color: #102b2f;
+            overflow: hidden;
+            white-space: normal;
+            line-height: inherit;
+            color: inherit;
         }
 
         .select2-selection__arrow {
-            top: 50%;
-            right: 10px;
-            transform: translateY(-50%);
+            position: relative;
+            inset: auto;
+            flex-shrink: 0;
+            width: 10px;
+            height: 10px;
+        }
+    }
+}
+
+.pwa-call-list-count {
+    flex-shrink: 0;
+    white-space: nowrap;
+}
+
+/* The list opens under the header and stays there: placed in the page, as select2 does, it would send the page back to
+   its top when its search field takes the focus */
+.pwa-call-list > .select2-container--open {
+    position: fixed !important;
+    top: 60px !important;
+
+    .select2-dropdown {
+        width: 340px !important;
+        max-width: none !important;
+    }
+}
+
+@media (max-width: 600px) {
+    /* Room for the whole name of the list between the logo and the photo of the user */
+    .pwa-call-list-header {
+        gap: 6px;
+        max-width: calc(100% + 20px);
+        margin: 0 -10px;
+        padding: 4px 10px;
+
+        > i {
+            display: none;
+        }
+
+        .select2-selection--single {
+            gap: 6px;
         }
     }
 
-    .select2-container--default.select2-container--open .select2-selection--single {
-        border-color: #014751;
-        box-shadow: 0 0 0 3px rgba(1, 71, 81, 0.2);
+    .pwa-call-list-count-label {
+        display: none;
+    }
+
+    .pwa-call-list > .select2-container--open {
+        left: 10px !important;
+
+        .select2-dropdown {
+            width: calc(100vw - 20px) !important;
+        }
     }
 }
 
@@ -89,26 +160,11 @@
         scroll-snap-stop: always;
     }
 
-    /* The first call stops at the very top of the page, with the selector of the list above it */
-    .pwa-call-list-header + .pwa-call-card {
-        scroll-margin-top: 80px;
-    }
-
     /* Room for the last call to reach the top of the screen (75px above it, 16px of margin and 80px of padding below) */
     .pwa-call-list-container::after {
         content: "";
         display: block;
         height: max(0px, calc(100vh - 171px - var(--pwa-call-last-height, 100vh)));
-    }
-}
-
-.pwa-call-list-header {
-    margin-bottom: 20px;
-
-    p {
-        margin: 0;
-        color: #4d6468;
-        font-size: 0.9rem;
     }
 }
 
