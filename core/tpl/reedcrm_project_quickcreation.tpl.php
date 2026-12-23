@@ -41,7 +41,8 @@ if ($permissiontoaddproject) {
 	print '<input type="hidden" name="ref" value="' . dol_escape_htmltag($suggestedref) . '">';
 
 	// Project contact (PROJECTCONTRIBUTOR role): the one of the contact block, or a new one. It fills the contact details of the
-	// project (see reedcrm_quickcreation_actions.tpl.php), whose fields are opened for a new one only
+	// project (see reedcrm_quickcreation_actions.tpl.php). The fields taken from the contact block are greyed out,
+	// quickcreation.js shows its values in them
 	if ($permissiontoaddcontact) {
 		$projectContactOther = GETPOSTINT('project_contact_other') > 0;
 
@@ -67,10 +68,12 @@ if ($permissiontoaddproject) {
 		}
 
 		foreach ($projectContactFields as $fieldName => [$fieldLabel, $fieldPicto, $fieldMore]) {
-			print '<tr class="project-contact-fields' . ($fieldName == 'options_reedcrm_website' ? '' : ' reedcrm-quickcreation-half') . ($projectContactOther ? '' : ' hideobject') . '">';
+			// The contact block has no website to take: asked for a new contact only
+			$isWebsite = $fieldName == 'options_reedcrm_website';
+			print '<tr class="' . ($isWebsite ? 'project-contact-fields' . ($projectContactOther ? '' : ' hideobject') : 'reedcrm-quickcreation-half') . '">';
 			print '<td><label for="' . $fieldName . '">' . $langs->trans($fieldLabel) . '</label></td>';
 			print '<td>' . ($fieldPicto !== '' ? img_picto('', $fieldPicto, 'class="pictofixedwidth"') . ' ' : '');
-			print '<input type="text" name="' . $fieldName . '" id="' . $fieldName . '" ' . $fieldMore . ' value="' . dol_escape_htmltag(GETPOST($fieldName, 'alpha')) . '"></td>';
+			print '<input type="text" name="' . $fieldName . '" id="' . $fieldName . '" ' . $fieldMore . ' value="' . dol_escape_htmltag(GETPOST($fieldName, 'alpha')) . '"' . ($projectContactOther || $isWebsite ? '' : ' disabled') . '></td>';
 			print '</tr>';
 		}
 	}
@@ -79,6 +82,19 @@ if ($permissiontoaddproject) {
 	if (getDolGlobalInt('REEDCRM_PROJECT_LABEL_VISIBLE') > 0) {
 		print '<tr><td class="titlefieldcreate fieldrequired"><label for="title">' . $langs->trans('Label') . '</label></td>';
 		print '<td><input type="text" name="title" id="title" maxlength="255" value="' . dol_escape_htmltag((GETPOSTISSET('title') ? GETPOST('title') : '')) . '"></td>';
+		print '</tr>';
+	}
+
+	// Address of the project, carried by a contact linked to it (PROJECTADDRESS role): the one of the contact block, or the
+	// person named here
+	if ($permissiontoaddcontact) {
+		print '<tr><td class="titlefieldcreate"><label for="address_detail">' . $langs->trans('QuickCreationProjectAddress') . '</label></td>';
+		print '<td>' . img_picto('', 'map-marker-alt', 'class="pictofixedwidth"') . '<textarea name="address_detail" id="address_detail" rows="' . ROWS_2 . '">' . dol_escape_htmltag(GETPOSTISSET('address_detail') ? GETPOST('address_detail', 'restricthtml') : '') . '</textarea></td>';
+		print '</tr>';
+
+		// Asked once there is an address
+		print '<tr class="reedcrm-address-contact' . (trim(GETPOST('address_detail', 'restricthtml')) !== '' ? '' : ' hideobject') . '"><td><label for="lastname_address">' . $langs->trans('QuickCreationAddressContactName') . '</label></td>';
+		print '<td><input type="text" name="lastname_address" id="lastname_address" maxlength="50" value="' . dol_escape_htmltag(GETPOST('lastname_address', 'alpha')) . '"></td>';
 		print '</tr>';
 	}
 

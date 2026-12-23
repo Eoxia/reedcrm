@@ -62,6 +62,7 @@ window.reedcrm.quickcreation.init = function() {
   window.reedcrm.quickcreation.setAddressBlockState('searching', 'Détection de la position en cours...');
   window.reedcrm.quickcreation.initUserSelects();
   window.reedcrm.quickcreation.initSireneSearch();
+  window.reedcrm.quickcreation.syncContacts();
   window.reedcrm.quickcreation.event();
 };
 
@@ -125,9 +126,9 @@ window.reedcrm.quickcreation.event = function() {
   $(document).on('change', '.reedcrm-other-contact', window.reedcrm.quickcreation.toggleOtherContactFields);
   $(document).on('input', '.reedcrm-quickcreation #address_detail', window.reedcrm.quickcreation.toggleAddressContact);
 
-  // Contact identical to the third party or new blank one: own phone and email, name of the third party as placeholder
-  $(document).on('change', '.reedcrm-contact-mode', window.reedcrm.quickcreation.toggleContactMode);
-  $(document).on('input', '#name', window.reedcrm.quickcreation.toggleContactMode);
+  // Contacts identical to the third party or to the contact block: the fields taken over follow their source, greyed out
+  $(document).on('change', '.reedcrm-contact-mode, .reedcrm-other-contact', window.reedcrm.quickcreation.syncContacts);
+  $(document).on('input change', 'form.reedcrm-quickcreation input[type="text"]', window.reedcrm.quickcreation.syncContacts);
 
   // Existing third parties holding the name typed, one of them used instead of a new third party
   $(document).on('input', '.reedcrm-thirdparty-quickcreation #name', window.reedcrm.quickcreation.searchThirdparties);
@@ -357,7 +358,7 @@ window.reedcrm.quickcreation.toDateTimeLocal = function(date) {
 
 
 /**
- * Toggle the fields of a new project contact when the answer changes
+ * Toggle the website of a new project contact when the answer changes
  *
  * @since   22.0.0
  * @version 23.6.0
@@ -381,23 +382,79 @@ window.reedcrm.quickcreation.toggleAddressContact = function() {
 };
 
 /**
- * Show the phone and email of a new contact, hidden for a contact identical to the third party, which takes the name of
- * the third party when none is typed (shown as placeholder)
+ * Grey out the fields of a contact taken from another block and show the values of that block in them, or give them back
+ * with what was typed in them before
  *
- * @since   23.4.0
- * @version 23.4.0
+ * @since   23.6.0
+ * @version 23.6.0
+ *
+ * @param {Object}  values Value taken by each field, by ID of the field
+ * @param {boolean} same   Contact identical to the one of the other block
  *
  * @return {void}
  */
-window.reedcrm.quickcreation.toggleContactMode = function() {
-  const $same = $('#contact_mode_same');
-  if (!$same.length) {
+window.reedcrm.quickcreation.takeOverFields = function(values, same) {
+  $.each(values, function(id, value) {
+    const $field = $('.reedcrm-quickcreation #' + id);
+    if (!$field.length) {
+      return;
+    }
+
+    if (same) {
+      if ($field.data('typed') === undefined) {
+        $field.data('typed', $field.val());
+      }
+      const maxLength = parseInt($field.attr('maxlength'), 10);
+      $field.val(maxLength > 0 ? value.slice(0, maxLength) : value);
+    } else if ($field.data('typed') !== undefined) {
+      $field.val($field.data('typed')).removeData('typed');
+    }
+    $field.prop('disabled', same);
+  });
+};
+
+/**
+ * Contact identical to the third party, then project contact identical to the contact: what the creation will take
+ * (see core/tpl/reedcrm_quickcreation_actions.tpl.php). The third party gives its phone and email; the name of the person
+ * is typed, the one of the third party standing for it otherwise (shown as placeholder)
+ *
+ * @since   23.6.0
+ * @version 23.6.0
+ *
+ * @return {void}
+ */
+window.reedcrm.quickcreation.syncContacts = function() {
+  const $form = $('form.reedcrm-quickcreation');
+  if (!$form.length) {
     return;
   }
 
-  const same = $same.is(':checked');
-  $('.reedcrm-contact-own-details').toggleClass('hideobject', same);
-  $('#lastname').attr('placeholder', same ? ($('#name').val() || '') : '');
+  const read = function(id) {
+    return $.trim($form.find('#' + id).val() || '');
+  };
+
+  const $thirdparty = $form.find('.reedcrm-thirdparty-quickcreation');
+  const existing    = $thirdparty.hasClass('is-existing');
+  const sameContact = $form.find('#contact_mode_same').is(':checked');
+  const fromThirdparty = {
+    phone_pro:     existing ? ($thirdparty.attr('data-existing-phone') || '') : read('phone'),
+    email_contact: existing ? ($thirdparty.attr('data-existing-email') || '') : read('email_thirdparty')
+  };
+  window.reedcrm.quickcreation.takeOverFields(fromThirdparty, sameContact);
+
+  const defaultName = sameContact ? read('name') : '';
+  $form.find('#lastname').attr('placeholder', defaultName);
+
+  // The setup may hide fields of the contact, which it takes from the third party all the same
+  const contactValue = function(id) {
+    return sameContact ? fromThirdparty[id] : read(id);
+  };
+  window.reedcrm.quickcreation.takeOverFields({
+    lastname_project:  read('lastname') || defaultName,
+    firstname_project: read('firstname'),
+    phone_pro_project: contactValue('phone_pro'),
+    email_project:     contactValue('email_contact')
+  }, $form.find('#project_contact_other_0').is(':checked'));
 };
 
 /**
@@ -466,7 +523,7 @@ window.reedcrm.quickcreation.renderThirdpartyMatches = function($block, result) 
       $line.append($('<span class="reedcrm-thirdparty-match-details"></span>').text(details));
     }
     $line.append($('<button type="button" class="reedcrm-thirdparty-match-use"></button>')
-      .attr({ 'data-id': thirdparty.id, 'data-name': thirdparty.name, 'data-url': thirdparty.url })
+      .attr({ 'data-id': thirdparty.id, 'data-name': thirdparty.name, 'data-url': thirdparty.url, 'data-phone': thirdparty.phone, 'data-email': thirdparty.email })
       .text($block.attr('data-use-label')));
     $matches.append($line);
   });
@@ -574,12 +631,13 @@ window.reedcrm.quickcreation.useThirdparty = function() {
   var $block  = $button.closest('.reedcrm-thirdparty-quickcreation');
 
   $block.find('#reedcrm_existing_socid').val($button.attr('data-id'));
-  // Its name, for the placeholder of a contact identical to the third party
+  // Its name, phone and email, for a contact identical to the third party
   $block.find('#name').val($button.attr('data-name'));
+  $block.attr({ 'data-existing-phone': $button.attr('data-phone') || '', 'data-existing-email': $button.attr('data-email') || '' });
   $block.find('.reedcrm-thirdparty-existing-link').attr('href', $button.attr('data-url')).text($button.attr('data-name'));
   $block.find('.reedcrm-thirdparty-matches').addClass('hideobject').empty();
   $block.addClass('is-existing');
-  window.reedcrm.quickcreation.toggleContactMode();
+  window.reedcrm.quickcreation.syncContacts();
 };
 
 /**
@@ -600,7 +658,7 @@ window.reedcrm.quickcreation.resetThirdparty = function(event) {
   if (name) {
     name.focus();
   }
-  window.reedcrm.quickcreation.toggleContactMode();
+  window.reedcrm.quickcreation.syncContacts();
 };
 
 /**

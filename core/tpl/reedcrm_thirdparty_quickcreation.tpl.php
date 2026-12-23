@@ -14,6 +14,9 @@ if ($permissiontoaddthirdparty) {
 	}
 
 	print '<div class="reedcrm-quickcreation-card reedcrm-thirdparty-quickcreation' . ($existingThirdparty ? ' is-existing' : '') . '"';
+	// Shown in the contact identical to the third party, whose own fields are hidden then
+	print ' data-existing-phone="' . ($existingThirdparty ? dol_escape_htmltag((string) $existingThirdparty->phone) : '') . '"';
+	print ' data-existing-email="' . ($existingThirdparty && strpos((string) $existingThirdparty->email, 'nomail@') !== 0 ? dol_escape_htmltag((string) $existingThirdparty->email) : '') . '"';
 	print ' data-search-url="' . dol_escape_htmltag(dol_buildpath('/reedcrm/ajax/search_thirdparties.php', 1)) . '"';
 	print ' data-matches-label="' . dol_escape_htmltag($langs->trans('QuickCreationThirdpartyMatches')) . '"';
 	print ' data-more-label="' . dol_escape_htmltag($langs->trans('QuickCreationThirdpartyMore')) . '"';
