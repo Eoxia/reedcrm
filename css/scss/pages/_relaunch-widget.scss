@@ -312,15 +312,15 @@ table.liste td[class*="tdoverflowmax"] {
     }
 }
 
-/* Call card: the frame takes what the arrows leave */
+/* Call card: the frame takes the whole row */
 .pwa-call-actions .reedcrm-relaunch-wrapper {
     flex: 1 1 auto;
     width: auto;
     min-width: 0;
 }
 
-/* On a phone, the card is narrower than the bar of the opportunity page: the frame takes the whole
- * row (the arrows going underneath, see _pwa-call-list.scss) and tightens, so that the day and the
+/* On a phone, the card is narrower than the bar of the opportunity page: the frame
+ * tightens, so that the day and the
  * "+" of each button stay in sight. */
 @media (max-width: 600px) {
     .pwa-call-actions {

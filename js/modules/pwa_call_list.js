@@ -20,7 +20,7 @@
  * \file    js/modules/pwa_call_list.js
  * \ingroup reedcrm
  * \brief   PWA call list view: copy phone number to clipboard with visual feedback, log the call, unlink a line, counters and nav badge sync.
- *          The arrows moving a card are handled by js/modules/call_list.js, as on the call list card.
+ *          Scrolling goes from one call to the next, see .pwa-call-snap in css/scss/pages/_pwa-call-list.scss.
  */
 
 if (!window.reedcrm) {
@@ -30,6 +30,11 @@ if (!window.reedcrm) {
 window.reedcrm.pwaCallList = {};
 
 /**
+ * Last move of the wheel, and time until which the next ones are ignored, see onWheel()
+ */
+window.reedcrm.pwaCallList.wheel = {lastEvent: 0, lastDelta: 0, lockedUntil: 0};
+
+/**
  * Init
  *
  * @returns {void}
@@ -37,6 +42,78 @@ window.reedcrm.pwaCallList = {};
 window.reedcrm.pwaCallList.init = function () {
   window.reedcrm.pwaCallList.event();
   window.reedcrm.pwaCallList.watchToCallCount();
+  window.reedcrm.pwaCallList.refreshSnap();
+};
+
+/**
+ * Make the page scroll call by call as soon as the list holds two of them.
+ *
+ * The height of the last card is handed to the stylesheet, which leaves below it the room it needs
+ * to reach the top of the screen like the others.
+ *
+ * @returns {void}
+ */
+window.reedcrm.pwaCallList.refreshSnap = function () {
+  var $cards = $('.pwa-call-list-container .pwa-call-card');
+  $('html').toggleClass('pwa-call-snap', $cards.length > 1);
+  if ($cards.length) {
+    $('.pwa-call-list-container')[0].style.setProperty('--pwa-call-last-height', $cards.last().outerHeight() + 'px');
+  }
+};
+
+/**
+ * Go to the next or previous call on a notch of the mouse wheel. The snapping of the browser is enough for
+ * a finger, but a single notch is too short for it: it would come back to the same call.
+ *
+ * A call higher than the screen first scrolls normally up to its end.
+ *
+ * @param  {WheelEvent} e Wheel event
+ * @returns {void}
+ */
+window.reedcrm.pwaCallList.onWheel = function (e) {
+  var root = document.documentElement;
+  if (e.ctrlKey || !e.deltaY || Math.abs(e.deltaX) > Math.abs(e.deltaY) || !root.classList.contains('pwa-call-snap')) {
+    return;
+  }
+
+  // The inertia of a touchpad keeps sending shorter and shorter moves: they belong to the same gesture
+  var wheel     = window.reedcrm.pwaCallList.wheel;
+  var now       = Date.now();
+  var delta     = Math.abs(e.deltaY);
+  var isInertia = now - wheel.lastEvent < 150 && delta < wheel.lastDelta;
+  wheel.lastEvent = now;
+  wheel.lastDelta = delta;
+  if (now < wheel.lockedUntil || isInertia) {
+    e.preventDefault();
+    return;
+  }
+
+  var isDown    = e.deltaY > 0;
+  var rootStyle = window.getComputedStyle(root);
+  var top       = parseFloat(rootStyle.scrollPaddingTop);
+  var bottom    = window.innerHeight - parseFloat(rootStyle.scrollPaddingBottom);
+  var target    = null;
+  var isHigher  = false;
+  $('.pwa-call-list-container .pwa-call-card').each(function () {
+    var rect   = this.getBoundingClientRect();
+    var offset = rect.top - parseFloat(window.getComputedStyle(this).scrollMarginTop) - top;
+    if (rect.bottom - rect.top > bottom - top && (isDown ? offset < 1 && rect.bottom > bottom + 1 : offset < -1 && rect.bottom > top)) {
+      isHigher = true;
+    }
+    if (isDown ? offset > 1 && !target : offset < -1) {
+      target = this;
+    }
+  });
+  if (isHigher || !target) {
+    return;
+  }
+
+  e.preventDefault();
+  wheel.lockedUntil = now + 400;
+  target.scrollIntoView({
+    block: 'start',
+    behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth'
+  });
 };
 
 /**
@@ -61,6 +138,7 @@ window.reedcrm.pwaCallList.watchToCallCount = function () {
     if (isDefaultList && window.reedcrm.pwaNav) {
       window.reedcrm.pwaNav.setBadge('call_list', toCallCount);
     }
+    window.reedcrm.pwaCallList.refreshSnap();
   }).observe(container, {childList: true});
 };
 
@@ -77,6 +155,13 @@ window.reedcrm.pwaCallList.event = function () {
   $(document).on('click', '.pwa-call-transfer-btn', window.reedcrm.pwaCallList.transferLine);
   $(document).on('change', '#pwa-call-list-select', window.reedcrm.pwaCallList.switchList);
   $(window).on('pageshow', window.reedcrm.pwaCallList.resetListSelector);
+  $(window).on('resize', window.reedcrm.pwaCallList.refreshSnap);
+
+  // Not with jQuery: the listener has to be declared as not passive to replace the scroll
+  var container = document.querySelector('.pwa-call-list-container');
+  if (container) {
+    container.addEventListener('wheel', window.reedcrm.pwaCallList.onWheel, {passive: false});
+  }
 };
 
 /**
@@ -218,10 +303,6 @@ window.reedcrm.pwaCallList.transferLine = function (e) {
           $card.remove();
           if (!$container.find('.pwa-call-card').length) {
             window.location.reload();
-            return;
-          }
-          if (window.saturne.call_list) {
-            window.saturne.call_list.refreshMoveArrows();
           }
         });
         return;
