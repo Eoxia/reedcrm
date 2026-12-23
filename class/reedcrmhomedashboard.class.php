@@ -125,7 +125,7 @@ class ReedcrmHomeDashboard extends ReedcrmDirectionDashboard
         }
 
         $canReadInvoices  = $user->hasRight('facture', 'lire');
-        $canReadProposals = $user->hasRight('propal', 'lire');
+        $canReadProposals = $user->hasRight('propal', 'lire') && reedcrm_feature_enabled('proposal');
         $canReadProjects  = $user->hasRight('projet', 'lire') && reedcrm_feature_enabled('opportunity');
 
         $data = [
@@ -142,7 +142,7 @@ class ReedcrmHomeDashboard extends ReedcrmDirectionDashboard
             'pipeline'        => null,
             'signed'          => null,
             'payments'        => null,
-            'reminders'       => (new ReedcrmDashboard($this->db))->getUpcomingCallReminders(getDolGlobalInt('REEDCRM_DASHBOARD_UPCOMING_REMINDERS_LIMIT', 5)),
+            'reminders'       => null,
             'lastEvents'      => null,
             'products'        => null
         ];
@@ -172,6 +172,10 @@ class ReedcrmHomeDashboard extends ReedcrmDirectionDashboard
 
             $data['payments']     = $this->getPayments();
             $data['kpis']['cash'] = $this->getCashKpi($data['payments']);
+        }
+
+        if (reedcrm_feature_enabled('relaunch')) {
+            $data['reminders'] = (new ReedcrmDashboard($this->db))->getUpcomingCallReminders(getDolGlobalInt('REEDCRM_DASHBOARD_UPCOMING_REMINDERS_LIMIT', 5));
         }
 
         if ($user->hasRight('agenda', 'myactions', 'read')) {

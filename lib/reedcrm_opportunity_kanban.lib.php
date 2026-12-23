@@ -23,6 +23,7 @@
  */
 
 require_once __DIR__ . '/reedcrm.lib.php';
+require_once __DIR__ . '/reedcrm_features.lib.php';
 require_once __DIR__ . '/reedcrm_todo.lib.php';
 require_once __DIR__ . '/reedcrm_function.lib.php';
 require_once __DIR__ . '/reedcrm_project_model.lib.php';
@@ -437,6 +438,7 @@ function reedcrmOppKanbanGetCards(DoliDB $db, User $user, array $filters, array 
 
     $today = dol_get_first_hour(dol_now());
     $cards = [];
+    $hasTodoBoard = reedcrm_feature_enabled('relaunch');
     while ($obj = $db->fetch_object($resql)) {
         $dateStart = $db->jdate($obj->dateo);
         $dateEnd   = $db->jdate($obj->datee);
@@ -449,7 +451,7 @@ function reedcrmOppKanbanGetCards(DoliDB $db, User $user, array $filters, array 
             'url'            => DOL_URL_ROOT . '/projet/card.php?id=' . ((int) $obj->rowid),
             // The events of the project, whoever has to do them, as a search of the todo board: the criteria it kept
             // would hide some of them
-            'todo_url'       => dol_buildpath('/reedcrm/view/todo_list.php', 1) . '?' . http_build_query([
+            'todo_url'       => !$hasTodoBoard ? '' : dol_buildpath('/reedcrm/view/todo_list.php', 1) . '?' . http_build_query([
                 'filtered'         => 1,
                 'search_user'      => 0,
                 'search_project'   => (int) $obj->rowid,

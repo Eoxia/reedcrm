@@ -47,11 +47,13 @@ $cardPercentEditable = $permissionToWrite && $card['decided'] === false;
                 <i class="fas fa-exclamation-circle"></i> <?php echo $langs->trans('TodoLateEvent'); ?>
             </span>
         <?php endif; ?>
+        <?php if ($card['todo_url'] !== '') : ?>
         <a href="<?php echo dol_escape_htmltag($card['todo_url']); ?>" class="opk-card-todo" target="_blank"
            title="<?php echo dol_escape_htmltag($langs->transnoentities('OppKanbanSeeTodo')); ?>"
            aria-label="<?php echo dol_escape_htmltag($langs->transnoentities('OppKanbanSeeTodo')); ?>">
             <i class="fas fa-clipboard-check"></i>
         </a>
+        <?php endif; ?>
     </div>
 
     <?php // The gauge of the project card (_opp-gauge.scss), drawn by opportunity_kanban.js from the card and its

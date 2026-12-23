@@ -24,9 +24,10 @@
  *          the declaration below: see saturne/lib/feature.lib.php for the values of a feature. What ReedCRM adds to the
  *          cards of the others (banners, columns, buttons) and its scheduled jobs ask the functions at the end.
  *
- *          What belongs to no feature is always there: the home page, the to-do board, the CardPro and its relaunches, the
- *          models of projects and proposals. So is the follow-up of the Documents Uniques, an option of the settings page
- *          (REEDCRM_DU_FOLLOWUP_ENABLED) that is not made for the customers.
+ *          Everything ReedCRM shows belongs to a feature, but its home page and its settings: with every feature off, the
+ *          cards and the lists of Dolibarr are the ones of Dolibarr. A block of a card belongs to the feature it is about,
+ *          what is on every card to "cardtools". The triggers and the rights are not concerned: what they record is there
+ *          when a feature comes back.
  */
 
 /**
@@ -48,9 +49,30 @@ function reedcrm_features(): array
                 'view/closed_projects.php',
                 'view/reedcrmimport.php',
                 'view/reedcrm_imported_projects.php',
+                'view/project_model_list.php',
             ],
             'links'     => ['/saturne/view/saturne_list.php?object_type=project'],
             'setup'     => 'admin/setup.php',
+            'essential' => true,
+        ],
+        // The CardPro is a link: the pipeline, the map and the missed calls open it in a window whatever its tab does
+        'relaunch' => [
+            'group'     => 'sell',
+            'icon'      => 'fas fa-check-square',
+            'dolibarr'  => 'agenda',
+            'pages'     => ['view/todo_list.php'],
+            'links'     => ['view/procard.php'],
+            'setup'     => 'admin/setup.php',
+            'essential' => true,
+        ],
+        'proposal' => [
+            'group'     => 'sell',
+            'icon'      => 'fas fa-file-signature',
+            'dolibarr'  => 'propal',
+            'pages'     => ['view/propal_model_list.php', 'admin/product.php'],
+            'shared'    => ['admin/propal.php'],
+            'links'     => ['/saturne/view/saturne_list.php?object_type=propal'],
+            'setup'     => 'admin/propal.php',
             'essential' => true,
         ],
         'calllist' => [
@@ -78,6 +100,10 @@ function reedcrm_features(): array
             'group' => 'sell',
             'icon'  => 'fas fa-map-marked-alt',
             'pages' => ['view/map.php', 'view/address_card.php', 'view/frontend/pwa_geoloc.php'],
+        ],
+        'cardtools' => [
+            'group' => 'followUp',
+            'icon'  => 'fas fa-magic',
         ],
         'telephony' => [
             'group' => 'followUp',
@@ -121,18 +147,27 @@ function reedcrm_features(): array
             'pages' => ['view/pocketrecording/', 'admin/pocket.php'],
             'setup' => 'admin/pocket.php',
         ],
+        // Not made for the customers: off until an entity asks for it
+        'dufollowup' => [
+            'group' => 'followUp',
+            'icon'  => 'fas fa-shield-alt',
+            'pages' => ['view/duaudit_list.php'],
+            'optIn' => true,
+            'const' => 'REEDCRM_DU_FOLLOWUP_ENABLED',
+        ],
         'billinggaps' => [
             'group'    => 'billing',
             'icon'     => 'fas fa-search-dollar',
             'dolibarr' => 'invoice',
             'pages'    => ['view/billinggaps_list.php', 'view/signedunbilled_list.php'],
+            'shared'   => ['admin/propal.php'],
         ],
         'recurringinvoice' => [
             'group'    => 'billing',
             'icon'     => 'fas fa-calendar-check',
             'dolibarr' => 'invoice',
             'pages'    => ['view/recurringinvoicefollowup_list.php', 'view/recurringinvoicefollowup_card.php'],
-            'links'    => ['/compta/facture/invoicetemplate_list.php'],
+            'links'    => ['/compta/facture/invoicetemplate_list.php', 'view/contact.php'],
         ],
         'sepamandate' => [
             'group'    => 'billing',
@@ -177,7 +212,7 @@ function reedcrm_feature_groups(): array
 
 /**
  * Records of each feature in the current entity, telling the ones nobody uses. A feature showing the records of the others
- * (dashboards, map, mobile app) is not counted: it is never called unused
+ * (dashboards, map, mobile app, card tools) is not counted: it is never called unused
  *
  * @return array<string, string[]> SQL of the queries counting them, from its FROM, by feature
  */
@@ -190,6 +225,7 @@ function reedcrm_feature_usage_sources(): array
 
     return [
         'opportunity'      => ['FROM ' . MAIN_DB_PREFIX . "projet WHERE entity = $entity AND usage_opportunity = 1"],
+        'proposal'         => ['FROM ' . MAIN_DB_PREFIX . "propal WHERE entity = $entity"],
         'calllist'         => ["FROM {$prefix}call_list WHERE entity = $entity"],
         'telephony'        => ["FROM {$prefix}phone_call WHERE entity = $entity"],
         'ticketfollowup'   => ['FROM ' . MAIN_DB_PREFIX . "ticket WHERE entity = $entity"],
@@ -237,6 +273,19 @@ function reedcrm_feature_url_visible(string $url): bool
     reedcrm_load_feature_engine();
 
     return !function_exists('saturne_feature_url_visible') || saturne_feature_url_visible($url, 'reedcrm');
+}
+
+/**
+ * Condition an extra field takes to follow its feature. It keeps its values while it is hidden
+ *
+ * @param  string $key Feature
+ * @return string      Condition starting with &&, empty with a Saturne older than the Modules page
+ */
+function reedcrm_feature_condition(string $key): string
+{
+    reedcrm_load_feature_engine();
+
+    return function_exists('saturne_feature_condition') ? saturne_feature_condition('reedcrm', [$key]) : '';
 }
 
 /**

@@ -123,7 +123,7 @@ class ActionsReedcrm
         require_once __DIR__ . '/../lib/reedcrm_list_tags.lib.php';
 
         $sources = reedcrm_list_tags_sources(explode(':', $parameters['context'] ?? ''), GETPOST('type', 'alpha'));
-        if (!empty($sources) && is_array($arrayfields) && reedcrm_list_tags_allowed($user)) {
+        if (!empty($sources) && is_array($arrayfields) && reedcrm_list_tags_allowed($user) && reedcrm_feature_enabled('cardtools')) {
             $arrayfields[REEDCRM_LIST_TAGS_KEY] = ['label' => $langs->trans('Categories'), 'checked' => '1', 'enabled' => '1', 'position' => 999];
         }
     }
@@ -160,13 +160,26 @@ class ActionsReedcrm
     {
         global $user;
 
-        if (!$this->isContext($parameters, ['ticketlist', 'thirdpartyticket', 'projectticket']) || GETPOST('mode', 'alpha') === 'kanban') {
+        if (!$this->isContext($parameters, ['ticketlist', 'thirdpartyticket', 'projectticket']) || GETPOST('mode', 'alpha') === 'kanban' || !reedcrm_feature_enabled('ticketfollowup')) {
             return false;
         }
 
         require_once __DIR__ . '/../lib/reedcrm_ticket_quick_close.lib.php';
 
         return reedcrm_ticket_user_can_close($user);
+    }
+
+    /**
+     * Whether the page is a list of projects or proposals ReedCRM completes: its own ones, and the Dolibarr ones while a
+     * feature adds something to them
+     *
+     * @param  array $parameters Hook metadatas (context, etc...)
+     * @return bool              True when the list needs the scripts and the stylesheets of the module
+     */
+    protected function isCompletedList(array $parameters): bool
+    {
+        return $this->isContext($parameters, ['projectlist', 'propallist'])
+            && (strpos($parameters['context'], '_saturne') !== false || reedcrm_feature_enabled('opportunity') || reedcrm_feature_enabled('relaunch'));
     }
 
     /**
@@ -184,7 +197,7 @@ class ActionsReedcrm
 
         // Check if we are building the commercial menu (which includes proposals)
         if (isset($parameters['mainmenu']) && $parameters['mainmenu'] == 'commercial') {
-            if (isModEnabled('category') && getDolGlobalString('CATEGORY_EDIT_IN_MENU_NOT_IN_POPUP')) {
+            if (isModEnabled('category') && getDolGlobalString('CATEGORY_EDIT_IN_MENU_NOT_IN_POPUP') && reedcrm_feature_enabled('proposal')) {
                 require_once DOL_DOCUMENT_ROOT.'/categories/class/categorie.class.php';
                 $tmpcat = new Categorie($this->db);
                 $type_id = isset($tmpcat->MAP_ID[Categorie::TYPE_PROPOSAL]) ? $tmpcat->MAP_ID[Categorie::TYPE_PROPOSAL] : 23;
@@ -273,7 +286,7 @@ class ActionsReedcrm
 
         // ReedCRM menu : one entry per import tag shown from the import history, right after the import entry (#343)
         if (($parameters['mainmenu'] ?? '') === 'reedcrm' && is_array($object) && getDolGlobalString('REEDCRM_IMPORT_MENU_TAGS')
-            && isModEnabled('project') && isModEnabled('category') && $user->hasRight('reedcrm', 'read') && $user->hasRight('projet', 'lire')) {
+            && isModEnabled('project') && isModEnabled('category') && $user->hasRight('reedcrm', 'read') && $user->hasRight('projet', 'lire') && reedcrm_feature_enabled('opportunity')) {
             require_once __DIR__ . '/../lib/reedcrm_function.lib.php';
 
             // Without the right on the import page its entry may be missing, the tags then follow the opportunities
@@ -330,7 +343,7 @@ class ActionsReedcrm
 
         // Do something only for the current context
         if (strpos($parameters['context'], 'thirdpartycomm') !== false) {
-            if (isModEnabled('project') && $user->hasRight('projet', 'lire') && isModEnabled('saturne')) {
+            if (isModEnabled('project') && $user->hasRight('projet', 'lire') && isModEnabled('saturne') && reedcrm_feature_enabled('opportunity')) {
                 require_once DOL_DOCUMENT_ROOT . '/projet/class/project.class.php';
                 dol_include_once('/saturne/lib/object.lib.php');
 
@@ -386,7 +399,7 @@ class ActionsReedcrm
         global $langs, $user;
 
         // An external user reads his own card, not what is said about him
-        if (!$this->isContext($parameters, ['thirdpartycard']) || empty($object->id) || !empty($user->socid) || !$user->hasRight('reedcrm', 'read')) {
+        if (!$this->isContext($parameters, ['thirdpartycard']) || empty($object->id) || !empty($user->socid) || !$user->hasRight('reedcrm', 'read') || !reedcrm_feature_enabled('cardtools')) {
             return 0;
         }
 
@@ -418,7 +431,7 @@ class ActionsReedcrm
 
         // Do something only for the current context
         if (strpos($parameters['context'], 'thirdpartycomm') !== false) {
-            if (isModEnabled('project') && $user->hasRight('projet', 'lire') && isModEnabled('saturne')) {
+            if (isModEnabled('project') && $user->hasRight('projet', 'lire') && isModEnabled('saturne') && reedcrm_feature_enabled('opportunity')) {
                 require_once DOL_DOCUMENT_ROOT . '/projet/class/project.class.php';
                 dol_include_once('/saturne/lib/object.lib.php');
 
@@ -544,7 +557,7 @@ class ActionsReedcrm
         // ReedCRM: on the validated Reception card, the core line view renders only the empty line
         // description and exposes no per-line hook, so the product description never shows. We inject it
         // client-side from a data-island computed here. (Shipment already shows it natively via the order line.)
-        if (strpos($parameters['context'], 'receptioncard') !== false) {
+        if (strpos($parameters['context'], 'receptioncard') !== false && reedcrm_feature_enabled('cardtools')) {
             $this->printLineProductDescriptions($object);
         }
 
@@ -572,7 +585,7 @@ class ActionsReedcrm
     {
         global $user;
 
-        if (!$user->hasRight('propal', 'creer')) {
+        if (!$user->hasRight('propal', 'creer') || !reedcrm_feature_enabled('proposal')) {
             return false;
         }
 
@@ -595,7 +608,7 @@ class ActionsReedcrm
         global $conf, $langs;
 
         static $done = false;
-        if ($done || strpos($parameters['context'], 'projectOverview') === false) {
+        if ($done || strpos($parameters['context'], 'projectOverview') === false || !reedcrm_feature_enabled('opportunity')) {
             return 0;
         }
         if (empty($object->id)) {
@@ -699,7 +712,8 @@ class ActionsReedcrm
 
         // "Empty fields on the cards" preference, saved from the display setup of a user.
         // The page saves its own parameters afterwards, so the hook only adds ours and returns 0.
-        if (strpos($parameters['context'], 'userihm') !== false && $action == 'update' && !GETPOST('cancel')) {
+        // Without its field on the page, the preference would be emptied
+        if (strpos($parameters['context'], 'userihm') !== false && $action == 'update' && !GETPOST('cancel') && reedcrm_feature_enabled('cardtools')) {
             global $conf, $user;
 
             require_once DOL_DOCUMENT_ROOT . '/core/lib/functions2.lib.php';
@@ -737,7 +751,7 @@ class ActionsReedcrm
 
         // Creation form of a proposal: its origin is the one of the opportunity, otherwise of the third party (#1352).
         // The core only fills the field from the request, the default is passed to it that way
-        if ($this->isContext($parameters, ['propalcard']) && $action == 'create' && !GETPOSTISSET('demand_reason_id')) {
+        if ($this->isContext($parameters, ['propalcard']) && $action == 'create' && !GETPOSTISSET('demand_reason_id') && reedcrm_feature_enabled('proposal')) {
             require_once __DIR__ . '/../lib/reedcrm_origin.lib.php';
 
             $projectId     = GETPOSTINT('projectid') > 0 ? GETPOSTINT('projectid') : (GETPOST('origin', 'aZ09') == 'project' ? GETPOSTINT('originid') : 0);
@@ -893,7 +907,7 @@ class ActionsReedcrm
             $pictoPath = dol_buildpath('/reedcrm/img/reedcrm_color.png', 1);
             $pictoMod  = img_picto('', $pictoPath, '', 1, 0, 0, '', 'pictoModule');
 
-            if (isModEnabled('agenda')) {
+            if (isModEnabled('agenda') && reedcrm_feature_enabled('relaunch')) {
                 $isProjectContext = (strpos($parameters['context'], 'projectcard') !== false);
 
                 if (strpos($parameters['context'], 'thirdpartycard') !== false) {
@@ -996,7 +1010,7 @@ class ActionsReedcrm
                 <?php
             }
 
-            if (!empty($object->array_options['options_projectaddress'])) {
+            if (!empty($object->array_options['options_projectaddress']) && reedcrm_feature_enabled('map')) {
                 $contact = new Contact($db);
                 $result  = $contact->fetch($object->array_options['options_projectaddress']);
                 if ($result > 0) {
@@ -1044,14 +1058,14 @@ class ActionsReedcrm
             }
         }
 
-        if ($this->isContext($parameters, ['invoicelist', 'invoicereclist', 'thirdpartylist', 'projectlist', 'propallist'])) {
+        if ($this->isCompletedList($parameters) || ($this->isContext($parameters, ['invoicelist', 'invoicereclist', 'thirdpartylist']) && reedcrm_feature_enabled('cardtools'))) {
             // The project and proposal lists already have their stylesheets in the page header, see addHtmlHeader
             if (!self::$listCssLoaded) {
                 $cssPath = saturne_asset_full_url('/saturne/css/saturne.min.css');
                 print '<link href="' . $cssPath . '" rel="stylesheet">';
             }
             // Load reedcrm modal CSS and JS for projectlist and propallist
-            if ($this->isContext($parameters, ['projectlist', 'propallist'])) {
+            if ($this->isCompletedList($parameters)) {
                 global $langs;
                 if (!self::$listCssLoaded) {
                     $reedcrmMainCssPath = saturne_asset_full_url('/reedcrm/css/reedcrm.min.css');
@@ -1081,7 +1095,7 @@ class ActionsReedcrm
                 <?php
             }
 
-            if (!empty($object) && is_object($object)) {
+            if (!empty($object) && is_object($object) && reedcrm_feature_enabled('cardtools')) {
                 $jQueryElement = 'notation_' . $object->element . '_contact';
                 $pictoPath     = dol_buildpath('/reedcrm/img/reedcrm_color.png', 1);
                 $picto         = img_picto('', $pictoPath, '', 1, 0, 0, '', 'pictoModule'); ?>
@@ -1096,7 +1110,7 @@ class ActionsReedcrm
             }
         }
 
-        if ($this->isContext($parameters, ['invoicecard', 'invoicereccard', 'thirdpartycomm', 'thirdpartycard'])) {
+        if ($this->isContext($parameters, ['invoicecard', 'invoicereccard', 'thirdpartycomm', 'thirdpartycard']) && reedcrm_feature_enabled('cardtools')) {
             $cssPath = saturne_asset_full_url('/saturne/css/saturne.min.css');
             print '<link href="' . $cssPath . '" rel="stylesheet">';
 
@@ -1129,7 +1143,7 @@ class ActionsReedcrm
             }
         } else if (strpos($parameters['context'], 'projectcard') !== false) {
 
-            if (!empty($object->array_options['options_reedcrm_gravityform'])) {
+            if (!empty($object->array_options['options_reedcrm_gravityform']) && reedcrm_feature_enabled('opportunity')) {
                 ?>
                 <script>
                     $('.tabsAction').first().prepend('<a class="butAction" href="<?= $object->array_options['options_reedcrm_gravityform']; ?>" title="" aria-label="" target="_blank"><span class="textbutton"><?=  $langs->trans('GravityFormLink') ?></span></a>')
@@ -1139,7 +1153,7 @@ class ActionsReedcrm
         }
 
         if (strpos($parameters['context'], 'projectlist') !== false) {
-            if (isModEnabled('project') && $user->hasRight('projet', 'lire') && isModEnabled('saturne')) {
+            if (isModEnabled('project') && $user->hasRight('projet', 'lire') && isModEnabled('saturne') && reedcrm_feature_enabled('opportunity')) {
                 ?>
                 <script>
                     $('table tr.oddeven td').css('padding', 2);
@@ -1173,13 +1187,13 @@ class ActionsReedcrm
 
         // Quick time logging block of the project card, the time going on its commercial follow-up task,
         // and the monthly table of the time planned and spent on the project
-        if ($this->isContext($parameters, ['projectcard']) && $object instanceof Project && $object->id > 0 && empty(GETPOST('action', 'aZ09')) && isModEnabled('project')) {
+        if ($this->isContext($parameters, ['projectcard']) && $object instanceof Project && $object->id > 0 && empty(GETPOST('action', 'aZ09')) && isModEnabled('project') && reedcrm_feature_enabled('opportunity')) {
             $langs->load('reedcrm@reedcrm');
             require __DIR__ . '/../core/tpl/reedcrm_timespent_block.tpl.php';
             require __DIR__ . '/../core/tpl/reedcrm_project_time_table.tpl.php';
         }
 
-        if (strpos($parameters['context'], 'ticketcard') !== false && $object instanceof Ticket) {
+        if (strpos($parameters['context'], 'ticketcard') !== false && $object instanceof Ticket && reedcrm_feature_enabled('ticketfollowup')) {
             global $db, $langs, $user;
             $langs->load('reedcrm@reedcrm');
 
@@ -1487,8 +1501,9 @@ class ActionsReedcrm
         // Quick close of the to-do events listed by show_actions_done(), on every page displaying that list,
         // of the event shown alone on its own card (actioncard), of the cards of the to-do board, of the events
         // answering a missed call on the telephony dashboard and of the events created from the action items of a
-        // Pocket recording
-        $quickCloseContexts = 'agenda|actioncard|thirdpartycomm|thirdpartysupplier|projectcardinfo|call_list_card|thirdpartycalls|address|reedcrmtodolist|pocketrecordingcard|reedcrmtelephonydashboard';
+        // Pocket recording. The pages of the other features keep it when the relaunches are off
+        $quickCloseContexts  = 'call_list_card|thirdpartycalls|pocketrecordingcard|reedcrmtelephonydashboard';
+        $quickCloseContexts .= reedcrm_feature_enabled('relaunch') ? '|agenda|actioncard|thirdpartycomm|thirdpartysupplier|projectcardinfo|address|reedcrmtodolist' : '';
         if (isModEnabled('agenda') && preg_match('/' . $quickCloseContexts . '/', $parameters['context'])
             && ($user->hasRight('agenda', 'myactions', 'create') || $user->hasRight('agenda', 'allactions', 'create'))) {
             $langs->load('reedcrm@reedcrm');
@@ -1497,7 +1512,8 @@ class ActionsReedcrm
 
         // Hide or show the fields left empty, on every card: the Dolibarr ones, the saturne ones and ours.
         // globalcard is the hook context every card page declares, whatever the object it displays.
-        if (strpos($parameters['context'], 'globalcard') !== false && !empty($user->id)) {
+        $hasCardTools = reedcrm_feature_enabled('cardtools');
+        if ($hasCardTools && strpos($parameters['context'], 'globalcard') !== false && !empty($user->id)) {
             $langs->load('reedcrm@reedcrm');
             require __DIR__ . '/../core/tpl/reedcrm_card_empty_fields_toggle.tpl.php';
         }
@@ -1505,7 +1521,7 @@ class ActionsReedcrm
         // Quick note (#638): on the card of a third party, a contact, a project, a proposal, an order, an invoice, a
         // contract, an intervention, a ticket or a call list, its Notes tab opens a panel that reads the notes and adds
         // a dated line to them, without leaving the card. Not on the creation and edition forms.
-        if (strpos($parameters['context'], 'globalcard') !== false && !empty($user->id) && is_object($object) && !empty($object->id)
+        if ($hasCardTools && strpos($parameters['context'], 'globalcard') !== false && !empty($user->id) && is_object($object) && !empty($object->id)
             && !in_array(GETPOST('action', 'aZ09'), ['create', 'edit'], true)) {
             require_once __DIR__ . '/../lib/reedcrm_quicknote.lib.php';
             if (isset(reedcrm_quicknote_elements()[$object->element])) {
@@ -1516,7 +1532,7 @@ class ActionsReedcrm
 
         // Preview of the .msg/.eml files, wherever Dolibarr lists the files of an object: its card and its
         // document tab (most of them carry globalcard, the others a context ending with "document")
-        if ((strpos($parameters['context'], 'globalcard') !== false || strpos($parameters['context'], 'document') !== false) && !empty($user->id)) {
+        if ($hasCardTools && (strpos($parameters['context'], 'globalcard') !== false || strpos($parameters['context'], 'document') !== false) && !empty($user->id)) {
             $langs->load('reedcrm@reedcrm');
             require __DIR__ . '/../core/tpl/reedcrm_email_preview.tpl.php';
         }
@@ -1531,13 +1547,13 @@ class ActionsReedcrm
 
         // Timelines of events (messaging.php tab of a project, a third party, a proposal..., and our calls tab): colleagues
         // assigned to each event, that Dolibarr does not show there (#851)
-        if (in_array(basename($_SERVER['PHP_SELF']), ['messaging.php', 'thirdparty_calls.php'], true) && isModEnabled('agenda') && $user->hasRight('reedcrm', 'read')) {
+        if (in_array(basename($_SERVER['PHP_SELF']), $hasCardTools ? ['messaging.php', 'thirdparty_calls.php'] : ['thirdparty_calls.php'], true) && isModEnabled('agenda') && $user->hasRight('reedcrm', 'read')) {
             require __DIR__ . '/../core/tpl/reedcrm_event_colleagues.tpl.php';
         }
 
         // Opportunity without third party: the "+" next to "Assign a third party" in its banner creates one and links it (#634)
         if (strpos($parameters['context'], 'projectcard') !== false && is_object($object) && $object instanceof Project
-            && $object->id > 0 && empty($object->socid) && isModEnabled('societe')) {
+            && $object->id > 0 && empty($object->socid) && isModEnabled('societe') && reedcrm_feature_enabled('opportunity')) {
             require_once __DIR__ . '/../lib/reedcrm_project_thirdparty.lib.php';
             if (reedcrm_project_can_quick_create_thirdparty($user, $object)) {
                 require_once DOL_DOCUMENT_ROOT . '/core/class/html.formcompany.class.php';
@@ -1550,7 +1566,7 @@ class ActionsReedcrm
         }
 
         // Same preference, offered as a setting in the display setup of a user
-        if (strpos($parameters['context'], 'userihm') !== false && is_object($object) && $object->id > 0) {
+        if ($hasCardTools && strpos($parameters['context'], 'userihm') !== false && is_object($object) && $object->id > 0) {
             $langs->load('reedcrm@reedcrm');
             require __DIR__ . '/../core/tpl/reedcrm_user_param_card_fields.tpl.php';
         }
@@ -1595,12 +1611,12 @@ class ActionsReedcrm
         // lays the ref block of the banner beside the timeline, and the banner has no class to be told apart.
         // The parameters hold references, so the class reaches the body tag Dolibarr prints next
         require_once __DIR__ . '/../lib/reedcrm_lifecycle.lib.php';
-        if (is_object($object) && !empty($object->id) && in_array($object->element ?? '', REEDCRM_LIFECYCLE_ELEMENTS)) {
+        if (is_object($object) && !empty($object->id) && in_array($object->element ?? '', REEDCRM_LIFECYCLE_ELEMENTS) && reedcrm_feature_enabled('cardtools')) {
             $parameters['morecssonbody'] = trim($parameters['morecssonbody'] . ' reedcrm-lifecycle-banner');
         }
 
         // Project pages: the ReedCRM blocks of the banner are laid out as one card (see _project-banner-card.scss)
-        if (is_object($object) && !empty($object->id) && ($object->element ?? '') === 'project') {
+        if (is_object($object) && !empty($object->id) && ($object->element ?? '') === 'project' && reedcrm_feature_enabled('opportunity')) {
             $parameters['morecssonbody'] = trim($parameters['morecssonbody'] . ' reedcrm-banner-card');
         }
 
@@ -1645,7 +1661,7 @@ class ActionsReedcrm
         // Project and proposal lists: printed with the footer, the stylesheets came after the rows, which the browser
         // drew unstyled until the end of the page arrived (relaunch logo at full size, lifecycle steps stacked).
         // Same files in the same order as the footer used to print them, so the cascade does not change
-        if ($this->isContext($parameters, ['projectlist', 'propallist'])) {
+        if ($this->isCompletedList($parameters)) {
             $this->resprints .= '<!-- Includes CSS added by module reedcrm -->';
             foreach (['/saturne/css/saturne.min.css', '/reedcrm/css/reedcrm.min.css', '/reedcrm/css/temp-framework.css'] as $cssFile) {
                 $this->resprints .= '<link rel="stylesheet" type="text/css" href="' . dol_escape_htmltag(saturne_asset_full_url($cssFile)) . '">';
@@ -1662,18 +1678,19 @@ class ActionsReedcrm
 
         // Forms of the project card where the opportunity status is chosen (add and update when they
         // display the form again after an error): the probability must follow it
-        if (strpos($parameters['context'] ?? '', 'projectcard') !== false && in_array(GETPOST('action', 'aZ09'), ['create', 'add', 'edit', 'update', 'edit_opp_status'])) {
+        $isOpportunityCard = strpos($context, 'projectcard') !== false && reedcrm_feature_enabled('opportunity');
+        if ($isOpportunityCard && in_array(GETPOST('action', 'aZ09'), ['create', 'add', 'edit', 'update', 'edit_opp_status'])) {
             $this->resprints .= '<script nonce="' . getNonce() . '" src="' . saturne_asset_full_url('/reedcrm/js/reedcrm_opp_percent.js') . '"></script>';
         }
 
         // Project creation form: what was typed must survive the creation of a thirdparty from its "+"
-        if (strpos($parameters['context'] ?? '', 'projectcard') !== false && in_array(GETPOST('action', 'aZ09'), ['create', 'add'])) {
+        if ($isOpportunityCard && in_array(GETPOST('action', 'aZ09'), ['create', 'add'])) {
             $this->resprints .= '<script nonce="' . getNonce() . '" src="' . saturne_asset_full_url('/reedcrm/js/reedcrm_project_create_thirdparty.js') . '"></script>';
         }
 
         // Proposal templates: the entry of the "Create" dropdown of the project card, and the template selector of the
         // proposal creation form
-        if ((strpos($context, 'projectcard') !== false && in_array(GETPOST('action', 'aZ09'), ['', 'view'])) || (strpos($context, 'propalcard') !== false && in_array(GETPOST('action', 'aZ09'), ['create', 'add']))) {
+        if (((strpos($context, 'projectcard') !== false && in_array(GETPOST('action', 'aZ09'), ['', 'view'])) || (strpos($context, 'propalcard') !== false && in_array(GETPOST('action', 'aZ09'), ['create', 'add']))) && reedcrm_feature_enabled('proposal')) {
             $this->resprints .= '<script nonce="' . getNonce() . '" src="' . saturne_asset_full_url('/reedcrm/js/reedcrm_propal_model.js') . '"></script>';
         }
 
@@ -1721,7 +1738,7 @@ class ActionsReedcrm
         require_once __DIR__ . '/../lib/reedcrm_function.lib.php';
 
         if (strpos($parameters['context'], 'projectlist') !== false) {
-            if (isModEnabled('project') && $user->hasRight('projet', 'lire') && isModEnabled('saturne')) {
+            if (isModEnabled('project') && $user->hasRight('projet', 'lire') && isModEnabled('saturne') && reedcrm_feature_enabled('opportunity')) {
                 $out = '';
                 if ($user->hasRight('projet', 'creer')) {
                     $out .= '<a title="' . $langs->transnoentities('ReloadOppPercent') . '" class="reposition" href="' . $_SERVER['PHP_SELF'] . '?action=reload_opp_percent&token=' . newToken() . '">';
@@ -1853,7 +1870,7 @@ class ActionsReedcrm
     {
         global $langs, $user;
 
-        if ($this->isContext($parameters, ['invoicelist']) && isset($parameters['arrayfields']) && is_array($parameters['arrayfields'])) {
+        if ($this->isContext($parameters, ['invoicelist']) && isset($parameters['arrayfields']) && is_array($parameters['arrayfields']) && reedcrm_feature_enabled('cardtools')) {
             require_once __DIR__ . '/../lib/reedcrm_invoice_list.lib.php';
 
             if (reedcrm_invoice_list_last_event_allowed($user)) {
@@ -1892,7 +1909,9 @@ class ActionsReedcrm
         }
 
         // Do something only for the current context
-        if (strpos($parameters['context'], 'projectlist') !== false) {
+        $hasOpportunity = reedcrm_feature_enabled('opportunity');
+        $hasRelaunch    = isModEnabled('agenda') && reedcrm_feature_enabled('relaunch');
+        if (strpos($parameters['context'], 'projectlist') !== false && ($hasOpportunity || $hasRelaunch)) {
             if (isModEnabled('project') && $user->hasRight('projet', 'lire') && isModEnabled('saturne')) {
                 require_once DOL_DOCUMENT_ROOT . '/projet/class/project.class.php';
                 require_once __DIR__ . '/../lib/reedcrm_function.lib.php';
@@ -1904,7 +1923,7 @@ class ActionsReedcrm
                     $socId = (int) ($parameters['obj']->socid ?? $parameters['obj']->fk_soc ?? $parameters['obj']->fk_societe ?? 0);
                     if (!empty($objId)) {
                         $out = '<td class="tdoverflowmax200">';
-                        if (isModEnabled('agenda')) {
+                        if ($hasRelaunch) {
                             require_once DOL_DOCUMENT_ROOT . '/comm/action/class/actioncomm.class.php';
                             $actionComm = new ActionComm($db);
 
@@ -2060,6 +2079,7 @@ class ActionsReedcrm
                             var descriptionCell = $row.find('td[data-key="projet.description"], td[data-key="ef.description"], td.projet_extras_description');
 
                             if (commRelauchCell.length) commRelauchCell.replaceWith(outJS);
+                            if (!<?php echo (int) $hasOpportunity; ?>) return;
                             if (commTaskCell.length) commTaskCell.replaceWith(outJS2);
                             if (probCell.length) probCell.replaceWith(outJS3);
                             if (vocalCell.length) vocalCell.replaceWith(outJS4);
@@ -2072,7 +2092,7 @@ class ActionsReedcrm
             }
         }
 
-        if ($this->isContext($parameters, ['invoicelist', 'invoicereclist', 'thirdpartylist'])) {
+        if ($this->isContext($parameters, ['invoicelist', 'invoicereclist', 'thirdpartylist']) && reedcrm_feature_enabled('cardtools')) {
             $extrafieldName = 'options_notation_' . $object->element . '_contact';
             $obj            = $parameters['obj'] ?? null;
             if (isModEnabled('facture') && $user->hasRight('facture', 'lire') && is_object($obj) && property_exists($obj, $extrafieldName)) {
@@ -2294,7 +2314,7 @@ class ActionsReedcrm
     {
         global $user, $langs;
 
-        if (strpos($parameters['context'], 'projectlist') !== false && $user->hasRight('projet', 'creer')) {
+        if (strpos($parameters['context'], 'projectlist') !== false && $user->hasRight('projet', 'creer') && reedcrm_feature_enabled('opportunity')) {
             $selected = '';
             $ret      = '';
 
@@ -2899,7 +2919,9 @@ class ActionsReedcrm
             // Commercial relaunch column (call / email / rdv / other counters + quick add). The column filter
             // sorts it on the numbers of its two buttons (sortkeys), selected by printFieldListSelect when in use
             require_once __DIR__ . '/../lib/reedcrm_relaunch.lib.php';
-            $object->fields['relauch_commercial'] = ['label' => 'CommercialsRelaunching', 'enabled' => 1, 'position' => 160, 'visible' => 1, 'csslist' => 'center', 'disablesort' => 1, 'disablesearch' => 1, 'sortkeys' => reedcrm_get_relaunch_sort_keys()];
+            if (reedcrm_feature_enabled('relaunch')) {
+                $object->fields['relauch_commercial'] = ['label' => 'CommercialsRelaunching', 'enabled' => 1, 'position' => 160, 'visible' => 1, 'csslist' => 'center', 'disablesort' => 1, 'disablesearch' => 1, 'sortkeys' => reedcrm_get_relaunch_sort_keys()];
+            }
 
             // Photos and voice note taken with the opportunity (quick creation, PWA), read from the
             // project documents directory : neither sortable nor searchable. The type is only there
@@ -2983,7 +3005,9 @@ class ActionsReedcrm
             }
         }
 
-        $object->fields['relauch_commercial'] = ['label' => 'RelauchCommercial', 'enabled' => 1, 'position' => 150, 'visible' => 1, 'csslist' => 'center', 'disablesort' => 1];
+        if (reedcrm_feature_enabled('relaunch')) {
+            $object->fields['relauch_commercial'] = ['label' => 'RelauchCommercial', 'enabled' => 1, 'position' => 150, 'visible' => 1, 'csslist' => 'center', 'disablesort' => 1];
+        }
         $object->fields['contact_details']    = ['label' => 'ContactDetails',    'enabled' => 1, 'position' => 151, 'visible' => 1, 'csslist' => 'center', 'disablesort' => 1];
         $object->fields['fk_statut']          = ['type' => 'smallint', 'label' => 'Status', 'enabled' => 1, 'position' => 500, 'notnull' => 1, 'visible' => 1, 'searchmulti' => 1, 'arrayofkeyval' => [0 => 'Draft', 1 => 'Validated', 2 => 'Signed', 3 => 'NotSigned', 4 => 'Billed'], 'csslist' => 'minwidth200', 'disablesort' => 1];
         $object->fields['fk_projet']['label'] = 'Project';
@@ -3318,7 +3342,7 @@ class ActionsReedcrm
     {
         global $langs;
 
-        if (strpos($parameters['context'], 'thirdpartycard') !== false && $action == 'create') {
+        if (strpos($parameters['context'], 'thirdpartycard') !== false && $action == 'create' && reedcrm_feature_enabled('cardtools')) {
 
             ?>
 
@@ -3395,7 +3419,7 @@ class ActionsReedcrm
         }
 
         // Add time-logging checkbox below the message form on ticket card
-        if (strpos($parameters['context'], 'ticketcard') !== false && in_array($action, ['presend', 'presend_addmessage', 'add_message'])) {
+        if (strpos($parameters['context'], 'ticketcard') !== false && in_array($action, ['presend', 'presend_addmessage', 'add_message']) && reedcrm_feature_enabled('ticketfollowup')) {
             global $user;
 
             require_once __DIR__ . '/../lib/reedcrm_timespent.lib.php';
@@ -3667,6 +3691,10 @@ class ActionsReedcrm
         // Mass email of invoices (#344) : with several customers, the core chooses the recipients itself and the "To" field
         // is a read-only text. With a single customer, the user picks the recipient in the form : nothing to check
         if ($this->isContext($parameters, ['invoicelist']) && !empty($object->withtoreadonly) && is_string($object->withto ?? null)) {
+            if (!reedcrm_feature_enabled('cardtools')) {
+                return 0;
+            }
+
             require_once __DIR__ . '/../lib/reedcrm_invoice_mass_mail.lib.php';
 
             $missingRecipients = reedcrm_invoice_mass_mail_get_missing_recipients($this->db, GETPOST('toselect', 'array:int'));
@@ -3686,7 +3714,7 @@ class ActionsReedcrm
 
         // Track ID of a project : proj<id> on its card, project<id> on the CardPro. Once the form is posted (template
         // applied, file attached...), the field keeps what the user left in it
-        if (!$object instanceof FormMail || !preg_match('/^proj(?:ect)?(\d+)$/', (string) ($parameters['trackid'] ?? ''), $matches) || GETPOSTISSET('sendto')) {
+        if (!$object instanceof FormMail || !preg_match('/^proj(?:ect)?(\d+)$/', (string) ($parameters['trackid'] ?? ''), $matches) || GETPOSTISSET('sendto') || !reedcrm_feature_enabled('opportunity')) {
             return 0;
         }
 
@@ -3732,7 +3760,7 @@ class ActionsReedcrm
         // The contexts of the hook manager pile up over a request: once a project tooltip is built,
         // for instance the one of the project a proposal belongs to, projectdao stays in the context
         // of every later tooltip. Only a project carries the fields this layout reads.
-        if (strpos($parameters['context'], 'projectdao') !== false && $object->element == 'project') {
+        if (strpos($parameters['context'], 'projectdao') !== false && $object->element == 'project' && reedcrm_feature_enabled('opportunity')) {
             if (isset($parameters['tooltipcontentarray'])) {
                 global $langs, $conf;
                 $data = &$parameters['tooltipcontentarray'];
@@ -3797,7 +3825,7 @@ class ActionsReedcrm
 
         require_once __DIR__ . '/../lib/reedcrm_function.lib.php';
 
-        if (strpos($parameters['context'], 'projectcard') !== false) {
+        if (strpos($parameters['context'], 'projectcard') !== false && reedcrm_feature_enabled('opportunity')) {
             if ($object && $object->element == 'project') {
                 $object->fetch_optionals();
                 
@@ -4229,7 +4257,7 @@ class ActionsReedcrm
         // hand block of the banner, above the status badge: that side is empty on a wide screen, where
         // stacking the timeline under the ref would only make the banner taller
         require_once __DIR__ . '/../lib/reedcrm_lifecycle.lib.php';
-        if (is_object($object) && !empty($object->id) && in_array($object->element, REEDCRM_LIFECYCLE_ELEMENTS)) {
+        if (is_object($object) && !empty($object->id) && in_array($object->element, REEDCRM_LIFECYCLE_ELEMENTS) && reedcrm_feature_enabled('cardtools')) {
             $langs->load('reedcrm@reedcrm');
             $lifecycleElement = $object->element;
             $lifecycleSteps   = reedcrm_get_lifecycle_steps($object);
@@ -4426,7 +4454,7 @@ class ActionsReedcrm
     {
         global $db;
 
-        if (!is_object($object) || empty($object->fk_project)) {
+        if (!is_object($object) || empty($object->fk_project) || !reedcrm_feature_enabled('opportunity')) {
             return 0;
         }
 
