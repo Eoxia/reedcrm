@@ -125,20 +125,9 @@ if ($permissiontoaddthirdparty) {
 		print '<td>' . $formcompany->select_ziptown(GETPOST('town', 'alphanohtml'), 'town', ['zipcode', 'selectcountry_id', 'state_id'], 0, 0, '', 'centpercent') . '</td></tr>';
 	}
 
-	// Sales representatives, the same users as in the Todo
-	if (getDolGlobalInt('REEDCRM_THIRDPARTY_COMMERCIAL_VISIBLE') > 0) {
-		print '<tr class="reedcrm-thirdparty-new-only"><td><label for="commercial">' . $langs->trans('QuickCreationThirdpartySalesReps') . '</label></td>';
-		print '<td>' . reedcrm_quickcreation_user_select('commercial', $salesRepsUsers, $salesRepsThirdparty) . '</td></tr>';
-	}
-
-	print '</table>';
-
-	// Fields filled in now and then, folded
-	ob_start();
-
 	// Country
 	if ($addressVisible) {
-		print '<tr class="reedcrm-quickcreation-half"><td><label for="selectcountry_id">' . $langs->trans('Country') . '</label></td>';
+		print '<tr class="reedcrm-thirdparty-new-only reedcrm-quickcreation-half"><td><label for="selectcountry_id">' . $langs->trans('Country') . '</label></td>';
 		print '<td>' . img_picto('', 'country', 'class="pictofixedwidth"');
 		print $form->select_country(GETPOSTINT('country_id') > 0 ? GETPOSTINT('country_id') : $mysoc->country_id, 'country_id', '', 0, 'centpercent');
 		print '</td></tr>';
@@ -146,17 +135,23 @@ if ($permissiontoaddthirdparty) {
 
 	// Web
 	if (getDolGlobalInt('REEDCRM_THIRDPARTY_WEB_VISIBLE') > 0) {
-		print '<tr class="reedcrm-quickcreation-half"><td><label for="url">' . $langs->trans('Web') . '</label></td>';
+		print '<tr class="reedcrm-thirdparty-new-only reedcrm-quickcreation-half"><td><label for="url">' . $langs->trans('Web') . '</label></td>';
 		print '<td>' . img_picto('', 'globe', 'class="pictofixedwidth"') . ' <input type="text" name="url" id="url" value="' . (GETPOSTISSET('url') ? GETPOST('url', 'alpha') : '') . '"></td>';
 		print '</tr>';
 	}
 
-	// Categories
-	if (isModEnabled('categorie') && getDolGlobalInt('REEDCRM_THIRDPARTY_CATEGORIES_VISIBLE') > 0) {
-		print reedcrm_quickcreation_tags($form, 'categories_customer', Categorie::TYPE_CUSTOMER);
+	// Sales representatives, the same users as in the Todo
+	if (getDolGlobalInt('REEDCRM_THIRDPARTY_COMMERCIAL_VISIBLE') > 0) {
+		print '<tr class="reedcrm-thirdparty-new-only"><td><label for="commercial">' . $langs->trans('QuickCreationThirdpartySalesReps') . '</label></td>';
+		print '<td>' . reedcrm_quickcreation_user_select('commercial', $salesRepsUsers, $salesRepsThirdparty) . '</td></tr>';
 	}
 
-	print reedcrm_quickcreation_more_fields('thirdparty', (string) ob_get_clean(), 'reedcrm-thirdparty-new-only');
+	// Categories
+	if (isModEnabled('categorie') && getDolGlobalInt('REEDCRM_THIRDPARTY_CATEGORIES_VISIBLE') > 0) {
+		print reedcrm_quickcreation_tags($form, 'categories_customer', Categorie::TYPE_CUSTOMER, 'reedcrm-thirdparty-new-only');
+	}
+
+	print '</table>';
 
 	print '</div>';
 }

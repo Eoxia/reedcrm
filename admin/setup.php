@@ -524,6 +524,17 @@ print '<td class="center">';
 print ajax_constantonoff('REEDCRM_PROJECT_EXTRAFIELDS_VISIBLE');
 print '</td></td><td></td></tr>';
 
+// OpportunityOrigin
+print '<tr class="oddeven"><td>';
+print $langs->trans('OpportunityOrigin');
+print '</td><td>';
+print $langs->trans('ObjectVisibleDescription', $langs->transnoentities('OpportunityOrigin'));
+print '</td>';
+
+print '<td class="center">';
+print ajax_constantonoff('REEDCRM_PROJECT_ORIGIN_VISIBLE');
+print '</td><td></td></tr>';
+
 // Categories
 print '<tr class="oddeven"><td>';
 print $langs->trans('Categories');

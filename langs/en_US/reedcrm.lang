@@ -376,8 +376,6 @@ QuickCreationSireneSearch = Search in SIRENE
 QuickCreationProjectTitle = Opportunity or project
 QuickCreationProjectSalesReps = Project sales reps
 QuickCreationProjectContactDetails = Contact details of the project
-QuickCreationMoreFields = More fields (%s)
-QuickCreationLessFields = Fewer fields
 QuickCreationProjectAddress = Project address
 ErrorQuickCreationReminder = The opportunity was created, but not its reminder
 

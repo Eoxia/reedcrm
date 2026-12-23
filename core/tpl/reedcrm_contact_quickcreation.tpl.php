@@ -68,12 +68,12 @@ if ($permissiontoaddcontact) {
 		print '</tr>';
 	}
 
-	print '</table>';
-
-	// Categories, folded
+	// Categories
 	if (isModEnabled('categorie') && getDolGlobalInt('REEDCRM_CONTACT_CATEGORIES_VISIBLE') > 0) {
-		print reedcrm_quickcreation_more_fields('contact', reedcrm_quickcreation_tags($form, 'categories_contact', Categorie::TYPE_CONTACT));
+		print reedcrm_quickcreation_tags($form, 'categories_contact', Categorie::TYPE_CONTACT);
 	}
+
+	print '</table>';
 
 	print '</div>';
 }

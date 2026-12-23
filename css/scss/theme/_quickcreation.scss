@@ -534,51 +534,6 @@
     border-radius: inherit;
   }
 
-  /* ---- Folded fields ---- */
-  .reedcrm-quickcreation-more {
-    margin-top: 10px;
-
-    > summary {
-      display: flex;
-      align-items: center;
-      gap: 7px;
-      width: max-content;
-      color: $rc-primary;
-      font-size: 13.5px;
-      font-weight: 600;
-      list-style: none;
-      cursor: pointer;
-
-      &::-webkit-details-marker {
-        display: none;
-      }
-
-      &::before {
-        content: '\f078';
-        font-family: 'Font Awesome 5 Free';
-        font-size: 11px;
-        font-weight: 900;
-      }
-
-      &:hover {
-        text-decoration: underline;
-      }
-    }
-
-    &[open] > summary {
-      margin-bottom: 10px;
-
-      &::before {
-        content: '\f077';
-      }
-    }
-
-    &[open] .reedcrm-quickcreation-more-show,
-    &:not([open]) .reedcrm-quickcreation-more-hide {
-      display: none;
-    }
-  }
-
   /* ---- Create and cancel, always at hand ---- */
   .reedcrm-quickcreation-actions {
     position: sticky;

@@ -90,8 +90,6 @@ QuickCreationSireneSearch = Chercher dans SIRENE
 QuickCreationProjectTitle = Opportunité ou projet
 QuickCreationProjectSalesReps = Commerciaux du projet
 QuickCreationProjectContactDetails = Coordonnées du projet
-QuickCreationMoreFields = Plus de champs (%s)
-QuickCreationLessFields = Moins de champs
 QuickCreationProjectAddress = Adresse du projet
 ErrorQuickCreationReminder = L'opportunité a bien été créée, mais pas son rappel
 
