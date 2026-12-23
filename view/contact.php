@@ -85,6 +85,11 @@ $permissionToRead = $user->hasRight('societe', 'contact', 'lire');
 $permissionToAdd  = $user->hasRight('facture', 'creer');
 saturne_check_access($permissionToRead);
 
+// Template invoice deleted since, or page opened without its ID
+if ($object->id <= 0) {
+    accessforbidden($langs->trans('ErrorRecordNotFound'));
+}
+
 /*
  * Actions
  */
