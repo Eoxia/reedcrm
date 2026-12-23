@@ -115,21 +115,17 @@ require_once __DIR__ . '/../../core/tpl/frontend/reedcrm_pwa_header.tpl.php';
 
 $actioncommAjaxUrl = dol_buildpath('/reedcrm/ajax/create_call_actioncomm.php', 1);
 $unlinkAjaxUrl     = dol_buildpath('/reedcrm/ajax/unlink_call_list_line.php', 1);
-// Same endpoint as the arrows of the call list card, the move itself being handled by js/modules/call_list.js
-$moveAjaxUrl       = dol_buildpath('/reedcrm/ajax/move_call_list_line.php', 1);
 $createActioncomm  = getDolGlobalInt('REEDCRM_CALL_LIST_CREATE_ACTIONCOMM');
 // Same right as the unlink button of the call list card
 $canUnlink         = $user->hasRight('reedcrm', 'call_list', 'delete');
-// Same rights as the arrows of the call list card and the relaunch bar of the opportunity page
-$canMove           = $user->hasRight('reedcrm', 'call_list', 'write');
+// Same right as the relaunch bar of the opportunity page
 $canAddEvent       = $user->hasRight('agenda', 'myactions', 'create') && $user->hasRight('reedcrm', 'eventpro', 'write');
 // Copy or move a call to another list, with the rights of the mass actions of the call list card
-$transferTargets   = $canMove ? reedcrm_call_list_get_transfer_targets($db, $user, (int) $object->id) : [];
+$transferTargets   = $user->hasRight('reedcrm', 'call_list', 'write') ? reedcrm_call_list_get_transfer_targets($db, $user, (int) $object->id) : [];
 $canTransfer       = !empty($transferTargets);
 $token             = newToken();
 
 print '<div class="pwa-call-list-container"'
-    . ' data-move-url="' . dol_escape_htmltag($moveAjaxUrl) . '"'
     . ' data-actioncomm-url="' . dol_escape_htmltag($actioncommAjaxUrl) . '"'
     . ' data-unlink-url="' . dol_escape_htmltag($unlinkAjaxUrl) . '"'
     . ' data-unlink-confirm="' . dol_escape_htmltag($langs->transnoentities('ConfirmCallListLineUnlink')) . '"'
@@ -210,7 +206,7 @@ if (empty($lines)) {
 } else {
     $contact = new Contact($db);
 
-    foreach ($lines as $lineIndex => $line) {
+    foreach ($lines as $line) {
         $displayInfo = reedcrm_call_list_get_line_contact_display($db, $line);
         $lastname    = dol_escape_htmltag($displayInfo['lastname']);
         $firstname   = dol_escape_htmltag($displayInfo['firstname']);
@@ -270,8 +266,7 @@ if (empty($lines)) {
         $indicators    = $lineIndicators[(int) $line->id] ?? [];
         $origin        = $indicators['origin'] ?? [];
 
-        // call-list-line-row: moved by its arrows like the rows of the call list card (js/modules/call_list.js)
-        $cardClass = 'pwa-call-card call-list-line-row';
+        $cardClass = 'pwa-call-card';
         if (!empty($indicators['late'])) {
             $cardClass .= ' pwa-call-card--late';
         } elseif (!empty($indicators['upcoming'])) {
@@ -398,7 +393,7 @@ if (empty($lines)) {
         }
 
         // Ligne 4 : les deux boutons ReedCRM de l'opportunité (événement passé / à venir), comme dans la barre
-        // de la page opportunité, puis les flèches qui priorisent l'appel dans la liste
+        // de la page opportunité
         $relaunchHtml = '';
         if ($oppProjectId > 0) {
             $relaunchHtml = reedcrm_render_relaunch_widget([
@@ -411,17 +406,8 @@ if (empty($lines)) {
                 'hoverPanel' => false,
             ]);
         }
-        if ($relaunchHtml !== '' || $canMove) {
-            print '<div class="pwa-call-actions">';
-            print $relaunchHtml;
-            if ($canMove) {
-                // Both always rendered, the JS hiding the up one of the first card and the down one of the last card after each move
-                print '<div class="pwa-call-move-btns">';
-                print '<button type="button" class="pwa-call-btn-move call-list-line-move' . ($lineIndex === 0 ? ' hideobject' : '') . '" data-direction="up" title="' . dol_escape_htmltag($langs->trans('CallListLineMoveUp')) . '" aria-label="' . dol_escape_htmltag($langs->trans('CallListLineMoveUp')) . '"><i class="fas fa-arrow-up"></i></button>';
-                print '<button type="button" class="pwa-call-btn-move call-list-line-move' . ($lineIndex === count($lines) - 1 ? ' hideobject' : '') . '" data-direction="down" title="' . dol_escape_htmltag($langs->trans('CallListLineMoveDown')) . '" aria-label="' . dol_escape_htmltag($langs->trans('CallListLineMoveDown')) . '"><i class="fas fa-arrow-down"></i></button>';
-                print '</div>';
-            }
-            print '</div>';
+        if ($relaunchHtml !== '') {
+            print '<div class="pwa-call-actions">' . $relaunchHtml . '</div>';
         }
 
         print '<div class="pwa-call-error" style="display:none;"></div>';

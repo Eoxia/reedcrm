@@ -75,9 +75,31 @@
 .pwa-call-list-container {
     padding: 15px;
     padding-bottom: 80px;
-    /* A card moved by its arrows changes what sits above the screen: the scroll anchoring of the browser
-       then scrolled the page to keep the card in sight. The card moves, the page stays where it is */
-    overflow-anchor: none;
+}
+
+/* One swipe goes to the next call instead of scrolling freely. On the root element, the one that scrolls, by
+   js/modules/pwa_call_list.js, which also handles the wheel of the mouse. The paddings keep the calls clear of the fixed header and nav bar */
+.pwa-call-snap {
+    scroll-snap-type: y mandatory;
+    scroll-padding: 75px 0 70px;
+
+    .pwa-call-card {
+        scroll-snap-align: start;
+        /* A strong swipe does not skip any call */
+        scroll-snap-stop: always;
+    }
+
+    /* The first call stops at the very top of the page, with the selector of the list above it */
+    .pwa-call-list-header + .pwa-call-card {
+        scroll-margin-top: 80px;
+    }
+
+    /* Room for the last call to reach the top of the screen (75px above it, 16px of margin and 80px of padding below) */
+    .pwa-call-list-container::after {
+        content: "";
+        display: block;
+        height: max(0px, calc(100vh - 171px - var(--pwa-call-last-height, 100vh)));
+    }
 }
 
 .pwa-call-list-header {
@@ -445,95 +467,10 @@
     line-height: 1.2;
 }
 
-/* Last row of the card: the ReedCRM buttons of the opportunity (laid out with the widget, in
-   _relaunch-widget.scss), then the arrows putting the call higher or lower in the list */
+/* Last row of the card: the ReedCRM buttons of the opportunity, laid out with the widget in _relaunch-widget.scss */
 .pwa-call-actions {
     display: flex;
     align-items: stretch;
-    gap: 8px;
-}
-
-.pwa-call-move-btns {
-    display: flex;
-    gap: 8px;
-    flex-shrink: 0;
-    /* Kept on the right when the line has no opportunity, hence no ReedCRM buttons */
-    margin-left: auto;
-}
-
-.pwa-call-btn-move {
-    width: 56px;
-    /* As high as the frame of the ReedCRM buttons beside them (2 x 6px of padding, 50px buttons, 2 x 1px of border),
-       on every card: alone on a card without opportunity, they kept their 44px and differed from one card to the next */
-    height: 64px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    padding: 0;
-    background: #eff6f3;
-    border: 1px solid #c3d4d1;
-    border-radius: 10px;
-    color: #325054;
-    font-size: 18px;
-    cursor: pointer;
-
-    &:active {
-        background: #dde8e5;
-    }
-
-    /* No way up for the first card nor down for the last one: hidden, but the other arrow keeps its place */
-    &.hideobject {
-        display: flex;
-        visibility: hidden;
-    }
-}
-
-/* On a phone, the ReedCRM buttons need the whole width of the card: the arrows go underneath, half each */
-@media (max-width: 600px) {
-    .pwa-call-actions {
-        flex-wrap: wrap;
-    }
-
-    .pwa-call-move-btns {
-        width: 100%;
-        margin-left: 0;
-    }
-
-    .pwa-call-btn-move {
-        flex: 1;
-        width: auto;
-        height: 44px;
-    }
-}
-
-/* Card moved by its arrows (js/modules/call_list.js): its neighbour slides around it, then it flashes,
-   in the same tint as on the call list card */
-.pwa-call-card {
-    &.call-list-line-sliding {
-        transition: transform 0.25s ease;
-    }
-
-    &.call-list-line-moved {
-        z-index: 1;
-        animation: reedcrm-pwa-call-card-flash 1.5s ease-out;
-    }
-}
-
-@keyframes reedcrm-pwa-call-card-flash {
-    0%, 40% {
-        background-color: #e0eae7;
-        box-shadow: 0 0 0 3px rgba(1, 42, 48, .35);
-    }
-    100% {
-        background-color: #ffffff;
-        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
-    }
-}
-
-@media (prefers-reduced-motion: reduce) {
-    .pwa-call-card.call-list-line-sliding {
-        transition: none;
-    }
 }
 
 .pwa-call-error {

@@ -90,8 +90,7 @@ window.saturne.call_list.onMoveClick = function(event) {
     window.saturne.call_list.moveRow($row, $neighbour, direction);
     window.saturne.call_list.refreshMoveArrows();
 
-    // #call-list-data on the card, the cards container in the App
-    var $data = $('[data-move-url]').first();
+    var $data = $('#call-list-data');
     var send  = function() {
         return $.ajax({
             url: $data.attr('data-move-url'),
