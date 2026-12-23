@@ -173,21 +173,38 @@ body#mainbody.reedcrm-brand :is(#id-right, .wpeo-modal) :is(.infobox-project, .i
 /* Buttons                                                             */
 /* ------------------------------------------------------------------ */
 
-body#mainbody.reedcrm-brand a.butAction,
-body#mainbody.reedcrm-brand a.butAction:link,
-body#mainbody.reedcrm-brand a.butAction:visited,
-body#mainbody.reedcrm-brand .button:not(.buttongen):not(.smallpaddingimp):not(.button-cancel):not([name="cancel"]):not(.buttonDelete) {
+body#mainbody.reedcrm-brand a.butAction:not(.butActionDelete),
+body#mainbody.reedcrm-brand a.butAction:not(.butActionDelete):link,
+body#mainbody.reedcrm-brand a.butAction:not(.butActionDelete):visited,
+body#mainbody.reedcrm-brand .button:not(.buttongen):not(.smallpaddingimp):not(.button-cancel):not([name="cancel"]):not(.buttonDelete):not(.butActionDelete) {
     border-color: var(--reedcrm-teal);
     background: var(--reedcrm-teal);
     color: #FFFFFF !important;
 }
 
-body#mainbody.reedcrm-brand a.butAction:hover,
-body#mainbody.reedcrm-brand .button:not(.buttongen):not(.smallpaddingimp):not(.button-cancel):not([name="cancel"]):not(.buttonDelete):hover {
+body#mainbody.reedcrm-brand a.butAction:not(.butActionDelete):hover,
+body#mainbody.reedcrm-brand .button:not(.buttongen):not(.smallpaddingimp):not(.button-cancel):not([name="cancel"]):not(.buttonDelete):not(.butActionDelete):hover {
     border-color: var(--reedcrm-teal-deep);
     background: var(--reedcrm-teal-deep);
     color: var(--reedcrm-mint) !important;
     box-shadow: 0 6px 16px -6px rgba(1, 71, 81, 0.55);
+}
+
+/* Dolibarr gives its delete buttons both classes, butAction and butActionDelete, over a beige background set with
+   !important: the white text of the other buttons made them look disabled */
+body#mainbody.reedcrm-brand .butActionDelete,
+body#mainbody.reedcrm-brand .butActionDelete:link,
+body#mainbody.reedcrm-brand .butActionDelete:visited {
+    border-color: #EFBFBF;
+    background: #FDF2F2 !important;
+    color: #C53030 !important;
+}
+
+body#mainbody.reedcrm-brand .butActionDelete:hover {
+    border-color: #C53030;
+    background: #C53030 !important;
+    color: #FFFFFF !important;
+    box-shadow: 0 6px 16px -6px rgba(197, 48, 48, 0.55);
 }
 
 body#mainbody.reedcrm-brand .wpeo-button.button-blue,
