@@ -988,7 +988,7 @@ window.saturne.pwa_selectors.init = function() {
 };
 
 window.saturne.pwa_selectors.getBaseUrl = function() {
-    return window.reedcrm.moduleUrl('/ajax/opportunity_inline_edit.php');
+    return window.reedcrm.moduleUrl('/view/frontend/quickcreation.php');
 };
 
 window.saturne.pwa_selectors.event = function() {

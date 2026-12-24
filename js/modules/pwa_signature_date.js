@@ -82,7 +82,7 @@ window.reedcrm.pwaSignatureDate.save = function () {
   };
 
   $.ajax({
-    url: window.reedcrm.moduleUrl('/ajax/opportunity_inline_edit.php?action=updateoppdates'),
+    url: window.reedcrm.moduleUrl('/view/frontend/quickcreation.php?action=updateoppdates'),
     type: 'POST',
     dataType: 'json',
     data: {

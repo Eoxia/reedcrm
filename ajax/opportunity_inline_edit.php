@@ -20,10 +20,17 @@
 /**
  * \file    ajax/opportunity_inline_edit.php
  * \ingroup reedcrm
- * \brief   AJAX endpoint of the edits of an opportunity made in place: Pipeline, banner of the project card and lists
- *          of the App. It runs the actions of the quick creation of the App, whose page belongs to the "Mobile app"
- *          feature and answers 403 while it is off: this one belongs to "Opportunities"
+ * \brief   AJAX endpoint of the edits of an opportunity made in place, out of the App: Pipeline, gauge and banner of
+ *          the project card. It runs the actions of the quick creation of the App, whose page belongs to the "Mobile
+ *          app" feature and answers 403 while it is off: this one belongs to "Opportunities"
  */
+
+if (!defined('NOTOKENRENEWAL')) {
+    define('NOTOKENRENEWAL', '1');
+}
+if (!defined('NOREQUIREMENU')) {
+    define('NOREQUIREMENU', '1');
+}
 
 // Load ReedCRM environment
 if (file_exists('../reedcrm.main.inc.php')) {
@@ -52,10 +59,17 @@ saturne_load_langs(['projects', 'users']);
 // Get parameters
 $action = GETPOST('action', 'aZ09');
 
-// The actions template also creates opportunities and handles the media of the App: only the edits in place, and the
-// searches of their selectors, are answered here
-$inlineActions = array_merge(reedcrm_get_project_edit_actions(), ['search_tiers_ajax', 'search_contact_ajax']);
-if (!in_array($action, $inlineActions, true)) {
+// Every edit is posted, so it always needs the token, whatever the level of MAIN_SECURITY_CSRF_WITH_TOKEN
+if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+    http_response_code(405);
+    header('Content-Type: application/json');
+    echo json_encode(['success' => false, 'message' => 'Method not allowed']);
+    exit;
+}
+
+// The actions template also creates opportunities and handles the media of the App: only the edits in place are
+// answered here
+if (!in_array($action, reedcrm_get_project_edit_actions(), true)) {
     http_response_code(400);
     header('Content-Type: application/json');
     echo json_encode(['success' => false, 'error' => 'BadRequest']);

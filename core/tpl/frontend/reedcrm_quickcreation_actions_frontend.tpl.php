@@ -25,7 +25,7 @@
  * The following vars must be defined :
  * Global     : $conf, $langs, $user
  * Parameters : $action, $subaction
- * Objects    : $extraFields, $geolocation, $project
+ * Objects    : $extraFields, $geolocation, $project (action add only)
  * Variable   : $error, $permissionToAddProject
  */
 
