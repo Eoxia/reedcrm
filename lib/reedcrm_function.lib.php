@@ -633,6 +633,21 @@ function reedcrm_get_project_opp_decision(Project $project): array
 }
 
 /**
+ * Actions editing an existing opportunity in place (Pipeline, banner of the project card, lists of the App), each one
+ * checking that the user may edit that project
+ *
+ * @return string[] Actions of core/tpl/frontend/reedcrm_quickcreation_actions_frontend.tpl.php
+ */
+function reedcrm_get_project_edit_actions(): array
+{
+    return [
+        'updateopppercent', 'updateopporigin', 'updateoppsalesrep', 'updateopptitle', 'addoppcontact',
+        'removeoppcontact', 'updateoppsocid', 'updateoppamount', 'updateoppcontact', 'updateoppdates',
+        'getoppcontacts', 'pickoppcontact',
+    ];
+}
+
+/**
  * Active reasons of a lost opportunity, translated, in the order of the dictionary
  *
  * @return array<int, string> Label of each reason by its row ID in c_refusal_reason

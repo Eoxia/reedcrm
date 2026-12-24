@@ -54,8 +54,8 @@ function reedcrm_field_relaunch_commercial(array $parameters, CommonObject $obje
  * name, email, phone and website, and the Email / Call / SMS actions.
  *
  * The values stay editable in place: the card keeps the .contact-inline-wrapper markup that
- * contact_inline.js binds to (save via quickcreation.php?action=updateoppcontact, which posts the
- * five values together: every span must stay in the card, even an empty one). The actions read the
+ * contact_inline.js binds to (save via ajax/opportunity_inline_edit.php?action=updateoppcontact, which
+ * posts the five values together: every span must stay in the card, even an empty one). The actions read the
  * values when clicked (contact_card.js), so a number typed in place is called without a reload.
  *
  * @param  array        $parameters Hook parameters (key, context, ...)

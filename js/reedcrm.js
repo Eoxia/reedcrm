@@ -424,7 +424,7 @@ window.saturne.contact_inline.startCompanyEdit = function(e) {
         }
         
         
-        let ajaxUrl = window.reedcrm.moduleUrl('/view/frontend/quickcreation.php?action=updateoppsocid&token=') + token;
+        let ajaxUrl = window.reedcrm.moduleUrl('/ajax/opportunity_inline_edit.php?action=updateoppsocid&token=') + token;
         
         aTag.html('<i class="fas fa-spinner fa-spin" style="color: #014751;"></i> Enregistrement...');
         hiddenSelectorWrap.hide();
@@ -519,7 +519,7 @@ window.saturne.contact_inline.startOriginEdit = function(e) {
         let projId = $('#reedcrm-inline-data').data('project-id');
         let token = $('input[name="token"]').val() || '';
         
-        let ajaxUrl = window.reedcrm.moduleUrl('/view/frontend/quickcreation.php?action=updateopporigin');
+        let ajaxUrl = window.reedcrm.moduleUrl('/ajax/opportunity_inline_edit.php?action=updateopporigin');
         
         aTag.html('<i class="fas fa-spinner fa-spin" style="color: #014751;"></i> Enregistrement...');
         hiddenSelectorWrap.hide();
@@ -666,7 +666,7 @@ window.saturne.contact_inline.submitTitleDetail = function(span, input, original
     let projectId = span.data('project-id');
     let token = $('input[name="token"]').val() || '';
     
-    let targetUrl = window.reedcrm.moduleUrl('/view/frontend/quickcreation.php?action=updateopptitle');
+    let targetUrl = window.reedcrm.moduleUrl('/ajax/opportunity_inline_edit.php?action=updateopptitle');
     if (document.URL.indexOf('quickcreation.php') > 0) targetUrl = document.URL.split('?')[0] + '?action=updateopptitle';
     
     $.ajax({
@@ -760,7 +760,7 @@ window.saturne.contact_inline.submitContactDetail = function(span, input, origin
     
     let token = $('input[name="token"]').val() || '';
     
-    let targetUrl = window.reedcrm.moduleUrl('/view/frontend/quickcreation.php?action=updateoppcontact');
+    let targetUrl = window.reedcrm.moduleUrl('/ajax/opportunity_inline_edit.php?action=updateoppcontact');
     if (document.URL.indexOf('quickcreation.php') > 0) targetUrl = document.URL.split('?')[0] + '?action=updateoppcontact';
     
     $.ajax({
@@ -835,7 +835,7 @@ window.saturne.contact_inline.editPercent = function(e) {
         span.html('<i class="fas fa-spinner fa-spin" style="color: #014751; line-height: 22px;"></i>');
         let token = $('input[name="token"]').val() || '';
         
-        let targetUrl = window.reedcrm.moduleUrl('/view/frontend/quickcreation.php?action=updateopppercent');
+        let targetUrl = window.reedcrm.moduleUrl('/ajax/opportunity_inline_edit.php?action=updateopppercent');
         if (document.URL.indexOf('quickcreation.php') > 0) targetUrl = document.URL.split('?')[0] + '?action=updateopppercent';
         
         $.ajax({
@@ -904,7 +904,7 @@ window.saturne.contact_inline.editAmount = function(e) {
         span.html('<i class="fas fa-spinner fa-spin" style="color: #014751; line-height: 22px;"></i>');
         let token = $('input[name="token"]').val() || '';
         
-        let targetUrl = window.reedcrm.moduleUrl('/view/frontend/quickcreation.php?action=updateoppamount');
+        let targetUrl = window.reedcrm.moduleUrl('/ajax/opportunity_inline_edit.php?action=updateoppamount');
         if (document.URL.indexOf('quickcreation.php') > 0) targetUrl = document.URL.split('?')[0] + '?action=updateoppamount';
         
         $.ajax({

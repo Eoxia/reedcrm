@@ -370,7 +370,7 @@ window.reedcrm.oppGauge = {
    * @return {string} URL.
    */
   percentUrl: function() {
-    return window.reedcrm.moduleUrl('/view/frontend/quickcreation.php?action=updateopppercent');
+    return window.reedcrm.moduleUrl('/ajax/opportunity_inline_edit.php?action=updateopppercent');
   },
 
   /**

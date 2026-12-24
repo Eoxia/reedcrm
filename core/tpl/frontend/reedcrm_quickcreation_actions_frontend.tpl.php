@@ -25,7 +25,7 @@
  * The following vars must be defined :
  * Global     : $conf, $langs, $user
  * Parameters : $action, $subaction
- * Objects    : $extraFields, $geolocation, $project
+ * Objects    : $extraFields, $geolocation, $project (action add only)
  * Variable   : $error, $permissionToAddProject
  */
 
@@ -188,8 +188,7 @@ if ($action == 'deletePhoto' && !empty($saturneModule)) {
 
 // Edits of an existing project from its card: same rule as the project card of Dolibarr, the user must be allowed to
 // edit that project (without "Create/modify all projects", a public project or one the user is a contact of)
-$projectEditActions = ['updateopppercent', 'updateopporigin', 'updateoppsalesrep', 'updateopptitle', 'addoppcontact', 'removeoppcontact', 'updateoppsocid', 'updateoppamount', 'updateoppcontact', 'updateoppdates', 'getoppcontacts', 'pickoppcontact'];
-if (in_array($action, $projectEditActions)) {
+if (in_array($action, reedcrm_get_project_edit_actions())) {
     $editedProjectId = GETPOSTINT('projectid');
     $editAllowed     = true;
     if ($action == 'removeoppcontact') {
