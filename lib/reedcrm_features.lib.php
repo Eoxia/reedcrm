@@ -50,6 +50,7 @@ function reedcrm_features(): array
                 'view/reedcrmimport.php',
                 'view/reedcrm_imported_projects.php',
                 'view/project_model_list.php',
+                'ajax/opportunity_inline_edit.php',
             ],
             'links'     => ['/saturne/view/saturne_list.php?object_type=project'],
             'setup'     => 'admin/setup.php',

@@ -273,7 +273,7 @@ window.reedcrm.projectBannerCard = {
     link.classList.add('is-busy');
 
     $.ajax({
-      url: window.reedcrm.moduleUrl('/view/frontend/quickcreation.php?action=getoppcontacts'),
+      url: window.reedcrm.moduleUrl('/ajax/opportunity_inline_edit.php?action=getoppcontacts'),
       type: 'POST',
       dataType: 'json',
       data: { token: $('input[name="token"]').val() || '', projectid: $('#reedcrm-inline-data').data('project-id') }
@@ -461,7 +461,7 @@ window.reedcrm.projectBannerCard = {
     };
 
     $.ajax({
-      url: window.reedcrm.moduleUrl('/view/frontend/quickcreation.php?action=pickoppcontact'),
+      url: window.reedcrm.moduleUrl('/ajax/opportunity_inline_edit.php?action=pickoppcontact'),
       type: 'POST',
       dataType: 'json',
       data: {
@@ -612,7 +612,7 @@ window.reedcrm.projectBannerCard = {
     span.html('<i class="fas fa-spinner fa-spin"></i>');
 
     $.ajax({
-      url: window.reedcrm.moduleUrl('/view/frontend/quickcreation.php?action=' + action),
+      url: window.reedcrm.moduleUrl('/ajax/opportunity_inline_edit.php?action=' + action),
       type: 'POST',
       dataType: 'json',
       data: $.extend({ token: $('input[name="token"]').val() || '', projectid: $('#reedcrm-inline-data').data('project-id') }, data),

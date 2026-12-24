@@ -1219,7 +1219,7 @@ window.reedcrm.oppKanban = {
     $card.addClass('todo-card-saving');
 
     $.ajax({
-      url: window.reedcrm.moduleUrl('/view/frontend/quickcreation.php?action=' + action),
+      url: window.reedcrm.moduleUrl('/ajax/opportunity_inline_edit.php?action=' + action),
       type: 'POST',
       dataType: 'json',
       data: $.extend({ token: window.saturne.toolbox.getToken(), projectid: $card.attr('data-project-id') }, data),
@@ -1634,7 +1634,7 @@ window.reedcrm.oppKanban = {
    * @return {string} URL.
    */
   percentUrl: function() {
-    return window.reedcrm.moduleUrl('/view/frontend/quickcreation.php?action=updateopppercent');
+    return window.reedcrm.moduleUrl('/ajax/opportunity_inline_edit.php?action=updateopppercent');
   }
 
 };
