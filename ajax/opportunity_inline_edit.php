@@ -1,7 +1,6 @@
 <?php
 
 /* Copyright (C) 2026 EVARISK <technique@evarisk.com>
- * Copyright (C) 2026 Solauv
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
